@@ -27,7 +27,7 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({ items, className = '' })
                         ) : (
                             <a
                                 href={item.href || '#'}
-                                className="text-isla-secondary hover:text-isla-accent transition-colors"
+                                className="text-isla-secondary dark:text-isla-primary hover:text-isla-accent transition-colors"
                             >
                                 {item.label}
                             </a>

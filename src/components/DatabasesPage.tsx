@@ -178,7 +178,7 @@ export const DatabasesPage: React.FC<DatabasesPageProps> = ({ announce }) => {
   return (
     <div className="databases-page">
       {/* Header */}
-      <div className="bg-isla-blue text-white py-12">
+      <div className="bg-gradient-to-br from-isla-primary to-isla-secondary text-white py-12">
         <div className="container mx-auto px-4">
           <AppBreadcrumb currentView="databases" />
 
