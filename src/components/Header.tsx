@@ -27,7 +27,7 @@ export const Header: React.FC<HeaderProps> = ({
   };
 
   return (
-    <header className="header bg-isla-blue text-white shadow-lg" role="banner">
+    <header className="header bg-isla-primary text-white shadow-lg" role="banner">
       <div className="container mx-auto px-4 py-4">
         <div className="flex items-center justify-between">
           {/* Logo */}
@@ -35,13 +35,13 @@ export const Header: React.FC<HeaderProps> = ({
             <h1 className="text-2xl font-bold">
               <a
                 href="#"
-                className="text-white hover:text-isla-gold focus:text-isla-gold focus:outline-2 focus:outline-white"
+                className="text-white hover:text-isla-accent focus:text-isla-accent focus:outline-2 focus:outline-white transition-colors"
                 aria-label="ISLA Gaia - Biblioteca Digital - Página inicial"
               >
                 ISLA Gaia
               </a>
             </h1>
-            <p className="text-sm text-isla-light">Biblioteca Digital</p>
+            <p className="text-sm text-white/80">Biblioteca Digital</p>
           </div>
 
           {/* Global Search */}
@@ -56,11 +56,11 @@ export const Header: React.FC<HeaderProps> = ({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Pesquisar livros, artigos, teses..."
-                className="w-full px-4 py-2 pl-10 pr-4 text-gray-900 bg-white rounded-lg border-2 border-transparent focus:border-isla-gold focus:outline-none focus:ring-2 focus:ring-isla-gold"
+                className="w-full px-4 py-3 pl-12 pr-4 text-gray-900 bg-white rounded-lg border-2 border-transparent focus:border-isla-accent focus:outline-none focus:ring-2 focus:ring-isla-accent shadow-md transition-all duration-200"
                 aria-describedby="search-help"
               />
               <Search
-                className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
+                className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400"
                 size={20}
                 aria-hidden="true"
               />
@@ -76,11 +76,11 @@ export const Header: React.FC<HeaderProps> = ({
               <div className="flex items-center space-x-4">
                 <div className="text-right">
                   <p className="text-sm font-medium">{user.name}</p>
-                  <p className="text-xs text-isla-light">{user.type}</p>
+                  <p className="text-xs text-white/70">{user.type}</p>
                 </div>
                 <button
                   onClick={handleLogout}
-                  className="p-2 hover:bg-isla-secondary rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-gold"
+                  className="p-3 hover:bg-white/10 rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-accent transition-colors"
                   aria-label="Fazer logout"
                 >
                   <LogOut size={20} />
@@ -89,7 +89,7 @@ export const Header: React.FC<HeaderProps> = ({
             ) : (
               <button
                 onClick={handleLogin}
-                className="flex items-center space-x-2 px-4 py-2 bg-isla-secondary hover:bg-isla-light rounded-lg border border-white focus:outline-none focus:ring-2 focus:ring-isla-gold"
+                className="flex items-center space-x-2 px-4 py-2 bg-white/10 hover:bg-white/20 rounded-lg border border-white/20 focus:outline-none focus:ring-2 focus:ring-isla-accent transition-colors backdrop-blur-sm"
                 aria-label="Fazer login"
               >
                 <LogIn size={20} />

@@ -1,13 +1,13 @@
 import React from 'react';
-import { 
-  BookOpen, 
-  Briefcase, 
-  Monitor, 
-  Plane, 
-  MessageCircle, 
-  Database, 
-  User, 
-  HelpCircle 
+import {
+  BookOpen,
+  Briefcase,
+  Monitor,
+  Plane,
+  MessageCircle,
+  Database,
+  User,
+  HelpCircle
 } from 'lucide-react';
 
 interface NavigationProps {
@@ -16,10 +16,10 @@ interface NavigationProps {
   announce: (message: string) => void;
 }
 
-export const Navigation: React.FC<NavigationProps> = ({ 
-  currentView, 
-  setCurrentView, 
-  announce 
+export const Navigation: React.FC<NavigationProps> = ({
+  currentView,
+  setCurrentView,
+  announce
 }) => {
   const navItems = [
     { id: 'catalog', label: 'Catálogo Geral', icon: BookOpen },
@@ -38,9 +38,9 @@ export const Navigation: React.FC<NavigationProps> = ({
   };
 
   return (
-    <nav 
+    <nav
       id="main-navigation"
-      className="main-nav bg-white border-b border-gray-200 shadow-sm sticky top-0 z-40"
+      className="main-nav bg-white dark:bg-dark-bg border-b border-gray-200 dark:border-dark-border shadow-sm sticky top-0 z-40"
       role="navigation"
       aria-label="Navegação principal"
     >
@@ -50,11 +50,10 @@ export const Navigation: React.FC<NavigationProps> = ({
             <li key={id}>
               <button
                 onClick={() => handleNavigation(id, label)}
-                className={`nav-item flex items-center space-x-2 px-4 py-3 text-sm font-medium rounded-t-lg transition-colors ${
-                  currentView === id
-                    ? 'bg-isla-blue text-white border-b-2 border-isla-gold'
-                    : 'text-gray-600 hover:text-isla-blue hover:bg-gray-50 focus:text-isla-blue focus:bg-gray-50'
-                } focus:outline-none focus:ring-2 focus:ring-isla-gold focus:ring-inset`}
+                className={`nav-item flex items-center space-x-2 px-4 py-3 text-sm font-medium rounded-t-lg transition-all duration-200 ${currentView === id
+                    ? 'bg-isla-primary text-white border-b-2 border-isla-accent shadow-sm'
+                    : 'text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary focus:text-isla-primary dark:focus:text-isla-accent focus:bg-gray-50 dark:focus:bg-dark-bg-tertiary'
+                  } focus:outline-none focus:ring-2 focus:ring-isla-primary focus:ring-inset`}
                 aria-current={currentView === id ? 'page' : undefined}
               >
                 <Icon size={18} aria-hidden="true" />

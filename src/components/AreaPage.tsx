@@ -1,8 +1,8 @@
 import React from 'react';
-import { 
-  Briefcase, 
-  Monitor, 
-  Plane, 
+import {
+  Briefcase,
+  Monitor,
+  Plane,
   MessageCircle,
   TrendingUp,
   Users,
@@ -39,7 +39,7 @@ export const AreaPage: React.FC<AreaPageProps> = ({
       case 'Gestão e Economia':
         return {
           icon: Briefcase,
-          color: 'bg-blue-600',
+          gradient: 'bg-gradient-to-br from-isla-primary to-isla-secondary',
           description: 'Recursos especializados em gestão empresarial, economia, finanças, marketing e empreendedorismo.',
           highlights: [
             { icon: TrendingUp, title: 'Análise Financeira', count: '245 recursos' },
@@ -68,7 +68,7 @@ export const AreaPage: React.FC<AreaPageProps> = ({
       case 'Tecnologia e Multimédia':
         return {
           icon: Monitor,
-          color: 'bg-purple-600',
+          gradient: 'bg-gradient-to-br from-isla-primary via-purple-600 to-isla-secondary',
           description: 'Coleção abrangente de recursos em tecnologias emergentes, desenvolvimento de software, design digital e multimédia.',
           highlights: [
             { icon: Monitor, title: 'Desenvolvimento Web', count: '312 recursos' },
@@ -97,7 +97,7 @@ export const AreaPage: React.FC<AreaPageProps> = ({
       case 'Turismo e Hotelaria':
         return {
           icon: Plane,
-          color: 'bg-green-600',
+          gradient: 'bg-gradient-to-br from-isla-primary via-green-600 to-isla-secondary',
           description: 'Recursos especializados em gestão turística, hotelaria, património cultural e turismo sustentável.',
           highlights: [
             { icon: Plane, title: 'Gestão Turística', count: '198 recursos' },
@@ -126,7 +126,7 @@ export const AreaPage: React.FC<AreaPageProps> = ({
       case 'Comunicação':
         return {
           icon: MessageCircle,
-          color: 'bg-orange-600',
+          gradient: 'bg-gradient-to-br from-isla-primary via-orange-600 to-isla-secondary',
           description: 'Recursos em comunicação organizacional, jornalismo, relações públicas e comunicação digital.',
           highlights: [
             { icon: MessageCircle, title: 'Comunicação Digital', count: '234 recursos' },
@@ -155,7 +155,7 @@ export const AreaPage: React.FC<AreaPageProps> = ({
       default:
         return {
           icon: BookOpen,
-          color: 'bg-gray-600',
+          gradient: 'bg-gradient-to-br from-gray-600 to-gray-800',
           description: 'Recursos académicos especializados.',
           highlights: [],
           featuredTopics: [],
@@ -170,18 +170,18 @@ export const AreaPage: React.FC<AreaPageProps> = ({
   return (
     <div className="area-page">
       {/* Area Header */}
-      <div className={`${areaInfo.color} text-white py-12`}>
+      <div className={`${areaInfo.gradient} text-white py-12`}>
         <div className="container mx-auto px-4">
           <nav aria-label="Breadcrumb" className="breadcrumb mb-6">
             <ol className="flex items-center space-x-2 text-sm text-white/80">
-              <li><a href="#" className="hover:text-white">Início</a></li>
+              <li><a href="#" className="hover:text-white transition-colors">Início</a></li>
               <li aria-hidden="true" className="text-white/60">/</li>
               <li aria-current="page" className="text-white">{area}</li>
             </ol>
           </nav>
 
           <div className="flex items-center space-x-4 mb-6">
-            <div className="w-16 h-16 bg-white/20 rounded-lg flex items-center justify-center">
+            <div className="w-16 h-16 bg-white/20 rounded-lg flex items-center justify-center backdrop-blur-sm">
               <AreaIcon size={32} className="text-white" aria-hidden="true" />
             </div>
             <div>
@@ -197,7 +197,7 @@ export const AreaPage: React.FC<AreaPageProps> = ({
             {areaInfo.highlights.map((highlight, index) => {
               const HighlightIcon = highlight.icon;
               return (
-                <div key={index} className="bg-white/10 rounded-lg p-4 text-center">
+                <div key={index} className="bg-white/10 backdrop-blur-sm rounded-lg p-4 text-center hover:bg-white/20 transition-all">
                   <HighlightIcon size={24} className="mx-auto mb-2 text-white/80" aria-hidden="true" />
                   <h3 className="font-semibold text-sm mb-1">{highlight.title}</h3>
                   <p className="text-xs text-white/70">{highlight.count}</p>
@@ -209,25 +209,25 @@ export const AreaPage: React.FC<AreaPageProps> = ({
       </div>
 
       {/* Main Content */}
-      <div className="container mx-auto px-4 py-8">
+      <div className="container mx-auto px-4 py-8 bg-gray-50 dark:bg-dark-bg">
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
           {/* Sidebar */}
           <aside className="lg:col-span-1 space-y-6" role="complementary">
             {/* Search Filters */}
-            <SearchFilters 
+            <SearchFilters
               selectedFilters={selectedFilters}
               setSelectedFilters={setSelectedFilters}
               announce={announce}
             />
 
             {/* Featured Topics */}
-            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-              <h2 className="text-lg font-semibold text-gray-900 mb-4">Tópicos em Destaque</h2>
+            <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-4">Tópicos em Destaque</h2>
               <div className="space-y-2">
                 {areaInfo.featuredTopics.map((topic, index) => (
                   <button
                     key={index}
-                    className="block w-full text-left px-3 py-2 text-sm text-gray-600 hover:text-isla-blue hover:bg-gray-50 rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-isla-gold"
+                    className="block w-full text-left px-3 py-2 text-sm text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-isla-primary"
                     onClick={() => {
                       // Simulate topic search
                       announce(`Pesquisando por ${topic}`);
@@ -240,13 +240,13 @@ export const AreaPage: React.FC<AreaPageProps> = ({
             </div>
 
             {/* Recent Additions */}
-            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-              <h2 className="text-lg font-semibold text-gray-900 mb-4">Adições Recentes</h2>
+            <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-4">Adições Recentes</h2>
               <div className="space-y-3">
                 {areaInfo.recentAdditions.map((addition, index) => (
                   <div key={index} className="flex items-start space-x-2">
-                    <div className="w-2 h-2 bg-isla-gold rounded-full mt-2 flex-shrink-0" aria-hidden="true"></div>
-                    <p className="text-sm text-gray-600">{addition}</p>
+                    <div className="w-2 h-2 bg-isla-accent rounded-full mt-2 flex-shrink-0" aria-hidden="true"></div>
+                    <p className="text-sm text-gray-600 dark:text-dark-text-secondary">{addition}</p>
                   </div>
                 ))}
               </div>
@@ -255,7 +255,7 @@ export const AreaPage: React.FC<AreaPageProps> = ({
 
           {/* Results Area */}
           <div className="lg:col-span-3">
-            <SearchResults 
+            <SearchResults
               results={results}
               query={query}
               announce={announce}
