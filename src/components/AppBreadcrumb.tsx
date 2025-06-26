@@ -19,7 +19,7 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({ items, className = '' })
                     <li key={index} className="breadcrumb-item">
                         {item.current ? (
                             <span
-                                className="text-gray-600 dark:text-dark-text-secondary"
+                                className="text-white"
                                 aria-current="page"
                             >
                                 {item.label}
@@ -27,7 +27,7 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({ items, className = '' })
                         ) : (
                             <a
                                 href={item.href || '#'}
-                                className="text-isla-primary hover:text-isla-accent transition-colors"
+                                className="text-isla-secondary hover:text-isla-accent transition-colors"
                             >
                                 {item.label}
                             </a>
