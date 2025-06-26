@@ -320,15 +320,15 @@ button.bg-isla-blue:hover {
 }
 
 .area-page .bg-purple-600 {
-  background: linear-gradient(135deg, var(--isla-primary) 0%, #8b5a9e 100%) !important;
+  background: var(--isla-primary) !important;
 }
 
 .area-page .bg-green-600 {
-  background: linear-gradient(135deg, var(--isla-primary) 0%, #059669 100%) !important;
+  background: var(--isla-primary) !important;
 }
 
 .area-page .bg-orange-600 {
-  background: linear-gradient(135deg, var(--isla-primary) 0%, #ea580c 100%) !important;
+  background: var(--isla-primary) !important;
 }
 
 /* Databases page header */

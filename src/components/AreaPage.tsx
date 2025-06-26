@@ -69,7 +69,7 @@ export const AreaPage: React.FC<AreaPageProps> = ({
       case 'Tecnologia e Multimédia':
         return {
           icon: Monitor,
-          gradient: 'bg-gradient-to-br from-isla-primary via-purple-600 to-isla-secondary',
+          gradient: 'bg-gradient-to-br from-isla-primary to-isla-secondary',
           description: 'Coleção abrangente de recursos em tecnologias emergentes, desenvolvimento de software, design digital e multimédia.',
           highlights: [
             { icon: Monitor, title: 'Desenvolvimento Web', count: '312 recursos' },
@@ -98,7 +98,7 @@ export const AreaPage: React.FC<AreaPageProps> = ({
       case 'Turismo e Hotelaria':
         return {
           icon: Plane,
-          gradient: 'bg-gradient-to-br from-isla-primary via-green-600 to-isla-secondary',
+          gradient: 'bg-gradient-to-br from-isla-primary to-isla-secondary',
           description: 'Recursos especializados em gestão turística, hotelaria, património cultural e turismo sustentável.',
           highlights: [
             { icon: Plane, title: 'Gestão Turística', count: '198 recursos' },
@@ -127,7 +127,7 @@ export const AreaPage: React.FC<AreaPageProps> = ({
       case 'Comunicação':
         return {
           icon: MessageCircle,
-          gradient: 'bg-gradient-to-br from-isla-primary via-orange-600 to-isla-secondary',
+          gradient: 'bg-gradient-to-br from-isla-primary to-isla-secondary',
           description: 'Recursos em comunicação organizacional, jornalismo, relações públicas e comunicação digital.',
           highlights: [
             { icon: MessageCircle, title: 'Comunicação Digital', count: '234 recursos' },
