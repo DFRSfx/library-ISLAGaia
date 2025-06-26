@@ -188,6 +188,12 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
                       >
                         <Share2 size={14} />
                       </button>
+                      <button
+                        className="p-1.5 text-gray-400 dark:text-dark-text-muted hover:text-isla-primary dark:hover:text-isla-accent focus:outline-none focus:ring-2 focus:ring-isla-primary rounded transition-colors"
+                        aria-label={`Citar ${item.titulo}`}
+                      >
+                        <Quote size={14} />
+                      </button>
                       {item.formatosDisponiveis.includes('PDF') && (
                         <button
                           className="p-1.5 text-gray-400 dark:text-dark-text-muted hover:text-isla-primary dark:hover:text-isla-accent focus:outline-none focus:ring-2 focus:ring-isla-primary rounded transition-colors"
