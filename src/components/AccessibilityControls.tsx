@@ -44,32 +44,13 @@ export const AccessibilityControls: React.FC<AccessibilityControlsProps> = ({
               <span className="text-xs mt-1">{darkMode ? 'Claro' : 'Escuro'}</span>
             </button>
 
-            {/* Font Size Control */}
-            <button
-              className="w-16 h-16 rounded-lg flex flex-col items-center justify-center bg-gray-100 dark:bg-dark-bg-tertiary text-gray-600 dark:text-dark-text-secondary hover:bg-gray-200 dark:hover:bg-dark-bg-tertiary/80 transition-colors focus:outline-none focus:ring-2 focus:ring-isla-primary"
-              aria-label="Aumentar tamanho da fonte"
-              title="Aumentar tamanho da fonte"
-            >
-              <Type size={16} />
-              <span className="text-xs mt-1">Fonte</span>
-            </button>
-
-            {/* Voice Reader */}
-            <button
-              className="w-16 h-16 rounded-lg flex flex-col items-center justify-center bg-gray-100 dark:bg-dark-bg-tertiary text-gray-600 dark:text-dark-text-secondary hover:bg-gray-200 dark:hover:bg-dark-bg-tertiary/80 transition-colors focus:outline-none focus:ring-2 focus:ring-isla-primary"
-              aria-label="Leitura em voz alta"
-              title="Leitura em voz alta"
-            >
-              <Volume2 size={16} />
-              <span className="text-xs mt-1">Áudio</span>
-            </button>
           </div>
         </div>
       </div>
 
       {/* Shortcuts Panel */}
       <div
-        className="accessibility-controls fixed right-4 top-[calc(50%+120px)] z-50"
+        className="accessibility-controls fixed right-4 top-[calc(50%+50px)] z-50"
         role="toolbar"
         aria-label="Ajuda de atalhos de teclado"
         style={{ background: 'transparent' }}
