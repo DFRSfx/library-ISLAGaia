@@ -1,5 +1,6 @@
 import React from 'react';
 import { User, Book, Clock, Star, Download } from 'lucide-react';
+import { AppBreadcrumb } from './AppBreadcrumb';
 
 interface UserProfileProps {
   user: any;
@@ -10,13 +11,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, announce }) => {
   if (!user) {
     return (
       <div className="container mx-auto px-4 py-8">
-        <nav aria-label="Breadcrumb" className="breadcrumb mb-6">
-          <ol className="flex items-center space-x-2 text-sm">
-            <li><a href="#" className="text-isla-primary hover:text-isla-accent transition-colors">Início</a></li>
-            <li aria-hidden="true" className="text-gray-400">/</li>
-            <li aria-current="page" className="text-gray-600 dark:text-dark-text-secondary">Meus Empréstimos</li>
-          </ol>
-        </nav>
+        <AppBreadcrumb currentView="profile" />
 
         <div className="text-center bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-12">
           <User size={64} className="mx-auto text-gray-400 dark:text-dark-text-muted mb-4" />
@@ -95,13 +90,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, announce }) => {
 
   return (
     <div className="container mx-auto px-4 py-8">
-      <nav aria-label="Breadcrumb" className="breadcrumb mb-6">
-        <ol className="flex items-center space-x-2 text-sm">
-          <li><a href="#" className="text-isla-primary hover:text-isla-accent transition-colors">Início</a></li>
-          <li aria-hidden="true" className="text-gray-400">/</li>
-          <li aria-current="page" className="text-gray-600 dark:text-dark-text-secondary">Meus Empréstimos</li>
-        </ol>
-      </nav>
+      <AppBreadcrumb currentView="profile" />
 
       <div className="max-w-6xl mx-auto">
         {/* User Info Card */}

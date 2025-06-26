@@ -25,6 +25,7 @@ export const AccessibilityControls: React.FC<AccessibilityControlsProps> = ({
         className="accessibility-controls fixed right-4 top-1/2 transform -translate-y-1/2 z-50"
         role="toolbar"
         aria-label="Controlos de acessibilidade"
+        style={{ background: 'transparent' }}
       >
         <div className="bg-white dark:bg-dark-bg-secondary shadow-lg dark:shadow-dark rounded-lg border border-gray-200 dark:border-dark-border p-2">
           <div className="space-y-2">
@@ -71,8 +72,9 @@ export const AccessibilityControls: React.FC<AccessibilityControlsProps> = ({
         className="accessibility-controls fixed right-4 top-[calc(50%+120px)] z-50"
         role="toolbar"
         aria-label="Ajuda de atalhos de teclado"
+        style={{ background: 'transparent' }}
       >
-        <div className="mt-2 text-xs text-center text-gray-500 dark:text-dark-text-muted bg-white dark:bg-dark-bg-secondary rounded-lg p-2 shadow-sm border border-gray-200 dark:border-dark-border">
+        <div className="text-xs text-center text-gray-500 dark:text-dark-text-muted bg-white dark:bg-dark-bg-secondary rounded-lg p-2 shadow-sm border border-gray-200 dark:border-dark-border">
           <p className="font-medium mb-1">Atalhos:</p>
           <p>Ctrl+K: Pesquisa</p>
           <p>Ctrl+D: Modo escuro</p>

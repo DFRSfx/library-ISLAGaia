@@ -16,7 +16,7 @@ import {
 import { SearchFilters } from './SearchFilters';
 import { SearchResults } from './SearchResults';
 import { ResourceItem } from '../types/library';
-import { AppBreadcrumb } from './components/Breadcrumb';
+import { AppBreadcrumb } from './AppBreadcrumb';
 
 interface AreaPageProps {
   area: string;
@@ -165,8 +165,20 @@ export const AreaPage: React.FC<AreaPageProps> = ({
     }
   };
 
+  // Determinar currentView baseado na área
+  const getCurrentView = (areaName: string) => {
+    switch (areaName) {
+      case 'Gestão e Economia': return 'management';
+      case 'Tecnologia e Multimédia': return 'technology';
+      case 'Turismo e Hotelaria': return 'tourism';
+      case 'Comunicação': return 'communication';
+      default: return 'catalog';
+    }
+  };
+
   const areaInfo = getAreaInfo(area);
   const AreaIcon = areaInfo.icon;
+  const currentView = getCurrentView(area);
 
   return (
     <div className="area-page">
@@ -174,7 +186,6 @@ export const AreaPage: React.FC<AreaPageProps> = ({
       <div className={`${areaInfo.gradient} text-white py-12`}>
         <div className="container mx-auto px-4">
           <AppBreadcrumb currentView={currentView} area={area} />
-
 
           <div className="flex items-center space-x-4 mb-6">
             <div className="w-16 h-16 bg-white/20 rounded-lg flex items-center justify-center backdrop-blur-sm">

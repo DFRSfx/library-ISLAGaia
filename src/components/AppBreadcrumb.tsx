@@ -14,9 +14,9 @@ interface BreadcrumbProps {
 export const Breadcrumb: React.FC<BreadcrumbProps> = ({ items, className = '' }) => {
     return (
         <nav aria-label="Breadcrumb" className={`breadcrumb ${className}`}>
-            <ol className="flex items-center space-x-1 text-sm">
+            <ol className="flex items-center text-sm">
                 {items.map((item, index) => (
-                    <li key={index} className="flex items-center">
+                    <li key={index} className="breadcrumb-item">
                         {item.current ? (
                             <span
                                 className="text-gray-600 dark:text-dark-text-secondary"
@@ -33,7 +33,7 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({ items, className = '' })
                             </a>
                         )}
                         {index < items.length - 1 && (
-                            <span className="text-gray-400 mx-2" aria-hidden="true">/</span>
+                            <span className="breadcrumb-separator text-gray-400 mx-2" aria-hidden="true">/</span>
                         )}
                     </li>
                 ))}

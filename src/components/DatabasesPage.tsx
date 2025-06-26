@@ -13,6 +13,7 @@ import {
   Users,
   TrendingUp
 } from 'lucide-react';
+import { AppBreadcrumb } from './AppBreadcrumb';
 
 interface DatabasesPageProps {
   announce: (message: string) => void;
@@ -174,19 +175,12 @@ export const DatabasesPage: React.FC<DatabasesPageProps> = ({ announce }) => {
     // In a real implementation, this would open the database URL
   };
 
-
   return (
     <div className="databases-page">
       {/* Header */}
       <div className="bg-isla-blue text-white py-12">
         <div className="container mx-auto px-4">
-          <nav aria-label="Breadcrumb" className="breadcrumb mb-6">
-            <ol className="flex items-center space-x-2 text-sm text-white/80">
-              <li><a href="#" className="hover:text-white">Início</a></li>
-              <li aria-hidden="true" className="text-white/60">/</li>
-              <li aria-current="page" className="text-white">Bases de Dados</li>
-            </ol>
-          </nav>
+          <AppBreadcrumb currentView="databases" />
 
           <div className="flex items-center space-x-4 mb-6">
             <div className="w-16 h-16 bg-white/20 rounded-lg flex items-center justify-center">
@@ -232,8 +226,8 @@ export const DatabasesPage: React.FC<DatabasesPageProps> = ({ announce }) => {
           {/* Sidebar */}
           <aside className="lg:col-span-1 space-y-6" role="complementary">
             {/* Search */}
-            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-              <h2 className="text-lg font-semibold text-gray-900 mb-4">Pesquisar Bases</h2>
+            <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-4">Pesquisar Bases</h2>
               <div className="relative">
                 <label htmlFor="database-search" className="sr-only">
                   Pesquisar bases de dados
@@ -244,10 +238,10 @@ export const DatabasesPage: React.FC<DatabasesPageProps> = ({ announce }) => {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Nome ou assunto..."
-                  className="w-full px-4 py-2 pl-10 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-isla-gold focus:border-transparent"
+                  className="w-full px-4 py-2 pl-10 border border-gray-300 dark:border-dark-border rounded-md focus:outline-none focus:ring-2 focus:ring-isla-gold focus:border-transparent bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text"
                 />
                 <Search
-                  className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
+                  className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-dark-text-muted"
                   size={16}
                   aria-hidden="true"
                 />
@@ -255,8 +249,8 @@ export const DatabasesPage: React.FC<DatabasesPageProps> = ({ announce }) => {
             </div>
 
             {/* Categories */}
-            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-              <h2 className="text-lg font-semibold text-gray-900 mb-4">Categorias</h2>
+            <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-4">Categorias</h2>
               <div className="space-y-2">
                 {categories.map((category) => (
                   <button
@@ -264,7 +258,7 @@ export const DatabasesPage: React.FC<DatabasesPageProps> = ({ announce }) => {
                     onClick={() => handleCategoryChange(category.id)}
                     className={`w-full text-left px-3 py-2 rounded-md text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-isla-gold ${selectedCategory === category.id
                       ? 'bg-isla-blue text-white'
-                      : 'text-gray-600 hover:text-isla-blue hover:bg-gray-50'
+                      : 'text-gray-600 dark:text-dark-text-secondary hover:text-isla-blue dark:hover:text-isla-accent hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary'
                       }`}
                     aria-pressed={selectedCategory === category.id}
                   >
@@ -272,7 +266,7 @@ export const DatabasesPage: React.FC<DatabasesPageProps> = ({ announce }) => {
                       <span>{category.label}</span>
                       <span className={`text-xs px-2 py-1 rounded-full ${selectedCategory === category.id
                         ? 'bg-white/20 text-white'
-                        : 'bg-gray-100 text-gray-500'
+                        : 'bg-gray-100 dark:bg-dark-bg-tertiary text-gray-500 dark:text-dark-text-muted'
                         }`}>
                         {category.count}
                       </span>
@@ -283,20 +277,20 @@ export const DatabasesPage: React.FC<DatabasesPageProps> = ({ announce }) => {
             </div>
 
             {/* Help */}
-            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-              <h2 className="text-lg font-semibold text-gray-900 mb-4">Precisa de Ajuda?</h2>
+            <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-4">Precisa de Ajuda?</h2>
               <div className="space-y-3 text-sm">
-                <p className="text-gray-600">
+                <p className="text-gray-600 dark:text-dark-text-secondary">
                   Para aceder às bases de dados institucionais, utilize as suas credenciais do ISLA Gaia.
                 </p>
                 <div className="space-y-2">
-                  <a href="#" className="block text-isla-blue hover:text-isla-secondary">
+                  <a href="#" className="block text-isla-blue hover:text-isla-secondary dark:text-isla-accent dark:hover:text-isla-primary">
                     Tutorial de Pesquisa
                   </a>
-                  <a href="#" className="block text-isla-blue hover:text-isla-secondary">
+                  <a href="#" className="block text-isla-blue hover:text-isla-secondary dark:text-isla-accent dark:hover:text-isla-primary">
                     Guia de Citação
                   </a>
-                  <a href="#" className="block text-isla-blue hover:text-isla-secondary">
+                  <a href="#" className="block text-isla-blue hover:text-isla-secondary dark:text-isla-accent dark:hover:text-isla-primary">
                     Contactar Biblioteca
                   </a>
                 </div>
@@ -307,10 +301,10 @@ export const DatabasesPage: React.FC<DatabasesPageProps> = ({ announce }) => {
           {/* Results */}
           <div className="lg:col-span-3">
             <div className="mb-6">
-              <h2 className="text-xl font-semibold text-gray-900 mb-2">
+              <h2 className="text-xl font-semibold text-gray-900 dark:text-dark-text mb-2">
                 {selectedCategory === 'all' ? 'Todas as Bases de Dados' : categories.find(cat => cat.id === selectedCategory)?.label}
               </h2>
-              <p className="text-sm text-gray-600">
+              <p className="text-sm text-gray-600 dark:text-dark-text-secondary">
                 {filteredDatabases.length} bases de dados encontradas
               </p>
             </div>
@@ -322,7 +316,7 @@ export const DatabasesPage: React.FC<DatabasesPageProps> = ({ announce }) => {
                 return (
                   <article
                     key={database.id}
-                    className="database-item bg-white rounded-lg shadow-sm border border-gray-200 p-6 hover:shadow-md transition-shadow"
+                    className="database-item bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6 hover:shadow-md transition-shadow"
                   >
                     <div className="flex items-start justify-between mb-4">
                       <div className="flex items-start space-x-4 flex-1">
@@ -332,7 +326,7 @@ export const DatabasesPage: React.FC<DatabasesPageProps> = ({ announce }) => {
 
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center space-x-2 mb-2">
-                            <h3 className="text-lg font-semibold text-gray-900">
+                            <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text">
                               {database.name}
                             </h3>
                             {database.featured && (
@@ -340,7 +334,7 @@ export const DatabasesPage: React.FC<DatabasesPageProps> = ({ announce }) => {
                             )}
                           </div>
 
-                          <p className="text-gray-600 mb-3">
+                          <p className="text-gray-600 dark:text-dark-text-secondary mb-3">
                             {database.description}
                           </p>
 
@@ -348,14 +342,14 @@ export const DatabasesPage: React.FC<DatabasesPageProps> = ({ announce }) => {
                             {database.subjects.map((subject, index) => (
                               <span
                                 key={index}
-                                className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800"
+                                className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 dark:bg-dark-bg-tertiary text-gray-800 dark:text-dark-text"
                               >
                                 {subject}
                               </span>
                             ))}
                           </div>
 
-                          <div className="flex items-center space-x-4 text-sm text-gray-500">
+                          <div className="flex items-center space-x-4 text-sm text-gray-500 dark:text-dark-text-muted">
                             <div className="flex items-center space-x-1">
                               <AccessIcon size={14} aria-hidden="true" />
                               <span>{database.access === 'open' ? 'Acesso Aberto' : 'Acesso Institucional'}</span>
@@ -385,13 +379,13 @@ export const DatabasesPage: React.FC<DatabasesPageProps> = ({ announce }) => {
                       </button>
                     </div>
 
-                    <div className="border-t border-gray-200 pt-4">
-                      <div className="flex items-center justify-between text-sm text-gray-500">
+                    <div className="border-t border-gray-200 dark:border-dark-border pt-4">
+                      <div className="flex items-center justify-between text-sm text-gray-500 dark:text-dark-text-muted">
                         <div className="flex items-center space-x-4">
                           <span>Tipos de conteúdo:</span>
                           <div className="flex space-x-2">
                             {database.contentTypes.map((type, index) => (
-                              <span key={index} className="text-isla-blue">
+                              <span key={index} className="text-isla-blue dark:text-isla-accent">
                                 {type}{index < database.contentTypes.length - 1 ? ',' : ''}
                               </span>
                             ))}
@@ -406,9 +400,9 @@ export const DatabasesPage: React.FC<DatabasesPageProps> = ({ announce }) => {
 
             {filteredDatabases.length === 0 && (
               <div className="text-center py-12">
-                <Database size={48} className="mx-auto text-gray-400 mb-4" />
-                <h3 className="text-lg font-medium text-gray-900 mb-2">Nenhuma base de dados encontrada</h3>
-                <p className="text-gray-600">
+                <Database size={48} className="mx-auto text-gray-400 dark:text-dark-text-muted mb-4" />
+                <h3 className="text-lg font-medium text-gray-900 dark:text-dark-text mb-2">Nenhuma base de dados encontrada</h3>
+                <p className="text-gray-600 dark:text-dark-text-secondary">
                   Tente ajustar os filtros ou termo de pesquisa.
                 </p>
               </div>
