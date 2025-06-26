@@ -8,6 +8,7 @@ import { UserProfile } from './components/UserProfile';
 import { AccessibilityControls } from './components/AccessibilityControls';
 import { AreaPage } from './components/AreaPage';
 import { DatabasesPage } from './components/DatabasesPage';
+import { AppBreadcrumb } from './components/AppBreadcrumb';
 import { mockData } from './data/mockData';
 import { ResourceItem } from './types/library';
 
@@ -145,13 +146,7 @@ function App() {
         return (
           <div className="catalog-container">
             <div className="container mx-auto px-4 py-6">
-              <nav aria-label="Breadcrumb" className="breadcrumb mb-6">
-                <ol className="flex items-center space-x-2 text-sm">
-                  <li><a href="#" className="text-isla-primary hover:text-isla-accent transition-colors">Início</a></li>
-                  <li aria-hidden="true" className="text-gray-400">/</li>
-                  <li aria-current="page" className="text-gray-600 dark:text-dark-text-secondary">Catálogo Geral</li>
-                </ol>
-              </nav>
+              <AppBreadcrumb currentView={currentView} />
 
               <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
                 <aside className="lg:col-span-1" role="complementary" aria-label="Filtros de pesquisa">

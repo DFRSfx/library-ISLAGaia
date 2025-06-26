@@ -16,6 +16,7 @@ import {
 import { SearchFilters } from './SearchFilters';
 import { SearchResults } from './SearchResults';
 import { ResourceItem } from '../types/library';
+import { AppBreadcrumb } from './components/Breadcrumb';
 
 interface AreaPageProps {
   area: string;
@@ -172,13 +173,8 @@ export const AreaPage: React.FC<AreaPageProps> = ({
       {/* Area Header */}
       <div className={`${areaInfo.gradient} text-white py-12`}>
         <div className="container mx-auto px-4">
-          <nav aria-label="Breadcrumb" className="breadcrumb mb-6">
-            <ol className="flex items-center space-x-2 text-sm text-white/80">
-              <li><a href="#" className="hover:text-white transition-colors">Início</a></li>
-              <li aria-hidden="true" className="text-white/60">/</li>
-              <li aria-current="page" className="text-white">{area}</li>
-            </ol>
-          </nav>
+          <AppBreadcrumb currentView={currentView} area={area} />
+
 
           <div className="flex items-center space-x-4 mb-6">
             <div className="w-16 h-16 bg-white/20 rounded-lg flex items-center justify-center backdrop-blur-sm">

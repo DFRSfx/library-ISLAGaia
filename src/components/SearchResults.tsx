@@ -78,7 +78,7 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
   return (
     <div id="search-results" className="search-results">
       {/* Results Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 space-y-4 sm:space-y-0">
+      <div className="flex flex-col space-y-4 mb-6">
         <div>
           <h2 className="text-xl font-semibold text-gray-900 dark:text-dark-text">
             {query ? `Resultados para "${query}"` : 'Catálogo Geral'}
@@ -88,7 +88,7 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center space-x-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-3 sm:space-y-0">
           {/* Sort Controls */}
           <div className="flex items-center space-x-2">
             <label htmlFor="sort-select" className="text-sm font-medium text-gray-700 dark:text-dark-text-secondary">
@@ -107,13 +107,13 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
             </select>
           </div>
 
-          {/* View Mode Toggle */}
-          <div className="flex items-center border border-gray-300 dark:border-dark-border rounded-md overflow-hidden">
+          {/* View Mode Toggle - Hidden on Mobile */}
+          <div className="hidden md:flex items-center border border-gray-300 dark:border-dark-border rounded-md overflow-hidden">
             <button
               onClick={() => handleViewModeChange('list')}
               className={`p-2 transition-colors ${viewMode === 'list'
-                  ? 'bg-isla-primary text-white'
-                  : 'bg-white dark:bg-dark-bg-tertiary text-gray-600 dark:text-dark-text-secondary hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary/80'
+                ? 'bg-isla-primary text-white'
+                : 'bg-white dark:bg-dark-bg-tertiary text-gray-600 dark:text-dark-text-secondary hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary/80'
                 }`}
               aria-label="Visualização em lista"
               aria-pressed={viewMode === 'list'}
@@ -123,8 +123,8 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
             <button
               onClick={() => handleViewModeChange('grid')}
               className={`p-2 transition-colors ${viewMode === 'grid'
-                  ? 'bg-isla-primary text-white'
-                  : 'bg-white dark:bg-dark-bg-tertiary text-gray-600 dark:text-dark-text-secondary hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary/80'
+                ? 'bg-isla-primary text-white'
+                : 'bg-white dark:bg-dark-bg-tertiary text-gray-600 dark:text-dark-text-secondary hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary/80'
                 }`}
               aria-label="Visualização em grade"
               aria-pressed={viewMode === 'grid'}
@@ -136,7 +136,7 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
       </div>
 
       {/* Results List */}
-      <div className={`results-container ${viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 gap-6' : 'space-y-6'}`}>
+      <div className={`results-container ${viewMode === 'grid' && 'hidden md:grid md:grid-cols-2 md:gap-6'} ${viewMode === 'list' ? 'space-y-6' : ''}`}>
         {currentResults.map((item, index) => {
           const Icon = getIcon(item.tipo);
 
@@ -146,15 +146,16 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
               className="result-item bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6 hover:shadow-md dark:hover:shadow-dark transition-all focus-within:ring-2 focus-within:ring-isla-primary"
               aria-labelledby={`result-title-${item.id}`}
             >
-              <div className="flex items-start space-x-4">
+              {/* Mobile Layout - Horizontal */}
+              <div className="flex items-start space-x-4 md:hidden">
                 <div className="flex-shrink-0">
                   <div className="w-12 h-12 bg-isla-primary rounded-lg flex items-center justify-center">
-                    <Icon size={24} className="text-white" aria-hidden="true" />
+                    <Icon size={20} className="text-white" aria-hidden="true" />
                   </div>
                 </div>
 
                 <div className="flex-1 min-w-0">
-                  <h3 id={`result-title-${item.id}`} className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-2">
+                  <h3 id={`result-title-${item.id}`} className="text-base font-semibold text-gray-900 dark:text-dark-text mb-2 line-clamp-2">
                     <a
                       href="#"
                       className="hover:text-isla-primary dark:hover:text-isla-accent focus:text-isla-primary dark:focus:text-isla-accent focus:outline-none transition-colors"
@@ -164,7 +165,62 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
                     </a>
                   </h3>
 
-                  <div id={`result-meta-${item.id}`} className="text-sm text-gray-600 dark:text-dark-text-secondary space-y-1">
+                  <div id={`result-meta-${item.id}`} className="text-xs text-gray-600 dark:text-dark-text-secondary space-y-1 mb-2">
+                    <p><strong>Autores:</strong> {item.autores.join(', ')}</p>
+                    <p><strong>Ano:</strong> {item.ano} | <strong>Área:</strong> {item.area}</p>
+                  </div>
+
+                  <div className="flex items-center justify-between mt-3">
+                    <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${getAvailabilityColor(item.disponibilidade)}`}>
+                      {item.disponibilidade}
+                    </span>
+
+                    <div className="flex items-center space-x-1">
+                      <button
+                        className="p-1.5 text-gray-400 dark:text-dark-text-muted hover:text-isla-primary dark:hover:text-isla-accent focus:outline-none focus:ring-2 focus:ring-isla-primary rounded transition-colors"
+                        aria-label={`Adicionar ${item.titulo} aos favoritos`}
+                      >
+                        <Heart size={14} />
+                      </button>
+                      <button
+                        className="p-1.5 text-gray-400 dark:text-dark-text-muted hover:text-isla-primary dark:hover:text-isla-accent focus:outline-none focus:ring-2 focus:ring-isla-primary rounded transition-colors"
+                        aria-label={`Partilhar ${item.titulo}`}
+                      >
+                        <Share2 size={14} />
+                      </button>
+                      {item.formatosDisponiveis.includes('PDF') && (
+                        <button
+                          className="p-1.5 text-gray-400 dark:text-dark-text-muted hover:text-isla-primary dark:hover:text-isla-accent focus:outline-none focus:ring-2 focus:ring-isla-primary rounded transition-colors"
+                          aria-label={`Descarregar ${item.titulo} em PDF`}
+                        >
+                          <Download size={14} />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Desktop Layout - Original */}
+              <div className="hidden md:flex items-start space-x-4">
+                <div className="flex-shrink-0">
+                  <div className="w-12 h-12 bg-isla-primary rounded-lg flex items-center justify-center">
+                    <Icon size={24} className="text-white" aria-hidden="true" />
+                  </div>
+                </div>
+
+                <div className="flex-1 min-w-0">
+                  <h3 id={`result-title-${item.id}-desktop`} className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-2">
+                    <a
+                      href="#"
+                      className="hover:text-isla-primary dark:hover:text-isla-accent focus:text-isla-primary dark:focus:text-isla-accent focus:outline-none transition-colors"
+                      aria-describedby={`result-meta-${item.id}-desktop`}
+                    >
+                      {item.titulo}
+                    </a>
+                  </h3>
+
+                  <div id={`result-meta-${item.id}-desktop`} className="text-sm text-gray-600 dark:text-dark-text-secondary space-y-1">
                     <p><strong>Autores:</strong> {item.autores.join(', ')}</p>
                     <p><strong>Ano:</strong> {item.ano} | <strong>Área:</strong> {item.area}</p>
                     <p><strong>Idioma:</strong> {item.idioma}</p>
@@ -229,7 +285,7 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
       {/* Pagination */}
       {totalPages > 1 && (
         <nav
-          className="pagination mt-8 flex items-center justify-center"
+          className="pagination mt-8 flex flex-col items-center space-y-4 md:flex-row md:justify-center md:space-y-0"
           aria-label="Navegação de páginas"
         >
           <div className="flex items-center space-x-2">
@@ -249,8 +305,8 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
                   key={page}
                   onClick={() => handlePageChange(page)}
                   className={`px-3 py-2 text-sm font-medium rounded transition-colors ${currentPage === page
-                      ? 'bg-isla-primary text-white'
-                      : 'text-gray-700 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent focus:text-isla-primary dark:focus:text-isla-accent'
+                    ? 'bg-isla-primary text-white'
+                    : 'text-gray-700 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent focus:text-isla-primary dark:focus:text-isla-accent'
                     } focus:outline-none focus:ring-2 focus:ring-isla-primary`}
                   aria-label={`Página ${page}`}
                   aria-current={currentPage === page ? 'page' : undefined}
@@ -270,7 +326,7 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
             </button>
           </div>
 
-          <p className="text-sm text-gray-600 dark:text-dark-text-secondary ml-4">
+          <p className="text-sm text-gray-600 dark:text-dark-text-secondary md:ml-4">
             Página {currentPage} de {totalPages}
           </p>
         </nav>
