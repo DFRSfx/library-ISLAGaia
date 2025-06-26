@@ -227,13 +227,7 @@ function App() {
         return (
           <div className="container mx-auto px-4 py-8">
             <div className="max-w-4xl mx-auto">
-              <nav aria-label="Breadcrumb" className="breadcrumb mb-6">
-                <ol className="flex items-center space-x-2 text-sm">
-                  <li><a href="#" className="text-isla-primary hover:text-isla-accent transition-colors">Início</a></li>
-                  <li aria-hidden="true" className="text-gray-400">/</li>
-                  <li aria-current="page" className="text-gray-600 dark:text-dark-text-secondary">Tutorial e Suporte</li>
-                </ol>
-              </nav>
+              <AppBreadcrumb currentView={currentView} />
 
               <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-8">
                 <h1 className="text-3xl font-bold text-gray-900 dark:text-dark-text mb-6">Tutorial e Suporte</h1>
