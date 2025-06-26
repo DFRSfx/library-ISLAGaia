@@ -1047,3 +1047,8 @@ button:active:not(:disabled) {
   align-items: center !important;
   justify-content: center !important;
 }
+
+.dark [class*="bg-gradient-to"] {
+  background-image: none !important;
+  background: var(--isla-secondary) !important;
+}
