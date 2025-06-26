@@ -1,6 +1,10 @@
 import React from 'react';
 import { Mail, Phone, MapPin, Facebook, Instagram, Linkedin } from 'lucide-react';
 
+function getDate() {
+  const today = new Date();
+  return today.getFullYear();
+}
 export const Footer: React.FC = () => {
   return (
     <footer className="footer bg-gradient-to-br from-isla-primary to-isla-secondary text-white mt-12" role="contentinfo">
@@ -103,7 +107,7 @@ export const Footer: React.FC = () => {
         <hr className="border-white/20 my-6" />
 
         <div className="flex flex-col md:flex-row justify-between items-center text-sm text-white/80">
-          <p>&copy; 2024 ISLA Gaia. Todos os direitos reservados.</p>
+          <p>&copy; {getDate()} ISLA Gaia. Todos os direitos reservados.</p>
           <div className="flex space-x-4 mt-2 md:mt-0">
             <a href="#" className="hover:text-isla-accent transition-colors">Política de Privacidade</a>
             <a href="#" className="hover:text-isla-accent transition-colors">Mapa do Site</a>
