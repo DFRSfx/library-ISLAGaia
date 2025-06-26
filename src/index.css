@@ -79,17 +79,20 @@ body {
 
 /* Header Styles */
 .header {
-  background: linear-gradient(135deg, var(--isla-primary) 0%, var(--isla-secondary) 100%);
+  background: white;
+  border-bottom: 1px solid #e5e7eb;
 }
 
 .dark .header {
-  background: linear-gradient(135deg, var(--isla-primary-dark) 0%, var(--isla-secondary) 100%);
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-color);
 }
 
-.logo h1 a:hover,
-.logo h1 a:focus {
-  color: var(--isla-accent) !important;
+.logo a:hover,
+.logo a:focus {
+  opacity: 0.9;
 }
+
 
 /* Navigation Styles */
 .main-nav {
