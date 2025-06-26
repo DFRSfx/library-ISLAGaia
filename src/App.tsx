@@ -30,7 +30,6 @@ function App() {
     }
     return false;
   });
-  const [highContrast, setHighContrast] = useState(false);
   const [user, setUser] = useState(null);
   const [announcements, setAnnouncements] = useState('');
   const mainContentRef = useRef<HTMLDivElement>(null);
@@ -139,8 +138,6 @@ function App() {
     setAnnouncements(message);
     setTimeout(() => setAnnouncements(''), 100);
   };
-
-
 
   const renderMainContent = () => {
     switch (currentView) {
@@ -308,7 +305,7 @@ function App() {
   };
 
   return (
-    <div className={`min-h-screen transition-colors duration-300 ${highContrast ? 'high-contrast' : ''} ${darkMode ? 'dark' : ''}`}>
+    <div className={`min-h-screen transition-colors duration-300 ${darkMode ? 'dark' : ''}`}>
       {/* Screen Reader Announcements */}
       <div
         aria-live="polite"
@@ -335,8 +332,6 @@ function App() {
       <AccessibilityControls
         darkMode={darkMode}
         setDarkMode={setDarkMode}
-        highContrast={highContrast}
-        setHighContrast={setHighContrast}
         announce={announce}
       />
 

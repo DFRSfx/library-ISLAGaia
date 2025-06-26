@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { 
-  Database, 
-  ExternalLink, 
-  Search, 
-  BookOpen, 
-  FileText, 
+import {
+  Database,
+  ExternalLink,
+  Search,
+  BookOpen,
+  FileText,
   Globe,
   Lock,
   Unlock,
@@ -142,11 +142,11 @@ export const DatabasesPage: React.FC<DatabasesPageProps> = ({ announce }) => {
 
   const filteredDatabases = databases.filter(db => {
     const matchesCategory = selectedCategory === 'all' || db.category === selectedCategory;
-    const matchesSearch = searchQuery === '' || 
+    const matchesSearch = searchQuery === '' ||
       db.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       db.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
       db.subjects.some(subject => subject.toLowerCase().includes(searchQuery.toLowerCase()));
-    
+
     return matchesCategory && matchesSearch;
   });
 
@@ -173,6 +173,7 @@ export const DatabasesPage: React.FC<DatabasesPageProps> = ({ announce }) => {
     announce(`Abrindo ${database.name} em nova janela`);
     // In a real implementation, this would open the database URL
   };
+
 
   return (
     <div className="databases-page">
@@ -245,8 +246,8 @@ export const DatabasesPage: React.FC<DatabasesPageProps> = ({ announce }) => {
                   placeholder="Nome ou assunto..."
                   className="w-full px-4 py-2 pl-10 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-isla-gold focus:border-transparent"
                 />
-                <Search 
-                  className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" 
+                <Search
+                  className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
                   size={16}
                   aria-hidden="true"
                 />
@@ -261,20 +262,18 @@ export const DatabasesPage: React.FC<DatabasesPageProps> = ({ announce }) => {
                   <button
                     key={category.id}
                     onClick={() => handleCategoryChange(category.id)}
-                    className={`w-full text-left px-3 py-2 rounded-md text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-isla-gold ${
-                      selectedCategory === category.id
-                        ? 'bg-isla-blue text-white'
-                        : 'text-gray-600 hover:text-isla-blue hover:bg-gray-50'
-                    }`}
+                    className={`w-full text-left px-3 py-2 rounded-md text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-isla-gold ${selectedCategory === category.id
+                      ? 'bg-isla-blue text-white'
+                      : 'text-gray-600 hover:text-isla-blue hover:bg-gray-50'
+                      }`}
                     aria-pressed={selectedCategory === category.id}
                   >
                     <div className="flex justify-between items-center">
                       <span>{category.label}</span>
-                      <span className={`text-xs px-2 py-1 rounded-full ${
-                        selectedCategory === category.id
-                          ? 'bg-white/20 text-white'
-                          : 'bg-gray-100 text-gray-500'
-                      }`}>
+                      <span className={`text-xs px-2 py-1 rounded-full ${selectedCategory === category.id
+                        ? 'bg-white/20 text-white'
+                        : 'bg-gray-100 text-gray-500'
+                        }`}>
                         {category.count}
                       </span>
                     </div>
@@ -319,7 +318,7 @@ export const DatabasesPage: React.FC<DatabasesPageProps> = ({ announce }) => {
             <div className="space-y-6">
               {filteredDatabases.map((database) => {
                 const AccessIcon = getAccessIcon(database.access);
-                
+
                 return (
                   <article
                     key={database.id}
@@ -330,7 +329,7 @@ export const DatabasesPage: React.FC<DatabasesPageProps> = ({ announce }) => {
                         <div className="w-12 h-12 bg-isla-light rounded-lg flex items-center justify-center flex-shrink-0">
                           <Database size={24} className="text-white" aria-hidden="true" />
                         </div>
-                        
+
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center space-x-2 mb-2">
                             <h3 className="text-lg font-semibold text-gray-900">
@@ -340,11 +339,11 @@ export const DatabasesPage: React.FC<DatabasesPageProps> = ({ announce }) => {
                               <Star size={16} className="text-isla-gold" aria-label="Base em destaque" />
                             )}
                           </div>
-                          
+
                           <p className="text-gray-600 mb-3">
                             {database.description}
                           </p>
-                          
+
                           <div className="flex flex-wrap gap-2 mb-3">
                             {database.subjects.map((subject, index) => (
                               <span
@@ -355,7 +354,7 @@ export const DatabasesPage: React.FC<DatabasesPageProps> = ({ announce }) => {
                               </span>
                             ))}
                           </div>
-                          
+
                           <div className="flex items-center space-x-4 text-sm text-gray-500">
                             <div className="flex items-center space-x-1">
                               <AccessIcon size={14} aria-hidden="true" />
@@ -364,8 +363,8 @@ export const DatabasesPage: React.FC<DatabasesPageProps> = ({ announce }) => {
                             <div className="flex items-center space-x-1">
                               <Users size={14} aria-hidden="true" />
                               <span className={`px-2 py-1 rounded-full text-xs ${getUsageColor(database.usage)}`}>
-                                {database.usage === 'high' ? 'Alta utilização' : 
-                                 database.usage === 'medium' ? 'Média utilização' : 'Baixa utilização'}
+                                {database.usage === 'high' ? 'Alta utilização' :
+                                  database.usage === 'medium' ? 'Média utilização' : 'Baixa utilização'}
                               </span>
                             </div>
                             <div className="flex items-center space-x-1">
@@ -375,7 +374,7 @@ export const DatabasesPage: React.FC<DatabasesPageProps> = ({ announce }) => {
                           </div>
                         </div>
                       </div>
-                      
+
                       <button
                         onClick={() => handleDatabaseAccess(database)}
                         className="flex items-center space-x-2 px-4 py-2 bg-isla-blue text-white rounded-lg hover:bg-isla-secondary focus:outline-none focus:ring-2 focus:ring-isla-gold transition-colors"
@@ -385,7 +384,7 @@ export const DatabasesPage: React.FC<DatabasesPageProps> = ({ announce }) => {
                         <ExternalLink size={16} aria-hidden="true" />
                       </button>
                     </div>
-                    
+
                     <div className="border-t border-gray-200 pt-4">
                       <div className="flex items-center justify-between text-sm text-gray-500">
                         <div className="flex items-center space-x-4">

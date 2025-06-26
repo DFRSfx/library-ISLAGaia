@@ -290,68 +290,6 @@ button.bg-isla-blue:hover {
   color: var(--text-muted) !important;
 }
 
-/* High Contrast Mode (mantido para acessibilidade) */
-.high-contrast {
-  background: #000000 !important;
-  color: #FFFFFF !important;
-}
-
-.high-contrast .header {
-  background: #000000 !important;
-}
-
-.high-contrast .main-nav {
-  background: #000000 !important;
-  border-color: #FFFFFF !important;
-}
-
-.high-contrast .nav-item {
-  color: #FFFFFF !important;
-  border: 1px solid #FFFFFF;
-}
-
-.high-contrast .nav-item[aria-current="page"] {
-  background: #FFD700 !important;
-  color: #000000 !important;
-}
-
-.high-contrast .result-item,
-.high-contrast .filters-container,
-.high-contrast .user-profile {
-  background: #000000 !important;
-  border: 2px solid #FFFFFF !important;
-  color: #FFFFFF !important;
-}
-
-.high-contrast input,
-.high-contrast select,
-.high-contrast textarea {
-  background: #000000 !important;
-  color: #FFFFFF !important;
-  border: 2px solid #FFFFFF !important;
-}
-
-.high-contrast button {
-  background: #FFD700 !important;
-  color: #000000 !important;
-  border: 2px solid #FFD700 !important;
-}
-
-.high-contrast button:hover,
-.high-contrast button:focus {
-  background: #FFFFFF !important;
-  color: #000000 !important;
-}
-
-.high-contrast a {
-  color: #FFD700 !important;
-}
-
-.high-contrast a:hover,
-.high-contrast a:focus {
-  color: #FFFFFF !important;
-}
-
 /* Footer */
 .footer {
   background: linear-gradient(135deg, var(--isla-primary) 0%, var(--isla-secondary) 100%);
@@ -409,9 +347,7 @@ button.bg-isla-blue:hover {
 
   .accessibility-controls {
     right: 1rem;
-    top: auto;
     bottom: 1rem;
-    transform: none;
   }
 }
 
