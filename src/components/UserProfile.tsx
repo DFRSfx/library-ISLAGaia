@@ -4,10 +4,16 @@ import { AppBreadcrumb } from './AppBreadcrumb';
 
 interface UserProfileProps {
   user: any;
+  setUser: (user: any) => void;
   announce: (message: string) => void;
 }
 
-export const UserProfile: React.FC<UserProfileProps> = ({ user, announce }) => {
+export const UserProfile: React.FC<UserProfileProps> = ({ user, setUser, announce }) => {
+  const handleLogin = () => {
+    setUser({ name: 'Maria Silva', type: 'Estudante' });
+    announce('Login realizado com sucesso');
+  };
+
   if (!user) {
     return (
       <div className="container mx-auto px-4 py-8">
@@ -19,7 +25,10 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, announce }) => {
           <p className="text-gray-600 dark:text-dark-text-secondary mb-6">
             Faça login para aceder ao seu perfil e empréstimos.
           </p>
-          <button className="px-6 py-3 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark transition-colors focus:outline-none focus:ring-2 focus:ring-isla-primary">
+          <button
+            onClick={handleLogin}
+            className="px-6 py-3 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark transition-colors focus:outline-none focus:ring-2 focus:ring-isla-primary"
+          >
             Fazer Login
           </button>
         </div>

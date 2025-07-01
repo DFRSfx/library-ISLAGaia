@@ -183,7 +183,7 @@ function App() {
         return <DatabasesPage announce={announce} />;
 
       case 'profile':
-        return <UserProfile user={user} announce={announce} />;
+        return <UserProfile user={user} setUser={setUser} announce={announce} />;
 
       case 'help':
         return (
