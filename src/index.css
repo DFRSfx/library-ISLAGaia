@@ -1168,6 +1168,7 @@ input[type="checkbox"]:focus-visible {
 /* 6. Melhorar focus nos checkboxes sem o outline vermelho */
 input[type="checkbox"] {
   accent-color: var(--isla-primary);
+  background-color: #374151;
   transition: all 0.2s ease;
 }
 
