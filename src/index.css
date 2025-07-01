@@ -1226,3 +1226,47 @@ input[type="checkbox"]:checked {
 .breadcrumb a:hover::after {
   width: 100%;
 }
+
+/* Animação para o checkmark */
+@keyframes scale-check {
+  0% {
+    transform: scale(0);
+  }
+
+  50% {
+    transform: scale(1.2);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-scale-check {
+  animation: scale-check 0.2s ease-in-out;
+}
+
+/* Garantir que a checkbox customizada tenha o fundo correto no dark mode */
+.dark .custom-checkbox:not(.bg-isla-primary) {
+  background-color: #374151 !important;
+}
+
+/* Hover state para checkbox não marcada */
+.custom-checkbox:not([aria-checked="true"]):hover {
+  border-color: var(--isla-primary);
+}
+
+.dark .custom-checkbox:not([aria-checked="true"]):hover {
+  border-color: var(--isla-accent);
+  background-color: #4b5563 !important;
+}
+
+/* Focus state */
+.custom-checkbox:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--isla-primary);
+}
+
+.dark .custom-checkbox:focus {
+  box-shadow: 0 0 0 2px var(--isla-accent);
+}

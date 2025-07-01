@@ -1,5 +1,6 @@
 import React from 'react';
 import { Filter, X } from 'lucide-react';
+import { CustomCheckbox } from './CustomCheckbox';
 
 interface SearchFiltersProps {
   selectedFilters: {
@@ -83,18 +84,13 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
           <h3 className="text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-3">Área do Conhecimento</h3>
           <div className="space-y-2">
             {areas.map((area) => (
-              <label key={area} className="flex items-center cursor-pointer group">
-                <input
-                  type="checkbox"
-                  checked={selectedFilters.area === area}
-                  onChange={() => handleFilterChange('area', area)}
-                  className="form-checkbox h-4 w-4 text-isla-primary focus:ring-isla-primary border-gray-300 dark:border-dark-border dark:bg-dark-bg-tertiary rounded transition-colors"
-                  aria-label={`Filtrar por ${area}`}
-                />
-                <span className="ml-2 text-sm text-gray-600 dark:text-dark-text-secondary group-hover:text-gray-900 dark:group-hover:text-dark-text transition-colors">
-                  {area}
-                </span>
-              </label>
+              <CustomCheckbox
+                key={area}
+                checked={selectedFilters.area === area}
+                onChange={() => handleFilterChange('area', area)}
+                label={area}
+                aria-label={`Filtrar por ${area}`}
+              />
             ))}
           </div>
         </div>
@@ -104,17 +100,13 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
           <h3 className="text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-3">Tipo de Recurso</h3>
           <div className="space-y-2">
             {types.map((type) => (
-              <label key={type} className="flex items-center cursor-pointer group">
-                <input
-                  type="checkbox"
-                  checked={selectedFilters.type === type}
-                  onChange={() => handleFilterChange('type', type)}
-                  className="form-checkbox h-4 w-4 text-isla-primary focus:ring-isla-primary border-gray-300 dark:border-dark-border dark:bg-dark-bg-tertiary rounded transition-colors"
-                />
-                <span className="ml-2 text-sm text-gray-600 dark:text-dark-text-secondary group-hover:text-gray-900 dark:group-hover:text-dark-text transition-colors">
-                  {type}
-                </span>
-              </label>
+              <CustomCheckbox
+                key={type}
+                checked={selectedFilters.type === type}
+                onChange={() => handleFilterChange('type', type)}
+                label={type}
+                aria-label={`Filtrar por tipo ${type}`}
+              />
             ))}
           </div>
         </div>
@@ -124,17 +116,13 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
           <h3 className="text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-3">Disponibilidade</h3>
           <div className="space-y-2">
             {availabilities.map((availability) => (
-              <label key={availability} className="flex items-center cursor-pointer group">
-                <input
-                  type="checkbox"
-                  checked={selectedFilters.availability === availability}
-                  onChange={() => handleFilterChange('availability', availability)}
-                  className="form-checkbox h-4 w-4 text-isla-primary focus:ring-isla-primary border-gray-300 dark:border-dark-border dark:bg-dark-bg-tertiary rounded transition-colors"
-                />
-                <span className="ml-2 text-sm text-gray-600 dark:text-dark-text-secondary group-hover:text-gray-900 dark:group-hover:text-dark-text transition-colors">
-                  {availability}
-                </span>
-              </label>
+              <CustomCheckbox
+                key={availability}
+                checked={selectedFilters.availability === availability}
+                onChange={() => handleFilterChange('availability', availability)}
+                label={availability}
+                aria-label={`Filtrar por disponibilidade ${availability}`}
+              />
             ))}
           </div>
         </div>
