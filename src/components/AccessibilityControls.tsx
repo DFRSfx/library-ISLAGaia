@@ -39,6 +39,7 @@ export const AccessibilityControls: React.FC<AccessibilityControlsProps> = ({
             title="Alternar modo escuro/claro"
           >
             {darkMode ? <Sun size={18} /> : <Moon size={18} />}
+            <span className="text-xs mt-1">{darkMode ? 'Claro' : 'Escuro'}</span>
           </button>
         </div>
       </div>
