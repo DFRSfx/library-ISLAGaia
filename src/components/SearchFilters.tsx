@@ -88,13 +88,12 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
                   type="checkbox"
                   checked={selectedFilters.area === area}
                   onChange={() => handleFilterChange('area', area)}
-                  className="form-checkbox h-4 w-4 
-         text-isla-primary 
-         focus:ring-isla-primary 
+                  className="form-checkbox h-5 w-5 
          border-gray-300 
-         dark:border-dark-border 
+         dark:border-gray-600 
+         bg-white 
          dark:bg-gray-800 
-         dark:checked:bg-isla-primary 
+         text-isla-primary 
          rounded 
          transition-colors"
                 />
