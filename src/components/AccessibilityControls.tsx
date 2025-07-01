@@ -30,7 +30,7 @@ export const AccessibilityControls: React.FC<AccessibilityControlsProps> = ({
           {/* Dark Mode Toggle */}
           <button
             onClick={toggleDarkMode}
-            className={`w-16 h-16 rounded-lg flex flex-col items-center justify-center transition-colors focus:outline-none focus:ring-2 focus:ring-isla-primary ${darkMode
+            className={`w-12 h-12 rounded-lg flex items-center justify-center transition-colors focus:outline-none focus:ring-2 focus:ring-isla-primary ${darkMode
               ? 'bg-isla-primary text-white'
               : 'bg-gray-100 dark:bg-dark-bg-tertiary text-gray-600 dark:text-dark-text-secondary hover:bg-gray-200 dark:hover:bg-dark-bg-tertiary/80'
               }`}
@@ -38,8 +38,7 @@ export const AccessibilityControls: React.FC<AccessibilityControlsProps> = ({
             aria-pressed={darkMode}
             title="Alternar modo escuro/claro"
           >
-            {darkMode ? <Sun size={16} /> : <Moon size={16} />}
-            <span className="text-xs mt-1">{darkMode ? 'Claro' : 'Escuro'}</span>
+            {darkMode ? <Sun size={18} /> : <Moon size={18} />}
           </button>
         </div>
       </div>
