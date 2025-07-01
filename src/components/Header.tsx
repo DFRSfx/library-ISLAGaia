@@ -35,8 +35,6 @@ export const Header: React.FC<HeaderProps> = ({
     announce(isMobileMenuOpen ? 'Menu fechado' : 'Menu aberto');
   };
 
-
-
   return (
     <header className="header bg-white dark:bg-dark-bg-secondary shadow-lg border-b border-gray-200 dark:border-dark-border" role="banner">
       <div className="container mx-auto px-4 py-4">
@@ -45,7 +43,7 @@ export const Header: React.FC<HeaderProps> = ({
           {/* Logo */}
           <div className="logo">
             <a
-              href=""
+              href="/"
               className="flex items-center hover:opacity-90 focus:opacity-90 focus:outline-2 focus:outline-isla-primary transition-opacity"
               aria-label="ISLA Gaia - Biblioteca Digital - Página inicial"
             >
@@ -55,7 +53,7 @@ export const Header: React.FC<HeaderProps> = ({
                 className="h-20 w-auto"
               />
             </a>
-            <p className="text-sm text-gray-600 dark:text-dark-text-secondary ml-1 mt-1">Biblioteca Digital</p>
+            <p className="text-base font-medium text-gray-600 dark:text-dark-text-secondary ml-1 mt-1">Biblioteca Digital</p>
           </div>
 
           {/* Global Search */}
@@ -119,7 +117,7 @@ export const Header: React.FC<HeaderProps> = ({
           <div className="flex items-center justify-between mb-4">
             <div className="logo">
               <a
-                href="#"
+                href="/"
                 className="flex items-center hover:opacity-90 focus:opacity-90 focus:outline-2 focus:outline-isla-primary transition-opacity"
                 aria-label="ISLA Gaia - Biblioteca Digital - Página inicial"
               >
@@ -129,7 +127,7 @@ export const Header: React.FC<HeaderProps> = ({
                   className="h-12 w-auto"
                 />
               </a>
-              <p className="text-xs text-gray-600 dark:text-dark-text-secondary ml-1">Biblioteca Digital</p>
+              <p className="text-xs font-medium text-gray-600 dark:text-dark-text-secondary ml-1">Biblioteca Digital</p>
             </div>
 
             {/* User Area Mobile */}

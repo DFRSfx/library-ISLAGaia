@@ -1052,3 +1052,147 @@ button:active:not(:disabled) {
   background-image: none !important;
   background: var(--isla-secondary) !important;
 }
+
+/* 1. Remover outline vermelho dos checkboxes */
+input[type="checkbox"]:focus {
+  outline: none !important;
+  box-shadow: none !important;
+  border-color: var(--isla-primary);
+}
+
+input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--isla-primary) !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 3px rgba(199, 7, 44, 0.2) !important;
+}
+
+.dark input[type="checkbox"]:focus-visible {
+  outline-color: var(--isla-primary-light) !important;
+  box-shadow: 0 0 0 3px rgba(214, 56, 81, 0.2) !important;
+}
+
+/* 2. Melhorias no Breadcrumb */
+.breadcrumb a {
+  color: var(--isla-primary) !important;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.breadcrumb a:hover {
+  color: var(--isla-primary-dark) !important;
+  text-decoration: underline;
+}
+
+.breadcrumb span[aria-current="page"] {
+  color: #374151 !important;
+  /* gray-700 para páginas claras */
+  font-weight: 500;
+}
+
+/* Breadcrumb no dark mode */
+.dark .breadcrumb a {
+  color: var(--isla-accent) !important;
+}
+
+.dark .breadcrumb a:hover {
+  color: white !important;
+}
+
+.dark .breadcrumb span[aria-current="page"] {
+  color: white !important;
+}
+
+/* Breadcrumb em páginas com fundo colorido (áreas) */
+.area-page .breadcrumb a {
+  color: rgba(255, 255, 255, 0.8) !important;
+}
+
+.area-page .breadcrumb a:hover {
+  color: white !important;
+}
+
+.area-page .breadcrumb span[aria-current="page"] {
+  color: white !important;
+}
+
+/* Databases page breadcrumb */
+.databases-page .breadcrumb a {
+  color: rgba(255, 255, 255, 0.8) !important;
+}
+
+.databases-page .breadcrumb a:hover {
+  color: white !important;
+}
+
+.databases-page .breadcrumb span[aria-current="page"] {
+  color: white !important;
+}
+
+/* 3. Aumentar título "Biblioteca Digital" */
+.header .logo p {
+  font-size: 1rem !important;
+  /* Aumentado de text-sm (0.875rem) */
+  font-weight: 500;
+  margin-top: 0.25rem;
+}
+
+/* Mobile - manter menor */
+@media (max-width: 768px) {
+  .header .logo p {
+    font-size: 0.875rem !important;
+    /* Manter text-sm no mobile */
+  }
+}
+
+/* 4. Remover/ocultar atalhos de teclado */
+.accessibility-controls+div {
+  display: none !important;
+  /* Oculta o painel de atalhos */
+}
+
+/* 5. Melhorar contraste geral em breadcrumbs */
+.breadcrumb-separator {
+  color: rgba(156, 163, 175, 0.6) !important;
+  /* gray-400 com opacidade */
+}
+
+.dark .breadcrumb-separator {
+  color: rgba(156, 163, 175, 0.8) !important;
+}
+
+.area-page .breadcrumb-separator,
+.databases-page .breadcrumb-separator {
+  color: rgba(255, 255, 255, 0.6) !important;
+}
+
+/* 6. Melhorar focus nos checkboxes sem o outline vermelho */
+input[type="checkbox"] {
+  accent-color: var(--isla-primary);
+  transition: all 0.2s ease;
+}
+
+input[type="checkbox"]:checked {
+  background-color: var(--isla-primary);
+  border-color: var(--isla-primary);
+}
+
+/* 7. Garantir que os links do breadcrumb são sempre visíveis */
+.breadcrumb a {
+  font-weight: 500;
+  position: relative;
+}
+
+.breadcrumb a::after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  width: 0;
+  height: 1px;
+  background-color: currentColor;
+  transition: width 0.2s ease;
+}
+
+.breadcrumb a:hover::after {
+  width: 100%;
+}

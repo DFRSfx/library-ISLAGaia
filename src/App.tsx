@@ -49,44 +49,6 @@ function App() {
     }
   }, [darkMode]);
 
-  // Keyboard navigation
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      // Ctrl/Cmd + K for search focus
-      if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
-        e.preventDefault();
-        const searchInput = document.getElementById('global-search');
-        searchInput?.focus();
-        announce('Campo de pesquisa focado');
-      }
-
-      // Ctrl/Cmd + H for accessibility help
-      if ((e.ctrlKey || e.metaKey) && e.key === 'h') {
-        e.preventDefault();
-        announce('Ajuda de acessibilidade: Use Tab para navegar, Enter para ativar, Escape para fechar');
-      }
-
-      // Ctrl/Cmd + M for main menu
-      if ((e.ctrlKey || e.metaKey) && e.key === 'm') {
-        e.preventDefault();
-        const mainNav = document.getElementById('main-navigation');
-        const firstLink = mainNav?.querySelector('a, button');
-        (firstLink as HTMLElement)?.focus();
-        announce('Menu principal focado');
-      }
-
-      // Ctrl/Cmd + D for dark mode toggle
-      if ((e.ctrlKey || e.metaKey) && e.key === 'd') {
-        e.preventDefault();
-        setDarkMode(!darkMode);
-        announce(darkMode ? 'Modo claro ativado' : 'Modo escuro ativado');
-      }
-    };
-
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [darkMode]);
-
   // Search functionality
   useEffect(() => {
     let filtered = mockData;
@@ -245,13 +207,13 @@ function App() {
                   </div>
 
                   <div>
-                    <h2 className="text-xl font-semibold text-gray-900 dark:text-dark-text mb-4">Atalhos de Teclado</h2>
+                    <h2 className="text-xl font-semibold text-gray-900 dark:text-dark-text mb-4">Funcionalidades</h2>
                     <ul className="space-y-3 text-gray-600 dark:text-dark-text-secondary">
-                      <li>• <kbd className="px-2 py-1 bg-gray-100 dark:bg-dark-bg-tertiary rounded text-xs">Ctrl+K</kbd> - Focar pesquisa</li>
-                      <li>• <kbd className="px-2 py-1 bg-gray-100 dark:bg-dark-bg-tertiary rounded text-xs">Ctrl+D</kbd> - Alternar modo escuro</li>
-                      <li>• <kbd className="px-2 py-1 bg-gray-100 dark:bg-dark-bg-tertiary rounded text-xs">Ctrl+M</kbd> - Focar menu principal</li>
-                      <li>• <kbd className="px-2 py-1 bg-gray-100 dark:bg-dark-bg-tertiary rounded text-xs">Ctrl+H</kbd> - Ajuda de acessibilidade</li>
-                      <li>• <kbd className="px-2 py-1 bg-gray-100 dark:bg-dark-bg-tertiary rounded text-xs">Tab</kbd> - Navegar entre elementos</li>
+                      <li>• Pesquisa avançada com filtros</li>
+                      <li>• Modo escuro disponível</li>
+                      <li>• Interface responsiva para todos os dispositivos</li>
+                      <li>• Acessibilidade otimizada</li>
+                      <li>• Download de recursos digitais</li>
                     </ul>
                   </div>
                 </div>
