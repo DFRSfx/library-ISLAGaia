@@ -903,6 +903,35 @@ button:active:not(:disabled) {
     order: 1;
   }
 
+  /* Estilos para checkboxes no modo dark */
+  .dark input[type="checkbox"] {
+    background-color: var(--bg-tertiary) !important;
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+  }
+
+  .dark input[type="checkbox"]:hover {
+    background-color: var(--bg-secondary) !important;
+    border-color: var(--isla-accent);
+  }
+
+  .dark input[type="checkbox"]:checked {
+    background-color: var(--isla-primary) !important;
+    border-color: var(--isla-primary);
+  }
+
+  /* Garantir que o checkmark seja visível */
+  .dark input[type="checkbox"]:checked::before {
+    color: white;
+  }
+
+  /* Para navegadores que não suportam accent-color totalmente */
+  @supports not (accent-color: auto) {
+    .dark input[type="checkbox"] {
+      filter: invert(0.8);
+    }
+  }
+
   .pagination p {
     order: 2;
     margin-left: 0 !important;

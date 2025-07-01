@@ -88,7 +88,8 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
                   type="checkbox"
                   checked={selectedFilters.area === area}
                   onChange={() => handleFilterChange('area', area)}
-                  className="form-checkbox h-4 w-4 text-isla-primary focus:ring-isla-primary border-gray-300 dark:border-dark-border rounded transition-colors"
+                  className="form-checkbox h-4 w-4 text-isla-primary focus:ring-isla-primary border-gray-300 dark:border-dark-border dark:bg-dark-bg-tertiary rounded transition-colors"
+                  aria-label={`Filtrar por ${area}`}
                 />
                 <span className="ml-2 text-sm text-gray-600 dark:text-dark-text-secondary group-hover:text-gray-900 dark:group-hover:text-dark-text transition-colors">
                   {area}
@@ -108,7 +109,7 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
                   type="checkbox"
                   checked={selectedFilters.type === type}
                   onChange={() => handleFilterChange('type', type)}
-                  className="form-checkbox h-4 w-4 text-isla-primary focus:ring-isla-primary border-gray-300 dark:border-dark-border rounded transition-colors"
+                  className="form-checkbox h-4 w-4 text-isla-primary focus:ring-isla-primary border-gray-300 dark:border-dark-border dark:bg-dark-bg-tertiary rounded transition-colors"
                 />
                 <span className="ml-2 text-sm text-gray-600 dark:text-dark-text-secondary group-hover:text-gray-900 dark:group-hover:text-dark-text transition-colors">
                   {type}
@@ -128,7 +129,7 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
                   type="checkbox"
                   checked={selectedFilters.availability === availability}
                   onChange={() => handleFilterChange('availability', availability)}
-                  className="form-checkbox h-4 w-4 text-isla-primary focus:ring-isla-primary border-gray-300 dark:border-dark-border rounded transition-colors"
+                  className="form-checkbox h-4 w-4 text-isla-primary focus:ring-isla-primary border-gray-300 dark:border-dark-border dark:bg-dark-bg-tertiary rounded transition-colors"
                 />
                 <span className="ml-2 text-sm text-gray-600 dark:text-dark-text-secondary group-hover:text-gray-900 dark:group-hover:text-dark-text transition-colors">
                   {availability}
