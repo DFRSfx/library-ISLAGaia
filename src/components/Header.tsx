@@ -48,7 +48,7 @@ export const Header: React.FC<HeaderProps> = ({
               aria-label="ISLA Gaia - Biblioteca Digital - Página inicial"
             >
               <img
-                src="/isla-gaia.svg"
+                src="/isla-gaia-logo.svg"
                 alt="ISLA Gaia"
                 className="h-20 w-auto"
               />
@@ -122,7 +122,7 @@ export const Header: React.FC<HeaderProps> = ({
                 aria-label="ISLA Gaia - Biblioteca Digital - Página inicial"
               >
                 <img
-                  src="/isla-gaia.svg"
+                  src="/isla-gaia-logo.svg"
                   alt="ISLA Gaia"
                   className="h-12 w-auto"
                 />
