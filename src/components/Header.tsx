@@ -50,7 +50,12 @@ export const Header: React.FC<HeaderProps> = ({
               <img
                 src="/isla-gaia-logo.svg"
                 alt="ISLA Gaia"
-                className="h-20 w-auto"
+                className="h-20 w-auto dark:hidden"
+              />
+              <img
+                src="/isla-gaia-logo-dark.svg"
+                alt="ISLA Gaia"
+                className="h-20 w-auto hidden dark:block"
               />
             </a>
             <p className="text-base font-medium text-gray-600 dark:text-dark-text-secondary ml-1 mt-1">Biblioteca Digital</p>
@@ -124,8 +129,14 @@ export const Header: React.FC<HeaderProps> = ({
                 <img
                   src="/isla-gaia-logo.svg"
                   alt="ISLA Gaia"
-                  className="h-12 w-auto"
+                  className="h-12 w-auto dark:hidden"
                 />
+                <img
+                  src="/isla-gaia-logo-dark.svg"
+                  alt="ISLA Gaia"
+                  className="h-12 w-auto hidden dark:block"
+                />
+
               </a>
               <p className="text-xs font-medium text-gray-600 dark:text-dark-text-secondary ml-1">Biblioteca Digital</p>
             </div>
