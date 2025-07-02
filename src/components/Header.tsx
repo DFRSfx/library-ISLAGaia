@@ -7,6 +7,8 @@ interface HeaderProps {
   user: any;
   setUser: (user: any) => void;
   announce: (message: string) => void;
+  currentView: string;
+  setCurrentView: (view: string) => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -14,7 +16,9 @@ export const Header: React.FC<HeaderProps> = ({
   setSearchQuery,
   user,
   setUser,
-  announce
+  announce,
+  currentView,
+  setCurrentView
 }) => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
@@ -35,6 +39,32 @@ export const Header: React.FC<HeaderProps> = ({
     announce(isMobileMenuOpen ? 'Menu fechado' : 'Menu aberto');
   };
 
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (searchQuery.trim()) {
+      // Navegar para o catálogo se não estivermos já lá
+      if (currentView !== 'catalog') {
+        setCurrentView('catalog');
+      }
+      announce(`Pesquisando por "${searchQuery}" no catálogo`);
+    }
+  };
+
+  const handleSearchChange = (value: string) => {
+    setSearchQuery(value);
+    // Se há uma pesquisa ativa e não estamos no catálogo, navegar para lá
+    if (value.trim() && currentView !== 'catalog') {
+      setCurrentView('catalog');
+      announce('Navegando para o catálogo');
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      handleSearchSubmit(e as any);
+    }
+  };
+
   return (
     <header className="header bg-white dark:bg-dark-bg-secondary shadow-lg border-b border-gray-200 dark:border-dark-border" role="banner">
       <div className="container mx-auto px-4 py-4">
@@ -44,6 +74,11 @@ export const Header: React.FC<HeaderProps> = ({
           <div className="logo">
             <a
               href="/"
+              onClick={(e) => {
+                e.preventDefault();
+                setCurrentView('catalog');
+                announce('Navegando para a página inicial');
+              }}
               className="flex items-center hover:opacity-90 focus:opacity-90 focus:outline-2 focus:outline-isla-primary transition-opacity"
               aria-label="ISLA Gaia - Biblioteca Digital - Página inicial"
             >
@@ -63,7 +98,7 @@ export const Header: React.FC<HeaderProps> = ({
 
           {/* Global Search */}
           <div className="search-container flex-1 max-w-2xl mx-8">
-            <div className="relative">
+            <form onSubmit={handleSearchSubmit} className="relative">
               <label htmlFor="global-search" className="sr-only">
                 Pesquisar no catálogo da biblioteca
               </label>
@@ -71,20 +106,23 @@ export const Header: React.FC<HeaderProps> = ({
                 id="global-search"
                 type="search"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => handleSearchChange(e.target.value)}
+                onKeyDown={handleKeyDown}
                 placeholder="Pesquisar livros, artigos, teses..."
                 className="w-full px-4 py-3 pl-12 pr-4 text-gray-900 dark:text-dark-text bg-gray-50 dark:bg-dark-bg-tertiary border-2 border-gray-200 dark:border-dark-border rounded-lg focus:border-isla-primary focus:outline-none focus:ring-2 focus:ring-isla-primary/20 shadow-sm transition-all duration-200"
                 aria-describedby="search-help"
               />
-              <Search
-                className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-dark-text-muted"
-                size={20}
-                aria-hidden="true"
-              />
+              <button
+                type="submit"
+                className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-dark-text-muted hover:text-isla-primary dark:hover:text-isla-accent transition-colors"
+                aria-label="Executar pesquisa"
+              >
+                <Search size={20} />
+              </button>
               <div id="search-help" className="sr-only">
-                Digite sua pesquisa e pressione Enter ou use os filtros avançados
+                Digite sua pesquisa e pressione Enter ou clique no botão de pesquisa
               </div>
-            </div>
+            </form>
           </div>
 
           {/* User Area */}
@@ -123,6 +161,11 @@ export const Header: React.FC<HeaderProps> = ({
             <div className="logo">
               <a
                 href="/"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setCurrentView('catalog');
+                  announce('Navegando para a página inicial');
+                }}
                 className="flex items-center hover:opacity-90 focus:opacity-90 focus:outline-2 focus:outline-isla-primary transition-opacity"
                 aria-label="ISLA Gaia - Biblioteca Digital - Página inicial"
               >
@@ -172,7 +215,7 @@ export const Header: React.FC<HeaderProps> = ({
 
           {/* Search Bar - Always Visible on Mobile */}
           <div className="search-container">
-            <div className="relative">
+            <form onSubmit={handleSearchSubmit} className="relative">
               <label htmlFor="global-search-mobile" className="sr-only">
                 Pesquisar no catálogo da biblioteca
               </label>
@@ -180,16 +223,19 @@ export const Header: React.FC<HeaderProps> = ({
                 id="global-search-mobile"
                 type="search"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => handleSearchChange(e.target.value)}
+                onKeyDown={handleKeyDown}
                 placeholder="Pesquisar..."
                 className="w-full px-4 py-3 pl-12 pr-4 text-gray-900 dark:text-dark-text bg-gray-50 dark:bg-dark-bg-tertiary border-2 border-gray-200 dark:border-dark-border rounded-lg focus:border-isla-primary focus:outline-none focus:ring-2 focus:ring-isla-primary/20 shadow-sm transition-all duration-200 text-base"
               />
-              <Search
-                className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-dark-text-muted"
-                size={20}
-                aria-hidden="true"
-              />
-            </div>
+              <button
+                type="submit"
+                className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-dark-text-muted hover:text-isla-primary dark:hover:text-isla-accent transition-colors"
+                aria-label="Executar pesquisa"
+              >
+                <Search size={20} />
+              </button>
+            </form>
           </div>
         </div>
       </div>

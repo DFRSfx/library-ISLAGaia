@@ -102,6 +102,19 @@ function App() {
     setTimeout(() => setAnnouncements(''), 100);
   };
 
+  // Handle search query changes - clear filters when starting a new search
+  const handleSearchQueryChange = (query: string) => {
+    setSearchQuery(query);
+
+    // If starting a new search, clear area-specific filters to show global results
+    if (query.trim() && selectedFilters.area) {
+      setSelectedFilters(prev => ({
+        ...prev,
+        area: ''
+      }));
+    }
+  };
+
   const renderMainContent = () => {
     switch (currentView) {
       case 'catalog':
@@ -268,10 +281,12 @@ function App() {
 
       <Header
         searchQuery={searchQuery}
-        setSearchQuery={setSearchQuery}
+        setSearchQuery={handleSearchQueryChange}
         user={user}
         setUser={setUser}
         announce={announce}
+        currentView={currentView}
+        setCurrentView={setCurrentView}
       />
 
       <Navigation
