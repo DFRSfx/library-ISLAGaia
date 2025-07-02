@@ -6,6 +6,7 @@ import { SearchResults } from './components/SearchResults';
 import { Footer } from './components/Footer';
 import { UserProfile } from './components/UserProfile';
 import { AccessibilityControls } from './components/AccessibilityControls';
+import { ScrollToTop } from './components/ScrollToTop';
 import { AreaPage } from './components/AreaPage';
 import { DatabasesPage } from './components/DatabasesPage';
 import { AppBreadcrumb } from './components/AppBreadcrumb';
@@ -300,6 +301,8 @@ function App() {
         setDarkMode={setDarkMode}
         announce={announce}
       />
+
+      <ScrollToTop announce={announce} />
 
       <main
         ref={mainContentRef}

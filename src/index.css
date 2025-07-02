@@ -1270,3 +1270,77 @@ input[type="checkbox"]:checked {
 .dark .custom-checkbox:focus {
   box-shadow: 0 0 0 2px var(--isla-accent);
 }
+
+/* Scroll to Top Button */
+.scroll-to-top {
+  transform: translateY(0);
+  animation: slideInUp 0.3s ease-out;
+}
+
+.scroll-to-top:hover {
+  transform: translateY(-2px);
+}
+
+.scroll-to-top:active {
+  transform: translateY(0);
+}
+
+@keyframes slideInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Ajustar z-index para não interferir com outros elementos */
+.scroll-to-top {
+  z-index: 45;
+  /* Menor que os controlos de acessibilidade (z-50) */
+}
+
+/* No mobile, posicionar ligeiramente mais para cima para não interferir com navegação */
+@media (max-width: 768px) {
+  .scroll-to-top {
+    bottom: 5rem;
+    /* Acima da navegação mobile se existir */
+    right: 1rem;
+    width: 3rem;
+    height: 3rem;
+  }
+
+  .scroll-to-top svg {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+}
+
+/* Garantir que o botão não seja cortado em ecrãs pequenos */
+@media (max-width: 480px) {
+  .scroll-to-top {
+    bottom: 4.5rem;
+    right: 0.75rem;
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .scroll-to-top svg {
+    width: 1rem;
+    height: 1rem;
+  }
+}
+
+/* Dark mode específico para o scroll to top */
+.dark .scroll-to-top {
+  background-color: var(--isla-primary);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+}
+
+.dark .scroll-to-top:hover {
+  background-color: var(--isla-primary-light);
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
+}
