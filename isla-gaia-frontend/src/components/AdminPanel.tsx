@@ -1,0 +1,762 @@
+import React, { useState, useEffect } from 'react';
+import {
+    Users,
+    BookOpen,
+    Calendar,
+    Settings,
+    BarChart3,
+    UserPlus,
+    Book,
+    AlertTriangle,
+    CheckCircle,
+    Clock,
+    Search,
+    Filter,
+    Download,
+    Edit,
+    Trash2,
+    Eye,
+    RefreshCw
+} from 'lucide-react';
+import { AppBreadcrumb } from './AppBreadcrumb';
+
+interface AdminPanelProps {
+    user: any;
+    announce: (message: string) => void;
+}
+
+interface DashboardStats {
+    users: {
+        student: number;
+        teacher: number;
+        researcher: number;
+        staff: number;
+        admin: number;
+    };
+    resources: {
+        book: number;
+        article: number;
+        thesis: number;
+        multimedia: number;
+        document: number;
+    };
+    activeLoans: number;
+    overdueLoans: number;
+    activeReservations: number;
+    recentActivity: Array<{ date: string; count: number }>;
+}
+
+interface User {
+    id: number;
+    email: string;
+    first_name: string;
+    last_name: string;
+    account_type: string;
+    student_number?: string;
+    employee_number?: string;
+    phone?: string;
+    department?: string;
+    course?: string;
+    is_active: boolean;
+    email_verified: boolean;
+    created_at: string;
+    last_login?: string;
+}
+
+interface Loan {
+    id: number;
+    loan_date: string;
+    due_date: string;
+    return_date?: string;
+    renewal_count: number;
+    max_renewals: number;
+    status: string;
+    notes?: string;
+    first_name: string;
+    last_name: string;
+    email: string;
+    account_type: string;
+    title: string;
+    authors: string[];
+    resource_type: string;
+    created_by_name: string;
+}
+
+export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
+    const [activeTab, setActiveTab] = useState('dashboard');
+    const [isLoading, setIsLoading] = useState(false);
+    const [stats, setStats] = useState<DashboardStats | null>(null);
+    const [users, setUsers] = useState<User[]>([]);
+    const [loans, setLoans] = useState<Loan[]>([]);
+    const [searchTerm, setSearchTerm] = useState('');
+    const [filterType, setFilterType] = useState('');
+    const [currentPage, setCurrentPage] = useState(1);
+    const [totalPages, setTotalPages] = useState(1);
+
+    const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
+
+    const getAuthHeaders = () => {
+        const token = localStorage.getItem('authToken');
+        return {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+        };
+    };
+
+    // Check if user is admin
+    if (user?.accountType !== 'admin') {
+        return (
+            <div className="container mx-auto px-4 py-8">
+                <div className="text-center bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-12">
+                    <AlertTriangle size={64} className="mx-auto text-yellow-500 mb-4" />
+                    <h2 className="text-2xl font-bold text-gray-900 dark:text-dark-text mb-4">Acesso Negado</h2>
+                    <p className="text-gray-600 dark:text-dark-text-secondary">
+                        Apenas administradores podem aceder a esta área.
+                    </p>
+                </div>
+            </div>
+        );
+    }
+
+    const fetchDashboardStats = async () => {
+        try {
+            setIsLoading(true);
+            const response = await fetch(`${API_BASE_URL}/admin/dashboard`, {
+                headers: getAuthHeaders()
+            });
+
+            if (!response.ok) {
+                throw new Error('Failed to fetch dashboard stats');
+            }
+
+            const data = await response.json();
+            setStats(data);
+        } catch (error) {
+            console.error('Dashboard stats error:', error);
+            announce('Erro ao carregar estatísticas');
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const fetchUsers = async (page = 1, search = '', accountType = '') => {
+        try {
+            setIsLoading(true);
+            const params = new URLSearchParams({
+                page: page.toString(),
+                limit: '20'
+            });
+
+            if (search) params.append('search', search);
+            if (accountType) params.append('accountType', accountType);
+
+            const response = await fetch(`${API_BASE_URL}/admin/users?${params}`, {
+                headers: getAuthHeaders()
+            });
+
+            if (!response.ok) {
+                throw new Error('Failed to fetch users');
+            }
+
+            const data = await response.json();
+            setUsers(data.data);
+            setTotalPages(data.pagination.totalPages);
+        } catch (error) {
+            console.error('Users fetch error:', error);
+            announce('Erro ao carregar utilizadores');
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const fetchLoans = async (page = 1, status = '', userId = '') => {
+        try {
+            setIsLoading(true);
+            const params = new URLSearchParams({
+                page: page.toString(),
+                limit: '20'
+            });
+
+            if (status) params.append('status', status);
+            if (userId) params.append('userId', userId);
+
+            const response = await fetch(`${API_BASE_URL}/admin/loans?${params}`, {
+                headers: getAuthHeaders()
+            });
+
+            if (!response.ok) {
+                throw new Error('Failed to fetch loans');
+            }
+
+            const data = await response.json();
+            setLoans(data.data);
+            setTotalPages(data.pagination.totalPages);
+        } catch (error) {
+            console.error('Loans fetch error:', error);
+            announce('Erro ao carregar empréstimos');
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const handleReturnLoan = async (loanId: number) => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/admin/loans/${loanId}/return`, {
+                method: 'POST',
+                body: JSON.stringify({ isActive: !currentStatus })
+            });
+
+            if (!response.ok) {
+                throw new Error('Failed to update user status');
+            }
+
+            announce(`Utilizador ${!currentStatus ? 'ativado' : 'desativado'} com sucesso`);
+            fetchUsers(currentPage, searchTerm, filterType);
+        } catch (error) {
+            console.error('Update user status error:', error);
+            announce('Erro ao atualizar estado do utilizador');
+        }
+    };
+
+    useEffect(() => {
+        if (activeTab === 'dashboard') {
+            fetchDashboardStats();
+        } else if (activeTab === 'users') {
+            fetchUsers(currentPage, searchTerm, filterType);
+        } else if (activeTab === 'loans') {
+            fetchLoans(currentPage, filterType);
+        }
+    }, [activeTab, currentPage, searchTerm, filterType]);
+
+    const formatDate = (dateString: string) => {
+        return new Date(dateString).toLocaleDateString('pt-PT');
+    };
+
+    const formatDateTime = (dateString: string) => {
+        return new Date(dateString).toLocaleString('pt-PT');
+    };
+
+    const getStatusColor = (status: string) => {
+        switch (status) {
+            case 'active': return 'text-green-600 bg-green-50 dark:text-green-400 dark:bg-green-900/20';
+            case 'overdue': return 'text-red-600 bg-red-50 dark:text-red-400 dark:bg-red-900/20';
+            case 'returned': return 'text-gray-600 bg-gray-50 dark:text-gray-400 dark:bg-gray-800';
+            default: return 'text-gray-600 bg-gray-50 dark:text-gray-400 dark:bg-gray-800';
+        }
+    };
+
+    const getAccountTypeLabel = (type: string) => {
+        switch (type) {
+            case 'student': return 'Estudante';
+            case 'teacher': return 'Docente';
+            case 'researcher': return 'Investigador';
+            case 'staff': return 'Funcionário';
+            case 'admin': return 'Administrador';
+            default: return type;
+        }
+    };
+
+    const tabs = [
+        { id: 'dashboard', label: 'Painel Principal', icon: BarChart3 },
+        { id: 'users', label: 'Utilizadores', icon: Users },
+        { id: 'loans', label: 'Empréstimos', icon: BookOpen },
+        { id: 'settings', label: 'Configurações', icon: Settings }
+    ];
+
+    return (
+        <div className="container mx-auto px-4 py-8">
+            <AppBreadcrumb currentView="admin" />
+
+            <div className="mb-8">
+                <h1 className="text-3xl font-bold text-gray-900 dark:text-dark-text mb-2">
+                    Painel de Administração
+                </h1>
+                <p className="text-gray-600 dark:text-dark-text-secondary">
+                    Gestão completa da biblioteca digital
+                </p>
+            </div>
+
+            {/* Tab Navigation */}
+            <div className="mb-8">
+                <nav className="flex space-x-1 bg-gray-100 dark:bg-dark-bg-tertiary p-1 rounded-lg">
+                    {tabs.map(({ id, label, icon: Icon }) => (
+                        <button
+                            key={id}
+                            onClick={() => {
+                                setActiveTab(id);
+                                setCurrentPage(1);
+                                setSearchTerm('');
+                                setFilterType('');
+                            }}
+                            className={`flex items-center space-x-2 px-4 py-2 rounded-md text-sm font-medium transition-colors ${activeTab === id
+                                    ? 'bg-white dark:bg-dark-bg-secondary text-isla-primary shadow-sm'
+                                    : 'text-gray-600 dark:text-dark-text-secondary hover:text-gray-900 dark:hover:text-dark-text'
+                                }`}
+                        >
+                            <Icon size={16} />
+                            <span>{label}</span>
+                        </button>
+                    ))}
+                </nav>
+            </div>
+
+            {/* Dashboard Tab */}
+            {activeTab === 'dashboard' && (
+                <div className="space-y-6">
+                    {/* Stats Cards */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                        <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
+                            <div className="flex items-center">
+                                <Users className="h-8 w-8 text-isla-primary" />
+                                <div className="ml-4">
+                                    <p className="text-sm font-medium text-gray-600 dark:text-dark-text-secondary">
+                                        Total de Utilizadores
+                                    </p>
+                                    <p className="text-2xl font-bold text-gray-900 dark:text-dark-text">
+                                        {stats ? Object.values(stats.users).reduce((a, b) => a + b, 0) : 0}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
+                            <div className="flex items-center">
+                                <BookOpen className="h-8 w-8 text-isla-primary" />
+                                <div className="ml-4">
+                                    <p className="text-sm font-medium text-gray-600 dark:text-dark-text-secondary">
+                                        Total de Recursos
+                                    </p>
+                                    <p className="text-2xl font-bold text-gray-900 dark:text-dark-text">
+                                        {stats ? Object.values(stats.resources).reduce((a, b) => a + b, 0) : 0}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
+                            <div className="flex items-center">
+                                <Calendar className="h-8 w-8 text-green-600" />
+                                <div className="ml-4">
+                                    <p className="text-sm font-medium text-gray-600 dark:text-dark-text-secondary">
+                                        Empréstimos Ativos
+                                    </p>
+                                    <p className="text-2xl font-bold text-gray-900 dark:text-dark-text">
+                                        {stats?.activeLoans || 0}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
+                            <div className="flex items-center">
+                                <AlertTriangle className="h-8 w-8 text-red-600" />
+                                <div className="ml-4">
+                                    <p className="text-sm font-medium text-gray-600 dark:text-dark-text-secondary">
+                                        Empréstimos em Atraso
+                                    </p>
+                                    <p className="text-2xl font-bold text-gray-900 dark:text-dark-text">
+                                        {stats?.overdueLoans || 0}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* User Type Breakdown */}
+                    {stats && (
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
+                                <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-4">
+                                    Utilizadores por Tipo
+                                </h3>
+                                <div className="space-y-3">
+                                    {Object.entries(stats.users).map(([type, count]) => (
+                                        <div key={type} className="flex justify-between items-center">
+                                            <span className="text-sm text-gray-600 dark:text-dark-text-secondary">
+                                                {getAccountTypeLabel(type)}
+                                            </span>
+                                            <span className="text-sm font-medium text-gray-900 dark:text-dark-text">
+                                                {count}
+                                            </span>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
+                                <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-4">
+                                    Recursos por Tipo
+                                </h3>
+                                <div className="space-y-3">
+                                    {Object.entries(stats.resources).map(([type, count]) => (
+                                        <div key={type} className="flex justify-between items-center">
+                                            <span className="text-sm text-gray-600 dark:text-dark-text-secondary">
+                                                {type === 'book' ? 'Livros' :
+                                                    type === 'article' ? 'Artigos' :
+                                                        type === 'thesis' ? 'Teses' :
+                                                            type === 'multimedia' ? 'Multimédia' :
+                                                                'Documentos'}
+                                            </span>
+                                            <span className="text-sm font-medium text-gray-900 dark:text-dark-text">
+                                                {count}
+                                            </span>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            )}
+
+            {/* Users Tab */}
+            {activeTab === 'users' && (
+                <div className="space-y-6">
+                    {/* Search and Filters */}
+                    <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
+                        <div className="flex flex-col md:flex-row md:items-center md:justify-between space-y-4 md:space-y-0">
+                            <div className="flex-1 max-w-md">
+                                <div className="relative">
+                                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
+                                    <input
+                                        type="search"
+                                        placeholder="Pesquisar utilizadores..."
+                                        value={searchTerm}
+                                        onChange={(e) => {
+                                            setSearchTerm(e.target.value);
+                                            setCurrentPage(1);
+                                        }}
+                                        className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="flex items-center space-x-3">
+                                <select
+                                    value={filterType}
+                                    onChange={(e) => {
+                                        setFilterType(e.target.value);
+                                        setCurrentPage(1);
+                                    }}
+                                    className="px-3 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
+                                >
+                                    <option value="">Todos os tipos</option>
+                                    <option value="student">Estudantes</option>
+                                    <option value="teacher">Docentes</option>
+                                    <option value="researcher">Investigadores</option>
+                                    <option value="staff">Funcionários</option>
+                                    <option value="admin">Administradores</option>
+                                </select>
+
+                                <button
+                                    onClick={() => fetchUsers(currentPage, searchTerm, filterType)}
+                                    disabled={isLoading}
+                                    className="p-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark disabled:opacity-50 transition-colors"
+                                >
+                                    <RefreshCw size={16} className={isLoading ? 'animate-spin' : ''} />
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Users Table */}
+                    <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border overflow-hidden">
+                        <div className="px-6 py-4 border-b border-gray-200 dark:border-dark-border">
+                            <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text">
+                                Utilizadores
+                            </h3>
+                        </div>
+
+                        <div className="overflow-x-auto">
+                            <table className="w-full">
+                                <thead className="bg-gray-50 dark:bg-dark-bg-tertiary">
+                                    <tr>
+                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
+                                            Utilizador
+                                        </th>
+                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
+                                            Tipo
+                                        </th>
+                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
+                                            Estado
+                                        </th>
+                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
+                                            Último Login
+                                        </th>
+                                        <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
+                                            Ações
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-gray-200 dark:divide-dark-border">
+                                    {users.map((user) => (
+                                        <tr key={user.id} className="hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary">
+                                            <td className="px-6 py-4 whitespace-nowrap">
+                                                <div className="flex items-center">
+                                                    <div className="w-10 h-10 bg-isla-primary rounded-full flex items-center justify-center">
+                                                        <Users size={16} className="text-white" />
+                                                    </div>
+                                                    <div className="ml-4">
+                                                        <div className="text-sm font-medium text-gray-900 dark:text-dark-text">
+                                                            {user.first_name} {user.last_name}
+                                                        </div>
+                                                        <div className="text-sm text-gray-500 dark:text-dark-text-muted">
+                                                            {user.email}
+                                                        </div>
+                                                        {user.student_number && (
+                                                            <div className="text-xs text-gray-400 dark:text-dark-text-muted">
+                                                                Nº: {user.student_number}
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td className="px-6 py-4 whitespace-nowrap">
+                                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 dark:bg-dark-bg-tertiary text-gray-800 dark:text-dark-text">
+                                                    {getAccountTypeLabel(user.account_type)}
+                                                </span>
+                                            </td>
+                                            <td className="px-6 py-4 whitespace-nowrap">
+                                                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${user.is_active
+                                                        ? 'bg-green-100 dark:bg-green-900/20 text-green-800 dark:text-green-400'
+                                                        : 'bg-red-100 dark:bg-red-900/20 text-red-800 dark:text-red-400'
+                                                    }`}>
+                                                    {user.is_active ? 'Ativo' : 'Inativo'}
+                                                </span>
+                                            </td>
+                                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-dark-text-muted">
+                                                {user.last_login ? formatDateTime(user.last_login) : 'Nunca'}
+                                            </td>
+                                            <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium space-x-2">
+                                                <button
+                                                    onClick={() => toggleUserStatus(user.id, user.is_active)}
+                                                    className={`inline-flex items-center px-3 py-1 rounded-md text-xs font-medium ${user.is_active
+                                                            ? 'bg-red-100 dark:bg-red-900/20 text-red-700 dark:text-red-400 hover:bg-red-200'
+                                                            : 'bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-400 hover:bg-green-200'
+                                                        } transition-colors`}
+                                                >
+                                                    {user.is_active ? 'Desativar' : 'Ativar'}
+                                                </button>
+                                                <button className="inline-flex items-center px-3 py-1 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text hover:bg-gray-200 dark:hover:bg-dark-bg rounded-md text-xs font-medium transition-colors">
+                                                    <Edit size={12} className="mr-1" />
+                                                    Editar
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        {/* Pagination */}
+                        {totalPages > 1 && (
+                            <div className="px-6 py-4 border-t border-gray-200 dark:border-dark-border">
+                                <div className="flex items-center justify-between">
+                                    <div className="text-sm text-gray-500 dark:text-dark-text-muted">
+                                        Página {currentPage} de {totalPages}
+                                    </div>
+                                    <div className="flex space-x-2">
+                                        <button
+                                            onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                                            disabled={currentPage === 1}
+                                            className="px-3 py-1 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-200 dark:hover:bg-dark-bg transition-colors"
+                                        >
+                                            Anterior
+                                        </button>
+                                        <button
+                                            onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                                            disabled={currentPage === totalPages}
+                                            className="px-3 py-1 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-200 dark:hover:bg-dark-bg transition-colors"
+                                        >
+                                            Seguinte
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            )}
+
+            {/* Loans Tab */}
+            {activeTab === 'loans' && (
+                <div className="space-y-6">
+                    {/* Filters */}
+                    <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
+                        <div className="flex items-center space-x-4">
+                            <select
+                                value={filterType}
+                                onChange={(e) => {
+                                    setFilterType(e.target.value);
+                                    setCurrentPage(1);
+                                }}
+                                className="px-3 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
+                            >
+                                <option value="">Todos os estados</option>
+                                <option value="active">Ativos</option>
+                                <option value="overdue">Em atraso</option>
+                                <option value="returned">Devolvidos</option>
+                            </select>
+
+                            <button
+                                onClick={() => fetchLoans(currentPage, filterType)}
+                                disabled={isLoading}
+                                className="p-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark disabled:opacity-50 transition-colors"
+                            >
+                                <RefreshCw size={16} className={isLoading ? 'animate-spin' : ''} />
+                            </button>
+                        </div>
+                    </div>
+
+                    {/* Loans Table */}
+                    <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border overflow-hidden">
+                        <div className="px-6 py-4 border-b border-gray-200 dark:border-dark-border">
+                            <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text">
+                                Empréstimos
+                            </h3>
+                        </div>
+
+                        <div className="overflow-x-auto">
+                            <table className="w-full">
+                                <thead className="bg-gray-50 dark:bg-dark-bg-tertiary">
+                                    <tr>
+                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
+                                            Utilizador
+                                        </th>
+                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
+                                            Recurso
+                                        </th>
+                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
+                                            Datas
+                                        </th>
+                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
+                                            Estado
+                                        </th>
+                                        <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
+                                            Ações
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-gray-200 dark:divide-dark-border">
+                                    {loans.map((loan) => (
+                                        <tr key={loan.id} className="hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary">
+                                            <td className="px-6 py-4 whitespace-nowrap">
+                                                <div className="text-sm font-medium text-gray-900 dark:text-dark-text">
+                                                    {loan.first_name} {loan.last_name}
+                                                </div>
+                                                <div className="text-sm text-gray-500 dark:text-dark-text-muted">
+                                                    {loan.email}
+                                                </div>
+                                            </td>
+                                            <td className="px-6 py-4">
+                                                <div className="text-sm font-medium text-gray-900 dark:text-dark-text line-clamp-2">
+                                                    {loan.title}
+                                                </div>
+                                                <div className="text-sm text-gray-500 dark:text-dark-text-muted">
+                                                    {Array.isArray(loan.authors) ? loan.authors.join(', ') : loan.authors}
+                                                </div>
+                                            </td>
+                                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-dark-text-muted">
+                                                <div>Emp: {formatDate(loan.loan_date)}</div>
+                                                <div>Dev: {formatDate(loan.due_date)}</div>
+                                                {loan.return_date && (
+                                                    <div>Ret: {formatDate(loan.return_date)}</div>
+                                                )}
+                                            </td>
+                                            <td className="px-6 py-4 whitespace-nowrap">
+                                                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(loan.status)}`}>
+                                                    {loan.status === 'active' ? 'Ativo' :
+                                                        loan.status === 'overdue' ? 'Em atraso' :
+                                                            loan.status === 'returned' ? 'Devolvido' : loan.status}
+                                                </span>
+                                            </td>
+                                            <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                                {loan.status === 'active' && (
+                                                    <button
+                                                        onClick={() => handleReturnLoan(loan.id)}
+                                                        className="inline-flex items-center px-3 py-1 bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-400 hover:bg-green-200 rounded-md text-xs font-medium transition-colors"
+                                                    >
+                                                        <CheckCircle size={12} className="mr-1" />
+                                                        Devolver
+                                                    </button>
+                                                )}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        {/* Pagination */}
+                        {totalPages > 1 && (
+                            <div className="px-6 py-4 border-t border-gray-200 dark:border-dark-border">
+                                <div className="flex items-center justify-between">
+                                    <div className="text-sm text-gray-500 dark:text-dark-text-muted">
+                                        Página {currentPage} de {totalPages}
+                                    </div>
+                                    <div className="flex space-x-2">
+                                        <button
+                                            onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                                            disabled={currentPage === 1}
+                                            className="px-3 py-1 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-200 dark:hover:bg-dark-bg transition-colors"
+                                        >
+                                            Anterior
+                                        </button>
+                                        <button
+                                            onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                                            disabled={currentPage === totalPages}
+                                            className="px-3 py-1 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-200 dark:hover:bg-dark-bg transition-colors"
+                                        >
+                                            Seguinte
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            )}
+
+            {/* Settings Tab */}
+            {activeTab === 'settings' && (
+                <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
+                    <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-4">
+                        Configurações do Sistema
+                    </h3>
+                    <p className="text-gray-600 dark:text-dark-text-secondary">
+                        Funcionalidade em desenvolvimento. Aqui poderá configurar as definições da biblioteca.
+                    </p>
+                </div>
+            )}
+
+            {isLoading && (
+                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                    <div className="bg-white dark:bg-dark-bg-secondary rounded-lg p-6 flex items-center space-x-3">
+                        <div className="w-6 h-6 border-2 border-isla-primary border-t-transparent rounded-full animate-spin"></div>
+                        <span className="text-gray-900 dark:text-dark-text">A carregar...</span>
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+};
+body: JSON.stringify({ notes: 'Returned via admin panel' })
+      });
+
+if (!response.ok) {
+    throw new Error('Failed to return loan');
+}
+
+announce('Empréstimo devolvido com sucesso');
+fetchLoans(currentPage, filterType);
+    } catch (error) {
+    console.error('Return loan error:', error);
+    announce('Erro ao devolver empréstimo');
+}
+  };
+
+const toggleUserStatus = async (userId: number, currentStatus: boolean) => {
+    try {
+        const response = await fetch(`${API_BASE_URL}/admin/users/${userId}`, {
+            method: 'PUT',
+            headers: getAuthHeaders(),

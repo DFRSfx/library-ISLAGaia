@@ -9,6 +9,8 @@ import { AccessibilityControls } from './components/AccessibilityControls';
 import { ScrollToTop } from './components/ScrollToTop';
 import { AreaPage } from './components/AreaPage';
 import { DatabasesPage } from './components/DatabasesPage';
+import { AdminPanel } from './components/AdminPanel';
+import { LoginModal } from './components/LoginModal';
 import { AppBreadcrumb } from './components/AppBreadcrumb';
 import { mockData } from './data/mockData';
 import { ResourceItem } from './types/library';
@@ -19,22 +21,70 @@ function App() {
   const [selectedFilters, setSelectedFilters] = useState({
     area: '',
     type: '',
-    availability: '',
-    language: '',
-    year: ''
-  });
-  const [searchResults, setSearchResults] = useState<ResourceItem[]>(mockData);
-  const [darkMode, setDarkMode] = useState(() => {
-    // Check for saved theme preference or default to light mode
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('theme');
-      return saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    const [selectedFilters, setSelectedFilters] = useState({
+      area: '',
+      type: '',
+      availability: '',
+      language: '',
+      year: ''
+    });
+    const [searchResults, setSearchResults] = useState<ResourceItem[]>(mockData);
+    const [darkMode, setDarkMode] = useState(() => {
+      // Check for saved theme preference or default to light mode
+      if (typeof window !== 'undefined') {
+        const saved = localStorage.getItem('theme');
+        return saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      }
+      return false;
+    });
+    const [user, setUser] = useState<any>(null);
+    const [announcements, setAnnouncements] = useState('');
+    const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
+    const mainContentRef = useRef<HTMLDivElement>(null);
+
+    const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
+
+    // Check for existing authentication on app load
+    useEffect(() => {
+    const token = localStorage.getItem('authToken');
+    if (token) {
+      // Verify token and get user profile
+      fetchUserProfile(token);
     }
-    return false;
-  });
-  const [user, setUser] = useState(null);
-  const [announcements, setAnnouncements] = useState('');
-  const mainContentRef = useRef<HTMLDivElement>(null);
+  }, []);
+
+  const fetchUserProfile = async (token: string) => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/auth/profile`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (response.ok) {
+        const userData = await response.json();
+        setUser({
+          id: userData.id,
+          name: `${userData.first_name} ${userData.last_name}`,
+          type: userData.account_type === 'student' ? 'Estudante' :
+            userData.account_type === 'teacher' ? 'Docente' :
+              userData.account_type === 'researcher' ? 'Investigador' :
+                userData.account_type === 'staff' ? 'Funcionário' :
+                  userData.account_type === 'admin' ? 'Administrador' : 'Utilizador',
+          email: userData.email,
+          accountType: userData.account_type
+        });
+      } else {
+        // Token is invalid, remove it
+        localStorage.removeItem('authToken');
+      }
+    } catch (error) {
+      console.error('Failed to fetch user profile:', error);
+      localStorage.removeItem('authToken');
+    }
+  };
 
   // Apply theme to document
   useEffect(() => {
@@ -50,8 +100,97 @@ function App() {
     }
   }, [darkMode]);
 
-  // Search functionality
-  useEffect(() => {
+  // Fetch resources from backend or use mock data as fallback
+  const fetchResources = async () => {
+    try {
+      setIsLoading(true);
+      const params = new URLSearchParams();
+
+      if (searchQuery) params.append('search', searchQuery);
+      if (selectedFilters.type) params.append('type', selectedFilters.type.toLowerCase());
+      if (selectedFilters.language) {
+        const langMap: { [key: string]: string } = {
+          'Português': 'portuguese',
+          'Inglês': 'english',
+          'Espanhol': 'spanish',
+          'Francês': 'french'
+        };
+        params.append('language', langMap[selectedFilters.language] || 'portuguese');
+      }
+      if (selectedFilters.availability) {
+        const availMap: { [key: string]: string } = {
+          'Disponível': 'available',
+          'Emprestado': 'borrowed',
+          'Só Digital': 'digital_only',
+          'Reservado': 'reserved'
+        };
+        params.append('availability', availMap[selectedFilters.availability] || 'available');
+      }
+      if (selectedFilters.year) params.append('year', selectedFilters.year);
+
+      // Map current view to area filter
+      const areaMapping: { [key: string]: number } = {
+        'management': 1, // Gestão e Economia
+        'technology': 2, // Tecnologia e Multimédia
+        'tourism': 3,    // Turismo e Hotelaria
+        'communication': 4 // Comunicação
+      };
+
+      if (areaMapping[currentView]) {
+        params.append('area', areaMapping[currentView].toString());
+      } else if (selectedFilters.area) {
+        // Map area name to ID - you'll need to implement this mapping
+        params.append('area', selectedFilters.area);
+      }
+
+      const response = await fetch(`${API_BASE_URL}/resources?${params}`);
+
+      if (response.ok) {
+        const data = await response.json();
+        // Transform backend data to frontend format
+        const transformedResults = data.data.map((item: any) => ({
+          id: item.id.toString(),
+          tipo: item.resource_type === 'book' ? 'Livro' :
+            item.resource_type === 'article' ? 'Artigo' :
+              item.resource_type === 'thesis' ? 'Tese' :
+                item.resource_type === 'multimedia' ? 'Multimédia' : 'Documento',
+          titulo: item.title,
+          autores: Array.isArray(item.authors) ? item.authors : [item.authors],
+          ano: item.publication_year,
+          area: item.area_name,
+          idioma: item.language === 'portuguese' ? 'Português' :
+            item.language === 'english' ? 'Inglês' :
+              item.language === 'spanish' ? 'Espanhol' :
+                item.language === 'french' ? 'Francês' : 'Português',
+          disponibilidade: item.availability_status === 'available' ? 'Disponível' :
+            item.availability_status === 'borrowed' ? 'Emprestado' :
+              item.availability_status === 'digital_only' ? 'Só Digital' :
+                item.availability_status === 'reserved' ? 'Reservado' : 'Disponível',
+          localizacao: item.physical_location || item.digital_url || 'N/A',
+          resumo: item.abstract || 'Resumo não disponível',
+          palavrasChave: Array.isArray(item.keywords) ? item.keywords : [],
+          formatosDisponiveis: Array.isArray(item.formats_available) ? item.formats_available : ['Físico'],
+          avaliacaoAcessibilidade: item.accessibility_rating || 'N/A'
+        }));
+
+        setSearchResults(transformedResults);
+        announce(`${transformedResults.length} resultados encontrados`);
+      } else {
+        // Fallback to mock data if backend is not available
+        console.warn('Backend not available, using mock data');
+        applyMockFilters();
+      }
+    } catch (error) {
+      console.error('Failed to fetch resources:', error);
+      // Fallback to mock data
+      applyMockFilters();
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Fallback function to filter mock data
+  const applyMockFilters = () => {
     let filtered = mockData;
 
     // Filter by current view area if it's an area-specific view
@@ -96,6 +235,15 @@ function App() {
 
     setSearchResults(filtered);
     announce(`${filtered.length} resultados encontrados`);
+  };
+
+  // Search functionality
+  useEffect(() => {
+    const debounceTimeout = setTimeout(() => {
+      fetchResources();
+    }, 300); // Debounce search requests
+
+    return () => clearTimeout(debounceTimeout);
   }, [searchQuery, selectedFilters, currentView]);
 
   const announce = (message: string) => {
@@ -114,6 +262,31 @@ function App() {
         area: ''
       }));
     }
+  };
+
+  const handleLogin = (userData: any) => {
+    setUser(userData);
+    setIsLoginModalOpen(false);
+
+    // Redirect admin users to admin panel
+    if (userData.accountType === 'admin') {
+      setCurrentView('admin');
+    }
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('authToken');
+    setUser(null);
+    announce('Logout realizado com sucesso');
+
+    // Redirect to catalog if in admin area
+    if (currentView === 'admin') {
+      setCurrentView('catalog');
+    }
+  };
+
+  const handleLoginClick = () => {
+    setIsLoginModalOpen(true);
   };
 
   const renderMainContent = () => {
@@ -138,6 +311,7 @@ function App() {
                     results={searchResults}
                     query={searchQuery}
                     announce={announce}
+                    isLoading={isLoading}
                   />
                 </div>
               </div>
@@ -154,6 +328,7 @@ function App() {
             selectedFilters={selectedFilters}
             setSelectedFilters={setSelectedFilters}
             announce={announce}
+            isLoading={isLoading}
           />
         );
 
@@ -166,6 +341,7 @@ function App() {
             selectedFilters={selectedFilters}
             setSelectedFilters={setSelectedFilters}
             announce={announce}
+            isLoading={isLoading}
           />
         );
 
@@ -178,6 +354,7 @@ function App() {
             selectedFilters={selectedFilters}
             setSelectedFilters={setSelectedFilters}
             announce={announce}
+            isLoading={isLoading}
           />
         );
 
@@ -190,6 +367,7 @@ function App() {
             selectedFilters={selectedFilters}
             setSelectedFilters={setSelectedFilters}
             announce={announce}
+            isLoading={isLoading}
           />
         );
 
@@ -198,6 +376,9 @@ function App() {
 
       case 'profile':
         return <UserProfile user={user} setUser={setUser} announce={announce} />;
+
+      case 'admin':
+        return <AdminPanel user={user} announce={announce} />;
 
       case 'help':
         return (
@@ -284,7 +465,8 @@ function App() {
         searchQuery={searchQuery}
         setSearchQuery={handleSearchQueryChange}
         user={user}
-        setUser={setUser}
+        onLogin={handleLoginClick}
+        onLogout={handleLogout}
         announce={announce}
         currentView={currentView}
         setCurrentView={setCurrentView}
@@ -294,6 +476,7 @@ function App() {
         currentView={currentView}
         setCurrentView={setCurrentView}
         announce={announce}
+        user={user}
       />
 
       <AccessibilityControls
@@ -315,6 +498,21 @@ function App() {
       </main>
 
       <Footer />
+
+      {/* Login Modal */}
+      <LoginModal
+        isOpen={isLoginModalOpen}
+        onClose={() => setIsLoginModalOpen(false)}
+        onLogin={handleLogin}
+        announce={announce}
+      />
+
+      {/* Global Loading Overlay */}
+      {isLoading && (
+        <div className="fixed top-0 left-0 right-0 z-40 bg-gray-100 dark:bg-dark-bg-secondary border-b border-gray-200 dark:border-dark-border">
+          <div className="h-1 bg-isla-primary animate-pulse"></div>
+        </div>
+      )}
     </div>
   );
 }

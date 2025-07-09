@@ -5,7 +5,8 @@ interface HeaderProps {
   searchQuery: string;
   setSearchQuery: (query: string) => void;
   user: any;
-  setUser: (user: any) => void;
+  onLogin: () => void;
+  onLogout: () => void;
   announce: (message: string) => void;
   currentView: string;
   setCurrentView: (view: string) => void;
@@ -15,24 +16,13 @@ export const Header: React.FC<HeaderProps> = ({
   searchQuery,
   setSearchQuery,
   user,
-  setUser,
+  onLogin,
+  onLogout,
   announce,
   currentView,
   setCurrentView
 }) => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-
-  const handleLogin = () => {
-    setUser({ name: 'Maria Silva', type: 'Estudante' });
-    announce('Login realizado com sucesso');
-    setIsMobileMenuOpen(false);
-  };
-
-  const handleLogout = () => {
-    setUser(null);
-    announce('Logout realizado com sucesso');
-    setIsMobileMenuOpen(false);
-  };
 
   const toggleMobileMenu = () => {
     setIsMobileMenuOpen(!isMobileMenuOpen);
@@ -93,7 +83,7 @@ export const Header: React.FC<HeaderProps> = ({
                 className="h-20 w-auto hidden dark:block"
               />
             </a>
-            <p className="text-base font-medium text-gray-600 dark:text-dark-text-secondary ml-1 mt-1">Biblioteca Digital</p>
+            <p className="text-xl font-medium text-gray-600 dark:text-dark-text-secondary ml-1 mt-1">Biblioteca Digital</p>
           </div>
 
           {/* Global Search */}
@@ -133,17 +123,37 @@ export const Header: React.FC<HeaderProps> = ({
                   <p className="text-sm font-medium text-gray-900 dark:text-dark-text">{user.name}</p>
                   <p className="text-xs text-gray-600 dark:text-dark-text-secondary">{user.type}</p>
                 </div>
-                <button
-                  onClick={handleLogout}
-                  className="p-3 text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary transition-colors"
-                  aria-label="Fazer logout"
-                >
-                  <LogOut size={20} />
-                </button>
+                <div className="flex items-center space-x-2">
+                  {/* Profile/Admin Button */}
+                  <button
+                    onClick={() => {
+                      if (user.accountType === 'admin') {
+                        setCurrentView('admin');
+                        announce('Navegando para painel de administração');
+                      } else {
+                        setCurrentView('profile');
+                        announce('Navegando para perfil do utilizador');
+                      }
+                    }}
+                    className="p-3 text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary transition-colors"
+                    aria-label={user.accountType === 'admin' ? 'Aceder ao painel de administração' : 'Ver perfil'}
+                  >
+                    <User size={20} />
+                  </button>
+
+                  {/* Logout Button */}
+                  <button
+                    onClick={onLogout}
+                    className="p-3 text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary transition-colors"
+                    aria-label="Fazer logout"
+                  >
+                    <LogOut size={20} />
+                  </button>
+                </div>
               </div>
             ) : (
               <button
-                onClick={handleLogin}
+                onClick={onLogin}
                 className="flex items-center space-x-2 px-4 py-2 bg-isla-primary text-white hover:bg-isla-primary-dark rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary/20 transition-colors shadow-sm"
                 aria-label="Fazer login"
               >
@@ -156,7 +166,7 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* Mobile Layout */}
         <div className="md:hidden">
-          {/* Top Row - Logo and Login Button */}
+          {/* Top Row - Logo and User Area */}
           <div className="flex items-center justify-between mb-4">
             <div className="logo">
               <a
@@ -179,9 +189,8 @@ export const Header: React.FC<HeaderProps> = ({
                   alt="ISLA Gaia"
                   className="h-12 w-auto hidden dark:block"
                 />
-
               </a>
-              <p className="text-xs font-medium text-gray-600 dark:text-dark-text-secondary ml-1">Biblioteca Digital</p>
+              <p className="text-sm font-medium text-gray-600 dark:text-dark-text-secondary ml-1">Biblioteca Digital</p>
             </div>
 
             {/* User Area Mobile */}
@@ -192,17 +201,37 @@ export const Header: React.FC<HeaderProps> = ({
                     <p className="text-xs font-medium text-gray-900 dark:text-dark-text">{user.name}</p>
                     <p className="text-xs text-gray-600 dark:text-dark-text-secondary">{user.type}</p>
                   </div>
-                  <button
-                    onClick={handleLogout}
-                    className="p-2 text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary transition-colors"
-                    aria-label="Fazer logout"
-                  >
-                    <LogOut size={18} />
-                  </button>
+                  <div className="flex items-center space-x-1">
+                    {/* Profile/Admin Button */}
+                    <button
+                      onClick={() => {
+                        if (user.accountType === 'admin') {
+                          setCurrentView('admin');
+                          announce('Navegando para painel de administração');
+                        } else {
+                          setCurrentView('profile');
+                          announce('Navegando para perfil do utilizador');
+                        }
+                      }}
+                      className="p-2 text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary transition-colors"
+                      aria-label={user.accountType === 'admin' ? 'Painel admin' : 'Perfil'}
+                    >
+                      <User size={16} />
+                    </button>
+
+                    {/* Logout Button */}
+                    <button
+                      onClick={onLogout}
+                      className="p-2 text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary transition-colors"
+                      aria-label="Fazer logout"
+                    >
+                      <LogOut size={16} />
+                    </button>
+                  </div>
                 </div>
               ) : (
                 <button
-                  onClick={handleLogin}
+                  onClick={onLogin}
                   className="flex items-center space-x-1 px-3 py-2 bg-isla-primary text-white hover:bg-isla-primary-dark rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary/20 transition-colors shadow-sm text-sm"
                   aria-label="Fazer login"
                 >
@@ -216,9 +245,6 @@ export const Header: React.FC<HeaderProps> = ({
           {/* Search Bar - Always Visible on Mobile */}
           <div className="search-container">
             <form onSubmit={handleSearchSubmit} className="relative">
-              <label htmlFor="global-search-mobile" className="sr-only">
-                Pesquisar no catálogo da biblioteca
-              </label>
               <input
                 id="global-search-mobile"
                 type="search"

@@ -8,6 +8,7 @@ import {
   Database,
   User,
   HelpCircle,
+  Settings,
   ChevronLeft,
   ChevronRight
 } from 'lucide-react';
@@ -16,25 +17,39 @@ interface NavigationProps {
   currentView: string;
   setCurrentView: (view: string) => void;
   announce: (message: string) => void;
+  user?: any;
 }
 
 export const Navigation: React.FC<NavigationProps> = ({
   currentView,
   setCurrentView,
-  announce
+  announce,
+  user
 }) => {
   const navRef = useRef<HTMLUListElement>(null);
   const [canScrollLeft, setCanScrollLeft] = React.useState(false);
   const [canScrollRight, setCanScrollRight] = React.useState(false);
 
-  const navItems = [
+  const baseNavItems = [
     { id: 'catalog', label: 'Catálogo', shortLabel: 'Catálogo', icon: BookOpen },
     { id: 'management', label: 'Gestão e Economia', shortLabel: 'Gestão', icon: Briefcase },
     { id: 'technology', label: 'Tecnologia e Multimédia', shortLabel: 'Tecnologia', icon: Monitor },
     { id: 'tourism', label: 'Turismo e Hotelaria', shortLabel: 'Turismo', icon: Plane },
     { id: 'communication', label: 'Comunicação', shortLabel: 'Comunicação', icon: MessageCircle },
     { id: 'databases', label: 'Bases de Dados', shortLabel: 'Bases', icon: Database },
-    { id: 'profile', label: 'Meus Empréstimos', shortLabel: 'Perfil', icon: User },
+  ];
+
+  // Add user-specific items
+  const navItems = [
+    ...baseNavItems,
+    ...(user ? [
+      {
+        id: user.accountType === 'admin' ? 'admin' : 'profile',
+        label: user.accountType === 'admin' ? 'Administração' : 'Meus Empréstimos',
+        shortLabel: user.accountType === 'admin' ? 'Admin' : 'Perfil',
+        icon: user.accountType === 'admin' ? Settings : User
+      }
+    ] : []),
     { id: 'help', label: 'Tutorial e Suporte', shortLabel: 'Ajuda', icon: HelpCircle }
   ];
 
@@ -79,6 +94,12 @@ export const Navigation: React.FC<NavigationProps> = ({
   }, []);
 
   const handleNavigation = (viewId: string, label: string) => {
+    // Check if user has permission for admin area
+    if (viewId === 'admin' && (!user || user.accountType !== 'admin')) {
+      announce('Acesso negado - apenas administradores podem aceder a esta área');
+      return;
+    }
+
     setCurrentView(viewId);
     announce(`Navegando para ${label}`);
 
@@ -112,11 +133,18 @@ export const Navigation: React.FC<NavigationProps> = ({
                 className={`nav-item flex items-center space-x-2 px-4 py-3 text-sm font-medium rounded-t-lg transition-all duration-200 ${currentView === id
                   ? 'bg-isla-primary text-white border-b-2 border-isla-accent shadow-sm'
                   : 'text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary focus:text-isla-primary dark:focus:text-isla-accent focus:bg-gray-50 dark:focus:bg-dark-bg-tertiary'
-                  } focus:outline-none focus:ring-2 focus:ring-isla-primary focus:ring-inset`}
+                  } focus:outline-none focus:ring-2 focus:ring-isla-primary focus:ring-inset ${id === 'admin' ? 'bg-gradient-to-r from-isla-primary to-isla-secondary' : ''
+                  }`}
                 aria-current={currentView === id ? 'page' : undefined}
+                title={id === 'admin' ? 'Painel de Administração' : label}
               >
                 <Icon size={18} aria-hidden="true" />
                 <span className="whitespace-nowrap">{label}</span>
+                {id === 'admin' && (
+                  <span className="ml-1 px-1.5 py-0.5 bg-white/20 text-xs rounded-full">
+                    Admin
+                  </span>
+                )}
               </button>
             </li>
           ))}
@@ -159,17 +187,22 @@ export const Navigation: React.FC<NavigationProps> = ({
                 <button
                   data-nav-id={id}
                   onClick={() => handleNavigation(id, label)}
-                  className={`nav-item flex flex-col items-center justify-center p-3 min-w-[4rem] rounded-lg transition-all duration-200 ${currentView === id
+                  className={`nav-item flex flex-col items-center justify-center p-3 min-w-[4rem] rounded-lg transition-all duration-200 relative ${currentView === id
                     ? 'bg-isla-primary text-white shadow-sm'
                     : 'text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary'
-                    } focus:outline-none focus:ring-2 focus:ring-isla-primary`}
+                    } focus:outline-none focus:ring-2 focus:ring-isla-primary ${id === 'admin' ? 'bg-gradient-to-br from-isla-primary to-isla-secondary' : ''
+                    }`}
                   aria-current={currentView === id ? 'page' : undefined}
                   aria-label={label}
+                  title={id === 'admin' ? 'Painel de Administração' : label}
                 >
                   <Icon size={20} aria-hidden="true" className="mb-1" />
                   <span className="text-xs font-medium whitespace-nowrap">
                     {shortLabel}
                   </span>
+                  {id === 'admin' && (
+                    <div className="absolute -top-1 -right-1 w-3 h-3 bg-isla-accent rounded-full border border-white"></div>
+                  )}
                 </button>
               </li>
             ))}
