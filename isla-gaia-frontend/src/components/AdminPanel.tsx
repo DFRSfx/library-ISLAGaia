@@ -203,6 +203,27 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
         try {
             const response = await fetch(`${API_BASE_URL}/admin/loans/${loanId}/return`, {
                 method: 'POST',
+                headers: getAuthHeaders(),
+                body: JSON.stringify({ notes: 'Returned via admin panel' })
+            });
+
+            if (!response.ok) {
+                throw new Error('Failed to return loan');
+            }
+
+            announce('Empréstimo devolvido com sucesso');
+            fetchLoans(currentPage, filterType);
+        } catch (error) {
+            console.error('Return loan error:', error);
+            announce('Erro ao devolver empréstimo');
+        }
+    };
+
+    const toggleUserStatus = async (userId: number, currentStatus: boolean) => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/admin/users/${userId}`, {
+                method: 'PUT',
+                headers: getAuthHeaders(),
                 body: JSON.stringify({ isActive: !currentStatus })
             });
 
@@ -289,8 +310,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                 setFilterType('');
                             }}
                             className={`flex items-center space-x-2 px-4 py-2 rounded-md text-sm font-medium transition-colors ${activeTab === id
-                                    ? 'bg-white dark:bg-dark-bg-secondary text-isla-primary shadow-sm'
-                                    : 'text-gray-600 dark:text-dark-text-secondary hover:text-gray-900 dark:hover:text-dark-text'
+                                ? 'bg-white dark:bg-dark-bg-secondary text-isla-primary shadow-sm'
+                                : 'text-gray-600 dark:text-dark-text-secondary hover:text-gray-900 dark:hover:text-dark-text'
                                 }`}
                         >
                             <Icon size={16} />
@@ -518,8 +539,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                             </td>
                                             <td className="px-6 py-4 whitespace-nowrap">
                                                 <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${user.is_active
-                                                        ? 'bg-green-100 dark:bg-green-900/20 text-green-800 dark:text-green-400'
-                                                        : 'bg-red-100 dark:bg-red-900/20 text-red-800 dark:text-red-400'
+                                                    ? 'bg-green-100 dark:bg-green-900/20 text-green-800 dark:text-green-400'
+                                                    : 'bg-red-100 dark:bg-red-900/20 text-red-800 dark:text-red-400'
                                                     }`}>
                                                     {user.is_active ? 'Ativo' : 'Inativo'}
                                                 </span>
@@ -531,8 +552,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                                 <button
                                                     onClick={() => toggleUserStatus(user.id, user.is_active)}
                                                     className={`inline-flex items-center px-3 py-1 rounded-md text-xs font-medium ${user.is_active
-                                                            ? 'bg-red-100 dark:bg-red-900/20 text-red-700 dark:text-red-400 hover:bg-red-200'
-                                                            : 'bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-400 hover:bg-green-200'
+                                                        ? 'bg-red-100 dark:bg-red-900/20 text-red-700 dark:text-red-400 hover:bg-red-200'
+                                                        : 'bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-400 hover:bg-green-200'
                                                         } transition-colors`}
                                                 >
                                                     {user.is_active ? 'Desativar' : 'Ativar'}
@@ -740,23 +761,3 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
         </div>
     );
 };
-body: JSON.stringify({ notes: 'Returned via admin panel' })
-      });
-
-if (!response.ok) {
-    throw new Error('Failed to return loan');
-}
-
-announce('Empréstimo devolvido com sucesso');
-fetchLoans(currentPage, filterType);
-    } catch (error) {
-    console.error('Return loan error:', error);
-    announce('Erro ao devolver empréstimo');
-}
-  };
-
-const toggleUserStatus = async (userId: number, currentStatus: boolean) => {
-    try {
-        const response = await fetch(`${API_BASE_URL}/admin/users/${userId}`, {
-            method: 'PUT',
-            headers: getAuthHeaders(),
