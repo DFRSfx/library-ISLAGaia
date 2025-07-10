@@ -21,32 +21,29 @@ function App() {
   const [selectedFilters, setSelectedFilters] = useState({
     area: '',
     type: '',
-    const [selectedFilters, setSelectedFilters] = useState({
-      area: '',
-      type: '',
-      availability: '',
-      language: '',
-      year: ''
-    });
-    const [searchResults, setSearchResults] = useState<ResourceItem[]>(mockData);
-    const [darkMode, setDarkMode] = useState(() => {
-      // Check for saved theme preference or default to light mode
-      if (typeof window !== 'undefined') {
-        const saved = localStorage.getItem('theme');
-        return saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches);
-      }
-      return false;
-    });
-    const [user, setUser] = useState<any>(null);
-    const [announcements, setAnnouncements] = useState('');
-    const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
-    const [isLoading, setIsLoading] = useState(false);
-    const mainContentRef = useRef<HTMLDivElement>(null);
+    availability: '',
+    language: '',
+    year: ''
+  });
+  const [searchResults, setSearchResults] = useState<ResourceItem[]>(mockData);
+  const [darkMode, setDarkMode] = useState(() => {
+    // Check for saved theme preference or default to light mode
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('theme');
+      return saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    }
+    return false;
+  });
+  const [user, setUser] = useState<any>(null);
+  const [announcements, setAnnouncements] = useState('');
+  const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const mainContentRef = useRef<HTMLDivElement>(null);
 
-    const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
+  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
 
-    // Check for existing authentication on app load
-    useEffect(() => {
+  // Check for existing authentication on app load
+  useEffect(() => {
     const token = localStorage.getItem('authToken');
     if (token) {
       // Verify token and get user profile

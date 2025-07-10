@@ -1,4 +1,4 @@
-// server.js - Fixed Express.js Backend Server
+// server.js - Servidor Express.js Backend Corrigido
 const express = require('express');
 const mysql = require('mysql2/promise');
 const bcrypt = require('bcrypt');
@@ -13,14 +13,13 @@ require('dotenv').config();
 const app = express();
 const PORT = process.env.PORT || 3001;
 
-// Database configuration - Fixed invalid options
+// Database configuration
 const dbConfig = {
     host: process.env.DB_HOST || 'localhost',
     user: process.env.DB_USER || 'isla_library',
     password: process.env.DB_PASSWORD || 'your_secure_password',
     database: process.env.DB_NAME || 'isla_gaia_library',
     charset: 'utf8mb4',
-    // Remove invalid options for mysql2
     waitForConnections: true,
     connectionLimit: 10,
     queueLimit: 0
@@ -138,7 +137,7 @@ app.post('/api/auth/login', authLimiter, [
         // Find user by email
         const [users] = await pool.execute(
             `SELECT id, email, password_hash, first_name, last_name, account_type, is_active, email_verified 
-       FROM users WHERE email = ?`,
+             FROM users WHERE email = ?`,
             [email]
         );
 
@@ -228,7 +227,7 @@ app.post('/api/auth/register', authLimiter, [
         // Insert new user
         const [result] = await pool.execute(
             `INSERT INTO users (email, password_hash, first_name, last_name, account_type, student_number, course) 
-       VALUES (?, ?, ?, ?, 'student', ?, ?)`,
+             VALUES (?, ?, ?, ?, 'student', ?, ?)`,
             [email, passwordHash, firstName, lastName, studentNumber, course]
         );
 
@@ -251,8 +250,8 @@ app.get('/api/auth/profile', authenticateToken, async (req, res) => {
     try {
         const [users] = await pool.execute(
             `SELECT id, email, first_name, last_name, account_type, student_number, 
-              employee_number, phone, department, course, created_at, last_login
-       FROM users WHERE id = ?`,
+             employee_number, phone, department, course, created_at, last_login
+             FROM users WHERE id = ?`,
             [req.user.id]
         );
 
@@ -329,27 +328,27 @@ app.get('/api/resources', [
 
         // Get total count
         const countQuery = `
-      SELECT COUNT(*) as total 
-      FROM resources r 
-      INNER JOIN resource_areas ra ON r.area_id = ra.id 
-      ${whereClause}
-    `;
+            SELECT COUNT(*) as total 
+            FROM resources r 
+            INNER JOIN resource_areas ra ON r.area_id = ra.id 
+            ${whereClause}
+        `;
         const [countResult] = await pool.execute(countQuery, queryParams);
         const total = countResult[0].total;
 
         // Get resources
         const resourcesQuery = `
-      SELECT r.id, r.title, r.authors, r.resource_type, r.publication_year, 
-             r.language, r.isbn, r.publisher, r.abstract, r.keywords,
-             r.availability_status, r.total_copies, r.available_copies,
-             r.formats_available, r.accessibility_rating, r.cover_image_url,
-             ra.name as area_name, ra.name_en as area_name_en
-      FROM resources r
-      INNER JOIN resource_areas ra ON r.area_id = ra.id
-      ${whereClause}
-      ORDER BY r.created_at DESC
-      LIMIT ? OFFSET ?
-    `;
+            SELECT r.id, r.title, r.authors, r.resource_type, r.publication_year, 
+                   r.language, r.isbn, r.publisher, r.abstract, r.keywords,
+                   r.availability_status, r.total_copies, r.available_copies,
+                   r.formats_available, r.accessibility_rating, r.cover_image_url,
+                   ra.name as area_name, ra.name_en as area_name_en
+            FROM resources r
+            INNER JOIN resource_areas ra ON r.area_id = ra.id
+            ${whereClause}
+            ORDER BY r.created_at DESC
+            LIMIT ? OFFSET ?
+        `;
 
         const [resources] = await pool.execute(resourcesQuery, [...queryParams, limit, offset]);
 
@@ -380,11 +379,11 @@ app.get('/api/resources/:id', [
 
         const [resources] = await pool.execute(
             `SELECT r.*, ra.name as area_name, ra.name_en as area_name_en,
-              u.first_name as created_by_name
-       FROM resources r
-       INNER JOIN resource_areas ra ON r.area_id = ra.id
-       INNER JOIN users u ON r.created_by = u.id
-       WHERE r.id = ?`,
+             u.first_name as created_by_name
+             FROM resources r
+             INNER JOIN resource_areas ra ON r.area_id = ra.id
+             INNER JOIN users u ON r.created_by = u.id
+             WHERE r.id = ?`,
             [req.params.id]
         );
 
@@ -414,10 +413,10 @@ app.get('/api/databases', [
 
         const [databases] = await pool.execute(
             `SELECT id, name, description, category, url, access_type, subjects, 
-              content_types, is_featured, usage_stats, last_updated
-       FROM external_databases 
-       ${whereClause}
-       ORDER BY is_featured DESC, name ASC`,
+             content_types, is_featured, usage_stats, last_updated
+             FROM external_databases 
+             ${whereClause}
+             ORDER BY is_featured DESC, name ASC`,
             queryParams
         );
 
@@ -435,11 +434,11 @@ app.get('/api/user/loans', authenticateToken, async (req, res) => {
     try {
         const [loans] = await pool.execute(
             `SELECT l.id, l.loan_date, l.due_date, l.renewal_count, l.max_renewals, l.status,
-              r.id as resource_id, r.title, r.authors, r.resource_type
-       FROM loans l
-       INNER JOIN resources r ON l.resource_id = r.id
-       WHERE l.user_id = ? AND l.status IN ('active', 'overdue')
-       ORDER BY l.due_date ASC`,
+             r.id as resource_id, r.title, r.authors, r.resource_type
+             FROM loans l
+             INNER JOIN resources r ON l.resource_id = r.id
+             WHERE l.user_id = ? AND l.status IN ('active', 'overdue')
+             ORDER BY l.due_date ASC`,
             [req.user.id]
         );
 
@@ -455,11 +454,11 @@ app.get('/api/user/reservations', authenticateToken, async (req, res) => {
     try {
         const [reservations] = await pool.execute(
             `SELECT re.id, re.reservation_date, re.expiry_date, re.status, re.position_in_queue,
-              r.id as resource_id, r.title, r.authors, r.resource_type
-       FROM reservations re
-       INNER JOIN resources r ON re.resource_id = r.id
-       WHERE re.user_id = ? AND re.status = 'active'
-       ORDER BY re.reservation_date ASC`,
+             r.id as resource_id, r.title, r.authors, r.resource_type
+             FROM reservations re
+             INNER JOIN resources r ON re.resource_id = r.id
+             WHERE re.user_id = ? AND re.status = 'active'
+             ORDER BY re.reservation_date ASC`,
             [req.user.id]
         );
 
@@ -516,10 +515,10 @@ app.get('/api/admin/dashboard', authenticateToken, requireAdmin, async (req, res
         // Recent activity (last 30 days)
         const [activityStats] = await pool.execute(
             `SELECT DATE(created_at) as date, COUNT(*) as count 
-       FROM loans 
-       WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
-       GROUP BY DATE(created_at)
-       ORDER BY date DESC`
+             FROM loans 
+             WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
+             GROUP BY DATE(created_at)
+             ORDER BY date DESC`
         );
         stats.recentActivity = activityStats;
 
@@ -570,10 +569,10 @@ app.get('/api/admin/users', authenticateToken, requireAdmin, [
         // Get users
         const [users] = await pool.execute(
             `SELECT id, email, first_name, last_name, account_type, student_number, employee_number,
-              phone, department, course, is_active, email_verified, created_at, last_login
-       FROM users ${whereClause}
-       ORDER BY created_at DESC
-       LIMIT ? OFFSET ?`,
+             phone, department, course, is_active, email_verified, created_at, last_login
+             FROM users ${whereClause}
+             ORDER BY created_at DESC
+             LIMIT ? OFFSET ?`,
             [...queryParams, limit, offset]
         );
 
@@ -668,17 +667,17 @@ app.get('/api/admin/loans', authenticateToken, requireStaff, [
         // Get loans
         const [loans] = await pool.execute(
             `SELECT l.id, l.loan_date, l.due_date, l.return_date, l.renewal_count, 
-              l.max_renewals, l.status, l.notes,
-              u.first_name, u.last_name, u.email, u.account_type,
-              r.title, r.authors, r.resource_type,
-              staff.first_name as created_by_name
-       FROM loans l
-       INNER JOIN users u ON l.user_id = u.id
-       INNER JOIN resources r ON l.resource_id = r.id
-       INNER JOIN users staff ON l.created_by = staff.id
-       ${whereClause}
-       ORDER BY l.loan_date DESC
-       LIMIT ? OFFSET ?`,
+             l.max_renewals, l.status, l.notes,
+             u.first_name, u.last_name, u.email, u.account_type,
+             r.title, r.authors, r.resource_type,
+             staff.first_name as created_by_name
+             FROM loans l
+             INNER JOIN users u ON l.user_id = u.id
+             INNER JOIN resources r ON l.resource_id = r.id
+             INNER JOIN users staff ON l.created_by = staff.id
+             ${whereClause}
+             ORDER BY l.loan_date DESC
+             LIMIT ? OFFSET ?`,
             [...queryParams, limit, offset]
         );
 
