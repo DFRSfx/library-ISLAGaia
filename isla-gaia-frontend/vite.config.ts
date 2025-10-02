@@ -7,4 +7,13 @@ export default defineConfig({
   optimizeDeps: {
     exclude: ['lucide-react'],
   },
+  server: {
+    host: '0.0.0.0',
+    port: 12000,
+    strictPort: true,
+    cors: true,
+    headers: {
+      'X-Frame-Options': 'ALLOWALL',
+    },
+  },
 });

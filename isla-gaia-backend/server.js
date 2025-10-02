@@ -16,8 +16,8 @@ const PORT = process.env.PORT || 3001;
 // Database configuration
 const dbConfig = {
     host: process.env.DB_HOST || 'localhost',
-    user: process.env.DB_USER || 'isla_library',
-    password: process.env.DB_PASSWORD || 'your_secure_password',
+    user: process.env.DB_USER || 'root',
+    password: process.env.DB_PASSWORD || '',
     database: process.env.DB_NAME || 'isla_gaia_library',
     charset: 'utf8mb4',
     waitForConnections: true,
@@ -67,7 +67,7 @@ const authenticateToken = async (req, res, next) => {
 
         // Verify user still exists and is active
         const [users] = await pool.execute(
-            'SELECT id, email, account_type, is_active FROM users WHERE id = ? AND is_active = TRUE',
+            'SELECT id, email, role, estado FROM users WHERE id = ? AND estado = "activo"',
             [decoded.userId]
         );
 
@@ -84,15 +84,23 @@ const authenticateToken = async (req, res, next) => {
 
 // Middleware to check admin privileges
 const requireAdmin = (req, res, next) => {
-    if (req.user.account_type !== 'admin') {
+    if (req.user.role !== 'ADMIN') {
         return res.status(403).json({ error: 'Admin privileges required' });
     }
     next();
 };
 
-// Middleware to check staff privileges (admin or staff)
+// Middleware to check librarian privileges (admin or librarian)
+const requireLibrarian = (req, res, next) => {
+    if (!['ADMIN', 'LIBRARIAN'].includes(req.user.role)) {
+        return res.status(403).json({ error: 'Librarian privileges required' });
+    }
+    next();
+};
+
+// Middleware to check staff privileges (admin, librarian, or teacher)
 const requireStaff = (req, res, next) => {
-    if (!['admin', 'staff'].includes(req.user.account_type)) {
+    if (!['ADMIN', 'LIBRARIAN', 'TEACHER'].includes(req.user.role)) {
         return res.status(403).json({ error: 'Staff privileges required' });
     }
     next();
@@ -136,7 +144,7 @@ app.post('/api/auth/login', authLimiter, [
 
         // Find user by email
         const [users] = await pool.execute(
-            `SELECT id, email, password_hash, first_name, last_name, account_type, is_active, email_verified 
+            `SELECT id, email, password_hash, nome, role, estado, email_verified 
              FROM users WHERE email = ?`,
             [email]
         );
@@ -147,7 +155,7 @@ app.post('/api/auth/login', authLimiter, [
 
         const user = users[0];
 
-        if (!user.is_active) {
+        if (user.estado !== 'activo') {
             return res.status(401).json({ error: 'Account is deactivated' });
         }
 
@@ -169,8 +177,8 @@ app.post('/api/auth/login', authLimiter, [
 
         // Generate JWT token
         const token = jwt.sign(
-            { userId: user.id, email: user.email, accountType: user.account_type },
-            process.env.JWT_SECRET || 'your-secret-key',
+            { userId: user.id, email: user.email, role: user.role },
+            process.env.JWT_SECRET || 'isla-gaia-library-jwt-secret-key-2024',
             { expiresIn: '24h' }
         );
 
@@ -182,9 +190,9 @@ app.post('/api/auth/login', authLimiter, [
             user: {
                 id: user.id,
                 email: user.email,
-                firstName: user.first_name,
-                lastName: user.last_name,
-                accountType: user.account_type
+                name: user.nome,
+                role: user.role,
+                accountType: user.role.toLowerCase() // For frontend compatibility
             }
         });
     } catch (error) {
@@ -197,10 +205,9 @@ app.post('/api/auth/login', authLimiter, [
 app.post('/api/auth/register', authLimiter, [
     body('email').isEmail().normalizeEmail(),
     body('password').isLength({ min: 6 }),
-    body('firstName').isLength({ min: 1 }).trim(),
-    body('lastName').isLength({ min: 1 }).trim(),
+    body('name').isLength({ min: 1 }).trim(),
     body('studentNumber').optional().isLength({ min: 1 }).trim(),
-    body('course').optional().isLength({ min: 1 }).trim()
+    body('departmentId').optional().isInt()
 ], async (req, res) => {
     try {
         const errors = validationResult(req);
@@ -208,7 +215,7 @@ app.post('/api/auth/register', authLimiter, [
             return res.status(400).json({ errors: errors.array() });
         }
 
-        const { email, password, firstName, lastName, studentNumber, course } = req.body;
+        const { email, password, name, studentNumber, departmentId } = req.body;
 
         // Check if user already exists
         const [existingUsers] = await pool.execute(
@@ -221,19 +228,19 @@ app.post('/api/auth/register', authLimiter, [
         }
 
         // Hash password
-        const saltRounds = 12;
+        const saltRounds = parseInt(process.env.BCRYPT_ROUNDS) || 12;
         const passwordHash = await bcrypt.hash(password, saltRounds);
 
         // Insert new user
         const [result] = await pool.execute(
-            `INSERT INTO users (email, password_hash, first_name, last_name, account_type, student_number, course) 
-             VALUES (?, ?, ?, ?, 'student', ?, ?)`,
-            [email, passwordHash, firstName, lastName, studentNumber, course]
+            `INSERT INTO users (email, password_hash, nome, role, numero_estudante, departamento_id) 
+             VALUES (?, ?, ?, 'STUDENT', ?, ?)`,
+            [email, passwordHash, name, studentNumber, departmentId]
         );
 
         // Log action
         await logAction(result.insertId, 'REGISTER', 'users', result.insertId, null,
-            { email, firstName, lastName }, req);
+            { email, name, studentNumber }, req);
 
         res.status(201).json({
             message: 'User registered successfully',
@@ -249,9 +256,12 @@ app.post('/api/auth/register', authLimiter, [
 app.get('/api/auth/profile', authenticateToken, async (req, res) => {
     try {
         const [users] = await pool.execute(
-            `SELECT id, email, first_name, last_name, account_type, student_number, 
-             employee_number, phone, department, course, created_at, last_login
-             FROM users WHERE id = ?`,
+            `SELECT u.id, u.email, u.nome, u.role, u.numero_estudante, 
+             u.numero_funcionario, u.telefone, u.departamento_id, u.created_at, u.last_login,
+             d.nome as departamento_nome, d.sigla as departamento_sigla
+             FROM users u
+             LEFT JOIN department d ON u.departamento_id = d.id
+             WHERE u.id = ?`,
             [req.user.id]
         );
 
@@ -259,7 +269,23 @@ app.get('/api/auth/profile', authenticateToken, async (req, res) => {
             return res.status(404).json({ error: 'User not found' });
         }
 
-        res.json(users[0]);
+        const user = users[0];
+        res.json({
+            id: user.id,
+            email: user.email,
+            name: user.nome,
+            role: user.role,
+            studentNumber: user.numero_estudante,
+            employeeNumber: user.numero_funcionario,
+            phone: user.telefone,
+            department: {
+                id: user.departamento_id,
+                name: user.departamento_nome,
+                abbreviation: user.departamento_sigla
+            },
+            createdAt: user.created_at,
+            lastLogin: user.last_login
+        });
     } catch (error) {
         console.error('Profile fetch error:', error);
         res.status(500).json({ error: 'Internal server error' });
