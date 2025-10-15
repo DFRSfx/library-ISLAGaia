@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { X, LogIn, Eye, EyeOff, AlertCircle, CheckCircle } from 'lucide-react';
+import { useLanguage } from '../contexts/LanguageContext';
+import { ForgotPasswordModal } from './ForgotPasswordModal';
 
 interface LoginModalProps {
     isOpen: boolean;
@@ -31,12 +33,14 @@ export const LoginModal: React.FC<LoginModalProps> = ({
     onLogin,
     announce
 }) => {
+    const { t } = useLanguage();
     const [isRegistering, setIsRegistering] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState('');
     const [success, setSuccess] = useState('');
+    const [showForgotPassword, setShowForgotPassword] = useState(false);
 
     const [loginData, setLoginData] = useState<LoginFormData>({
         email: '',
@@ -55,7 +59,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
         agreeToTerms: false
     });
 
-    const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
+    const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
     // Reset form when modal opens/closes
     React.useEffect(() => {
@@ -103,25 +107,27 @@ export const LoginModal: React.FC<LoginModalProps> = ({
             // Store token in localStorage
             localStorage.setItem('authToken', data.token);
 
-            // Store user data
+            // Store user data - backend retorna 'nome' em vez de firstName/lastName
             const userData = {
                 id: data.user.id,
-                name: `${data.user.firstName} ${data.user.lastName}`,
-                type: data.user.accountType === 'student' ? 'Estudante' :
-                    data.user.accountType === 'teacher' ? 'Docente' :
-                        data.user.accountType === 'researcher' ? 'Investigador' :
-                            data.user.accountType === 'staff' ? 'Funcionário' :
-                                data.user.accountType === 'admin' ? 'Administrador' : 'Utilizador',
+                name: data.user.nome || `${data.user.firstName || ''} ${data.user.lastName || ''}`.trim(),
+                type: data.user.role === 'STUDENT' ? 'Estudante' :
+                    data.user.role === 'LIBRARIAN' ? 'Bibliotecário' :
+                        data.user.role === 'ADMIN' ? 'Administrador' : 'Utilizador',
                 email: data.user.email,
-                accountType: data.user.accountType
+                accountType: data.user.role,
+                role: data.user.role
             };
 
+            // Guardar dados do utilizador no localStorage
+            localStorage.setItem('userData', JSON.stringify(userData));
+
             onLogin(userData);
-            announce('Login realizado com sucesso');
+            announce(t('login.success'));
             onClose();
         } catch (err: any) {
-            setError(err.message || 'Erro ao fazer login. Tente novamente.');
-            announce('Erro no login');
+            setError(err.message || t('login.error'));
+            announce(t('login.error'));
         } finally {
             setIsLoading(false);
         }
@@ -134,19 +140,19 @@ export const LoginModal: React.FC<LoginModalProps> = ({
 
         // Validation
         if (registerData.password !== registerData.confirmPassword) {
-            setError('As palavras-passe não coincidem');
+            setError(t('login.passwordMismatch'));
             setIsLoading(false);
             return;
         }
 
         if (registerData.password.length < 6) {
-            setError('A palavra-passe deve ter pelo menos 6 caracteres');
+            setError(t('login.passwordTooShort'));
             setIsLoading(false);
             return;
         }
 
         if (!registerData.agreeToTerms) {
-            setError('Deve aceitar os termos e condições');
+            setError(t('login.mustAgreeTerms'));
             setIsLoading(false);
             return;
         }
@@ -173,12 +179,12 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                 throw new Error(data.error || 'Registration failed');
             }
 
-            setSuccess('Conta criada com sucesso! Faça login para continuar.');
+            setSuccess(t('login.registerSuccess'));
             setIsRegistering(false);
-            announce('Registo realizado com sucesso');
+            announce(t('login.registerSuccess'));
         } catch (err: any) {
-            setError(err.message || 'Erro ao criar conta. Tente novamente.');
-            announce('Erro no registo');
+            setError(err.message || t('login.registerError'));
+            announce(t('login.registerError'));
         } finally {
             setIsLoading(false);
         }
@@ -198,10 +204,19 @@ export const LoginModal: React.FC<LoginModalProps> = ({
         }
     };
 
-    if (!isOpen) return null;
+    if (!isOpen) return (
+        <>
+            <ForgotPasswordModal
+                isOpen={showForgotPassword}
+                onClose={() => setShowForgotPassword(false)}
+                announce={announce}
+            />
+        </>
+    );
 
     return (
-        <div className="fixed inset-0 z-50 overflow-y-auto">
+        <>
+            <div className="fixed inset-0 z-50 overflow-y-auto">
             <div
                 className="fixed inset-0 bg-black bg-opacity-50 transition-opacity"
                 onClick={onClose}
@@ -218,12 +233,12 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                     {/* Header */}
                     <div className="flex items-center justify-between p-6 border-b border-gray-200 dark:border-dark-border">
                         <h2 id="modal-title" className="text-xl font-semibold text-gray-900 dark:text-dark-text">
-                            {isRegistering ? 'Criar Conta' : 'Entrar na Biblioteca'}
+                            {isRegistering ? t('login.registerTitle') : t('login.title')}
                         </h2>
                         <button
                             onClick={onClose}
                             className="p-2 text-gray-400 dark:text-dark-text-muted hover:text-gray-600 dark:hover:text-dark-text hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-isla-primary"
-                            aria-label="Fechar modal"
+                            aria-label={t('login.close')}
                         >
                             <X size={20} />
                         </button>
@@ -251,7 +266,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                             <form onSubmit={handleLoginSubmit} className="space-y-4">
                                 <div>
                                     <label htmlFor="login-email" className="block text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-1">
-                                        Email
+                                        {t('login.email')}
                                     </label>
                                     <input
                                         id="login-email"
@@ -261,14 +276,14 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                                         onChange={(e) => handleInputChange(e, 'login')}
                                         required
                                         className="w-full px-3 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-colors"
-                                        placeholder="seu.email@exemplo.com"
+                                        placeholder={t('login.emailPlaceholder')}
                                         autoComplete="email"
                                     />
                                 </div>
 
                                 <div>
                                     <label htmlFor="login-password" className="block text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-1">
-                                        Palavra-passe
+                                        {t('login.password')}
                                     </label>
                                     <div className="relative">
                                         <input
@@ -286,7 +301,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                                             type="button"
                                             onClick={() => setShowPassword(!showPassword)}
                                             className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-dark-text-muted hover:text-gray-600 dark:hover:text-dark-text focus:outline-none focus:ring-2 focus:ring-isla-primary rounded"
-                                            aria-label={showPassword ? 'Ocultar palavra-passe' : 'Mostrar palavra-passe'}
+                                            aria-label={showPassword ? t('login.hidePassword') : t('login.showPassword')}
                                         >
                                             {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                                         </button>
@@ -303,14 +318,18 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                                             className="w-4 h-4 text-isla-primary border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary rounded focus:ring-isla-primary focus:ring-2"
                                         />
                                         <span className="ml-2 text-sm text-gray-600 dark:text-dark-text-secondary">
-                                            Lembrar-me
+                                            {t('login.rememberMe')}
                                         </span>
                                     </label>
                                     <button
                                         type="button"
+                                        onClick={() => {
+                                            onClose();
+                                            setShowForgotPassword(true);
+                                        }}
                                         className="text-sm text-isla-primary hover:text-isla-secondary dark:hover:text-isla-accent focus:outline-none focus:ring-2 focus:ring-isla-primary rounded"
                                     >
-                                        Esqueceu a palavra-passe?
+                                        {t('login.forgotPassword')}
                                     </button>
                                 </div>
 
@@ -324,7 +343,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                                     ) : (
                                         <>
                                             <LogIn size={16} className="mr-2" />
-                                            Entrar
+                                            {t('login.submit')}
                                         </>
                                     )}
                                 </button>
@@ -337,7 +356,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                                 <div className="grid grid-cols-2 gap-3">
                                     <div>
                                         <label htmlFor="register-firstName" className="block text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-1">
-                                            Nome
+                                            {t('login.firstName')}
                                         </label>
                                         <input
                                             id="register-firstName"
@@ -347,13 +366,13 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                                             onChange={(e) => handleInputChange(e, 'register')}
                                             required
                                             className="w-full px-3 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-colors"
-                                            placeholder="João"
+                                            placeholder={t('login.firstNamePlaceholder')}
                                             autoComplete="given-name"
                                         />
                                     </div>
                                     <div>
                                         <label htmlFor="register-lastName" className="block text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-1">
-                                            Apelido
+                                            {t('login.lastName')}
                                         </label>
                                         <input
                                             id="register-lastName"
@@ -363,7 +382,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                                             onChange={(e) => handleInputChange(e, 'register')}
                                             required
                                             className="w-full px-3 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-colors"
-                                            placeholder="Silva"
+                                            placeholder={t('login.lastNamePlaceholder')}
                                             autoComplete="family-name"
                                         />
                                     </div>
@@ -371,7 +390,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
 
                                 <div>
                                     <label htmlFor="register-email" className="block text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-1">
-                                        Email
+                                        {t('login.email')}
                                     </label>
                                     <input
                                         id="register-email"
@@ -381,7 +400,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                                         onChange={(e) => handleInputChange(e, 'register')}
                                         required
                                         className="w-full px-3 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-colors"
-                                        placeholder="joao.silva@student.islagaia.pt"
+                                        placeholder={t('login.emailStudentPlaceholder')}
                                         autoComplete="email"
                                     />
                                 </div>
@@ -389,7 +408,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                                 <div className="grid grid-cols-2 gap-3">
                                     <div>
                                         <label htmlFor="register-studentNumber" className="block text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-1">
-                                            Número de Estudante
+                                            {t('login.studentNumber')}
                                         </label>
                                         <input
                                             id="register-studentNumber"
@@ -398,12 +417,12 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                                             value={registerData.studentNumber}
                                             onChange={(e) => handleInputChange(e, 'register')}
                                             className="w-full px-3 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-colors"
-                                            placeholder="2024001"
+                                            placeholder={t('login.studentNumberPlaceholder')}
                                         />
                                     </div>
                                     <div>
                                         <label htmlFor="register-course" className="block text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-1">
-                                            Curso
+                                            {t('login.course')}
                                         </label>
                                         <input
                                             id="register-course"
@@ -412,14 +431,14 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                                             value={registerData.course}
                                             onChange={(e) => handleInputChange(e, 'register')}
                                             className="w-full px-3 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-colors"
-                                            placeholder="Gestão de Empresas"
+                                            placeholder={t('login.coursePlaceholder')}
                                         />
                                     </div>
                                 </div>
 
                                 <div>
                                     <label htmlFor="register-password" className="block text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-1">
-                                        Palavra-passe
+                                        {t('login.password')}
                                     </label>
                                     <div className="relative">
                                         <input
@@ -438,7 +457,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                                             type="button"
                                             onClick={() => setShowPassword(!showPassword)}
                                             className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-dark-text-muted hover:text-gray-600 dark:hover:text-dark-text focus:outline-none focus:ring-2 focus:ring-isla-primary rounded"
-                                            aria-label={showPassword ? 'Ocultar palavra-passe' : 'Mostrar palavra-passe'}
+                                            aria-label={showPassword ? t('login.hidePassword') : t('login.showPassword')}
                                         >
                                             {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                                         </button>
@@ -447,7 +466,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
 
                                 <div>
                                     <label htmlFor="register-confirmPassword" className="block text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-1">
-                                        Confirmar Palavra-passe
+                                        {t('login.confirmPassword')}
                                     </label>
                                     <div className="relative">
                                         <input
@@ -465,7 +484,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                                             type="button"
                                             onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                                             className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-dark-text-muted hover:text-gray-600 dark:hover:text-dark-text focus:outline-none focus:ring-2 focus:ring-isla-primary rounded"
-                                            aria-label={showConfirmPassword ? 'Ocultar confirmação' : 'Mostrar confirmação'}
+                                            aria-label={showConfirmPassword ? t('login.hideConfirmPassword') : t('login.showConfirmPassword')}
                                         >
                                             {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                                         </button>
@@ -483,19 +502,19 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                                         className="w-4 h-4 mt-1 text-isla-primary border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary rounded focus:ring-isla-primary focus:ring-2"
                                     />
                                     <label htmlFor="register-terms" className="ml-2 text-sm text-gray-600 dark:text-dark-text-secondary">
-                                        Aceito os{' '}
+                                        {t('login.agreeToTerms')}{' '}
                                         <button
                                             type="button"
                                             className="text-isla-primary hover:text-isla-secondary dark:hover:text-isla-accent underline focus:outline-none focus:ring-2 focus:ring-isla-primary rounded"
                                         >
-                                            termos e condições
+                                            {t('login.terms')}
                                         </button>{' '}
-                                        e a{' '}
+                                        {t('login.and')}{' '}
                                         <button
                                             type="button"
                                             className="text-isla-primary hover:text-isla-secondary dark:hover:text-isla-accent underline focus:outline-none focus:ring-2 focus:ring-isla-primary rounded"
                                         >
-                                            política de privacidade
+                                            {t('login.privacy')}
                                         </button>
                                     </label>
                                 </div>
@@ -508,7 +527,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                                     {isLoading ? (
                                         <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
                                     ) : (
-                                        'Criar Conta'
+                                        t('login.createAccount')
                                     )}
                                 </button>
                             </form>
@@ -526,13 +545,20 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                                 className="text-sm text-isla-primary hover:text-isla-secondary dark:hover:text-isla-accent focus:outline-none focus:ring-2 focus:ring-isla-primary rounded"
                             >
                                 {isRegistering
-                                    ? 'Já tem conta? Faça login'
-                                    : 'Não tem conta? Crie uma nova'}
+                                    ? t('login.hasAccount')
+                                    : t('login.noAccount')}
                             </button>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
+
+        <ForgotPasswordModal
+            isOpen={showForgotPassword}
+            onClose={() => setShowForgotPassword(false)}
+            announce={announce}
+        />
+        </>
     );
 };

@@ -15,18 +15,22 @@ import {
   List
 } from 'lucide-react';
 import { ResourceItem } from '../types/library';
+import { useLanguage } from '../contexts/LanguageContext';
 
 interface SearchResultsProps {
   results: ResourceItem[];
   query: string;
   announce: (message: string) => void;
+  isLoading?: boolean;
 }
 
 export const SearchResults: React.FC<SearchResultsProps> = ({
   results,
   query,
-  announce
+  announce,
+  isLoading = false
 }) => {
+  const { t } = useLanguage();
   const [currentPage, setCurrentPage] = useState(1);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('list');
   const [sortBy, setSortBy] = useState('relevance');
@@ -36,29 +40,104 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
   const startIndex = (currentPage - 1) * itemsPerPage;
   const currentResults = results.slice(startIndex, startIndex + itemsPerPage);
 
+  // Helper function to translate raw values from the database
+  const translateValue = (value: string, type: 'tipo' | 'disponibilidade' | 'idioma' | 'area' | 'localizacao'): string => {
+    if (!value) return value;
+
+    const translations: { [key: string]: { [key: string]: string } } = {
+      tipo: {
+        'book': t('type.book'),
+        'article': t('type.article'),
+        'thesis': t('type.thesis'),
+        'ebook': t('type.ebook'),
+        'document': t('type.document'),
+        'livro': t('type.book'),
+        'artigo': t('type.article'),
+        'tese': t('type.thesis'),
+        'documento': t('type.document'),
+        'multimédia': 'Multimédia'
+      },
+      disponibilidade: {
+        'disponivel': t('common.available'),
+        'emprestado': t('common.borrowed'),
+        'reservado': t('common.reserved'),
+        'digital_only': t('common.digitalOnly'),
+        'available': t('common.available'),
+        'borrowed': t('common.borrowed'),
+        'reserved': t('common.reserved'),
+        'disponível': t('common.available'),
+        'só digital': t('common.digitalOnly')
+      },
+      idioma: {
+        'portuguese': t('language.portuguese'),
+        'english': t('language.english'),
+        'spanish': t('language.spanish'),
+        'french': t('language.french'),
+        'português': t('language.portuguese'),
+        'inglês': t('language.english'),
+        'espanhol': t('language.spanish'),
+        'francês': t('language.french')
+      },
+      area: {
+        'general': t('area.general'),
+        'gestão e economia': t('area.management'),
+        'tecnologia e multimédia': t('area.technology'),
+        'turismo e hotelaria': t('area.tourism'),
+        'comunicação': t('area.communication'),
+        'multidisciplinar': 'Multidisciplinar'
+      },
+      localizacao: {
+        'library': t('common.library'),
+        'physical': t('common.physical')
+      }
+    };
+
+    return translations[type]?.[value.toLowerCase()] || value;
+  };
+
   const getIcon = (type: string) => {
-    switch (type) {
-      case 'Livro': return BookOpen;
-      case 'Artigo': return FileText;
-      case 'Tese': return GraduationCap;
-      case 'Multimédia': return Monitor;
-      default: return File;
+    // Normaliza para comparação case-insensitive
+    const typeNormalized = type.toLowerCase();
+
+    if (typeNormalized.includes('livro') || typeNormalized.includes('book')) {
+      return BookOpen;
     }
+    if (typeNormalized.includes('artigo') || typeNormalized.includes('article')) {
+      return FileText;
+    }
+    if (typeNormalized.includes('tese') || typeNormalized.includes('thesis')) {
+      return GraduationCap;
+    }
+    if (typeNormalized.includes('multim') || typeNormalized.includes('multimedia')) {
+      return Monitor;
+    }
+    return File;
   };
 
   const getAvailabilityColor = (availability: string) => {
-    switch (availability) {
-      case 'Disponível': return 'text-green-600 bg-green-50 dark:text-green-400 dark:bg-green-900/20';
-      case 'Emprestado': return 'text-red-600 bg-red-50 dark:text-red-400 dark:bg-red-900/20';
-      case 'Só Digital': return 'text-blue-600 bg-blue-50 dark:text-blue-400 dark:bg-blue-900/20';
-      case 'Reservado': return 'text-yellow-600 bg-yellow-50 dark:text-yellow-400 dark:bg-yellow-900/20';
-      default: return 'text-gray-600 bg-gray-50 dark:text-gray-400 dark:bg-gray-800';
+    // Normaliza o texto para comparação (remove acentos e converte para lowercase)
+    const normalize = (str: string) => str.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const normalizedAvailability = normalize(availability);
+
+    // Verifica por palavras-chave ao invés de strings exatas
+    if (normalizedAvailability.includes('disponivel') || normalizedAvailability.includes('available')) {
+      return 'text-green-600 bg-green-50 dark:text-green-400 dark:bg-green-900/20';
     }
+    if (normalizedAvailability.includes('emprestado') || normalizedAvailability.includes('borrowed')) {
+      return 'text-red-600 bg-red-50 dark:text-red-400 dark:bg-red-900/20';
+    }
+    if (normalizedAvailability.includes('digital')) {
+      return 'text-blue-600 bg-blue-50 dark:text-blue-400 dark:bg-blue-900/20';
+    }
+    if (normalizedAvailability.includes('reservado') || normalizedAvailability.includes('reserved')) {
+      return 'text-yellow-600 bg-yellow-50 dark:text-yellow-400 dark:bg-yellow-900/20';
+    }
+    return 'text-gray-600 bg-gray-50 dark:text-gray-400 dark:bg-gray-800';
   };
 
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
-    announce(`Página ${page} de ${totalPages}`);
+    announce(`${t('action.page')} ${page} ${t('results.of')} ${totalPages}`);
 
     // Scroll to top of results
     const resultsContainer = document.getElementById('search-results');
@@ -67,12 +146,12 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
 
   const handleSortChange = (newSort: string) => {
     setSortBy(newSort);
-    announce(`Ordenação alterada para ${newSort}`);
+    announce(`${t('results.sortChanged')} ${newSort}`);
   };
 
   const handleViewModeChange = (mode: 'grid' | 'list') => {
     setViewMode(mode);
-    announce(`Modo de visualização alterado para ${mode === 'grid' ? 'grade' : 'lista'}`);
+    announce(`${t('results.viewModeChanged')} ${mode === 'grid' ? t('results.grid') : t('results.list')}`);
   };
 
   return (
@@ -81,10 +160,10 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
       <div className="flex flex-col space-y-4 mb-6">
         <div>
           <h2 className="text-xl font-semibold text-gray-900 dark:text-dark-text">
-            {query ? `Resultados para "${query}"` : 'Catálogo Geral'}
+            {query ? `${t('results.found').split(' ')[0]} ${query}` : t('results.generalCatalog')}
           </h2>
           <p className="text-sm text-gray-600 dark:text-dark-text-secondary mt-1">
-            {results.length} recursos encontrados
+            {results.length} {t('results.resources')} {t('results.found')}
           </p>
         </div>
 
@@ -92,7 +171,7 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
           {/* Sort Controls */}
           <div className="flex items-center space-x-2">
             <label htmlFor="sort-select" className="text-sm font-medium text-gray-700 dark:text-dark-text-secondary">
-              Ordenar por:
+              {t('results.sortBy')}:
             </label>
             <select
               id="sort-select"
@@ -100,10 +179,10 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
               onChange={(e) => handleSortChange(e.target.value)}
               className="px-3 py-1 text-sm border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-md focus:outline-none focus:ring-2 focus:ring-isla-primary"
             >
-              <option value="relevance">Relevância</option>
-              <option value="title">Título</option>
-              <option value="author">Autor</option>
-              <option value="year">Ano</option>
+              <option value="relevance">{t('results.relevance')}</option>
+              <option value="title">{t('results.title')}</option>
+              <option value="author">{t('results.author')}</option>
+              <option value="year">{t('results.year')}</option>
             </select>
           </div>
 
@@ -166,38 +245,38 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
                   </h3>
 
                   <div id={`result-meta-${item.id}`} className="text-xs text-gray-600 dark:text-dark-text-secondary space-y-1 mb-2">
-                    <p><strong>Autores:</strong> {item.autores.join(', ')}</p>
-                    <p><strong>Ano:</strong> {item.ano} | <strong>Área:</strong> {item.area}</p>
+                    <p><strong>{t('common.authors')}:</strong> {item.autores.join(', ')}</p>
+                    <p><strong>{t('common.year')}:</strong> {item.ano} | <strong>{t('common.area')}:</strong> {translateValue(item.area, 'area')}</p>
                   </div>
 
                   <div className="flex items-center justify-between mt-3">
                     <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${getAvailabilityColor(item.disponibilidade)}`}>
-                      {item.disponibilidade}
+                      {translateValue(item.disponibilidade, 'disponibilidade')}
                     </span>
 
                     <div className="flex items-center space-x-1">
                       <button
                         className="p-1.5 text-gray-400 dark:text-dark-text-muted hover:text-isla-primary dark:hover:text-isla-accent focus:outline-none focus:ring-2 focus:ring-isla-primary rounded transition-colors"
-                        aria-label={`Adicionar ${item.titulo} aos favoritos`}
+                        aria-label={`${t('action.addToFavorites')} ${item.titulo}`}
                       >
                         <Heart size={14} />
                       </button>
                       <button
                         className="p-1.5 text-gray-400 dark:text-dark-text-muted hover:text-isla-primary dark:hover:text-isla-accent focus:outline-none focus:ring-2 focus:ring-isla-primary rounded transition-colors"
-                        aria-label={`Partilhar ${item.titulo}`}
+                        aria-label={`${t('action.share')} ${item.titulo}`}
                       >
                         <Share2 size={14} />
                       </button>
                       <button
                         className="p-1.5 text-gray-400 dark:text-dark-text-muted hover:text-isla-primary dark:hover:text-isla-accent focus:outline-none focus:ring-2 focus:ring-isla-primary rounded transition-colors"
-                        aria-label={`Citar ${item.titulo}`}
+                        aria-label={`${t('action.cite')} ${item.titulo}`}
                       >
                         <Quote size={14} />
                       </button>
                       {item.formatosDisponiveis.includes('PDF') && (
                         <button
                           className="p-1.5 text-gray-400 dark:text-dark-text-muted hover:text-isla-primary dark:hover:text-isla-accent focus:outline-none focus:ring-2 focus:ring-isla-primary rounded transition-colors"
-                          aria-label={`Descarregar ${item.titulo} em PDF`}
+                          aria-label={`${t('action.downloadPDF')} ${item.titulo}`}
                         >
                           <Download size={14} />
                         </button>
@@ -227,43 +306,43 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
                   </h3>
 
                   <div id={`result-meta-${item.id}-desktop`} className="text-sm text-gray-600 dark:text-dark-text-secondary space-y-1">
-                    <p><strong>Autores:</strong> {item.autores.join(', ')}</p>
-                    <p><strong>Ano:</strong> {item.ano} | <strong>Área:</strong> {item.area}</p>
-                    <p><strong>Idioma:</strong> {item.idioma}</p>
+                    <p><strong>{t('common.authors')}:</strong> {item.autores.join(', ')}</p>
+                    <p><strong>{t('common.year')}:</strong> {item.ano} | <strong>{t('common.area')}:</strong> {translateValue(item.area, 'area')}</p>
+                    <p><strong>{t('common.language')}:</strong> {translateValue(item.idioma, 'idioma')}</p>
                   </div>
 
                   <p className="text-sm text-gray-700 dark:text-dark-text-secondary mt-3 line-clamp-3">
-                    {item.resumo}
+                    {item.resumo || t('common.noSummary')}
                   </p>
 
                   <div className="flex items-center justify-between mt-4">
                     <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getAvailabilityColor(item.disponibilidade)}`}>
-                      {item.disponibilidade}
+                      {translateValue(item.disponibilidade, 'disponibilidade')}
                     </span>
 
                     <div className="flex items-center space-x-2">
                       <button
                         className="p-2 text-gray-400 dark:text-dark-text-muted hover:text-isla-primary dark:hover:text-isla-accent focus:outline-none focus:ring-2 focus:ring-isla-primary rounded transition-colors"
-                        aria-label={`Adicionar ${item.titulo} aos favoritos`}
+                        aria-label={`${t('action.addToFavorites')} ${item.titulo}`}
                       >
                         <Heart size={16} />
                       </button>
                       <button
                         className="p-2 text-gray-400 dark:text-dark-text-muted hover:text-isla-primary dark:hover:text-isla-accent focus:outline-none focus:ring-2 focus:ring-isla-primary rounded transition-colors"
-                        aria-label={`Partilhar ${item.titulo}`}
+                        aria-label={`${t('action.share')} ${item.titulo}`}
                       >
                         <Share2 size={16} />
                       </button>
                       <button
                         className="p-2 text-gray-400 dark:text-dark-text-muted hover:text-isla-primary dark:hover:text-isla-accent focus:outline-none focus:ring-2 focus:ring-isla-primary rounded transition-colors"
-                        aria-label={`Citar ${item.titulo}`}
+                        aria-label={`${t('action.cite')} ${item.titulo}`}
                       >
                         <Quote size={16} />
                       </button>
                       {item.formatosDisponiveis.includes('PDF') && (
                         <button
                           className="p-2 text-gray-400 dark:text-dark-text-muted hover:text-isla-primary dark:hover:text-isla-accent focus:outline-none focus:ring-2 focus:ring-isla-primary rounded transition-colors"
-                          aria-label={`Descarregar ${item.titulo} em PDF`}
+                          aria-label={`${t('action.downloadPDF')} ${item.titulo}`}
                         >
                           <Download size={16} />
                         </button>
@@ -299,7 +378,7 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
               onClick={() => handlePageChange(currentPage - 1)}
               disabled={currentPage === 1}
               className="p-2 text-gray-500 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-isla-primary rounded transition-colors"
-              aria-label="Página anterior"
+              aria-label={t('action.previousPage')}
             >
               <ChevronLeft size={16} />
             </button>
@@ -314,7 +393,7 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
                     ? 'bg-isla-primary text-white'
                     : 'text-gray-700 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent focus:text-isla-primary dark:focus:text-isla-accent'
                     } focus:outline-none focus:ring-2 focus:ring-isla-primary`}
-                  aria-label={`Página ${page}`}
+                  aria-label={`${t('action.page')} ${page}`}
                   aria-current={currentPage === page ? 'page' : undefined}
                 >
                   {page}
@@ -326,14 +405,14 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
               onClick={() => handlePageChange(currentPage + 1)}
               disabled={currentPage === totalPages}
               className="p-2 text-gray-500 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-isla-primary rounded transition-colors"
-              aria-label="Próxima página"
+              aria-label={t('action.nextPage')}
             >
               <ChevronRight size={16} />
             </button>
           </div>
 
           <p className="text-sm text-gray-600 dark:text-dark-text-secondary md:ml-4">
-            Página {currentPage} de {totalPages}
+            {t('action.page')} {currentPage} {t('results.of')} {totalPages}
           </p>
         </nav>
       )}

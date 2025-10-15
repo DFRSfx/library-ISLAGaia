@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Search, User, LogIn, LogOut, Menu, X } from 'lucide-react';
+import { Search, User, LogIn, LogOut, Menu, X, Shield } from 'lucide-react';
+import { useLanguage } from '../contexts/LanguageContext';
 
 interface HeaderProps {
   searchQuery: string;
@@ -22,12 +23,8 @@ export const Header: React.FC<HeaderProps> = ({
   currentView,
   setCurrentView
 }) => {
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-
-  const toggleMobileMenu = () => {
-    setIsMobileMenuOpen(!isMobileMenuOpen);
-    announce(isMobileMenuOpen ? 'Menu fechado' : 'Menu aberto');
-  };
+  const [isLanguageMenuOpen, setIsLanguageMenuOpen] = useState(false);
+  const { language, setLanguage, t } = useLanguage();
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -53,6 +50,12 @@ export const Header: React.FC<HeaderProps> = ({
     if (e.key === 'Enter') {
       handleSearchSubmit(e as any);
     }
+  };
+
+  const handleLanguageChange = (lang: 'pt' | 'en') => {
+    setLanguage(lang);
+    setIsLanguageMenuOpen(false);
+    announce(`Idioma alterado para ${lang === 'pt' ? 'Português' : 'English'}`);
   };
 
   return (
@@ -83,14 +86,14 @@ export const Header: React.FC<HeaderProps> = ({
                 className="h-20 w-auto hidden dark:block"
               />
             </a>
-            <p className="text-xl font-medium text-gray-600 dark:text-dark-text-secondary ml-1 mt-1">Biblioteca Digital</p>
+            <p className="text-xl font-medium text-gray-600 dark:text-dark-text-secondary ml-1 mt-1">{t('header.title')}</p>
           </div>
 
           {/* Global Search */}
           <div className="search-container flex-1 max-w-2xl mx-8">
             <form onSubmit={handleSearchSubmit} className="relative">
               <label htmlFor="global-search" className="sr-only">
-                Pesquisar no catálogo da biblioteca
+                {t('header.search.label')}
               </label>
               <input
                 id="global-search"
@@ -98,19 +101,19 @@ export const Header: React.FC<HeaderProps> = ({
                 value={searchQuery}
                 onChange={(e) => handleSearchChange(e.target.value)}
                 onKeyDown={handleKeyDown}
-                placeholder="Pesquisar livros, artigos, teses..."
+                placeholder={t('header.search.placeholder')}
                 className="w-full px-4 py-3 pl-12 pr-4 text-gray-900 dark:text-dark-text bg-gray-50 dark:bg-dark-bg-tertiary border-2 border-gray-200 dark:border-dark-border rounded-lg focus:border-isla-primary focus:outline-none focus:ring-2 focus:ring-isla-primary/20 shadow-sm transition-all duration-200"
                 aria-describedby="search-help"
               />
               <button
                 type="submit"
                 className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-dark-text-muted hover:text-isla-primary dark:hover:text-isla-accent transition-colors"
-                aria-label="Executar pesquisa"
+                aria-label={t('header.search.execute')}
               >
                 <Search size={20} />
               </button>
               <div id="search-help" className="sr-only">
-                Digite sua pesquisa e pressione Enter ou clique no botão de pesquisa
+                {t('header.search.execute')}
               </div>
             </form>
           </div>
@@ -124,42 +127,139 @@ export const Header: React.FC<HeaderProps> = ({
                   <p className="text-xs text-gray-600 dark:text-dark-text-secondary">{user.type}</p>
                 </div>
                 <div className="flex items-center space-x-2">
-                  {/* Profile/Admin Button */}
+                  {/* Language Selector */}
+                  <div className="relative">
+                    <button
+                      onClick={() => setIsLanguageMenuOpen(!isLanguageMenuOpen)}
+                      className="flex items-center space-x-1 px-3 py-2 text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary transition-colors"
+                      aria-label="Selecionar idioma"
+                      aria-expanded={isLanguageMenuOpen}
+                    >
+                      <img
+                        src={`https://cdn.jsdelivr.net/gh/twitter/twemoji@latest/assets/svg/${language === 'pt' ? '1f1f5-1f1f9' : '1f1ec-1f1e7'}.svg`}
+                        alt={language === 'pt' ? 'Português' : 'English'}
+                        className="w-5 h-5"
+                      />
+                      <span className="text-sm font-medium">{language === 'pt' ? 'PT' : 'EN'}</span>
+                    </button>
+                    {isLanguageMenuOpen && (
+                      <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-dark-bg-secondary rounded-lg shadow-lg border border-gray-200 dark:border-dark-border z-50">
+                        <button
+                          onClick={() => handleLanguageChange('pt')}
+                          className={`w-full text-left px-4 py-2 hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary transition-colors flex items-center space-x-2 ${language === 'pt' ? 'bg-isla-primary/10 text-isla-primary font-semibold' : 'text-gray-900 dark:text-dark-text'}`}
+                        >
+                          <img
+                            src="https://cdn.jsdelivr.net/gh/twitter/twemoji@latest/assets/svg/1f1f5-1f1f9.svg"
+                            alt="Português"
+                            className="w-6 h-6"
+                          />
+                          <span>Português</span>
+                        </button>
+                        <button
+                          onClick={() => handleLanguageChange('en')}
+                          className={`w-full text-left px-4 py-2 hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary transition-colors rounded-b-lg flex items-center space-x-2 ${language === 'en' ? 'bg-isla-primary/10 text-isla-primary font-semibold' : 'text-gray-900 dark:text-dark-text'}`}
+                        >
+                          <img
+                            src="https://cdn.jsdelivr.net/gh/twitter/twemoji@latest/assets/svg/1f1ec-1f1e7.svg"
+                            alt="English"
+                            className="w-6 h-6"
+                          />
+                          <span>English</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Profile Button */}
                   <button
                     onClick={() => {
-                      if (user.accountType === 'admin') {
-                        setCurrentView('admin');
-                        announce('Navegando para painel de administração');
-                      } else {
-                        setCurrentView('profile');
-                        announce('Navegando para perfil do utilizador');
-                      }
+                      setCurrentView('profile');
+                      announce('Navegando para perfil do utilizador');
                     }}
                     className="p-3 text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary transition-colors"
-                    aria-label={user.accountType === 'admin' ? 'Aceder ao painel de administração' : 'Ver perfil'}
+                    aria-label={t('header.profile')}
                   >
                     <User size={20} />
                   </button>
+
+                  {/* Admin Panel Button - Only visible for admins */}
+                  {user.accountType === 'ADMIN' && (
+                    <button
+                      onClick={() => {
+                        setCurrentView('admin');
+                        announce('Navegando para painel de administração');
+                      }}
+                      className="p-3 text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary transition-colors"
+                      aria-label={t('header.admin')}
+                    >
+                      <Shield size={20} />
+                    </button>
+                  )}
 
                   {/* Logout Button */}
                   <button
                     onClick={onLogout}
                     className="p-3 text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary transition-colors"
-                    aria-label="Fazer logout"
+                    aria-label={t('header.logout')}
                   >
                     <LogOut size={20} />
                   </button>
                 </div>
               </div>
             ) : (
-              <button
-                onClick={onLogin}
-                className="flex items-center space-x-2 px-4 py-2 bg-isla-primary text-white hover:bg-isla-primary-dark rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary/20 transition-colors shadow-sm"
-                aria-label="Fazer login"
-              >
-                <LogIn size={20} />
-                <span>Entrar</span>
-              </button>
+              <div className="flex items-center space-x-2">
+                {/* Language Selector (for non-logged users) */}
+                <div className="relative">
+                  <button
+                    onClick={() => setIsLanguageMenuOpen(!isLanguageMenuOpen)}
+                    className="flex items-center space-x-1 px-3 py-2 text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary transition-colors"
+                    aria-label="Selecionar idioma"
+                    aria-expanded={isLanguageMenuOpen}
+                  >
+                    <img
+                      src={`https://cdn.jsdelivr.net/gh/twitter/twemoji@latest/assets/svg/${language === 'pt' ? '1f1f5-1f1f9' : '1f1ec-1f1e7'}.svg`}
+                      alt={language === 'pt' ? 'Português' : 'English'}
+                      className="w-5 h-5"
+                    />
+                    <span className="text-sm font-medium">{language === 'pt' ? 'PT' : 'EN'}</span>
+                  </button>
+                  {isLanguageMenuOpen && (
+                    <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-dark-bg-secondary rounded-lg shadow-lg border border-gray-200 dark:border-dark-border z-50">
+                      <button
+                        onClick={() => handleLanguageChange('pt')}
+                        className={`w-full text-left px-4 py-2 hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary transition-colors flex items-center space-x-2 ${language === 'pt' ? 'bg-isla-primary/10 text-isla-primary font-semibold' : 'text-gray-900 dark:text-dark-text'}`}
+                      >
+                        <img
+                          src="https://cdn.jsdelivr.net/gh/twitter/twemoji@latest/assets/svg/1f1f5-1f1f9.svg"
+                          alt="Português"
+                          className="w-6 h-6"
+                        />
+                        <span>Português</span>
+                      </button>
+                      <button
+                        onClick={() => handleLanguageChange('en')}
+                        className={`w-full text-left px-4 py-2 hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary transition-colors rounded-b-lg flex items-center space-x-2 ${language === 'en' ? 'bg-isla-primary/10 text-isla-primary font-semibold' : 'text-gray-900 dark:text-dark-text'}`}
+                      >
+                        <img
+                          src="https://cdn.jsdelivr.net/gh/twitter/twemoji@latest/assets/svg/1f1ec-1f1e7.svg"
+                          alt="English"
+                          className="w-6 h-6"
+                        />
+                        <span>English</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <button
+                  onClick={onLogin}
+                  className="flex items-center space-x-2 px-4 py-2 bg-isla-primary text-white hover:bg-isla-primary-dark rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary/20 transition-colors shadow-sm"
+                  aria-label={t('header.login')}
+                >
+                  <LogIn size={20} />
+                  <span>{t('header.login')}</span>
+                </button>
+              </div>
             )}
           </div>
         </div>
@@ -190,7 +290,7 @@ export const Header: React.FC<HeaderProps> = ({
                   className="h-12 w-auto hidden dark:block"
                 />
               </a>
-              <p className="text-sm font-medium text-gray-600 dark:text-dark-text-secondary ml-1">Biblioteca Digital</p>
+              <p className="text-sm font-medium text-gray-600 dark:text-dark-text-secondary ml-1">{t('header.title')}</p>
             </div>
 
             {/* User Area Mobile */}
@@ -202,22 +302,74 @@ export const Header: React.FC<HeaderProps> = ({
                     <p className="text-xs text-gray-600 dark:text-dark-text-secondary">{user.type}</p>
                   </div>
                   <div className="flex items-center space-x-1">
-                    {/* Profile/Admin Button */}
+                    {/* Language Selector Mobile */}
+                    <div className="relative">
+                      <button
+                        onClick={() => setIsLanguageMenuOpen(!isLanguageMenuOpen)}
+                        className="flex items-center space-x-1 px-2 py-2 text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary transition-colors"
+                        aria-label="Selecionar idioma"
+                        aria-expanded={isLanguageMenuOpen}
+                      >
+                        <img
+                          src={`https://cdn.jsdelivr.net/gh/twitter/twemoji@latest/assets/svg/${language === 'pt' ? '1f1f5-1f1f9' : '1f1ec-1f1e7'}.svg`}
+                          alt={language === 'pt' ? 'Português' : 'English'}
+                          className="w-4 h-4"
+                        />
+                        <span className="text-xs font-medium">{language === 'pt' ? 'PT' : 'EN'}</span>
+                      </button>
+                      {isLanguageMenuOpen && (
+                        <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-dark-bg-secondary rounded-lg shadow-lg border border-gray-200 dark:border-dark-border z-50">
+                          <button
+                            onClick={() => handleLanguageChange('pt')}
+                            className={`w-full text-left px-4 py-2 hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary transition-colors flex items-center space-x-2 ${language === 'pt' ? 'bg-isla-primary/10 text-isla-primary font-semibold' : 'text-gray-900 dark:text-dark-text'}`}
+                          >
+                            <img
+                              src="https://cdn.jsdelivr.net/gh/twitter/twemoji@latest/assets/svg/1f1f5-1f1f9.svg"
+                              alt="Português"
+                              className="w-5 h-5"
+                            />
+                            <span>Português</span>
+                          </button>
+                          <button
+                            onClick={() => handleLanguageChange('en')}
+                            className={`w-full text-left px-4 py-2 hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary transition-colors rounded-b-lg flex items-center space-x-2 ${language === 'en' ? 'bg-isla-primary/10 text-isla-primary font-semibold' : 'text-gray-900 dark:text-dark-text'}`}
+                          >
+                            <img
+                              src="https://cdn.jsdelivr.net/gh/twitter/twemoji@latest/assets/svg/1f1ec-1f1e7.svg"
+                              alt="English"
+                              className="w-5 h-5"
+                            />
+                            <span>English</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Profile Button */}
                     <button
                       onClick={() => {
-                        if (user.accountType === 'admin') {
-                          setCurrentView('admin');
-                          announce('Navegando para painel de administração');
-                        } else {
-                          setCurrentView('profile');
-                          announce('Navegando para perfil do utilizador');
-                        }
+                        setCurrentView('profile');
+                        announce('Navegando para perfil do utilizador');
                       }}
                       className="p-2 text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary transition-colors"
-                      aria-label={user.accountType === 'admin' ? 'Painel admin' : 'Perfil'}
+                      aria-label="Perfil"
                     >
                       <User size={16} />
                     </button>
+
+                    {/* Admin Panel Button - Only visible for admins */}
+                    {user.accountType === 'ADMIN' && (
+                      <button
+                        onClick={() => {
+                          setCurrentView('admin');
+                          announce('Navegando para painel de administração');
+                        }}
+                        className="p-2 text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary transition-colors"
+                        aria-label="Painel admin"
+                      >
+                        <Shield size={16} />
+                      </button>
+                    )}
 
                     {/* Logout Button */}
                     <button
@@ -230,14 +382,59 @@ export const Header: React.FC<HeaderProps> = ({
                   </div>
                 </div>
               ) : (
-                <button
-                  onClick={onLogin}
-                  className="flex items-center space-x-1 px-3 py-2 bg-isla-primary text-white hover:bg-isla-primary-dark rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary/20 transition-colors shadow-sm text-sm"
-                  aria-label="Fazer login"
-                >
-                  <LogIn size={16} />
-                  <span>Entrar</span>
-                </button>
+                <div className="flex items-center space-x-1">
+                  {/* Language Selector Mobile (for non-logged users) */}
+                  <div className="relative">
+                    <button
+                      onClick={() => setIsLanguageMenuOpen(!isLanguageMenuOpen)}
+                      className="flex items-center space-x-1 px-2 py-2 text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary transition-colors"
+                      aria-label="Selecionar idioma"
+                      aria-expanded={isLanguageMenuOpen}
+                    >
+                      <img
+                        src={`https://cdn.jsdelivr.net/gh/twitter/twemoji@latest/assets/svg/${language === 'pt' ? '1f1f5-1f1f9' : '1f1ec-1f1e7'}.svg`}
+                        alt={language === 'pt' ? 'Português' : 'English'}
+                        className="w-4 h-4"
+                      />
+                      <span className="text-xs font-medium">{language === 'pt' ? 'PT' : 'EN'}</span>
+                    </button>
+                    {isLanguageMenuOpen && (
+                      <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-dark-bg-secondary rounded-lg shadow-lg border border-gray-200 dark:border-dark-border z-50">
+                        <button
+                          onClick={() => handleLanguageChange('pt')}
+                          className={`w-full text-left px-4 py-2 hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary transition-colors flex items-center space-x-2 ${language === 'pt' ? 'bg-isla-primary/10 text-isla-primary font-semibold' : 'text-gray-900 dark:text-dark-text'}`}
+                        >
+                          <img
+                            src="https://cdn.jsdelivr.net/gh/twitter/twemoji@latest/assets/svg/1f1f5-1f1f9.svg"
+                            alt="Português"
+                            className="w-5 h-5"
+                          />
+                          <span>Português</span>
+                        </button>
+                        <button
+                          onClick={() => handleLanguageChange('en')}
+                          className={`w-full text-left px-4 py-2 hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary transition-colors rounded-b-lg flex items-center space-x-2 ${language === 'en' ? 'bg-isla-primary/10 text-isla-primary font-semibold' : 'text-gray-900 dark:text-dark-text'}`}
+                        >
+                          <img
+                            src="https://cdn.jsdelivr.net/gh/twitter/twemoji@latest/assets/svg/1f1ec-1f1e7.svg"
+                            alt="English"
+                            className="w-5 h-5"
+                          />
+                          <span>English</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  <button
+                    onClick={onLogin}
+                    className="flex items-center space-x-1 px-3 py-2 bg-isla-primary text-white hover:bg-isla-primary-dark rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary/20 transition-colors shadow-sm text-sm"
+                    aria-label={t('header.login')}
+                  >
+                    <LogIn size={16} />
+                    <span>{t('header.login')}</span>
+                  </button>
+                </div>
               )}
             </div>
           </div>
@@ -251,7 +448,7 @@ export const Header: React.FC<HeaderProps> = ({
                 value={searchQuery}
                 onChange={(e) => handleSearchChange(e.target.value)}
                 onKeyDown={handleKeyDown}
-                placeholder="Pesquisar..."
+                placeholder={t('header.search.placeholder')}
                 className="w-full px-4 py-3 pl-12 pr-4 text-gray-900 dark:text-dark-text bg-gray-50 dark:bg-dark-bg-tertiary border-2 border-gray-200 dark:border-dark-border rounded-lg focus:border-isla-primary focus:outline-none focus:ring-2 focus:ring-isla-primary/20 shadow-sm transition-all duration-200 text-base"
               />
               <button

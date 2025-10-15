@@ -1,5 +1,6 @@
 import React from 'react';
 import { Moon, Sun } from 'lucide-react';
+import { useLanguage } from '../contexts/LanguageContext';
 
 interface AccessibilityControlsProps {
   darkMode: boolean;
@@ -12,17 +13,19 @@ export const AccessibilityControls: React.FC<AccessibilityControlsProps> = ({
   setDarkMode,
   announce,
 }) => {
+  const { t } = useLanguage();
+
   const toggleDarkMode = () => {
     const newState = !darkMode;
     setDarkMode(newState);
-    announce(newState ? 'Modo escuro ativado' : 'Modo claro ativado');
+    announce(newState ? t('accessibility.darkModeActive') : t('accessibility.lightModeActive'));
   };
 
   return (
     <div
       className="accessibility-controls fixed right-4 top-1/2 transform -translate-y-1/2 z-50"
       role="toolbar"
-      aria-label="Controlos de acessibilidade"
+      aria-label={t('accessibility.controls')}
       style={{ background: 'transparent' }}
     >
       <div className="bg-white dark:bg-dark-bg-secondary shadow-lg dark:shadow-dark rounded-lg border border-gray-200 dark:border-dark-border p-2">
@@ -34,12 +37,12 @@ export const AccessibilityControls: React.FC<AccessibilityControlsProps> = ({
               ? 'bg-isla-primary text-white'
               : 'bg-gray-100 dark:bg-dark-bg-tertiary text-gray-600 dark:text-dark-text-secondary hover:bg-gray-200 dark:hover:bg-dark-bg-tertiary/80'
               }`}
-            aria-label={darkMode ? 'Ativar modo claro' : 'Ativar modo escuro'}
+            aria-label={darkMode ? t('accessibility.activateLightMode') : t('accessibility.activateDarkMode')}
             aria-pressed={darkMode}
-            title="Alternar modo escuro/claro"
+            title={t('accessibility.toggleDarkMode')}
           >
             {darkMode ? <Sun size={18} /> : <Moon size={18} />}
-            <span className="text-xs mt-1">{darkMode ? 'Claro' : 'Escuro'}</span>
+            <span className="text-xs mt-1">{darkMode ? t('accessibility.light') : t('accessibility.dark')}</span>
           </button>
         </div>
       </div>

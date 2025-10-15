@@ -40,7 +40,7 @@ function App() {
   const [isLoading, setIsLoading] = useState(false);
   const mainContentRef = useRef<HTMLDivElement>(null);
 
-  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
+  const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
   // Check for existing authentication on app load
   useEffect(() => {
@@ -140,35 +140,63 @@ function App() {
         params.append('area', selectedFilters.area);
       }
 
-      const response = await fetch(`${API_BASE_URL}/resources?${params}`);
+      const response = await fetch(`${API_BASE_URL}/books?${params}`);
 
       if (response.ok) {
         const data = await response.json();
         // Transform backend data to frontend format
-        const transformedResults = data.data.map((item: any) => ({
-          id: item.id.toString(),
-          tipo: item.resource_type === 'book' ? 'Livro' :
-            item.resource_type === 'article' ? 'Artigo' :
-              item.resource_type === 'thesis' ? 'Tese' :
-                item.resource_type === 'multimedia' ? 'Multimédia' : 'Documento',
-          titulo: item.title,
-          autores: Array.isArray(item.authors) ? item.authors : [item.authors],
-          ano: item.publication_year,
-          area: item.area_name,
-          idioma: item.language === 'portuguese' ? 'Português' :
-            item.language === 'english' ? 'Inglês' :
-              item.language === 'spanish' ? 'Espanhol' :
-                item.language === 'french' ? 'Francês' : 'Português',
-          disponibilidade: item.availability_status === 'available' ? 'Disponível' :
-            item.availability_status === 'borrowed' ? 'Emprestado' :
-              item.availability_status === 'digital_only' ? 'Só Digital' :
-                item.availability_status === 'reserved' ? 'Reservado' : 'Disponível',
-          localizacao: item.physical_location || item.digital_url || 'N/A',
-          resumo: item.abstract || 'Resumo não disponível',
-          palavrasChave: Array.isArray(item.keywords) ? item.keywords : [],
-          formatosDisponiveis: Array.isArray(item.formats_available) ? item.formats_available : ['Físico'],
-          avaliacaoAcessibilidade: item.accessibility_rating || 'N/A'
-        }));
+        const transformedResults = data.data.map((item: any) => {
+          // Map tipo to readable format
+          const tipoMap: { [key: string]: string } = {
+            'book': 'Livro',
+            'article': 'Artigo',
+            'thesis': 'Tese',
+            'multimedia': 'Multimédia'
+          };
+
+          // Map idioma to readable format
+          const idiomaMap: { [key: string]: string } = {
+            'Português': 'Português',
+            'português': 'Português',
+            'Portuguese': 'Português',
+            'portuguese': 'Português',
+            'Inglês': 'Inglês',
+            'inglês': 'Inglês',
+            'English': 'Inglês',
+            'english': 'Inglês',
+            'Espanhol': 'Espanhol',
+            'espanhol': 'Espanhol',
+            'Spanish': 'Espanhol',
+            'spanish': 'Espanhol'
+          };
+
+          // Map disponibilidade_status to readable format
+          const dispMap: { [key: string]: string } = {
+            'disponivel': 'Disponível',
+            'available': 'Disponível',
+            'emprestado': 'Emprestado',
+            'borrowed': 'Emprestado',
+            'reservado': 'Reservado',
+            'reserved': 'Reservado',
+            'digital_only': 'Só Digital'
+          };
+
+          return {
+            id: item.id.toString(),
+            tipo: tipoMap[item.tipo] || 'Documento',
+            titulo: item.titulo,
+            autores: item.autores ? (Array.isArray(item.autores) ? item.autores : item.autores.split(',').map((a: string) => a.trim())) : [],
+            ano: item.ano,
+            area: item.categorias || 'Geral',
+            idioma: idiomaMap[item.idioma] || item.idioma || 'Português',
+            disponibilidade: dispMap[item.disponibilidade_status] || 'Disponível',
+            localizacao: 'Biblioteca',
+            resumo: item.resumo || '',
+            palavrasChave: [],
+            formatosDisponiveis: ['Físico'],
+            avaliacaoAcessibilidade: 'N/A'
+          };
+        });
 
         setSearchResults(transformedResults);
         announce(`${transformedResults.length} resultados encontrados`);

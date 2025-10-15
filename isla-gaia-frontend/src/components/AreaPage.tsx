@@ -25,6 +25,7 @@ interface AreaPageProps {
   selectedFilters: any;
   setSelectedFilters: (filters: any) => void;
   announce: (message: string) => void;
+  isLoading?: boolean;
 }
 
 export const AreaPage: React.FC<AreaPageProps> = ({
@@ -33,7 +34,8 @@ export const AreaPage: React.FC<AreaPageProps> = ({
   query,
   selectedFilters,
   setSelectedFilters,
-  announce
+  announce,
+  isLoading = false
 }) => {
   const getAreaInfo = (areaName: string) => {
     switch (areaName) {
@@ -266,6 +268,7 @@ export const AreaPage: React.FC<AreaPageProps> = ({
               results={results}
               query={query}
               announce={announce}
+              isLoading={isLoading}
             />
           </div>
         </div>

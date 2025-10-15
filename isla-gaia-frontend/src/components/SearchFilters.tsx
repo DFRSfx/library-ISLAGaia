@@ -1,6 +1,7 @@
 import React from 'react';
 import { Filter, X } from 'lucide-react';
 import { CustomCheckbox } from './CustomCheckbox';
+import { useLanguage } from '../contexts/LanguageContext';
 
 interface SearchFiltersProps {
   selectedFilters: {
@@ -19,17 +20,19 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
   setSelectedFilters,
   announce
 }) => {
+  const { t } = useLanguage();
+
   const areas = [
-    'Gestão e Economia',
-    'Tecnologia e Multimédia',
-    'Turismo e Hotelaria',
-    'Comunicação',
+    t('nav.management'),
+    t('nav.technology'),
+    t('nav.tourism'),
+    t('nav.communication'),
     'Multidisciplinar'
   ];
 
-  const types = ['Livro', 'Artigo', 'Tese', 'Multimédia', 'Documento'];
-  const availabilities = ['Disponível', 'Emprestado', 'Só Digital', 'Reservado'];
-  const languages = ['Português', 'Inglês', 'Espanhol', 'Francês'];
+  const types = [t('type.book'), t('type.article'), t('type.thesis'), 'Multimédia', t('type.document')];
+  const availabilities = [t('availability.available'), t('availability.borrowed'), t('availability.digital'), t('availability.reserved')];
+  const languages = [t('language.portuguese'), t('language.english'), t('language.spanish'), t('language.french')];
   const years = ['2024', '2023', '2022', '2021', '2020'];
 
   const handleFilterChange = (filterType: string, value: string) => {
@@ -64,16 +67,16 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-lg font-semibold text-gray-900 dark:text-dark-text flex items-center">
           <Filter size={20} className="mr-2 text-isla-primary" aria-hidden="true" />
-          Filtros de Pesquisa
+          {t('filters.title')}
         </h2>
         {hasActiveFilters && (
           <button
             onClick={clearAllFilters}
             className="text-sm text-isla-primary hover:text-isla-secondary dark:hover:text-isla-accent focus:outline-none focus:ring-2 focus:ring-isla-primary rounded px-2 py-1 transition-colors"
-            aria-label="Limpar todos os filtros"
+            aria-label={t('filters.clear')}
           >
             <X size={16} className="inline mr-1" aria-hidden="true" />
-            Limpar
+            {t('filters.clear')}
           </button>
         )}
       </div>
@@ -81,7 +84,7 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
       <div className="space-y-6">
         {/* Area Filter */}
         <div>
-          <h3 className="text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-3">Área do Conhecimento</h3>
+          <h3 className="text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-3">{t('filters.area')}</h3>
           <div className="space-y-2">
             {areas.map((area) => (
               <CustomCheckbox
@@ -97,7 +100,7 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
 
         {/* Type Filter */}
         <div>
-          <h3 className="text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-3">Tipo de Recurso</h3>
+          <h3 className="text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-3">{t('filters.type')}</h3>
           <div className="space-y-2">
             {types.map((type) => (
               <CustomCheckbox
@@ -113,7 +116,7 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
 
         {/* Availability Filter */}
         <div>
-          <h3 className="text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-3">Disponibilidade</h3>
+          <h3 className="text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-3">{t('filters.availability')}</h3>
           <div className="space-y-2">
             {availabilities.map((availability) => (
               <CustomCheckbox
@@ -129,14 +132,14 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
 
         {/* Language Filter */}
         <div>
-          <h3 className="text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-3">Idioma</h3>
+          <h3 className="text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-3">{t('filters.language')}</h3>
           <select
             value={selectedFilters.language}
             onChange={(e) => handleFilterChange('language', e.target.value)}
             className="w-full px-3 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-md focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-colors"
-            aria-label="Selecionar idioma"
+            aria-label={t('filters.language')}
           >
-            <option value="">Todos os idiomas</option>
+            <option value="">{t('filters.all')}</option>
             {languages.map((language) => (
               <option key={language} value={language}>{language}</option>
             ))}
@@ -145,14 +148,14 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
 
         {/* Year Filter */}
         <div>
-          <h3 className="text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-3">Ano de Publicação</h3>
+          <h3 className="text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-3">{t('filters.year')}</h3>
           <select
             value={selectedFilters.year}
             onChange={(e) => handleFilterChange('year', e.target.value)}
             className="w-full px-3 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-md focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-colors"
-            aria-label="Selecionar ano de publicação"
+            aria-label={t('filters.year')}
           >
-            <option value="">Todos os anos</option>
+            <option value="">{t('filters.all')}</option>
             {years.map((year) => (
               <option key={year} value={year}>{year}</option>
             ))}

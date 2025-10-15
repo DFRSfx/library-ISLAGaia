@@ -1,4 +1,5 @@
 import React from 'react';
+import { useLanguage } from '../contexts/LanguageContext';
 
 interface BreadcrumbItem {
     label: string;
@@ -47,35 +48,37 @@ export const AppBreadcrumb: React.FC<{ currentView: string; area?: string }> = (
     currentView,
     area
 }) => {
+    const { t } = useLanguage();
+
     const getBreadcrumbItems = (): BreadcrumbItem[] => {
         const items: BreadcrumbItem[] = [
-            { label: 'Início', href: '#' }
+            { label: t('common.home'), href: '#' }
         ];
 
         switch (currentView) {
             case 'catalog':
-                items.push({ label: 'Catálogo Geral', current: true });
+                items.push({ label: t('results.generalCatalog'), current: true });
                 break;
             case 'management':
-                items.push({ label: 'Gestão e Economia', current: true });
+                items.push({ label: t('nav.management'), current: true });
                 break;
             case 'technology':
-                items.push({ label: 'Tecnologia e Multimédia', current: true });
+                items.push({ label: t('nav.technology'), current: true });
                 break;
             case 'tourism':
-                items.push({ label: 'Turismo e Hotelaria', current: true });
+                items.push({ label: t('nav.tourism'), current: true });
                 break;
             case 'communication':
-                items.push({ label: 'Comunicação', current: true });
+                items.push({ label: t('nav.communication'), current: true });
                 break;
             case 'databases':
-                items.push({ label: 'Bases de Dados', current: true });
+                items.push({ label: t('nav.databases'), current: true });
                 break;
             case 'profile':
-                items.push({ label: 'Meus Empréstimos', current: true });
+                items.push({ label: t('profile.title'), current: true });
                 break;
             case 'help':
-                items.push({ label: 'Tutorial e Suporte', current: true });
+                items.push({ label: t('help.title'), current: true });
                 break;
             default:
                 if (area) {

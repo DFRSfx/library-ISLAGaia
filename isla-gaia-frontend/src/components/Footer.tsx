@@ -1,11 +1,14 @@
 import React from 'react';
 import { Mail, Phone, MapPin, Facebook, Instagram, Linkedin } from 'lucide-react';
+import { useLanguage } from '../contexts/LanguageContext';
 
 function getDate() {
   const today = new Date();
   return today.getFullYear();
 }
 export const Footer: React.FC = () => {
+  const { t } = useLanguage();
+
   return (
     <footer className="footer bg-gradient-to-br from-isla-primary to-isla-secondary text-white mt-12" role="contentinfo">
       <div className="container mx-auto px-4 py-8">
@@ -107,10 +110,13 @@ export const Footer: React.FC = () => {
         <hr className="border-white/20 my-6" />
 
         <div className="flex flex-col md:flex-row justify-between items-center text-sm text-white/80">
-          <p>&copy; {getDate()} ISLA Gaia. Todos os direitos reservados.</p>
-          <div className="flex space-x-4 mt-2 md:mt-0">
-            <a href="#" className="hover:text-isla-accent transition-colors">Política de Privacidade</a>
-            <a href="#" className="hover:text-isla-accent transition-colors">Mapa do Site</a>
+          <p>&copy; {getDate()} ISLA Gaia. {t('footer.rights')}.</p>
+          <div className="flex flex-wrap justify-center gap-x-4 gap-y-2 mt-2 md:mt-0">
+            <a href="#" className="hover:text-isla-accent transition-colors">{t('footer.privacy')}</a>
+            <a href="#" className="hover:text-isla-accent transition-colors">{t('footer.terms')}</a>
+            <a href="#" className="hover:text-isla-accent transition-colors">{t('footer.cookies')}</a>
+            <a href="https://www.livroreclamacoes.pt/Inicio/" target="_blank" rel="noopener noreferrer" className="hover:text-isla-accent transition-colors">{t('footer.complaintsBook')}</a>
+            <a href="#" className="hover:text-isla-accent transition-colors">{t('footer.sitemap')}</a>
           </div>
         </div>
       </div>

@@ -18,6 +18,12 @@ dist-ssr/
 **/.env*
 !**/.env.example
 
+# Uploaded files (user-generated content)
+isla-gaia-backend/uploads/pdfs/*
+isla-gaia-backend/uploads/capas/*
+!isla-gaia-backend/uploads/pdfs/.gitkeep
+!isla-gaia-backend/uploads/capas/.gitkeep
+
 # Editor-specific files
 .vscode/
 !.vscode/extensions.json

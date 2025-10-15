@@ -93,7 +93,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
     const [currentPage, setCurrentPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
 
-    const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
+    const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
     const getAuthHeaders = () => {
         const token = localStorage.getItem('authToken');
@@ -104,7 +104,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
     };
 
     // Check if user is admin
-    if (user?.accountType !== 'admin') {
+    if (user?.accountType !== 'ADMIN' && user?.role !== 'ADMIN') {
         return (
             <div className="container mx-auto px-4 py-8">
                 <div className="text-center bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-12">

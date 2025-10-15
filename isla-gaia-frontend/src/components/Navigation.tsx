@@ -12,6 +12,7 @@ import {
   ChevronLeft,
   ChevronRight
 } from 'lucide-react';
+import { useLanguage } from '../contexts/LanguageContext';
 
 interface NavigationProps {
   currentView: string;
@@ -29,14 +30,15 @@ export const Navigation: React.FC<NavigationProps> = ({
   const navRef = useRef<HTMLUListElement>(null);
   const [canScrollLeft, setCanScrollLeft] = React.useState(false);
   const [canScrollRight, setCanScrollRight] = React.useState(false);
+  const { t } = useLanguage();
 
   const baseNavItems = [
-    { id: 'catalog', label: 'Catálogo', shortLabel: 'Catálogo', icon: BookOpen },
-    { id: 'management', label: 'Gestão e Economia', shortLabel: 'Gestão', icon: Briefcase },
-    { id: 'technology', label: 'Tecnologia e Multimédia', shortLabel: 'Tecnologia', icon: Monitor },
-    { id: 'tourism', label: 'Turismo e Hotelaria', shortLabel: 'Turismo', icon: Plane },
-    { id: 'communication', label: 'Comunicação', shortLabel: 'Comunicação', icon: MessageCircle },
-    { id: 'databases', label: 'Bases de Dados', shortLabel: 'Bases', icon: Database },
+    { id: 'catalog', label: t('nav.catalog'), shortLabel: t('nav.catalog'), icon: BookOpen },
+    { id: 'management', label: t('nav.management'), shortLabel: t('nav.management').split(' ')[0], icon: Briefcase },
+    { id: 'technology', label: t('nav.technology'), shortLabel: t('nav.technology').split(' ')[0], icon: Monitor },
+    { id: 'tourism', label: t('nav.tourism'), shortLabel: t('nav.tourism').split(' ')[0], icon: Plane },
+    { id: 'communication', label: t('nav.communication'), shortLabel: t('nav.communication'), icon: MessageCircle },
+    { id: 'databases', label: t('nav.databases'), shortLabel: t('nav.databases').split(' ')[0], icon: Database },
   ];
 
   // Add user-specific items
@@ -45,12 +47,12 @@ export const Navigation: React.FC<NavigationProps> = ({
     ...(user ? [
       {
         id: user.accountType === 'admin' ? 'admin' : 'profile',
-        label: user.accountType === 'admin' ? 'Administração' : 'Meus Empréstimos',
-        shortLabel: user.accountType === 'admin' ? 'Admin' : 'Perfil',
+        label: user.accountType === 'admin' ? t('admin.title') : t('profile.title'),
+        shortLabel: user.accountType === 'admin' ? 'Admin' : t('header.profile').split(' ')[0],
         icon: user.accountType === 'admin' ? Settings : User
       }
     ] : []),
-    { id: 'help', label: 'Tutorial e Suporte', shortLabel: 'Ajuda', icon: HelpCircle }
+    { id: 'help', label: t('help.title'), shortLabel: t('nav.help'), icon: HelpCircle }
   ];
 
   const checkScrollButtons = () => {
