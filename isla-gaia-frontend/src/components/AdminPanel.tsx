@@ -19,6 +19,7 @@ import {
     RefreshCw
 } from 'lucide-react';
 import { AppBreadcrumb } from './AppBreadcrumb';
+import { useLanguage } from '../contexts/LanguageContext';
 
 interface AdminPanelProps {
     user: any;
@@ -83,6 +84,7 @@ interface Loan {
 }
 
 export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
+    const { t } = useLanguage();
     const [activeTab, setActiveTab] = useState('dashboard');
     const [isLoading, setIsLoading] = useState(false);
     const [stats, setStats] = useState<DashboardStats | null>(null);
@@ -109,9 +111,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
             <div className="container mx-auto px-4 py-8">
                 <div className="text-center bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-12">
                     <AlertTriangle size={64} className="mx-auto text-yellow-500 mb-4" />
-                    <h2 className="text-2xl font-bold text-gray-900 dark:text-dark-text mb-4">Acesso Negado</h2>
+                    <h2 className="text-2xl font-bold text-gray-900 dark:text-dark-text mb-4">{t('adminPanel.accessDenied')}</h2>
                     <p className="text-gray-600 dark:text-dark-text-secondary">
-                        Apenas administradores podem aceder a esta área.
+                        {t('adminPanel.accessDeniedMessage')}
                     </p>
                 </div>
             </div>
@@ -133,7 +135,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
             setStats(data);
         } catch (error) {
             console.error('Dashboard stats error:', error);
-            announce('Erro ao carregar estatísticas');
+            announce(t('adminPanel.errorLoadingStats'));
         } finally {
             setIsLoading(false);
         }
@@ -163,7 +165,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
             setTotalPages(data.pagination.totalPages);
         } catch (error) {
             console.error('Users fetch error:', error);
-            announce('Erro ao carregar utilizadores');
+            announce(t('adminPanel.errorLoadingUsers'));
         } finally {
             setIsLoading(false);
         }
@@ -193,7 +195,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
             setTotalPages(data.pagination.totalPages);
         } catch (error) {
             console.error('Loans fetch error:', error);
-            announce('Erro ao carregar empréstimos');
+            announce(t('adminPanel.errorLoadingLoans'));
         } finally {
             setIsLoading(false);
         }
@@ -211,11 +213,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                 throw new Error('Failed to return loan');
             }
 
-            announce('Empréstimo devolvido com sucesso');
+            announce(t('adminPanel.loanReturned'));
             fetchLoans(currentPage, filterType);
         } catch (error) {
             console.error('Return loan error:', error);
-            announce('Erro ao devolver empréstimo');
+            announce(t('adminPanel.errorReturning'));
         }
     };
 
@@ -231,11 +233,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                 throw new Error('Failed to update user status');
             }
 
-            announce(`Utilizador ${!currentStatus ? 'ativado' : 'desativado'} com sucesso`);
+            announce(`${t('adminPanel.user')} ${!currentStatus ? t('adminPanel.userActivated') : t('adminPanel.userDeactivated')} ${t('adminPanel.userStatusSuccess')}`);
             fetchUsers(currentPage, searchTerm, filterType);
         } catch (error) {
             console.error('Update user status error:', error);
-            announce('Erro ao atualizar estado do utilizador');
+            announce(t('adminPanel.errorUpdatingUser'));
         }
     };
 
@@ -268,20 +270,20 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
 
     const getAccountTypeLabel = (type: string) => {
         switch (type) {
-            case 'student': return 'Estudante';
-            case 'teacher': return 'Docente';
-            case 'researcher': return 'Investigador';
-            case 'staff': return 'Funcionário';
-            case 'admin': return 'Administrador';
+            case 'student': return t('accountType.student');
+            case 'teacher': return t('accountType.teacher');
+            case 'researcher': return t('accountType.researcher');
+            case 'staff': return t('accountType.staff');
+            case 'admin': return t('accountType.admin');
             default: return type;
         }
     };
 
     const tabs = [
-        { id: 'dashboard', label: 'Painel Principal', icon: BarChart3 },
-        { id: 'users', label: 'Utilizadores', icon: Users },
-        { id: 'loans', label: 'Empréstimos', icon: BookOpen },
-        { id: 'settings', label: 'Configurações', icon: Settings }
+        { id: 'dashboard', label: t('adminPanel.dashboard'), icon: BarChart3 },
+        { id: 'users', label: t('adminPanel.users'), icon: Users },
+        { id: 'loans', label: t('adminPanel.loans'), icon: BookOpen },
+        { id: 'settings', label: t('adminPanel.settings'), icon: Settings }
     ];
 
     return (
@@ -290,10 +292,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
 
             <div className="mb-8">
                 <h1 className="text-3xl font-bold text-gray-900 dark:text-dark-text mb-2">
-                    Painel de Administração
+                    {t('adminPanel.title')}
                 </h1>
                 <p className="text-gray-600 dark:text-dark-text-secondary">
-                    Gestão completa da biblioteca digital
+                    {t('adminPanel.subtitle')}
                 </p>
             </div>
 
@@ -331,7 +333,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                 <Users className="h-8 w-8 text-isla-primary" />
                                 <div className="ml-4">
                                     <p className="text-sm font-medium text-gray-600 dark:text-dark-text-secondary">
-                                        Total de Utilizadores
+                                        {t('adminPanel.totalUsers')}
                                     </p>
                                     <p className="text-2xl font-bold text-gray-900 dark:text-dark-text">
                                         {stats ? Object.values(stats.users).reduce((a, b) => a + b, 0) : 0}
@@ -345,7 +347,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                 <BookOpen className="h-8 w-8 text-isla-primary" />
                                 <div className="ml-4">
                                     <p className="text-sm font-medium text-gray-600 dark:text-dark-text-secondary">
-                                        Total de Recursos
+                                        {t('adminPanel.totalResources')}
                                     </p>
                                     <p className="text-2xl font-bold text-gray-900 dark:text-dark-text">
                                         {stats ? Object.values(stats.resources).reduce((a, b) => a + b, 0) : 0}
@@ -359,7 +361,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                 <Calendar className="h-8 w-8 text-green-600" />
                                 <div className="ml-4">
                                     <p className="text-sm font-medium text-gray-600 dark:text-dark-text-secondary">
-                                        Empréstimos Ativos
+                                        {t('adminPanel.activeLoans')}
                                     </p>
                                     <p className="text-2xl font-bold text-gray-900 dark:text-dark-text">
                                         {stats?.activeLoans || 0}
@@ -373,7 +375,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                 <AlertTriangle className="h-8 w-8 text-red-600" />
                                 <div className="ml-4">
                                     <p className="text-sm font-medium text-gray-600 dark:text-dark-text-secondary">
-                                        Empréstimos em Atraso
+                                        {t('adminPanel.overdueLoans')}
                                     </p>
                                     <p className="text-2xl font-bold text-gray-900 dark:text-dark-text">
                                         {stats?.overdueLoans || 0}
@@ -388,7 +390,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                             <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
                                 <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-4">
-                                    Utilizadores por Tipo
+                                    {t('adminPanel.usersByType')}
                                 </h3>
                                 <div className="space-y-3">
                                     {Object.entries(stats.users).map(([type, count]) => (
@@ -406,17 +408,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
 
                             <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
                                 <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-4">
-                                    Recursos por Tipo
+                                    {t('adminPanel.resourcesByType')}
                                 </h3>
                                 <div className="space-y-3">
                                     {Object.entries(stats.resources).map(([type, count]) => (
                                         <div key={type} className="flex justify-between items-center">
                                             <span className="text-sm text-gray-600 dark:text-dark-text-secondary">
-                                                {type === 'book' ? 'Livros' :
-                                                    type === 'article' ? 'Artigos' :
-                                                        type === 'thesis' ? 'Teses' :
-                                                            type === 'multimedia' ? 'Multimédia' :
-                                                                'Documentos'}
+                                                {type === 'book' ? t('adminPanel.books') :
+                                                    type === 'article' ? t('adminPanel.articles') :
+                                                        type === 'thesis' ? t('adminPanel.theses') :
+                                                            type === 'multimedia' ? t('adminPanel.multimedia') :
+                                                                t('adminPanel.documents')}
                                             </span>
                                             <span className="text-sm font-medium text-gray-900 dark:text-dark-text">
                                                 {count}
@@ -441,7 +443,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
                                     <input
                                         type="search"
-                                        placeholder="Pesquisar utilizadores..."
+                                        placeholder={t('adminPanel.searchUsers')}
                                         value={searchTerm}
                                         onChange={(e) => {
                                             setSearchTerm(e.target.value);
@@ -461,12 +463,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                     }}
                                     className="px-3 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
                                 >
-                                    <option value="">Todos os tipos</option>
-                                    <option value="student">Estudantes</option>
-                                    <option value="teacher">Docentes</option>
-                                    <option value="researcher">Investigadores</option>
-                                    <option value="staff">Funcionários</option>
-                                    <option value="admin">Administradores</option>
+                                    <option value="">{t('adminPanel.allTypes')}</option>
+                                    <option value="student">{t('adminPanel.students')}</option>
+                                    <option value="teacher">{t('adminPanel.teachers')}</option>
+                                    <option value="researcher">{t('adminPanel.researchers')}</option>
+                                    <option value="staff">{t('adminPanel.staff')}</option>
+                                    <option value="admin">{t('adminPanel.administrators')}</option>
                                 </select>
 
                                 <button
@@ -484,7 +486,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                     <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border overflow-hidden">
                         <div className="px-6 py-4 border-b border-gray-200 dark:border-dark-border">
                             <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text">
-                                Utilizadores
+                                {t('adminPanel.users')}
                             </h3>
                         </div>
 
@@ -493,19 +495,19 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                 <thead className="bg-gray-50 dark:bg-dark-bg-tertiary">
                                     <tr>
                                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
-                                            Utilizador
+                                            {t('adminPanel.user')}
                                         </th>
                                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
-                                            Tipo
+                                            {t('adminPanel.type')}
                                         </th>
                                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
-                                            Estado
+                                            {t('adminPanel.status')}
                                         </th>
                                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
-                                            Último Login
+                                            {t('adminPanel.lastLogin')}
                                         </th>
                                         <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
-                                            Ações
+                                            {t('adminPanel.actions')}
                                         </th>
                                     </tr>
                                 </thead>
@@ -526,7 +528,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                                         </div>
                                                         {user.student_number && (
                                                             <div className="text-xs text-gray-400 dark:text-dark-text-muted">
-                                                                Nº: {user.student_number}
+                                                                {t('adminPanel.studentNumber')} {user.student_number}
                                                             </div>
                                                         )}
                                                     </div>
@@ -542,11 +544,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                                     ? 'bg-green-100 dark:bg-green-900/20 text-green-800 dark:text-green-400'
                                                     : 'bg-red-100 dark:bg-red-900/20 text-red-800 dark:text-red-400'
                                                     }`}>
-                                                    {user.is_active ? 'Ativo' : 'Inativo'}
+                                                    {user.is_active ? t('adminPanel.active') : t('adminPanel.inactive')}
                                                 </span>
                                             </td>
                                             <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-dark-text-muted">
-                                                {user.last_login ? formatDateTime(user.last_login) : 'Nunca'}
+                                                {user.last_login ? formatDateTime(user.last_login) : t('adminPanel.never')}
                                             </td>
                                             <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium space-x-2">
                                                 <button
@@ -556,11 +558,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                                         : 'bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-400 hover:bg-green-200'
                                                         } transition-colors`}
                                                 >
-                                                    {user.is_active ? 'Desativar' : 'Ativar'}
+                                                    {user.is_active ? t('adminPanel.deactivate') : t('adminPanel.activate')}
                                                 </button>
                                                 <button className="inline-flex items-center px-3 py-1 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text hover:bg-gray-200 dark:hover:bg-dark-bg rounded-md text-xs font-medium transition-colors">
                                                     <Edit size={12} className="mr-1" />
-                                                    Editar
+                                                    {t('adminPanel.edit')}
                                                 </button>
                                             </td>
                                         </tr>
@@ -574,7 +576,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                             <div className="px-6 py-4 border-t border-gray-200 dark:border-dark-border">
                                 <div className="flex items-center justify-between">
                                     <div className="text-sm text-gray-500 dark:text-dark-text-muted">
-                                        Página {currentPage} de {totalPages}
+                                        {t('adminPanel.page')} {currentPage} {t('adminPanel.of')} {totalPages}
                                     </div>
                                     <div className="flex space-x-2">
                                         <button
@@ -582,14 +584,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                             disabled={currentPage === 1}
                                             className="px-3 py-1 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-200 dark:hover:bg-dark-bg transition-colors"
                                         >
-                                            Anterior
+                                            {t('adminPanel.previous')}
                                         </button>
                                         <button
                                             onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
                                             disabled={currentPage === totalPages}
                                             className="px-3 py-1 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-200 dark:hover:bg-dark-bg transition-colors"
                                         >
-                                            Seguinte
+                                            {t('adminPanel.next')}
                                         </button>
                                     </div>
                                 </div>
@@ -613,10 +615,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                 }}
                                 className="px-3 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
                             >
-                                <option value="">Todos os estados</option>
-                                <option value="active">Ativos</option>
-                                <option value="overdue">Em atraso</option>
-                                <option value="returned">Devolvidos</option>
+                                <option value="">{t('adminPanel.allStatuses')}</option>
+                                <option value="active">{t('adminPanel.activeStatus')}</option>
+                                <option value="overdue">{t('adminPanel.overdueStatus')}</option>
+                                <option value="returned">{t('adminPanel.returned')}</option>
                             </select>
 
                             <button
@@ -633,7 +635,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                     <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border overflow-hidden">
                         <div className="px-6 py-4 border-b border-gray-200 dark:border-dark-border">
                             <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text">
-                                Empréstimos
+                                {t('adminPanel.loans')}
                             </h3>
                         </div>
 
@@ -642,19 +644,19 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                 <thead className="bg-gray-50 dark:bg-dark-bg-tertiary">
                                     <tr>
                                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
-                                            Utilizador
+                                            {t('adminPanel.user')}
                                         </th>
                                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
-                                            Recurso
+                                            {t('adminPanel.resource')}
                                         </th>
                                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
-                                            Datas
+                                            {t('adminPanel.dates')}
                                         </th>
                                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
-                                            Estado
+                                            {t('adminPanel.status')}
                                         </th>
                                         <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
-                                            Ações
+                                            {t('adminPanel.actions')}
                                         </th>
                                     </tr>
                                 </thead>
@@ -678,17 +680,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                                 </div>
                                             </td>
                                             <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-dark-text-muted">
-                                                <div>Emp: {formatDate(loan.loan_date)}</div>
-                                                <div>Dev: {formatDate(loan.due_date)}</div>
+                                                <div>{t('adminPanel.loanDate')} {formatDate(loan.loan_date)}</div>
+                                                <div>{t('adminPanel.dueDate')} {formatDate(loan.due_date)}</div>
                                                 {loan.return_date && (
-                                                    <div>Ret: {formatDate(loan.return_date)}</div>
+                                                    <div>{t('adminPanel.returnDate')} {formatDate(loan.return_date)}</div>
                                                 )}
                                             </td>
                                             <td className="px-6 py-4 whitespace-nowrap">
                                                 <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(loan.status)}`}>
-                                                    {loan.status === 'active' ? 'Ativo' :
-                                                        loan.status === 'overdue' ? 'Em atraso' :
-                                                            loan.status === 'returned' ? 'Devolvido' : loan.status}
+                                                    {loan.status === 'active' ? t('adminPanel.active') :
+                                                        loan.status === 'overdue' ? t('adminPanel.overdueStatus') :
+                                                            loan.status === 'returned' ? t('adminPanel.returned') : loan.status}
                                                 </span>
                                             </td>
                                             <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
@@ -698,7 +700,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                                         className="inline-flex items-center px-3 py-1 bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-400 hover:bg-green-200 rounded-md text-xs font-medium transition-colors"
                                                     >
                                                         <CheckCircle size={12} className="mr-1" />
-                                                        Devolver
+                                                        {t('adminPanel.return')}
                                                     </button>
                                                 )}
                                             </td>
@@ -713,7 +715,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                             <div className="px-6 py-4 border-t border-gray-200 dark:border-dark-border">
                                 <div className="flex items-center justify-between">
                                     <div className="text-sm text-gray-500 dark:text-dark-text-muted">
-                                        Página {currentPage} de {totalPages}
+                                        {t('adminPanel.page')} {currentPage} {t('adminPanel.of')} {totalPages}
                                     </div>
                                     <div className="flex space-x-2">
                                         <button
@@ -721,14 +723,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                             disabled={currentPage === 1}
                                             className="px-3 py-1 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-200 dark:hover:bg-dark-bg transition-colors"
                                         >
-                                            Anterior
+                                            {t('adminPanel.previous')}
                                         </button>
                                         <button
                                             onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
                                             disabled={currentPage === totalPages}
                                             className="px-3 py-1 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-200 dark:hover:bg-dark-bg transition-colors"
                                         >
-                                            Seguinte
+                                            {t('adminPanel.next')}
                                         </button>
                                     </div>
                                 </div>
@@ -742,10 +744,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
             {activeTab === 'settings' && (
                 <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
                     <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-4">
-                        Configurações do Sistema
+                        {t('adminPanel.systemSettings')}
                     </h3>
                     <p className="text-gray-600 dark:text-dark-text-secondary">
-                        Funcionalidade em desenvolvimento. Aqui poderá configurar as definições da biblioteca.
+                        {t('adminPanel.settingsUnderDevelopment')}
                     </p>
                 </div>
             )}
@@ -754,7 +756,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                 <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
                     <div className="bg-white dark:bg-dark-bg-secondary rounded-lg p-6 flex items-center space-x-3">
                         <div className="w-6 h-6 border-2 border-isla-primary border-t-transparent rounded-full animate-spin"></div>
-                        <span className="text-gray-900 dark:text-dark-text">A carregar...</span>
+                        <span className="text-gray-900 dark:text-dark-text">{t('adminPanel.loading')}</span>
                     </div>
                 </div>
             )}

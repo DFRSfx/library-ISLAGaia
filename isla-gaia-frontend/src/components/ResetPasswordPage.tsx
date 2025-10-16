@@ -7,7 +7,7 @@ interface ResetPasswordPageProps {
 }
 
 export const ResetPasswordPage: React.FC<ResetPasswordPageProps> = ({ onClose }) => {
-    const { t } = useLanguage();
+    const { t, language } = useLanguage();
 
     // Obter token da URL
     const urlParams = new URLSearchParams(window.location.search);
@@ -30,7 +30,7 @@ export const ResetPasswordPage: React.FC<ResetPasswordPageProps> = ({ onClose })
     // Validar token ao carregar
     useEffect(() => {
         if (!token) {
-            setError('Token inválido ou ausente');
+            setError(t('resetPassword.invalidToken'));
             setIsValidating(false);
             return;
         }
@@ -46,11 +46,11 @@ export const ResetPasswordPage: React.FC<ResetPasswordPageProps> = ({ onClose })
             if (response.ok && data.success) {
                 setTokenValid(true);
             } else {
-                setError(data.message || 'Token inválido ou expirado');
+                setError(data.message || t('resetPassword.invalidLinkMessage'));
                 setTokenValid(false);
             }
         } catch (err) {
-            setError('Erro ao validar token');
+            setError(t('resetPassword.errorValidating'));
             setTokenValid(false);
         } finally {
             setIsValidating(false);
@@ -77,19 +77,19 @@ export const ResetPasswordPage: React.FC<ResetPasswordPageProps> = ({ onClose })
         const errors: string[] = [];
 
         if (password.length < 8) {
-            errors.push('Mínimo 8 caracteres');
+            errors.push(t('resetPassword.min8Chars'));
         }
         if (!/[A-Z]/.test(password)) {
-            errors.push('Uma letra maiúscula');
+            errors.push(t('resetPassword.oneUppercase'));
         }
         if (!/[a-z]/.test(password)) {
-            errors.push('Uma letra minúscula');
+            errors.push(t('resetPassword.oneLowercase'));
         }
         if (!/\d/.test(password)) {
-            errors.push('Um número');
+            errors.push(t('resetPassword.oneNumber'));
         }
         if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)) {
-            errors.push('Um caractere especial');
+            errors.push(t('resetPassword.oneSpecialChar'));
         }
 
         return errors;
@@ -116,9 +116,9 @@ export const ResetPasswordPage: React.FC<ResetPasswordPageProps> = ({ onClose })
     };
 
     const getStrengthText = () => {
-        if (passwordStrength < 40) return 'Fraca';
-        if (passwordStrength < 70) return 'Média';
-        return 'Forte';
+        if (passwordStrength < 40) return t('resetPassword.weak');
+        if (passwordStrength < 70) return t('resetPassword.medium');
+        return t('resetPassword.strong');
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -128,13 +128,13 @@ export const ResetPasswordPage: React.FC<ResetPasswordPageProps> = ({ onClose })
 
         // Validações locais
         if (newPassword !== confirmPassword) {
-            setError('As senhas não coincidem');
+            setError(t('resetPassword.passwordsNoMatch'));
             setIsLoading(false);
             return;
         }
 
         if (validationErrors.length > 0) {
-            setError('A senha não atende aos requisitos de segurança');
+            setError(t('resetPassword.passwordNotSecure'));
             setIsLoading(false);
             return;
         }
@@ -148,14 +148,15 @@ export const ResetPasswordPage: React.FC<ResetPasswordPageProps> = ({ onClose })
                 body: JSON.stringify({
                     token,
                     newPassword,
-                    confirmPassword
+                    confirmPassword,
+                    language
                 })
             });
 
             const data = await response.json();
 
             if (!response.ok) {
-                throw new Error(data.message || 'Erro ao redefinir senha');
+                throw new Error(data.message || t('resetPassword.errorResetting'));
             }
 
             setSuccess(true);
@@ -165,7 +166,7 @@ export const ResetPasswordPage: React.FC<ResetPasswordPageProps> = ({ onClose })
                 onClose();
             }, 3000);
         } catch (err: any) {
-            setError(err.message || 'Erro ao redefinir senha');
+            setError(err.message || t('resetPassword.errorResetting'));
         } finally {
             setIsLoading(false);
         }
@@ -176,7 +177,7 @@ export const ResetPasswordPage: React.FC<ResetPasswordPageProps> = ({ onClose })
             <div className="min-h-screen bg-gray-50 dark:bg-dark-bg-primary flex items-center justify-center p-4">
                 <div className="text-center">
                     <div className="w-12 h-12 border-4 border-isla-primary border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-                    <p className="text-gray-600 dark:text-dark-text-secondary">Validando token...</p>
+                    <p className="text-gray-600 dark:text-dark-text-secondary">{t('resetPassword.validatingToken')}</p>
                 </div>
             </div>
         );
@@ -187,14 +188,14 @@ export const ResetPasswordPage: React.FC<ResetPasswordPageProps> = ({ onClose })
             <div className="min-h-screen bg-gray-50 dark:bg-dark-bg-primary flex items-center justify-center p-4">
                 <div className="w-full max-w-md bg-white dark:bg-dark-bg-secondary rounded-lg shadow-xl border border-gray-200 dark:border-dark-border p-8">
                     <div className="text-center mb-6">
-                        <div className="inline-flex items-center justify-center w-16 h-16 bg-red-100 dark:bg-red-900/20 rounded-full mb-4">
-                            <AlertCircle size={32} className="text-red-600 dark:text-red-400" />
+                        <div className="inline-flex items-center justify-center w-16 h-16 bg-isla-primary/10 dark:bg-isla-primary/20 rounded-full mb-4">
+                            <AlertCircle size={32} className="text-isla-primary dark:text-isla-primary-light" />
                         </div>
                         <h1 className="text-2xl font-bold text-gray-900 dark:text-dark-text mb-2">
-                            Link Inválido
+                            {t('resetPassword.invalidLink')}
                         </h1>
                         <p className="text-gray-600 dark:text-dark-text-secondary">
-                            {error || 'Este link de redefinição é inválido ou expirou.'}
+                            {error || t('resetPassword.invalidLinkMessage')}
                         </p>
                     </div>
 
@@ -203,7 +204,7 @@ export const ResetPasswordPage: React.FC<ResetPasswordPageProps> = ({ onClose })
                         className="w-full flex items-center justify-center px-4 py-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark focus:outline-none focus:ring-2 focus:ring-isla-primary transition-colors"
                     >
                         <ArrowLeft size={16} className="mr-2" />
-                        Voltar ao Início
+                        {t('resetPassword.backToHome')}
                     </button>
                 </div>
             </div>
@@ -215,21 +216,21 @@ export const ResetPasswordPage: React.FC<ResetPasswordPageProps> = ({ onClose })
             <div className="min-h-screen bg-gray-50 dark:bg-dark-bg-primary flex items-center justify-center p-4">
                 <div className="w-full max-w-md bg-white dark:bg-dark-bg-secondary rounded-lg shadow-xl border border-gray-200 dark:border-dark-border p-8">
                     <div className="text-center">
-                        <div className="inline-flex items-center justify-center w-16 h-16 bg-green-100 dark:bg-green-900/20 rounded-full mb-4">
+                        <div className="inline-flex items-center justify-center w-16 h-16 bg-green-100 dark:bg-green-800/30 rounded-full mb-4">
                             <CheckCircle size={32} className="text-green-600 dark:text-green-400" />
                         </div>
                         <h1 className="text-2xl font-bold text-gray-900 dark:text-dark-text mb-2">
-                            Senha Redefinida!
+                            {t('resetPassword.successTitle')}
                         </h1>
                         <p className="text-gray-600 dark:text-dark-text-secondary mb-6">
-                            A sua palavra-passe foi alterada com sucesso. Será redirecionado para a página de login...
+                            {t('resetPassword.successMessage')}
                         </p>
 
                         <button
                             onClick={onClose}
                             className="w-full flex items-center justify-center px-4 py-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark focus:outline-none focus:ring-2 focus:ring-isla-primary transition-colors"
                         >
-                            Ir para Login
+                            {t('resetPassword.goToLogin')}
                         </button>
                     </div>
                 </div>
@@ -246,10 +247,10 @@ export const ResetPasswordPage: React.FC<ResetPasswordPageProps> = ({ onClose })
                         <Lock size={24} className="text-isla-primary" />
                     </div>
                     <h1 className="text-2xl font-bold text-center text-gray-900 dark:text-dark-text">
-                        Redefinir Palavra-passe
+                        {t('resetPassword.title')}
                     </h1>
                     <p className="text-sm text-center text-gray-600 dark:text-dark-text-secondary mt-2">
-                        Crie uma nova senha segura para a sua conta
+                        {t('resetPassword.subtitle')}
                     </p>
                 </div>
 
@@ -257,9 +258,9 @@ export const ResetPasswordPage: React.FC<ResetPasswordPageProps> = ({ onClose })
                 <div className="p-6">
                     {/* Error Message */}
                     {error && (
-                        <div className="mb-4 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg flex items-center">
-                            <AlertCircle size={16} className="text-red-600 dark:text-red-400 mr-2 flex-shrink-0" />
-                            <span className="text-sm text-red-700 dark:text-red-300">{error}</span>
+                        <div className="mb-4 p-3 bg-isla-primary/5 dark:bg-isla-primary/10 border border-isla-primary/20 dark:border-isla-primary/30 rounded-lg flex items-center">
+                            <AlertCircle size={16} className="text-isla-primary dark:text-isla-primary-light mr-2 flex-shrink-0" />
+                            <span className="text-sm text-isla-primary dark:text-isla-primary-light">{error}</span>
                         </div>
                     )}
 
@@ -267,7 +268,7 @@ export const ResetPasswordPage: React.FC<ResetPasswordPageProps> = ({ onClose })
                         {/* Nova Senha */}
                         <div>
                             <label htmlFor="new-password" className="block text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-1">
-                                Nova Palavra-passe
+                                {t('resetPassword.newPassword')}
                             </label>
                             <div className="relative">
                                 <input
@@ -285,7 +286,7 @@ export const ResetPasswordPage: React.FC<ResetPasswordPageProps> = ({ onClose })
                                     type="button"
                                     onClick={() => setShowNewPassword(!showNewPassword)}
                                     className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-dark-text-muted hover:text-gray-600 dark:hover:text-dark-text focus:outline-none"
-                                    aria-label={showNewPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                                    aria-label={showNewPassword ? t('resetPassword.hidePassword') : t('resetPassword.showPassword')}
                                 >
                                     {showNewPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                                 </button>
@@ -296,7 +297,7 @@ export const ResetPasswordPage: React.FC<ResetPasswordPageProps> = ({ onClose })
                                 <div className="mt-2">
                                     <div className="flex items-center justify-between mb-1">
                                         <span className="text-xs text-gray-600 dark:text-dark-text-secondary">
-                                            Força da senha:
+                                            {t('resetPassword.passwordStrength')}
                                         </span>
                                         <span className={`text-xs font-semibold ${passwordStrength < 40 ? 'text-red-600 dark:text-red-400' :
                                                 passwordStrength < 70 ? 'text-yellow-600 dark:text-yellow-400' :
@@ -318,7 +319,7 @@ export const ResetPasswordPage: React.FC<ResetPasswordPageProps> = ({ onClose })
                         {/* Confirmar Senha */}
                         <div>
                             <label htmlFor="confirm-password" className="block text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-1">
-                                Confirmar Palavra-passe
+                                {t('resetPassword.confirmPassword')}
                             </label>
                             <div className="relative">
                                 <input
@@ -336,7 +337,7 @@ export const ResetPasswordPage: React.FC<ResetPasswordPageProps> = ({ onClose })
                                     type="button"
                                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                                     className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-dark-text-muted hover:text-gray-600 dark:hover:text-dark-text focus:outline-none"
-                                    aria-label={showConfirmPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                                    aria-label={showConfirmPassword ? t('resetPassword.hidePassword') : t('resetPassword.showPassword')}
                                 >
                                     {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                                 </button>
@@ -348,16 +349,16 @@ export const ResetPasswordPage: React.FC<ResetPasswordPageProps> = ({ onClose })
                             <div className="flex items-start mb-2">
                                 <Shield size={16} className="text-blue-600 dark:text-blue-400 mr-2 flex-shrink-0 mt-0.5" />
                                 <h4 className="text-sm font-semibold text-blue-800 dark:text-blue-300">
-                                    Requisitos de Segurança:
+                                    {t('resetPassword.securityRequirements')}
                                 </h4>
                             </div>
                             <ul className="space-y-1 ml-6">
                                 {[
-                                    { text: 'Mínimo 8 caracteres', valid: newPassword.length >= 8 },
-                                    { text: 'Uma letra maiúscula', valid: /[A-Z]/.test(newPassword) },
-                                    { text: 'Uma letra minúscula', valid: /[a-z]/.test(newPassword) },
-                                    { text: 'Um número', valid: /\d/.test(newPassword) },
-                                    { text: 'Um caractere especial', valid: /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(newPassword) }
+                                    { text: t('resetPassword.min8Chars'), valid: newPassword.length >= 8 },
+                                    { text: t('resetPassword.oneUppercase'), valid: /[A-Z]/.test(newPassword) },
+                                    { text: t('resetPassword.oneLowercase'), valid: /[a-z]/.test(newPassword) },
+                                    { text: t('resetPassword.oneNumber'), valid: /\d/.test(newPassword) },
+                                    { text: t('resetPassword.oneSpecialChar'), valid: /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(newPassword) }
                                 ].map((req, index) => (
                                     <li
                                         key={index}
@@ -383,7 +384,7 @@ export const ResetPasswordPage: React.FC<ResetPasswordPageProps> = ({ onClose })
                             ) : (
                                 <>
                                     <Lock size={16} className="mr-2" />
-                                    Redefinir Palavra-passe
+                                    {t('resetPassword.submit')}
                                 </>
                             )}
                         </button>
@@ -395,7 +396,7 @@ export const ResetPasswordPage: React.FC<ResetPasswordPageProps> = ({ onClose })
                             className="text-sm text-isla-primary hover:text-isla-secondary dark:hover:text-isla-accent focus:outline-none focus:ring-2 focus:ring-isla-primary rounded inline-flex items-center"
                         >
                             <ArrowLeft size={14} className="mr-1" />
-                            Voltar ao Login
+                            {t('forgotPassword.backToLogin')}
                         </button>
                     </div>
                 </div>

@@ -1,6 +1,110 @@
 const nodemailer = require('nodemailer');
 require('dotenv').config();
 
+// Email translations
+const emailTranslations = {
+    pt: {
+        resetPassword: {
+            subject: 'Redefinição de Palavra-passe - ISLA Gaia',
+            title: 'Recuperar Palavra-passe',
+            subtitle: 'Não se preocupe, nós ajudamos!',
+            greeting: 'Olá',
+            message: 'Recebemos um pedido para redefinir a palavra-passe da sua conta na',
+            libraryName: 'Biblioteca Digital ISLA Gaia',
+            ifAccountExists: '. Se existir uma conta associada a este endereço de email, pode redefinir a sua palavra-passe clicando no botão abaixo:',
+            buttonText: 'Redefinir Palavra-passe',
+            cantClick: 'Se não conseguir clicar no botão, copie e cole este link:',
+            importantInfo: 'Informações Importantes',
+            validFor15: 'Este link é válido por',
+            fifteenMinutes: '15 minutos',
+            onlyOnce: 'Só pode ser usado',
+            once: 'uma vez',
+            notYou: 'Não solicitou?',
+            ignoreEmail: 'Ignore este email',
+            currentPasswordSafe: 'A sua senha atual permanece',
+            safe: 'segura',
+            securityTip: 'Dica de Segurança:',
+            neverShare: 'Nunca partilhe a sua palavra-passe com ninguém. A equipa do ISLA Gaia',
+            neverAsk: 'nunca',
+            neverAskContinued: 'solicitará a sua palavra-passe por email.',
+            automaticEmail: 'Este é um email automático, por favor não responda.',
+            copyright: '© {year} ISLA Gaia - Biblioteca Digital'
+        },
+        passwordChanged: {
+            subject: 'Palavra-passe Alterada com Sucesso - ISLA Gaia',
+            title: 'Senha Redefinida!',
+            subtitle: 'A sua conta está agora segura',
+            greeting: 'Olá',
+            message: 'A sua palavra-passe da',
+            libraryName: 'Biblioteca Digital ISLA Gaia',
+            wasChanged: 'foi alterada com sucesso.',
+            changeCompleted: 'Alteração Concluída',
+            yourAccountProtected: 'A sua conta está protegida',
+            noActionNeeded: 'Nenhuma ação adicional é necessária. Pode fazer login normalmente com a sua nova palavra-passe.',
+            notYou: 'Não foi você?',
+            accountCompromised: 'Se',
+            didNot: 'não realizou',
+            accountCompromisedContinued: 'esta alteração, a sua conta pode estar comprometida. Por favor, contacte',
+            immediately: 'imediatamente',
+            techSupport: 'o suporte técnico do ISLA Gaia.',
+            needHelp: 'Precisa de ajuda?',
+            contactSupport: 'Entre em contacto com o suporte:',
+            automaticEmail: 'Este é um email automático, por favor não responda.',
+            copyright: '© {year} ISLA Gaia - Biblioteca Digital'
+        }
+    },
+    en: {
+        resetPassword: {
+            subject: 'Password Reset - ISLA Gaia',
+            title: 'Recover Password',
+            subtitle: "Don't worry, we'll help you!",
+            greeting: 'Hello',
+            message: 'We received a request to reset your password for your account at',
+            libraryName: 'ISLA Gaia Digital Library',
+            ifAccountExists: '. If an account exists with this email address, you can reset your password by clicking the button below:',
+            buttonText: 'Reset Password',
+            cantClick: "If you can't click the button, copy and paste this link:",
+            importantInfo: 'Important Information',
+            validFor15: 'This link is valid for',
+            fifteenMinutes: '15 minutes',
+            onlyOnce: 'Can only be used',
+            once: 'once',
+            notYou: 'Not you?',
+            ignoreEmail: 'Ignore this email',
+            currentPasswordSafe: 'Your current password remains',
+            safe: 'safe',
+            securityTip: 'Security Tip:',
+            neverShare: 'Never share your password with anyone. The ISLA Gaia team will',
+            neverAsk: 'never',
+            neverAskContinued: 'ask for your password by email.',
+            automaticEmail: 'This is an automatic email, please do not reply.',
+            copyright: '© {year} ISLA Gaia - Digital Library'
+        },
+        passwordChanged: {
+            subject: 'Password Successfully Changed - ISLA Gaia',
+            title: 'Password Reset!',
+            subtitle: 'Your account is now secure',
+            greeting: 'Hello',
+            message: 'Your password for',
+            libraryName: 'ISLA Gaia Digital Library',
+            wasChanged: 'has been successfully changed.',
+            changeCompleted: 'Change Completed',
+            yourAccountProtected: 'Your account is protected',
+            noActionNeeded: 'No additional action is needed. You can log in normally with your new password.',
+            notYou: 'Was it not you?',
+            accountCompromised: 'If you',
+            didNot: 'did not',
+            accountCompromisedContinued: 'make this change, your account may be compromised. Please contact',
+            immediately: 'immediately',
+            techSupport: 'ISLA Gaia technical support.',
+            needHelp: 'Need help?',
+            contactSupport: 'Contact support:',
+            automaticEmail: 'This is an automatic email, please do not reply.',
+            copyright: '© {year} ISLA Gaia - Digital Library'
+        }
+    }
+};
+
 class EmailService {
     constructor() {
         // Configuração otimizada para cPanel e diferentes provedores
@@ -34,64 +138,187 @@ class EmailService {
             });
     }
 
-    async sendPasswordResetEmail(email, resetToken, userName) {
+    async sendPasswordResetEmail(email, resetToken, userName, language = 'pt') {
         const resetUrl = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/reset-password?token=${resetToken}`;
+        const t = emailTranslations[language] || emailTranslations.pt;
+        const content = t.resetPassword;
 
         const mailOptions = {
             from: `"${process.env.EMAIL_FROM_NAME || 'ISLA Gaia Library'}" <${process.env.EMAIL_USER}>`,
             to: email,
-            subject: 'Redefinição de Palavra-passe',
+            subject: content.subject,
             html: `
 <!DOCTYPE html>
 <html lang="pt">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <title>Redefinição de Palavra-passe</title>
+    
 </head>
-<body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
-    <div style="background-color: #f4f4f4; padding: 20px; border-radius: 5px;">
-        <h2 style="color: #2c3e50; margin-top: 0;">Redefinição de Palavra-passe</h2>
+<body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background: linear-gradient(135deg, #f5f5f5 0%, #ffffff 50%, #f5f5f5 100%); min-height: 100vh;">
+    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin: 0; padding: 40px 20px;">
+        <tr>
+            <td align="center">
+                <!-- Main Container -->
+                <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="600" style="max-width: 600px; background-color: #ffffff; border-radius: 20px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1); overflow: hidden;">
 
-        <p>Olá${userName ? ` ${userName}` : ''},</p>
+                    <!-- Icon & Title Section -->
+                    <tr>
+                        <td style="padding: 48px 40px 32px; text-align: center;">
+                            <div style="display: inline-block; width: 80px; height: 80px; background: linear-gradient(135deg, #c7072c 0%, #a5061f 100%); border-radius: 20px; box-shadow: 0 8px 20px rgba(199, 7, 44, 0.3); margin-bottom: 24px; line-height: 80px; text-align: center;">
+                                <img src="${process.env.FRONTEND_URL || 'http://localhost:5173'}/lock-white.svg" alt="Lock" width="40" height="40" style="display: inline-block; vertical-align: middle;">
+                            </div>
+                            <h1 style="margin: 0 0 12px; font-size: 28px; font-weight: 700; color: #1a1a1a; letter-spacing: -0.5px;">
+                                ${content.title}
+                            </h1>
+                            <p style="margin: 0; font-size: 15px; color: #8c8c8c;">
+                                ${content.subtitle}
+                            </p>
+                        </td>
+                    </tr>
 
-        <p>Recebemos um pedido para redefinir a palavra-passe da sua conta na Biblioteca Digital ISLA Gaia.</p>
+                    <!-- Content Section -->
+                    <tr>
+                        <td style="padding: 0 40px 40px;">
+                            <p style="margin: 0 0 24px; font-size: 16px; line-height: 1.6; color: #404040;">
+                                ${content.greeting}${userName ? ` <strong>${userName}</strong>` : ''},
+                            </p>
+                            <p style="margin: 0 0 32px; font-size: 15px; line-height: 1.7; color: #5f6368;">
+                                ${content.message} <strong>${content.libraryName}</strong>${content.ifAccountExists}
+                            </p>
 
-        <p>Se existir uma conta associada a este endereço de email, pode redefinir a sua palavra-passe clicando no botão abaixo:</p>
+                            <!-- CTA Button -->
+                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
+                                <tr>
+                                    <td align="center" style="padding: 0 0 32px;">
+                                        <a href="${resetUrl}" style="display: inline-block; background: linear-gradient(135deg, #c7072c 0%, #a5061f 100%); color: #ffffff; font-size: 16px; font-weight: 600; text-decoration: none; padding: 16px 48px; border-radius: 12px; box-shadow: 0 4px 12px rgba(199, 7, 44, 0.3); transition: all 0.3s ease;">
+                                            ${content.buttonText}
+                                        </a>
+                                    </td>
+                                </tr>
+                            </table>
 
-        <div style="text-align: center; margin: 30px 0;">
-            <a href="${resetUrl}"
-               style="background-color: #3498db; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; display: inline-block; font-weight: bold;">
-                Redefinir Palavra-passe
-            </a>
-        </div>
+                            <!-- Alternative Link -->
+                            <div style="background: linear-gradient(135deg, #f8f9fa 0%, #e8eaed 100%); border-radius: 12px; padding: 20px; margin-bottom: 32px;">
+                                <p style="margin: 0 0 12px; font-size: 13px; font-weight: 600; color: #5f6368;">
+                                    ${content.cantClick}
+                                </p>
+                                <p style="margin: 0; word-break: break-all; font-size: 12px; color: #8c8c8c; background-color: #ffffff; padding: 12px; border-radius: 8px; border: 1px solid #e8eaed;">
+                                    ${resetUrl}
+                                </p>
+                            </div>
 
-        <p style="color: #7f8c8d; font-size: 14px;">
-            Se não conseguir clicar no botão, copie e cole o seguinte link no seu navegador:
-        </p>
-        <p style="word-break: break-all; color: #7f8c8d; font-size: 12px; background-color: #fff; padding: 10px; border-radius: 3px;">
-            ${resetUrl}
-        </p>
+                            <!-- Important Info Box -->
+                            <div style="background: linear-gradient(135deg, #fff5f5 0%, #ffe5e5 100%); border-left: 4px solid #c7072c; border-radius: 12px; padding: 24px; margin-bottom: 32px;">
+                                <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
+                                    <tr>
+                                        <td style="padding-bottom: 16px;">
+                                            <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                                                <tr>
+                                                    <td style="vertical-align: middle; padding-right: 8px;">
+                                                        <img src="${process.env.FRONTEND_URL || 'http://localhost:5173'}/alert-triangle-red.svg" alt="Warning" width="18" height="18" style="display: inline-block; vertical-align: middle;">
+                                                    </td>
+                                                    <td style="vertical-align: middle;">
+                                                        <span style="font-size: 15px; font-weight: 700; color: #c7072c;">${content.importantInfo}</span>
+                                                    </td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 6px 0;">
+                                            <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                                                <tr>
+                                                    <td style="vertical-align: middle; padding-right: 8px;">
+                                                        <img src="${process.env.FRONTEND_URL || 'http://localhost:5173'}/clock-gray.svg" alt="Clock" width="16" height="16" style="display: inline-block; vertical-align: middle;">
+                                                    </td>
+                                                    <td style="vertical-align: middle;">
+                                                        <span style="font-size: 14px; color: #5f6368;">${content.validFor15} <strong>${content.fifteenMinutes}</strong></span>
+                                                    </td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 6px 0;">
+                                            <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                                                <tr>
+                                                    <td style="vertical-align: middle; padding-right: 8px;">
+                                                        <img src="${process.env.FRONTEND_URL || 'http://localhost:5173'}/lock-gray.svg" alt="Lock" width="16" height="16" style="display: inline-block; vertical-align: middle;">
+                                                    </td>
+                                                    <td style="vertical-align: middle;">
+                                                        <span style="font-size: 14px; color: #5f6368;">${content.onlyOnce} <strong>${content.once}</strong></span>
+                                                    </td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 6px 0;">
+                                            <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                                                <tr>
+                                                    <td style="vertical-align: middle; padding-right: 8px;">
+                                                        <img src="${process.env.FRONTEND_URL || 'http://localhost:5173'}/x-gray.svg" alt="X" width="16" height="16" style="display: inline-block; vertical-align: middle;">
+                                                    </td>
+                                                    <td style="vertical-align: middle;">
+                                                        <span style="font-size: 14px; color: #5f6368;">${content.notYou} <strong>${content.ignoreEmail}</strong></span>
+                                                    </td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 6px 0;">
+                                            <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                                                <tr>
+                                                    <td style="vertical-align: middle; padding-right: 8px;">
+                                                        <img src="${process.env.FRONTEND_URL || 'http://localhost:5173'}/check-circle-gray.svg" alt="Check" width="16" height="16" style="display: inline-block; vertical-align: middle;">
+                                                    </td>
+                                                    <td style="vertical-align: middle;">
+                                                        <span style="font-size: 14px; color: #5f6368;">${content.currentPasswordSafe} <strong>${content.safe}</strong></span>
+                                                    </td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </div>
 
-        <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #ddd;">
-            <p style="color: #e74c3c; font-weight: bold; margin-bottom: 10px;">⚠️ Importante:</p>
-            <ul style="color: #7f8c8d; font-size: 14px;">
-                <li>Este link é válido por apenas 15 minutos</li>
-                <li>Só pode ser usado uma vez</li>
-                <li>Se não solicitou esta redefinição, ignore este email</li>
-                <li>A sua palavra-passe atual permanece segura até que seja alterada</li>
-            </ul>
-        </div>
+                            <!-- Security Tip -->
+                            <div style="background: linear-gradient(135deg, #e7f3ff 0%, #d4e9ff 100%); border-radius: 12px; padding: 20px; margin-bottom: 24px;">
+                                <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                                    <tr>
+                                        <td style="vertical-align: top; padding-right: 8px;">
+                                            <img src="${process.env.FRONTEND_URL || 'http://localhost:5173'}/shield-blue.svg" alt="Shield" width="16" height="16" style="display: inline-block; vertical-align: top; margin-top: 2px;">
+                                        </td>
+                                        <td style="vertical-align: top;">
+                                            <p style="margin: 0; font-size: 13px; color: #1a5490; line-height: 1.6;">
+                                                <strong>${content.securityTip}</strong> ${content.neverShare} <strong>${content.neverAsk}</strong> ${content.neverAskContinued}
+                                            </p>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </td>
+                    </tr>
 
-        <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #ddd; color: #7f8c8d; font-size: 12px;">
-            <p><strong>Dica de Segurança:</strong> Nunca partilhe a sua palavra-passe com ninguém. A equipa do ISLA Gaia nunca solicitará a sua palavra-passe por email.</p>
-        </div>
-
-        <div style="margin-top: 30px; text-align: center; color: #95a5a6; font-size: 12px;">
-            <p>Este é um email automático, por favor não responda.</p>
-            <p>© ${new Date().getFullYear()} ISLA Gaia - Biblioteca Digital</p>
-        </div>
-    </div>
+                    <!-- Footer -->
+                    <tr>
+                        <td style="padding: 32px 40px; border-top: 1px solid #e8eaed; text-align: center; background: linear-gradient(180deg, #ffffff 0%, #f8f9fa 100%);">
+                            <p style="margin: 0 0 8px; font-size: 13px; color: #8c8c8c;">
+                                ${content.automaticEmail}
+                            </p>
+                            <p style="margin: 0; font-size: 12px; color: #b3b3b3;">
+                                ${content.copyright.replace('{year}', new Date().getFullYear())}
+                            </p>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
 </body>
 </html>
             `,
@@ -141,46 +368,146 @@ Este é um email automático, por favor não responda.
         }
     }
 
-    async sendPasswordChangedNotification(email, userName) {
+    async sendPasswordChangedNotification(email, userName, language = 'pt') {
+        const t = emailTranslations[language] || emailTranslations.pt;
+        const content = t.passwordChanged;
+
         const mailOptions = {
             from: `"${process.env.EMAIL_FROM_NAME || 'ISLA Gaia Library'}" <${process.env.EMAIL_USER}>`,
             to: email,
-            subject: 'Palavra-passe Alterada com Sucesso',
+            subject: content.subject,
             html: `
 <!DOCTYPE html>
 <html lang="pt">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <title>Palavra-passe Alterada</title>
+    
 </head>
-<body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
-    <div style="background-color: #f4f4f4; padding: 20px; border-radius: 5px;">
-        <h2 style="color: #27ae60; margin-top: 0;">✅ Palavra-passe Alterada com Sucesso</h2>
+<body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background: linear-gradient(135deg, #f5f5f5 0%, #ffffff 50%, #f5f5f5 100%); min-height: 100vh;">
+    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin: 0; padding: 40px 20px;">
+        <tr>
+            <td align="center">
+                <!-- Main Container -->
+                <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="600" style="max-width: 600px; background-color: #ffffff; border-radius: 20px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1); overflow: hidden;">
 
-        <p>Olá${userName ? ` ${userName}` : ''},</p>
 
-        <p>A sua palavra-passe foi alterada com sucesso.</p>
+                    <!-- Icon & Title Section -->
+                    <tr>
+                        <td style="padding: 48px 40px 32px; text-align: center;">
+                            <div style="display: inline-block; width: 80px; height: 80px; background: linear-gradient(135deg, #10b981 0%, #059669 100%); border-radius: 20px; box-shadow: 0 8px 20px rgba(16, 185, 129, 0.3); margin-bottom: 24px; line-height: 80px; text-align: center;">
+                                <img src="${process.env.FRONTEND_URL || 'http://localhost:5173'}/check-circle-white.svg" alt="Check" width="40" height="40" style="display: inline-block; vertical-align: middle;">
+                            </div>
+                            <h1 style="margin: 0 0 12px; font-size: 28px; font-weight: 700; color: #1a1a1a; letter-spacing: -0.5px;">
+                                ${content.title}
+                            </h1>
+                            <p style="margin: 0; font-size: 15px; color: #8c8c8c;">
+                                ${content.subtitle}
+                            </p>
+                        </td>
+                    </tr>
 
-        <div style="background-color: #d4edda; border-left: 4px solid #28a745; padding: 15px; margin: 20px 0;">
-            <p style="margin: 0; color: #155724;">
-                <strong>✓</strong> A alteração foi concluída em ${new Date().toLocaleString('pt-PT')}
-            </p>
-        </div>
+                    <!-- Content Section -->
+                    <tr>
+                        <td style="padding: 0 40px 40px;">
+                            <p style="margin: 0 0 24px; font-size: 16px; line-height: 1.6; color: #404040;">
+                                ${content.greeting}${userName ? ` <strong>${userName}</strong>` : ''},
+                            </p>
+                            <p style="margin: 0 0 32px; font-size: 15px; line-height: 1.7; color: #5f6368;">
+                                ${content.message} <strong>${content.libraryName}</strong> ${content.wasChanged}
+                            </p>
 
-        <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #ddd;">
-            <p style="color: #e74c3c; font-weight: bold;">⚠️ Não foi você?</p>
-            <p style="color: #7f8c8d; font-size: 14px;">
-                Se não realizou esta alteração, a sua conta pode estar comprometida.
-                Por favor, contacte imediatamente o suporte técnico.
-            </p>
-        </div>
+                            <!-- Success Box -->
+                            <div style="background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%); border-left: 4px solid #10b981; border-radius: 12px; padding: 24px; margin-bottom: 32px;">
+                                <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
+                                    <tr>
+                                        <td style="padding-right: 16px; vertical-align: middle; width: 40px;">
+                                            <div style="width: 40px; height: 40px; background: #10b981; border-radius: 10px; text-align: center; line-height: 40px;">
+                                                <img src="${process.env.FRONTEND_URL || 'http://localhost:5173'}/check-white.svg" alt="Check" width="24" height="24" style="display: inline-block; vertical-align: middle;">
+                                            </div>
+                                        </td>
+                                        <td style="vertical-align: middle;">
+                                            <p style="margin: 0 0 8px; font-size: 15px; font-weight: 700; color: #065f46;">
+                                                ${content.changeCompleted}
+                                            </p>
+                                            <p style="margin: 0; font-size: 13px; color: #047857;">
+                                                ${new Date().toLocaleString('pt-PT', {
+                                                    dateStyle: 'full',
+                                                    timeStyle: 'short'
+                                                })}
+                                            </p>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </div>
 
-        <div style="margin-top: 30px; text-align: center; color: #95a5a6; font-size: 12px;">
-            <p>Este é um email automático, por favor não responda.</p>
-            <p>© ${new Date().getFullYear()} ISLA Gaia - Biblioteca Digital</p>
-        </div>
-    </div>
+                            <!-- Security Info -->
+                            <div style="background: linear-gradient(135deg, #e7f3ff 0%, #d4e9ff 100%); border-radius: 12px; padding: 20px; margin-bottom: 32px;">
+                                <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                                    <tr>
+                                        <td style="vertical-align: top; padding-right: 8px;">
+                                            <img src="${process.env.FRONTEND_URL || 'http://localhost:5173'}/shield-blue.svg" alt="Shield" width="16" height="16" style="display: inline-block; vertical-align: top; margin-top: 2px;">
+                                        </td>
+                                        <td style="vertical-align: top;">
+                                            <p style="margin: 0 0 12px; font-size: 13px; color: #1a5490; line-height: 1.6;">
+                                                <strong>${content.yourAccountProtected}</strong>
+                                            </p>
+                                            <p style="margin: 0; font-size: 13px; color: #3b82f6; line-height: 1.6;">
+                                                ${content.noActionNeeded}
+                                            </p>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </div>
+
+                            <!-- Warning Box -->
+                            <div style="background: linear-gradient(135deg, #fff5f5 0%, #ffe5e5 100%); border-left: 4px solid #c7072c; border-radius: 12px; padding: 24px; margin-bottom: 24px;">
+                                <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                                    <tr>
+                                        <td style="vertical-align: top; padding-right: 8px;">
+                                            <img src="${process.env.FRONTEND_URL || 'http://localhost:5173'}/alert-triangle-red-18.svg" alt="Warning" width="18" height="18" style="display: inline-block; vertical-align: top; margin-top: 2px;">
+                                        </td>
+                                        <td style="vertical-align: top;">
+                                            <p style="margin: 0 0 12px; font-size: 15px; font-weight: 700; color: #c7072c;">
+                                                ${content.notYou}
+                                            </p>
+                                            <p style="margin: 0; font-size: 14px; color: #5f6368; line-height: 1.6;">
+                                                ${content.accountCompromised} <strong>${content.didNot}</strong> ${content.accountCompromisedContinued} <strong>${content.immediately}</strong> ${content.techSupport}
+                                            </p>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </div>
+
+                            <!-- Support Contact -->
+                            <div style="background: #f8f9fa; border-radius: 12px; padding: 20px; text-align: center;">
+                                <p style="margin: 0 0 12px; font-size: 13px; color: #5f6368;">
+                                    <strong>${content.needHelp}</strong>
+                                </p>
+                                <p style="margin: 0; font-size: 13px; color: #8c8c8c;">
+                                    ${content.contactSupport} <a href="mailto:biblioteca@islagaia.pt" style="color: #c7072c; text-decoration: none; font-weight: 600;">biblioteca@islagaia.pt</a>
+                                </p>
+                            </div>
+                        </td>
+                    </tr>
+
+                    <!-- Footer -->
+                    <tr>
+                        <td style="padding: 32px 40px; border-top: 1px solid #e8eaed; text-align: center; background: linear-gradient(180deg, #ffffff 0%, #f8f9fa 100%);">
+                            <p style="margin: 0 0 8px; font-size: 13px; color: #8c8c8c;">
+                                ${content.automaticEmail}
+                            </p>
+                            <p style="margin: 0; font-size: 12px; color: #b3b3b3;">
+                                ${content.copyright.replace('{year}', new Date().getFullYear())}
+                            </p>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
 </body>
 </html>
             `,

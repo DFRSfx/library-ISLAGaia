@@ -13,7 +13,7 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({
     onClose,
     announce
 }) => {
-    const { t } = useLanguage();
+    const { t, language } = useLanguage();
     const [email, setEmail] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState('');
@@ -33,21 +33,21 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({
                 headers: {
                     'Content-Type': 'application/json',
                 },
-                body: JSON.stringify({ email })
+                body: JSON.stringify({ email, language })
             });
 
             const data = await response.json();
 
             if (!response.ok) {
-                throw new Error(data.message || 'Erro ao processar pedido');
+                throw new Error(data.message || t('forgotPassword.errorProcessing') || 'Error processing request');
             }
 
             setSuccess(true);
             setEmail('');
-            announce('Email de recuperação enviado com sucesso');
+            announce(t('forgotPassword.emailSent') || 'Recovery email sent successfully');
         } catch (err: any) {
-            setError(err.message || 'Erro ao enviar email de recuperação');
-            announce('Erro ao enviar email de recuperação');
+            setError(err.message || t('forgotPassword.errorSending') || 'Error sending recovery email');
+            announce(t('forgotPassword.errorSending') || 'Error sending recovery email');
         } finally {
             setIsLoading(false);
         }
@@ -66,119 +66,145 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({
     return (
         <div className="fixed inset-0 z-50 overflow-y-auto">
             <div
-                className="fixed inset-0 bg-black bg-opacity-50 transition-opacity"
+                className="fixed inset-0 bg-black/50 backdrop-blur-md"
                 onClick={handleClose}
                 aria-hidden="true"
             />
 
             <div className="flex min-h-full items-center justify-center p-4">
                 <div
-                    className="relative w-full max-w-md bg-white dark:bg-dark-bg-secondary rounded-lg shadow-xl border border-gray-200 dark:border-dark-border transform transition-all"
+                    className="relative w-full max-w-md bg-white dark:bg-dark-bg-secondary rounded-2xl shadow-strong dark:shadow-dark border border-gray-100 dark:border-dark-border overflow-hidden"
                     role="dialog"
                     aria-modal="true"
                     aria-labelledby="forgot-password-title"
                 >
                     {/* Header */}
-                    <div className="flex items-center justify-between p-6 border-b border-gray-200 dark:border-dark-border">
-                        <h2 id="forgot-password-title" className="text-xl font-semibold text-gray-900 dark:text-dark-text">
-                            Recuperar Palavra-passe
-                        </h2>
+                    <div className="relative px-6 pt-8 pb-6">
                         <button
                             onClick={handleClose}
-                            className="p-2 text-gray-400 dark:text-dark-text-muted hover:text-gray-600 dark:hover:text-dark-text hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-isla-primary"
-                            aria-label="Fechar"
+                            className="absolute top-4 right-4 p-2 text-gray-400 dark:text-dark-text-muted hover:text-gray-600 dark:hover:text-dark-text hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary/50 focus:ring-offset-2 dark:focus:ring-offset-dark-bg-secondary"
+                            aria-label={t('forgotPassword.close')}
                         >
                             <X size={20} />
                         </button>
+
+                        <div className="flex flex-col items-center text-center mb-6">
+                            <div className="w-16 h-16 bg-gradient-to-br from-isla-primary to-isla-primary-dark rounded-2xl flex items-center justify-center mb-4 shadow-lg">
+                                <Mail size={28} className="text-white" />
+                            </div>
+                            <h2 id="forgot-password-title" className="text-2xl font-bold text-gray-900 dark:text-dark-text">
+                                {t('forgotPassword.title')}
+                            </h2>
+                            <p className="text-sm text-gray-500 dark:text-dark-text-secondary mt-2">
+                                {t('forgotPassword.subtitle')}
+                            </p>
+                        </div>
                     </div>
 
                     {/* Content */}
-                    <div className="p-6">
+                    <div className="px-6 pb-8">
                         {!success ? (
                             <>
-                                <p className="text-sm text-gray-600 dark:text-dark-text-secondary mb-4">
-                                    Introduza o seu endereço de email e enviaremos um link para redefinir a sua palavra-passe.
+                                <p className="text-sm text-gray-600 dark:text-dark-text-secondary mb-6 text-center">
+                                    {t('forgotPassword.description')}
                                 </p>
 
                                 {/* Error Message */}
                                 {error && (
-                                    <div className="mb-4 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg flex items-center">
-                                        <AlertCircle size={16} className="text-red-600 dark:text-red-400 mr-2 flex-shrink-0" />
-                                        <span className="text-sm text-red-700 dark:text-red-300">{error}</span>
+                                    <div className="mb-6 p-4 bg-gradient-to-r from-isla-primary/5 to-isla-primary/5 dark:from-isla-primary/10 dark:to-isla-primary/5 border border-isla-primary/20 dark:border-isla-primary/30 rounded-xl flex items-start gap-3">
+                                        <div className="flex-shrink-0 w-5 h-5 bg-isla-primary/10 dark:bg-isla-primary/20 rounded-full flex items-center justify-center mt-0.5">
+                                            <AlertCircle size={14} className="text-isla-primary dark:text-isla-primary-light" />
+                                        </div>
+                                        <span className="text-sm text-isla-primary dark:text-isla-primary-light flex-1">{error}</span>
                                     </div>
                                 )}
 
-                                <form onSubmit={handleSubmit} className="space-y-4">
+                                <form onSubmit={handleSubmit} className="space-y-5">
                                     <div>
-                                        <label htmlFor="forgot-email" className="block text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-1">
-                                            Email
+                                        <label htmlFor="forgot-email" className="block text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-2">
+                                            {t('forgotPassword.emailLabel')}
                                         </label>
-                                        <input
-                                            id="forgot-email"
-                                            type="email"
-                                            value={email}
-                                            onChange={(e) => setEmail(e.target.value)}
-                                            required
-                                            className="w-full px-3 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-colors"
-                                            placeholder="seu.email@exemplo.com"
-                                            autoComplete="email"
-                                            disabled={isLoading}
-                                        />
+                                        <div className="relative">
+                                            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                                                <Mail size={18} className="text-gray-400 dark:text-dark-text-muted" />
+                                            </div>
+                                            <input
+                                                id="forgot-email"
+                                                type="email"
+                                                value={email}
+                                                onChange={(e) => setEmail(e.target.value)}
+                                                required
+                                                className="w-full pl-11 pr-4 py-3 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary/50 focus:border-isla-primary dark:focus:ring-isla-primary/30 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                                                placeholder={t('forgotPassword.emailPlaceholder')}
+                                                autoComplete="email"
+                                                disabled={isLoading}
+                                            />
+                                        </div>
                                     </div>
 
                                     <button
                                         type="submit"
                                         disabled={isLoading}
-                                        className="w-full flex items-center justify-center px-4 py-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark focus:outline-none focus:ring-2 focus:ring-isla-primary disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                        className="w-full flex items-center justify-center gap-2 px-6 py-3.5 bg-gradient-to-r from-isla-primary to-isla-primary-dark text-white font-medium rounded-xl hover:shadow-lg hover:scale-[1.02] active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-isla-primary/50 focus:ring-offset-2 dark:focus:ring-offset-dark-bg-secondary disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
                                     >
                                         {isLoading ? (
-                                            <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                                            <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                                         ) : (
                                             <>
-                                                <Mail size={16} className="mr-2" />
-                                                Enviar Link de Recuperação
+                                                <Mail size={18} />
+                                                {t('forgotPassword.sendLink')}
                                             </>
                                         )}
                                     </button>
                                 </form>
                             </>
                         ) : (
-                            <>
+                            <div>
                                 {/* Success Message */}
-                                <div className="mb-4 p-4 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg">
-                                    <div className="flex items-start">
-                                        <CheckCircle size={20} className="text-green-600 dark:text-green-400 mr-3 flex-shrink-0 mt-0.5" />
-                                        <div>
-                                            <h3 className="text-sm font-semibold text-green-800 dark:text-green-300 mb-1">
-                                                Email Enviado!
+                                <div className="mb-6 p-5 bg-gradient-to-br from-green-50 to-emerald-50/50 dark:from-green-900/15 dark:to-emerald-900/10 border border-green-200 dark:border-green-700/50 rounded-xl">
+                                    <div className="flex items-start gap-4">
+                                        <div className="flex-shrink-0 w-10 h-10 bg-green-100 dark:bg-green-800/30 rounded-xl flex items-center justify-center">
+                                            <CheckCircle size={22} className="text-green-600 dark:text-green-400" />
+                                        </div>
+                                        <div className="flex-1">
+                                            <h3 className="text-base font-semibold text-green-800 dark:text-green-300 mb-1">
+                                                {t('forgotPassword.successTitle')}
                                             </h3>
-                                            <p className="text-sm text-green-700 dark:text-green-400">
-                                                Se existir uma conta associada a este email, enviaremos um link para redefinir a sua palavra-passe.
+                                            <p className="text-sm text-green-700 dark:text-green-400 leading-relaxed">
+                                                {t('forgotPassword.successMessage')}
                                             </p>
                                         </div>
                                     </div>
                                 </div>
 
-                                <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4 mb-4">
-                                    <h4 className="text-sm font-semibold text-blue-800 dark:text-blue-300 mb-2">
-                                        Próximos Passos:
+                                <div className="bg-gradient-to-br from-blue-50 to-cyan-50/50 dark:from-blue-900/15 dark:to-cyan-900/10 border border-blue-200 dark:border-blue-700/50 rounded-xl p-5 mb-6">
+                                    <h4 className="text-sm font-semibold text-blue-800 dark:text-blue-300 mb-3 flex items-center gap-2">
+                                        <div className="w-1.5 h-1.5 bg-blue-500 rounded-full"></div>
+                                        {t('forgotPassword.nextSteps')}
                                     </h4>
-                                    <ul className="text-sm text-blue-700 dark:text-blue-400 space-y-1 list-disc list-inside">
-                                        <li>Verifique a sua caixa de entrada</li>
-                                        <li>O link é válido por 15 minutos</li>
-                                        <li>Verifique também a pasta de spam</li>
-                                        <li>Não recebeu? Tente novamente em alguns minutos</li>
+                                    <ul className="space-y-2.5">
+                                        {[
+                                            { icon: '📧', text: t('forgotPassword.checkInbox') },
+                                            { icon: '⏱️', text: t('forgotPassword.validFor15Min') },
+                                            { icon: '📁', text: t('forgotPassword.checkSpam') },
+                                            { icon: '🔄', text: t('forgotPassword.didNotReceive') }
+                                        ].map((item, index) => (
+                                            <li key={index} className="flex items-start gap-3 text-sm text-blue-700 dark:text-blue-400">
+                                                <span className="flex-shrink-0 text-base">{item.icon}</span>
+                                                <span className="flex-1">{item.text}</span>
+                                            </li>
+                                        ))}
                                     </ul>
                                 </div>
 
                                 <button
                                     onClick={handleClose}
-                                    className="w-full flex items-center justify-center px-4 py-2 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded-lg hover:bg-gray-200 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-isla-primary transition-colors"
+                                    className="w-full flex items-center justify-center gap-2 px-6 py-3 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text font-medium rounded-xl hover:bg-gray-200 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-isla-primary/50 focus:ring-offset-2 dark:focus:ring-offset-dark-bg-secondary"
                                 >
-                                    <ArrowLeft size={16} className="mr-2" />
-                                    Voltar ao Login
+                                    <ArrowLeft size={18} />
+                                    {t('forgotPassword.backToLogin')}
                                 </button>
-                            </>
+                            </div>
                         )}
                     </div>
                 </div>

@@ -14,6 +14,12 @@ export default defineConfig({
         changeOrigin: true,
         secure: false,
       }
-    }
+    },
+    // Enable SPA fallback for client-side routing
+    historyApiFallback: true
+  },
+  preview: {
+    // Also enable for preview server
+    historyApiFallback: true
   }
 });

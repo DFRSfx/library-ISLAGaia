@@ -11,12 +11,16 @@ import { AreaPage } from './components/AreaPage';
 import { DatabasesPage } from './components/DatabasesPage';
 import { AdminPanel } from './components/AdminPanel';
 import { LoginModal } from './components/LoginModal';
+import { ResetPasswordPage } from './components/ResetPasswordPage';
 import { AppBreadcrumb } from './components/AppBreadcrumb';
+import { useLanguage } from './contexts/LanguageContext';
 import { mockData } from './data/mockData';
 import { ResourceItem } from './types/library';
 
 function App() {
+  const { t, language } = useLanguage(); 
   const [currentView, setCurrentView] = useState('catalog');
+  const [showResetPassword, setShowResetPassword] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFilters, setSelectedFilters] = useState({
     area: '',
@@ -96,6 +100,14 @@ function App() {
       }
     }
   }, [darkMode]);
+
+  // Check if we're on the reset password page
+  useEffect(() => {
+    const path = window.location.pathname;
+    if (path === '/reset-password') {
+      setShowResetPassword(true);
+    }
+  }, []);
 
   // Fetch resources from backend or use mock data as fallback
   const fetchResources = async () => {
@@ -412,50 +424,92 @@ function App() {
               <AppBreadcrumb currentView={currentView} />
 
               <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-8">
-                <h1 className="text-3xl font-bold text-gray-900 dark:text-dark-text mb-6">Tutorial e Suporte</h1>
+                <h1 className="text-3xl font-bold text-gray-900 dark:text-dark-text mb-6">{t('help.title')}</h1>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                   <div>
-                    <h2 className="text-xl font-semibold text-gray-900 dark:text-dark-text mb-4">Como Usar a Biblioteca</h2>
+                    <h2 className="text-xl font-semibold text-gray-900 dark:text-dark-text mb-4">{t('help.tutorialTitle')}</h2>
                     <ul className="space-y-3 text-gray-600 dark:text-dark-text-secondary">
-                      <li>• Utilize a barra de pesquisa para encontrar recursos</li>
-                      <li>• Aplique filtros para refinar os resultados</li>
-                      <li>• Navegue pelas diferentes áreas de conhecimento</li>
-                      <li>• Aceda às bases de dados especializadas</li>
-                      <li>• Faça login para gerir os seus empréstimos</li>
+                      <li>• {t('help.step1')}</li>
+                      <li>• {t('help.step2')}</li>
+                      <li>• {t('help.step3')}</li>
+                      <li>• {t('help.step4')}</li>
+                      <li>• {t('help.step5')}</li>
                     </ul>
                   </div>
 
                   <div>
-                    <h2 className="text-xl font-semibold text-gray-900 dark:text-dark-text mb-4">Funcionalidades</h2>
+                    <h2 className="text-xl font-semibold text-gray-900 dark:text-dark-text mb-4">{t('help.featuresTitle')}</h2>
                     <ul className="space-y-3 text-gray-600 dark:text-dark-text-secondary">
-                      <li>• Pesquisa avançada com filtros</li>
-                      <li>• Modo escuro disponível</li>
-                      <li>• Interface responsiva para todos os dispositivos</li>
-                      <li>• Acessibilidade otimizada</li>
-                      <li>• Download de recursos digitais</li>
+                      <li>• {t('help.feature1')}</li>
+                      <li>• {t('help.feature2')}</li>
+                      <li>• {t('help.feature3')}</li>
+                      <li>• {t('help.feature4')}</li>
+                      <li>• {t('help.feature5')}</li>
                     </ul>
                   </div>
                 </div>
 
                 <div className="mt-8 p-6 bg-isla-primary/5 dark:bg-isla-primary/10 rounded-lg border border-isla-primary/20">
-                  <h3 className="text-lg font-semibold text-isla-primary mb-3">Precisa de Mais Ajuda?</h3>
-                  <p className="text-gray-600 dark:text-dark-text-secondary mb-4">
-                    A nossa equipa está disponível para o ajudar com qualquer questão sobre a biblioteca digital.
+                  <h3 className="text-lg font-semibold text-isla-primary mb-3">{t('help.needHelpTitle')}</h3>
+                  <p className="text-gray-600 dark:text-dark-text-secondary mb-6">
+                    {t('help.needHelpDescription')}
                   </p>
-                  <div className="flex flex-col sm:flex-row gap-3">
-                    <a
-                      href="mailto:biblioteca@islagaia.pt"
-                      className="inline-flex items-center px-4 py-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark transition-colors"
-                    >
-                      Contactar por Email
-                    </a>
-                    <a
-                      href="tel:+351223456789"
-                      className="inline-flex items-center px-4 py-2 border border-isla-primary text-isla-primary hover:bg-isla-primary hover:text-white rounded-lg transition-colors"
-                    >
-                      Contactar por Telefone
-                    </a>
+                  
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                    {/* Email Contact */}
+                    <div className="bg-white dark:bg-dark-bg-tertiary p-4 rounded-lg border border-gray-200 dark:border-dark-border">
+                      <div className="flex items-center mb-2">
+                        <svg className="w-5 h-5 text-isla-primary mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                        </svg>
+                        <span className="font-semibold text-gray-900 dark:text-dark-text">{t('help.email')}</span>
+                      </div>
+                      <p className="text-isla-primary font-mono text-sm mb-3 select-all cursor-pointer">
+                        {t('help.emailContact')}
+                      </p>
+                      {/* Mobile only button */}
+                      <a
+                        href={`mailto:${t('help.emailContact')}`}
+                        className="md:hidden inline-flex items-center justify-center w-full px-4 py-3 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark transition-colors font-medium"
+                      >
+                        <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                        </svg>
+                        {t('help.sendEmail')}
+                      </a>
+                      {/* Desktop instruction */}
+                      <p className="hidden md:block text-xs text-gray-500 dark:text-dark-text-muted italic">
+                        {language === 'pt' ? 'Clique no email acima para copiar' : 'Click the email above to copy'}
+                      </p>
+                    </div>
+
+                    {/* Phone Contact */}
+                    <div className="bg-white dark:bg-dark-bg-tertiary p-4 rounded-lg border border-gray-200 dark:border-dark-border">
+                      <div className="flex items-center mb-2">
+                        <svg className="w-5 h-5 text-isla-primary mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                        </svg>
+                        <span className="font-semibold text-gray-900 dark:text-dark-text">{t('help.telephone')}</span>
+                      </div>
+                      <p className="text-isla-primary font-mono text-sm mb-3 select-all cursor-pointer">
+                        {'+351 227 155 853'}
+                      </p>
+                      {/* Mobile only button */}
+                      <a
+                        href={`tel:+351 227 155 853`}
+                        className="md:hidden inline-flex items-center justify-center w-full px-4 py-3 border-2 border-isla-primary text-isla-primary hover:bg-isla-primary hover:text-white rounded-lg transition-colors font-medium mb-3"
+                      >
+                        <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                        </svg>
+                        {t('help.callNow')}
+                      </a>
+                      {/* Legal disclaimer */}
+                      <p className="text-xs text-gray-500 dark:text-dark-text-muted italic">
+                        {t('help.phoneDisclaimer')}
+                      </p>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -474,6 +528,22 @@ function App() {
         );
     }
   };
+
+  // Handle closing reset password page
+  const handleCloseResetPassword = () => {
+    setShowResetPassword(false);
+    // Navigate back to home/catalog
+    window.history.pushState({}, '', '/');
+  };
+
+  // If we're on the reset password page, show only that
+  if (showResetPassword) {
+    return (
+      <div className={darkMode ? 'dark' : ''}>
+        <ResetPasswordPage onClose={handleCloseResetPassword} />
+      </div>
+    );
+  }
 
   return (
     <div className={`min-h-screen transition-colors duration-300 ${darkMode ? 'dark' : ''}`}>

@@ -38,7 +38,7 @@ router.post('/forgot-password',
                 });
             }
 
-            const { email } = req.body;
+            const { email, language = 'pt' } = req.body;
             const clientIp = getClientIp(req);
 
             // Verificar rate limiting
@@ -73,8 +73,8 @@ router.post('/forgot-password',
                 });
 
                 // Enviar email (não aguardar para não revelar se o email existe)
-                console.log(`📧 DEBUG: Iniciando envio de email para ${email}...`);
-                emailService.sendPasswordResetEmail(email, token, user.nome)
+                console.log(`📧 DEBUG: Iniciando envio de email para ${email} no idioma ${language}...`);
+                emailService.sendPasswordResetEmail(email, token, user.nome, language)
                     .then((result) => {
                         console.log('✅ DEBUG: Email enviado com sucesso:', result);
                     })
@@ -183,7 +183,7 @@ router.post('/reset-password',
                 });
             }
 
-            const { token, newPassword } = req.body;
+            const { token, newPassword, language = 'pt' } = req.body;
 
             // Validar token
             const tokenData = await PasswordReset.validateToken(token);
@@ -215,7 +215,7 @@ router.post('/reset-password',
             await PasswordReset.resetRateLimit(clientIp, tokenData.email);
 
             // Enviar email de confirmação (não aguardar)
-            emailService.sendPasswordChangedNotification(tokenData.email, tokenData.nome)
+            emailService.sendPasswordChangedNotification(tokenData.email, tokenData.nome, language)
                 .catch(err => {
                     console.error('Erro ao enviar email de confirmação:', err);
                 });

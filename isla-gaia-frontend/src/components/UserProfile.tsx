@@ -1,6 +1,7 @@
 import React from 'react';
 import { User, Book, Clock, Star, Download } from 'lucide-react';
 import { AppBreadcrumb } from './AppBreadcrumb';
+import { useLanguage } from '../contexts/LanguageContext';
 
 interface UserProfileProps {
   user: any;
@@ -9,9 +10,10 @@ interface UserProfileProps {
 }
 
 export const UserProfile: React.FC<UserProfileProps> = ({ user, setUser, announce }) => {
+  const { t } = useLanguage();
   const handleLogin = () => {
-    setUser({ name: 'Maria Silva', type: 'Estudante' });
-    announce('Login realizado com sucesso');
+    setUser({ name: 'Maria Silva', type: t('accountType.student') });
+    announce(t('message.loginSuccess'));
   };
 
   if (!user) {
@@ -21,15 +23,15 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, setUser, announc
 
         <div className="text-center bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-12">
           <User size={64} className="mx-auto text-gray-400 dark:text-dark-text-muted mb-4" />
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-dark-text mb-4">Área do Utilizador</h2>
+          <h2 className="text-2xl font-bold text-gray-900 dark:text-dark-text mb-4">{t('userProfile.title')}</h2>
           <p className="text-gray-600 dark:text-dark-text-secondary mb-6">
-            Faça login para aceder ao seu perfil e empréstimos.
+            {t('userProfile.loginMessage')}
           </p>
           <button
             onClick={handleLogin}
             className="px-6 py-3 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark transition-colors focus:outline-none focus:ring-2 focus:ring-isla-primary"
           >
-            Fazer Login
+            {t('userProfile.login')}
           </button>
         </div>
       </div>
@@ -90,10 +92,10 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, setUser, announc
 
   const getStatusText = (status: string) => {
     switch (status) {
-      case 'active': return 'Ativo';
-      case 'due_soon': return 'Vence em breve';
-      case 'overdue': return 'Em atraso';
-      default: return 'Desconhecido';
+      case 'active': return t('userProfile.active');
+      case 'due_soon': return t('userProfile.dueSoon');
+      case 'overdue': return t('userProfile.overdue');
+      default: return t('userProfile.unknown');
     }
   };
 
@@ -111,7 +113,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, setUser, announc
             <div>
               <h1 className="text-2xl font-bold text-gray-900 dark:text-dark-text">{user.name}</h1>
               <p className="text-gray-600 dark:text-dark-text-secondary">{user.type}</p>
-              <p className="text-sm text-gray-500 dark:text-dark-text-muted">Membro desde 2023</p>
+              <p className="text-sm text-gray-500 dark:text-dark-text-muted">{t('userProfile.memberSince')} 2023</p>
             </div>
           </div>
 
@@ -119,22 +121,22 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, setUser, announc
             <div className="text-center p-4 bg-gray-50 dark:bg-dark-bg-tertiary rounded-lg">
               <Book size={24} className="mx-auto text-isla-primary mb-2" />
               <p className="text-2xl font-bold text-gray-900 dark:text-dark-text">{loans.length}</p>
-              <p className="text-sm text-gray-600 dark:text-dark-text-secondary">Empréstimos Ativos</p>
+              <p className="text-sm text-gray-600 dark:text-dark-text-secondary">{t('userProfile.activeLoans')}</p>
             </div>
             <div className="text-center p-4 bg-gray-50 dark:bg-dark-bg-tertiary rounded-lg">
               <Clock size={24} className="mx-auto text-isla-primary mb-2" />
               <p className="text-2xl font-bold text-gray-900 dark:text-dark-text">{reservations.length}</p>
-              <p className="text-sm text-gray-600 dark:text-dark-text-secondary">Reservas Pendentes</p>
+              <p className="text-sm text-gray-600 dark:text-dark-text-secondary">{t('userProfile.pendingReservations')}</p>
             </div>
             <div className="text-center p-4 bg-gray-50 dark:bg-dark-bg-tertiary rounded-lg">
               <Star size={24} className="mx-auto text-isla-primary mb-2" />
               <p className="text-2xl font-bold text-gray-900 dark:text-dark-text">{favorites.length}</p>
-              <p className="text-sm text-gray-600 dark:text-dark-text-secondary">Favoritos</p>
+              <p className="text-sm text-gray-600 dark:text-dark-text-secondary">{t('userProfile.favorites')}</p>
             </div>
             <div className="text-center p-4 bg-gray-50 dark:bg-dark-bg-tertiary rounded-lg">
               <Download size={24} className="mx-auto text-isla-primary mb-2" />
               <p className="text-2xl font-bold text-gray-900 dark:text-dark-text">24</p>
-              <p className="text-sm text-gray-600 dark:text-dark-text-secondary">Downloads</p>
+              <p className="text-sm text-gray-600 dark:text-dark-text-secondary">{t('userProfile.downloads')}</p>
             </div>
           </div>
         </div>
@@ -143,10 +145,10 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, setUser, announc
           {/* Loans Section */}
           <div className="lg:col-span-2">
             <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
-              <h2 className="text-xl font-semibold text-gray-900 dark:text-dark-text mb-4">Meus Empréstimos</h2>
+              <h2 className="text-xl font-semibold text-gray-900 dark:text-dark-text mb-4">{t('userProfile.myLoans')}</h2>
 
               {loans.length === 0 ? (
-                <p className="text-gray-600 dark:text-dark-text-secondary">Não tem empréstimos ativos.</p>
+                <p className="text-gray-600 dark:text-dark-text-secondary">{t('userProfile.noLoans')}</p>
               ) : (
                 <div className="space-y-4">
                   {loans.map((loan) => (
@@ -154,10 +156,10 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, setUser, announc
                       <div className="flex items-start justify-between">
                         <div className="flex-1">
                           <h3 className="font-semibold text-gray-900 dark:text-dark-text">{loan.title}</h3>
-                          <p className="text-sm text-gray-600 dark:text-dark-text-secondary">por {loan.author}</p>
+                          <p className="text-sm text-gray-600 dark:text-dark-text-secondary">{t('userProfile.by')} {loan.author}</p>
                           <div className="flex items-center space-x-4 mt-2">
                             <p className="text-sm text-gray-500 dark:text-dark-text-muted">
-                              Devolução: {new Date(loan.dueDate).toLocaleDateString('pt-PT')}
+                              {t('userProfile.dueDate')} {new Date(loan.dueDate).toLocaleDateString('pt-PT')}
                             </p>
                             <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(loan.status)}`}>
                               {getStatusText(loan.status)}
@@ -167,12 +169,12 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, setUser, announc
                         <div className="flex items-center space-x-2 ml-4">
                           {loan.renewable && (
                             <button className="px-3 py-1 text-sm bg-isla-primary text-white rounded hover:bg-isla-primary-dark focus:outline-none focus:ring-2 focus:ring-isla-primary transition-colors">
-                              Renovar
+                              {t('userProfile.renew')}
                             </button>
                           )}
                           <button
                             className="p-2 text-gray-400 dark:text-dark-text-muted hover:text-isla-primary dark:hover:text-isla-accent focus:outline-none focus:ring-2 focus:ring-isla-primary rounded transition-colors"
-                            aria-label={`Descarregar ${loan.title}`}
+                            aria-label={`${t('userProfile.download')} ${loan.title}`}
                           >
                             <Download size={16} />
                           </button>
@@ -189,18 +191,18 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, setUser, announc
           <div className="space-y-6">
             {/* Reservations */}
             <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-4">Reservas</h2>
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-4">{t('userProfile.reservations')}</h2>
               {reservations.length === 0 ? (
-                <p className="text-gray-600 dark:text-dark-text-secondary text-sm">Não tem reservas pendentes.</p>
+                <p className="text-gray-600 dark:text-dark-text-secondary text-sm">{t('userProfile.noReservations')}</p>
               ) : (
                 <div className="space-y-3">
                   {reservations.map((reservation) => (
                     <div key={reservation.id} className="border border-gray-200 dark:border-dark-border rounded-lg p-3">
                       <h3 className="font-medium text-gray-900 dark:text-dark-text text-sm">{reservation.title}</h3>
-                      <p className="text-xs text-gray-600 dark:text-dark-text-secondary">por {reservation.author}</p>
+                      <p className="text-xs text-gray-600 dark:text-dark-text-secondary">{t('userProfile.by')} {reservation.author}</p>
                       <div className="mt-2 text-xs text-gray-500 dark:text-dark-text-muted">
-                        <p>Posição na fila: {reservation.position}</p>
-                        <p>Disponível em: {new Date(reservation.estimatedDate).toLocaleDateString('pt-PT')}</p>
+                        <p>{t('userProfile.queuePosition')} {reservation.position}</p>
+                        <p>{t('userProfile.availableOn')} {new Date(reservation.estimatedDate).toLocaleDateString('pt-PT')}</p>
                       </div>
                     </div>
                   ))}
@@ -210,9 +212,9 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, setUser, announc
 
             {/* Favorites */}
             <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-4">Favoritos Recentes</h2>
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-4">{t('userProfile.recentFavorites')}</h2>
               {favorites.length === 0 ? (
-                <p className="text-gray-600 dark:text-dark-text-secondary text-sm">Ainda não tem favoritos.</p>
+                <p className="text-gray-600 dark:text-dark-text-secondary text-sm">{t('userProfile.noFavorites')}</p>
               ) : (
                 <div className="space-y-2">
                   {favorites.map((favorite, index) => (
@@ -227,16 +229,16 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, setUser, announc
 
             {/* Quick Actions */}
             <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-4">Ações Rápidas</h2>
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-4">{t('userProfile.quickActions')}</h2>
               <div className="space-y-2">
                 <button className="w-full text-left px-3 py-2 text-sm text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary rounded-md transition-colors">
-                  Histórico de Empréstimos
+                  {t('userProfile.loanHistory')}
                 </button>
                 <button className="w-full text-left px-3 py-2 text-sm text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary rounded-md transition-colors">
-                  Configurações da Conta
+                  {t('userProfile.accountSettings')}
                 </button>
                 <button className="w-full text-left px-3 py-2 text-sm text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary rounded-md transition-colors">
-                  Contactar Biblioteca
+                  {t('userProfile.contactLibrary')}
                 </button>
               </div>
             </div>

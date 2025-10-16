@@ -17,6 +17,7 @@ import { SearchFilters } from './SearchFilters';
 import { SearchResults } from './SearchResults';
 import { ResourceItem } from '../types/library';
 import { AppBreadcrumb } from './AppBreadcrumb';
+import { useLanguage } from '../contexts/LanguageContext';
 
 interface AreaPageProps {
   area: string;
@@ -37,13 +38,14 @@ export const AreaPage: React.FC<AreaPageProps> = ({
   announce,
   isLoading = false
 }) => {
+  const { t } = useLanguage();
   const getAreaInfo = (areaName: string) => {
     switch (areaName) {
       case 'Gestão e Economia':
         return {
           icon: Briefcase,
           gradient: 'bg-gradient-to-br from-isla-primary to-isla-secondary',
-          description: 'Recursos especializados em gestão empresarial, economia, finanças, marketing e empreendedorismo.',
+          description: t('areaPage.management.description'),
           highlights: [
             { icon: TrendingUp, title: 'Análise Financeira', count: '245 recursos' },
             { icon: Users, title: 'Gestão de Recursos Humanos', count: '189 recursos' },
@@ -72,7 +74,7 @@ export const AreaPage: React.FC<AreaPageProps> = ({
         return {
           icon: Monitor,
           gradient: 'bg-gradient-to-br from-isla-primary to-isla-secondary',
-          description: 'Coleção abrangente de recursos em tecnologias emergentes, desenvolvimento de software, design digital e multimédia.',
+          description: t('areaPage.technology.description'),
           highlights: [
             { icon: Monitor, title: 'Desenvolvimento Web', count: '312 recursos' },
             { icon: Lightbulb, title: 'Inteligência Artificial', count: '178 recursos' },
@@ -101,7 +103,7 @@ export const AreaPage: React.FC<AreaPageProps> = ({
         return {
           icon: Plane,
           gradient: 'bg-gradient-to-br from-isla-primary to-isla-secondary',
-          description: 'Recursos especializados em gestão turística, hotelaria, património cultural e turismo sustentável.',
+          description: t('areaPage.tourism.description'),
           highlights: [
             { icon: Plane, title: 'Gestão Turística', count: '198 recursos' },
             { icon: Users, title: 'Hotelaria e Restauração', count: '156 recursos' },
@@ -130,7 +132,7 @@ export const AreaPage: React.FC<AreaPageProps> = ({
         return {
           icon: MessageCircle,
           gradient: 'bg-gradient-to-br from-isla-primary to-isla-secondary',
-          description: 'Recursos em comunicação organizacional, jornalismo, relações públicas e comunicação digital.',
+          description: t('areaPage.communication.description'),
           highlights: [
             { icon: MessageCircle, title: 'Comunicação Digital', count: '234 recursos' },
             { icon: Users, title: 'Relações Públicas', count: '167 recursos' },
@@ -231,7 +233,7 @@ export const AreaPage: React.FC<AreaPageProps> = ({
 
             {/* Featured Topics */}
             <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-4">Tópicos em Destaque</h2>
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-4">{t('areaPage.featuredTopics')}</h2>
               <div className="space-y-2">
                 {areaInfo.featuredTopics.map((topic, index) => (
                   <button
@@ -239,7 +241,7 @@ export const AreaPage: React.FC<AreaPageProps> = ({
                     className="block w-full text-left px-3 py-2 text-sm text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-isla-primary"
                     onClick={() => {
                       // Simulate topic search
-                      announce(`Pesquisando por ${topic}`);
+                      announce(`${t('areaPage.searchingFor')} ${topic}`);
                     }}
                   >
                     {topic}
@@ -250,7 +252,7 @@ export const AreaPage: React.FC<AreaPageProps> = ({
 
             {/* Recent Additions */}
             <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-4">Adições Recentes</h2>
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-4">{t('areaPage.recentAdditions')}</h2>
               <div className="space-y-3">
                 {areaInfo.recentAdditions.map((addition, index) => (
                   <div key={index} className="flex items-start space-x-2">

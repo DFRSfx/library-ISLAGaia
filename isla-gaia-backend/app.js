@@ -17,6 +17,9 @@ const FineService = require('./services/fineService');
 
 const app = express();
 
+// Trust proxy for rate limiting (when behind Apache/Nginx)
+app.set('trust proxy', 1);
+
 // Middleware de segurança
 app.use(helmet({
     crossOriginResourcePolicy: { policy: "cross-origin" }
@@ -29,6 +32,10 @@ const allowedOrigins = [
     'http://localhost:3000',
     'http://127.0.0.1:5173',
     'http://127.0.0.1:3000',
+    'https://biblioteca-islagaia.pt',
+    'http://biblioteca-islagaia.pt',
+    'https://www.biblioteca-islagaia.pt',
+    'http://www.biblioteca-islagaia.pt',
     process.env.FRONTEND_URL
 ].filter(Boolean);
 
