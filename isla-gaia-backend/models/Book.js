@@ -1,9 +1,15 @@
 const pool = require('../config/database');
 
 class Book {
+    // 🔹 Buscar livro por ID (inclui autores, categorias e imagens)
     static async findById(id) {
         const [rows] = await pool.execute(
-            `SELECT b.*, GROUP_CONCAT(DISTINCT a.nome) as autores, GROUP_CONCAT(DISTINCT c.nome) as categorias
+            `SELECT b.id, b.tipo, b.titulo, b.subtitulo, b.resumo, b.isbn, b.ano,
+             b.edicao, b.idioma, b.paginas, b.editora,
+             TO_BASE64(b.capa) as capa, b.ficheiro_url, b.disponibilidade_status,
+             b.created_at, b.updated_at, b.imagens,
+             GROUP_CONCAT(DISTINCT a.nome) as autores,
+             GROUP_CONCAT(DISTINCT c.nome) as categorias
              FROM books b
              LEFT JOIN book_author ba ON b.id = ba.book_id
              LEFT JOIN authors a ON ba.author_id = a.id
@@ -13,21 +19,81 @@ class Book {
              GROUP BY b.id`,
             [id]
         );
-        return rows[0];
+
+        const book = rows[0];
+        if (!book) return null;
+
+        // Parse JSON de imagens (caso o MySQL devolva string)
+        if (book.imagens) {
+            try {
+                book.imagens = JSON.parse(book.imagens);
+            } catch {
+                book.imagens = [];
+            }
+        } else {
+            book.imagens = [];
+        }
+
+        return book;
     }
 
+    // 🔹 Criar novo livro
     static async create(bookData) {
-        const { tipo, titulo, subtitulo, resumo, isbn, ano, edicao, idioma, paginas, editora, capa, ficheiro_url } = bookData;
+        const {
+            tipo,
+            titulo,
+            subtitulo,
+            resumo,
+            isbn,
+            ano,
+            edicao,
+            idioma,
+            paginas,
+            editora,
+            capa,
+            ficheiro_url,
+            imagens
+        } = bookData;
+
+        // Extrai apenas a parte base64 (se for data URL)
+        let capaBlob = null;
+        if (capa) {
+            const base64Match = capa.match(/^data:image\/[^;]+;base64,(.+)$/);
+            capaBlob = base64Match ? base64Match[1] : capa;
+        }
+
+        const values = [
+            tipo,
+            titulo,
+            subtitulo ?? null,
+            resumo ?? null,
+            isbn ?? null,
+            ano ?? null,
+            edicao ?? null,
+            idioma ?? null,
+            paginas ?? null,
+            editora ?? null,
+            capaBlob ?? null,
+            ficheiro_url ?? null,
+            imagens ? JSON.stringify(imagens) : null
+        ];
+
         const [result] = await pool.execute(
-            `INSERT INTO books (tipo, titulo, subtitulo, resumo, isbn, ano, edicao, idioma, paginas, editora, capa, ficheiro_url, disponibilidade_status)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'disponivel')`,
-            [tipo, titulo, subtitulo, resumo, isbn, ano, edicao, idioma, paginas, editora, capa, ficheiro_url]
+            `INSERT INTO books 
+             (tipo, titulo, subtitulo, resumo, isbn, ano, edicao, idioma, paginas, editora, capa, ficheiro_url, imagens, disponibilidade_status)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, FROM_BASE64(?), ?, ?, 'disponivel')`,
+            values
         );
+
         return result.insertId;
     }
 
+    // 🔹 Pesquisa / listagem com filtros
     static async search(filters = {}, limit = 20, offset = 0) {
-        let query = `SELECT b.*,
+        let query = `SELECT b.id, b.tipo, b.titulo, b.subtitulo, b.resumo, b.isbn, b.ano,
+                     b.edicao, b.idioma, b.paginas, b.editora,
+                     TO_BASE64(b.capa) as capa, b.ficheiro_url, b.disponibilidade_status,
+                     b.created_at, b.updated_at, b.imagens,
                      GROUP_CONCAT(DISTINCT a.nome) as autores,
                      GROUP_CONCAT(DISTINCT c.nome) as categorias,
                      GROUP_CONCAT(DISTINCT c.id) as categoria_ids
@@ -39,33 +105,16 @@ class Book {
                      WHERE 1=1`;
         const params = [];
 
+        // 🔍 Filtros
         if (filters.search) {
-            // Use LIKE search as fallback if FULLTEXT is not available
             query += ' AND (b.titulo LIKE ? OR b.resumo LIKE ? OR a.nome LIKE ?)';
             const searchTerm = `%${filters.search}%`;
             params.push(searchTerm, searchTerm, searchTerm);
         }
-
-        if (filters.tipo) {
-            query += ' AND b.tipo = ?';
-            params.push(filters.tipo);
-        }
-
-        if (filters.idioma) {
-            query += ' AND b.idioma = ?';
-            params.push(filters.idioma);
-        }
-
-        if (filters.ano) {
-            query += ' AND b.ano = ?';
-            params.push(filters.ano);
-        }
-
-        if (filters.disponibilidade_status) {
-            query += ' AND b.disponibilidade_status = ?';
-            params.push(filters.disponibilidade_status);
-        }
-
+        if (filters.tipo) { query += ' AND b.tipo = ?'; params.push(filters.tipo); }
+        if (filters.idioma) { query += ' AND b.idioma = ?'; params.push(filters.idioma); }
+        if (filters.ano) { query += ' AND b.ano = ?'; params.push(filters.ano); }
+        if (filters.disponibilidade_status) { query += ' AND b.disponibilidade_status = ?'; params.push(filters.disponibilidade_status); }
         if (filters.area || filters.category_id) {
             query += ' AND c.id = ?';
             params.push(filters.area || filters.category_id);
@@ -75,28 +124,103 @@ class Book {
         params.push(limit, offset);
 
         const [rows] = await pool.execute(query, params);
-        return rows;
+
+        // 🔹 Converte JSON de imagens
+        return rows.map(b => {
+            if (b.imagens) {
+                try {
+                    b.imagens = JSON.parse(b.imagens);
+                } catch {
+                    b.imagens = [];
+                }
+            } else {
+                b.imagens = [];
+            }
+            return b;
+        });
     }
 
+    // 🔹 Adicionar autor
     static async addAuthor(bookId, authorId) {
-        await pool.execute(
-            'INSERT INTO book_author (book_id, author_id) VALUES (?, ?)',
-            [bookId, authorId]
-        );
+        await pool.execute('INSERT INTO book_author (book_id, author_id) VALUES (?, ?)', [bookId, authorId]);
     }
 
+    // 🔹 Adicionar categoria
     static async addCategory(bookId, categoryId) {
-        await pool.execute(
-            'INSERT INTO book_category (book_id, category_id) VALUES (?, ?)',
-            [bookId, categoryId]
-        );
+        await pool.execute('INSERT INTO book_category (book_id, category_id) VALUES (?, ?)', [bookId, categoryId]);
     }
 
+    // 🔹 Atualizar livro (inclui imagens)
+    static async update(id, bookData) {
+        const {
+            tipo,
+            titulo,
+            subtitulo,
+            resumo,
+            isbn,
+            ano,
+            edicao,
+            idioma,
+            paginas,
+            editora,
+            capa,
+            ficheiro_url,
+            imagens
+        } = bookData;
+
+        const fields = [];
+        const values = [];
+
+        if (tipo !== undefined) { fields.push('tipo = ?'); values.push(tipo); }
+        if (titulo !== undefined) { fields.push('titulo = ?'); values.push(titulo); }
+        if (subtitulo !== undefined) { fields.push('subtitulo = ?'); values.push(subtitulo); }
+        if (resumo !== undefined) { fields.push('resumo = ?'); values.push(resumo); }
+        if (isbn !== undefined) { fields.push('isbn = ?'); values.push(isbn); }
+        if (ano !== undefined) { fields.push('ano = ?'); values.push(ano); }
+        if (edicao !== undefined) { fields.push('edicao = ?'); values.push(edicao); }
+        if (idioma !== undefined) { fields.push('idioma = ?'); values.push(idioma); }
+        if (paginas !== undefined) { fields.push('paginas = ?'); values.push(paginas); }
+        if (editora !== undefined) { fields.push('editora = ?'); values.push(editora); }
+
+        // Atualizar capa
+        if (capa !== undefined) {
+            let capaBlob = null;
+            if (capa) {
+                const base64Match = capa.match(/^data:image\/[^;]+;base64,(.+)$/);
+                capaBlob = base64Match ? base64Match[1] : capa;
+            }
+            fields.push('capa = FROM_BASE64(?)');
+            values.push(capaBlob);
+        }
+
+        if (ficheiro_url !== undefined) { fields.push('ficheiro_url = ?'); values.push(ficheiro_url); }
+
+        // Atualizar imagens
+        if (imagens !== undefined) {
+            fields.push('imagens = ?');
+            values.push(imagens ? JSON.stringify(imagens) : null);
+        }
+
+        if (fields.length === 0) return;
+
+        values.push(id);
+        const query = `UPDATE books SET ${fields.join(', ')} WHERE id = ?`;
+        await pool.execute(query, values);
+    }
+
+    // 🔹 Remover autores
+    static async removeAuthors(bookId) {
+        await pool.execute('DELETE FROM book_author WHERE book_id = ?', [bookId]);
+    }
+
+    // 🔹 Remover categorias
+    static async removeCategories(bookId) {
+        await pool.execute('DELETE FROM book_category WHERE book_id = ?', [bookId]);
+    }
+
+    // 🔹 Atualizar status de disponibilidade
     static async updateAvailability(id, status) {
-        await pool.execute(
-            'UPDATE books SET disponibilidade_status = ? WHERE id = ?',
-            [status, id]
-        );
+        await pool.execute('UPDATE books SET disponibilidade_status = ? WHERE id = ?', [status, id]);
     }
 }
 

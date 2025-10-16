@@ -16,10 +16,14 @@ import {
     Edit,
     Trash2,
     Eye,
-    RefreshCw
+    RefreshCw,
+    Plus
 } from 'lucide-react';
 import { AppBreadcrumb } from './AppBreadcrumb';
 import { useLanguage } from '../contexts/LanguageContext';
+import { AddBookModal } from './AddBookModal';
+import { ViewBookModal } from './ViewBookModal';
+import { EditBookModal } from './EditBookModal';
 
 interface AdminPanelProps {
     user: any;
@@ -64,6 +68,25 @@ interface User {
     last_login?: string;
 }
 
+interface BookItem {
+    id: number;
+    tipo: string;
+    titulo: string;
+    subtitulo?: string;
+    resumo?: string;
+    isbn?: string;
+    ano?: number;
+    edicao?: string;
+    idioma?: string;
+    paginas?: number;
+    editora?: string;
+    imagens?: string;
+    autores?: string;
+    categorias?: string;
+    disponibilidade_status: string;
+    created_at: string;
+}
+
 interface Loan {
     id: number;
     loan_date: string;
@@ -89,11 +112,16 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
     const [isLoading, setIsLoading] = useState(false);
     const [stats, setStats] = useState<DashboardStats | null>(null);
     const [users, setUsers] = useState<User[]>([]);
+    const [books, setBooks] = useState<BookItem[]>([]);
     const [loans, setLoans] = useState<Loan[]>([]);
     const [searchTerm, setSearchTerm] = useState('');
     const [filterType, setFilterType] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
+    const [showAddBookModal, setShowAddBookModal] = useState(false);
+    const [showViewBookModal, setShowViewBookModal] = useState(false);
+    const [showEditBookModal, setShowEditBookModal] = useState(false);
+    const [selectedBook, setSelectedBook] = useState<BookItem | null>(null);
 
     const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
@@ -166,6 +194,36 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
         } catch (error) {
             console.error('Users fetch error:', error);
             announce(t('adminPanel.errorLoadingUsers'));
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const fetchBooks = async (page = 1, search = '', type = '') => {
+        try {
+            setIsLoading(true);
+            const params = new URLSearchParams({
+                page: page.toString(),
+                limit: '20'
+            });
+
+            if (search) params.append('search', search);
+            if (type) params.append('type', type);
+
+            const response = await fetch(`${API_BASE_URL}/books?${params}`, {
+                headers: getAuthHeaders()
+            });
+
+            if (!response.ok) {
+                throw new Error('Failed to fetch books');
+            }
+
+            const data = await response.json();
+            setBooks(data.data);
+            setTotalPages(Math.ceil(data.pagination.total / 20));
+        } catch (error) {
+            console.error('Books fetch error:', error);
+            announce(t('adminPanel.errorLoadingBooks') || 'Erro ao carregar livros');
         } finally {
             setIsLoading(false);
         }
@@ -246,6 +304,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
             fetchDashboardStats();
         } else if (activeTab === 'users') {
             fetchUsers(currentPage, searchTerm, filterType);
+        } else if (activeTab === 'books') {
+            fetchBooks(currentPage, searchTerm, filterType);
         } else if (activeTab === 'loans') {
             fetchLoans(currentPage, filterType);
         }
@@ -282,6 +342,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
     const tabs = [
         { id: 'dashboard', label: t('adminPanel.dashboard'), icon: BarChart3 },
         { id: 'users', label: t('adminPanel.users'), icon: Users },
+        { id: 'books', label: t('adminPanel.books') || 'Livros', icon: Book },
         { id: 'loans', label: t('adminPanel.loans'), icon: BookOpen },
         { id: 'settings', label: t('adminPanel.settings'), icon: Settings }
     ];
@@ -601,6 +662,252 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                 </div>
             )}
 
+            {/* Books Tab */}
+            {activeTab === 'books' && (
+                <div className="space-y-6">
+                    {/* Search and Filters */}
+                    <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
+                        <div className="flex flex-col md:flex-row md:items-center md:justify-between space-y-4 md:space-y-0">
+                            <div className="flex-1 max-w-md">
+                                <div className="relative">
+                                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
+                                    <input
+                                        type="search"
+                                        placeholder={t('adminPanel.searchBooks') || 'Pesquisar livros...'}
+                                        value={searchTerm}
+                                        onChange={(e) => {
+                                            setSearchTerm(e.target.value);
+                                            setCurrentPage(1);
+                                        }}
+                                        className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="flex items-center space-x-3">
+                                <select
+                                    value={filterType}
+                                    onChange={(e) => {
+                                        setFilterType(e.target.value);
+                                        setCurrentPage(1);
+                                    }}
+                                    className="px-3 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
+                                >
+                                    <option value="">{t('adminPanel.allTypes') || 'Todos os Tipos'}</option>
+                                    <option value="book">{t('resourceType.book') || 'Livro'}</option>
+                                    <option value="article">{t('resourceType.article') || 'Artigo'}</option>
+                                    <option value="thesis">{t('resourceType.thesis') || 'Tese'}</option>
+                                    <option value="ebook">{t('resourceType.ebook') || 'E-book'}</option>
+                                </select>
+
+                                <button
+                                    onClick={() => fetchBooks(currentPage, searchTerm, filterType)}
+                                    disabled={isLoading}
+                                    className="p-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark disabled:opacity-50 transition-colors"
+                                >
+                                    <RefreshCw size={16} className={isLoading ? 'animate-spin' : ''} />
+                                </button>
+
+                                <button
+                                    onClick={() => setShowAddBookModal(true)}
+                                    className="flex items-center space-x-2 px-4 py-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark transition-colors"
+                                >
+                                    <Plus size={20} />
+                                    <span>{t('adminPanel.addBook') || 'Adicionar Livro'}</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Books Table */}
+                    <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border overflow-hidden">
+                        <div className="px-6 py-4 border-b border-gray-200 dark:border-dark-border">
+                            <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text">
+                                {t('adminPanel.books') || 'Livros'}
+                            </h3>
+                        </div>
+
+                        <div className="overflow-x-auto">
+                            <table className="w-full">
+                                <thead className="bg-gray-50 dark:bg-dark-bg-tertiary">
+                                    <tr>
+                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
+                                            {t('adminPanel.book') || 'Livro'}
+                                        </th>
+                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
+                                            {t('adminPanel.type') || 'Tipo'}
+                                        </th>
+                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
+                                            {t('adminPanel.authors') || 'Autores'}
+                                        </th>
+                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
+                                            {t('adminPanel.year') || 'Ano'}
+                                        </th>
+                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
+                                            {t('adminPanel.status') || 'Estado'}
+                                        </th>
+                                        <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
+                                            {t('adminPanel.actions') || 'Ações'}
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-gray-200 dark:divide-dark-border">
+                                    {books.length === 0 ? (
+                                        <tr>
+                                            <td colSpan={6} className="px-6 py-12 text-center text-gray-500 dark:text-dark-text-muted">
+                                                {isLoading ? (t('adminPanel.loading') || 'A carregar...') : (t('adminPanel.noBooksFound') || 'Nenhum livro encontrado')}
+                                            </td>
+                                        </tr>
+                                    ) : (
+                                        books.map((book) => (
+                                            <tr key={book.id} className="hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary">
+                                                <td className="px-6 py-4">
+                                                    <div className="flex items-center">
+                                                        <div className="flex-shrink-0 h-16 w-12">
+                                                        {(() => {
+                                                            let imageUrl: string | null = null;
+
+                                                            if (book.imagens) {
+                                                            try {
+                                                                // If imagens is a JSON string
+                                                                const parsed = JSON.parse(book.imagens);
+                                                                if (Array.isArray(parsed) && parsed.length > 0) {
+                                                                imageUrl = parsed[0];
+                                                                }
+                                                            } catch {
+                                                                // If imagens is already an array
+                                                                if (Array.isArray(book.imagens) && book.imagens.length > 0) {
+                                                                imageUrl = book.imagens[0];
+                                                                }
+                                                                // If imagens is a string, use comma-split fallback
+                                                                else if (typeof book.imagens === 'string') {
+                                                                const imageArray = book.imagens.split(',').map((img) => img.trim());
+                                                                if (imageArray.length > 0 && imageArray[0]) {
+                                                                    imageUrl = imageArray[0];
+                                                                }
+                                                                }
+                                                            }
+                                                            }
+
+                                                            return imageUrl ? (
+                                                            <img
+                                                                src={imageUrl}
+                                                                alt={book.titulo}
+                                                                className="h-16 w-12 object-cover rounded"
+                                                            />
+                                                            ) : (
+                                                            <div className="h-16 w-12 bg-gray-200 dark:bg-dark-bg-tertiary rounded flex items-center justify-center">
+                                                                <Book size={20} className="text-gray-400" />
+                                                            </div>
+                                                            );
+                                                        })()}
+                                                        </div>
+
+                                                        <div className="ml-4">
+                                                        <div className="text-sm font-medium text-gray-900 dark:text-dark-text line-clamp-2">
+                                                            {book.titulo}
+                                                        </div>
+                                                        {book.subtitulo && (
+                                                            <div className="text-xs text-gray-500 dark:text-dark-text-muted line-clamp-1">
+                                                            {book.subtitulo}
+                                                            </div>
+                                                        )}
+                                                        {book.isbn && (
+                                                            <div className="text-xs text-gray-400 dark:text-dark-text-muted">
+                                                            ISBN: {book.isbn}
+                                                            </div>
+                                                        )}
+                                                        </div>
+                                                    </div>
+                                                    </td>
+                                                <td className="px-6 py-4 whitespace-nowrap">
+                                                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 dark:bg-dark-bg-tertiary text-gray-800 dark:text-dark-text">
+                                                        {book.tipo === 'book' ? t('resourceType.book') || 'Livro' :
+                                                         book.tipo === 'article' ? t('resourceType.article') || 'Artigo' :
+                                                         book.tipo === 'thesis' ? t('resourceType.thesis') || 'Tese' :
+                                                         book.tipo === 'ebook' ? t('resourceType.ebook') || 'E-book' : book.tipo}
+                                                    </span>
+                                                </td>
+                                                <td className="px-6 py-4">
+                                                    <div className="text-sm text-gray-900 dark:text-dark-text line-clamp-2">
+                                                        {book.autores || '-'}
+                                                    </div>
+                                                </td>
+                                                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-dark-text-muted">
+                                                    {book.ano || '-'}
+                                                </td>
+                                                <td className="px-6 py-4 whitespace-nowrap">
+                                                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                                                        book.disponibilidade_status === 'disponivel'
+                                                            ? 'bg-green-100 dark:bg-green-900/20 text-green-800 dark:text-green-400'
+                                                            : book.disponibilidade_status === 'emprestado'
+                                                            ? 'bg-yellow-100 dark:bg-yellow-900/20 text-yellow-800 dark:text-yellow-400'
+                                                            : 'bg-red-100 dark:bg-red-900/20 text-red-800 dark:text-red-400'
+                                                    }`}>
+                                                        {book.disponibilidade_status === 'disponivel' ? (t('adminPanel.available') || 'Disponível') :
+                                                         book.disponibilidade_status === 'emprestado' ? (t('adminPanel.borrowed') || 'Emprestado') :
+                                                         book.disponibilidade_status}
+                                                    </span>
+                                                </td>
+                                                <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium space-x-2">
+                                                    <button
+                                                        onClick={() => {
+                                                            setSelectedBook(book);
+                                                            setShowViewBookModal(true);
+                                                        }}
+                                                        className="inline-flex items-center px-3 py-1 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text hover:bg-gray-200 dark:hover:bg-dark-bg rounded-md text-xs font-medium transition-colors"
+                                                    >
+                                                        <Eye size={12} className="mr-1" />
+                                                        {t('adminPanel.view') || 'Ver'}
+                                                    </button>
+                                                    <button
+                                                        onClick={() => {
+                                                            setSelectedBook(book);
+                                                            setShowEditBookModal(true);
+                                                        }}
+                                                        className="inline-flex items-center px-3 py-1 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text hover:bg-gray-200 dark:hover:bg-dark-bg rounded-md text-xs font-medium transition-colors"
+                                                    >
+                                                        <Edit size={12} className="mr-1" />
+                                                        {t('adminPanel.edit') || 'Editar'}
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        ))
+                                    )}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        {/* Pagination */}
+                        {totalPages > 1 && (
+                            <div className="px-6 py-4 border-t border-gray-200 dark:border-dark-border">
+                                <div className="flex items-center justify-between">
+                                    <div className="text-sm text-gray-500 dark:text-dark-text-muted">
+                                        {t('adminPanel.page')} {currentPage} {t('adminPanel.of')} {totalPages}
+                                    </div>
+                                    <div className="flex space-x-2">
+                                        <button
+                                            onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                                            disabled={currentPage === 1}
+                                            className="px-3 py-1 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-200 dark:hover:bg-dark-bg transition-colors"
+                                        >
+                                            {t('adminPanel.previous') || 'Anterior'}
+                                        </button>
+                                        <button
+                                            onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                                            disabled={currentPage === totalPages}
+                                            className="px-3 py-1 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-200 dark:hover:bg-dark-bg transition-colors"
+                                        >
+                                            {t('adminPanel.next') || 'Seguinte'}
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            )}
+
             {/* Loans Tab */}
             {activeTab === 'loans' && (
                 <div className="space-y-6">
@@ -760,6 +1067,49 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                     </div>
                 </div>
             )}
+
+            {/* Add Book Modal */}
+            <AddBookModal
+                isOpen={showAddBookModal}
+                onClose={() => setShowAddBookModal(false)}
+                onSuccess={() => {
+                    setShowAddBookModal(false);
+                    // Refresh books list
+                    if (activeTab === 'books') {
+                        fetchBooks(currentPage, searchTerm, filterType);
+                    }
+                }}
+                announce={announce}
+            />
+
+            {/* View Book Modal */}
+            <ViewBookModal
+                isOpen={showViewBookModal}
+                onClose={() => {
+                    setShowViewBookModal(false);
+                    setSelectedBook(null);
+                }}
+                book={selectedBook}
+            />
+
+            {/* Edit Book Modal */}
+            <EditBookModal
+                isOpen={showEditBookModal}
+                onClose={() => {
+                    setShowEditBookModal(false);
+                    setSelectedBook(null);
+                }}
+                onSuccess={() => {
+                    setShowEditBookModal(false);
+                    setSelectedBook(null);
+                    // Refresh books list
+                    if (activeTab === 'books') {
+                        fetchBooks(currentPage, searchTerm, filterType);
+                    }
+                }}
+                announce={announce}
+                book={selectedBook}
+            />
         </div>
     );
 };

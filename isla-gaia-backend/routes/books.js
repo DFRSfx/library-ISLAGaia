@@ -81,12 +81,21 @@ router.get('/', [
 
         const books = await Book.search(filters, limit, offset);
 
+        // Format book covers as data URLs
+        const formattedBooks = books.map(book => {
+            if (book.capa) {
+                // TO_BASE64 returns the base64 string, we need to format it as a data URL
+                book.capa = `data:image/jpeg;base64,${book.capa}`;
+            }
+            return book;
+        });
+
         res.json({
-            data: books,
+            data: formattedBooks,
             pagination: {
                 page,
                 limit,
-                total: books.length
+                total: formattedBooks.length
             }
         });
     } catch (error) {
@@ -111,6 +120,11 @@ router.get('/:id', [
             return res.status(404).json({ error: 'Livro não encontrado' });
         }
 
+        // Format book cover as data URL
+        if (book.capa) {
+            book.capa = `data:image/jpeg;base64,${book.capa}`;
+        }
+
         res.json(book);
     } catch (error) {
         console.error('Erro ao buscar livro:', error);
@@ -129,7 +143,12 @@ router.post('/', authenticateToken, requireLibrarian, [
     body('edicao').optional().isLength({ max: 50 }),
     body('idioma').optional().isLength({ max: 50 }),
     body('paginas').optional().isInt(),
-    body('editora').optional().isLength({ max: 255 })
+    body('editora').optional().isLength({ max: 255 }),
+    body('capa').optional().isString(),
+    body('authors').optional().isArray(),
+    body('authors.*').optional().isInt(),
+    body('categories').optional().isArray(),
+    body('categories.*').optional().isInt()
 ], async (req, res) => {
     try {
         const errors = validationResult(req);
@@ -137,7 +156,22 @@ router.post('/', authenticateToken, requireLibrarian, [
             return res.status(400).json({ errors: errors.array() });
         }
 
-        const bookId = await Book.create(req.body);
+        const { authors, categories, ...bookData } = req.body;
+        const bookId = await Book.create(bookData);
+
+        // Adicionar autores ao livro
+        if (authors && authors.length > 0) {
+            for (const authorId of authors) {
+                await Book.addAuthor(bookId, authorId);
+            }
+        }
+
+        // Adicionar categorias ao livro
+        if (categories && categories.length > 0) {
+            for (const categoryId of categories) {
+                await Book.addCategory(bookId, categoryId);
+            }
+        }
 
         res.status(201).json({
             message: 'Livro criado com sucesso',
@@ -145,6 +179,71 @@ router.post('/', authenticateToken, requireLibrarian, [
         });
     } catch (error) {
         console.error('Erro ao criar livro:', error);
+        res.status(500).json({ error: 'Erro interno do servidor' });
+    }
+});
+
+// Atualizar livro (bibliotecário)
+router.put('/:id', authenticateToken, requireLibrarian, [
+    param('id').isInt(),
+    body('tipo').optional().isIn(['book', 'article', 'thesis', 'ebook']),
+    body('titulo').optional().isLength({ max: 512 }),
+    body('subtitulo').optional().isLength({ max: 255 }),
+    body('resumo').optional().isString(),
+    body('isbn').optional().isLength({ max: 50 }),
+    body('ano').optional().isInt(),
+    body('edicao').optional().isLength({ max: 50 }),
+    body('idioma').optional().isLength({ max: 50 }),
+    body('paginas').optional().isInt(),
+    body('editora').optional().isLength({ max: 255 }),
+    body('capa').optional().isString(),
+    body('authors').optional().isArray(),
+    body('authors.*').optional().isInt(),
+    body('categories').optional().isArray(),
+    body('categories.*').optional().isInt()
+], async (req, res) => {
+    try {
+        const errors = validationResult(req);
+        if (!errors.isEmpty()) {
+            return res.status(400).json({ errors: errors.array() });
+        }
+
+        const bookId = parseInt(req.params.id);
+        const { authors, categories, ...bookData } = req.body;
+
+        // Update book data
+        await Book.update(bookId, bookData);
+
+        // Update authors if provided
+        if (authors !== undefined) {
+            // Remove existing authors
+            await Book.removeAuthors(bookId);
+            // Add new authors
+            if (authors.length > 0) {
+                for (const authorId of authors) {
+                    await Book.addAuthor(bookId, authorId);
+                }
+            }
+        }
+
+        // Update categories if provided
+        if (categories !== undefined) {
+            // Remove existing categories
+            await Book.removeCategories(bookId);
+            // Add new categories
+            if (categories.length > 0) {
+                for (const categoryId of categories) {
+                    await Book.addCategory(bookId, categoryId);
+                }
+            }
+        }
+
+        res.json({
+            message: 'Livro atualizado com sucesso',
+            id: bookId
+        });
+    } catch (error) {
+        console.error('Erro ao atualizar livro:', error);
         res.status(500).json({ error: 'Erro interno do servidor' });
     }
 });

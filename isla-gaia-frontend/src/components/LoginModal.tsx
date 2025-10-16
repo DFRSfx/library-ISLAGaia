@@ -104,8 +104,9 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                 throw new Error(data.error || 'Login failed');
             }
 
-            // Store token in localStorage
+            // Store token and refresh token in localStorage
             localStorage.setItem('authToken', data.token);
+            localStorage.setItem('refreshToken', data.refreshToken);
 
             // Store user data - backend retorna 'nome' em vez de firstName/lastName
             const userData = {

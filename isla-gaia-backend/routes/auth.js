@@ -3,6 +3,7 @@ const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const { body, validationResult } = require('express-validator');
 const User = require('../models/User');
+const { authenticateToken } = require('../middleware/auth');
 const router = express.Router();
 
 // Login
@@ -59,6 +60,26 @@ router.post('/login', [
         });
     } catch (error) {
         console.error('Erro no login:', error);
+        res.status(500).json({ error: 'Erro interno do servidor' });
+    }
+});
+
+// Get user profile
+router.get('/profile', authenticateToken, async (req, res) => {
+    try {
+        const user = req.user; // Set by authenticateToken middleware
+
+        res.json({
+            id: user.id,
+            nome: user.nome,
+            email: user.email,
+            role: user.role,
+            numero_estudante: user.numero_estudante,
+            departamento_id: user.departamento_id,
+            estado: user.estado
+        });
+    } catch (error) {
+        console.error('Erro ao buscar perfil:', error);
         res.status(500).json({ error: 'Erro interno do servidor' });
     }
 });

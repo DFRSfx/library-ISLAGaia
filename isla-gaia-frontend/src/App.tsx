@@ -46,6 +46,40 @@ function App() {
 
   const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
+  // Refresh access token using refresh token
+  const refreshAccessToken = async (): Promise<string | null> => {
+    try {
+      const refreshToken = localStorage.getItem('refreshToken');
+      if (!refreshToken) {
+        return null;
+      }
+
+      const response = await fetch(`${API_BASE_URL}/auth/refresh`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ refreshToken })
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        localStorage.setItem('authToken', data.token);
+        return data.token;
+      } else {
+        // Refresh token is invalid, clear everything
+        localStorage.removeItem('authToken');
+        localStorage.removeItem('refreshToken');
+        localStorage.removeItem('userData');
+        setUser(null);
+        return null;
+      }
+    } catch (error) {
+      console.error('Failed to refresh token:', error);
+      return null;
+    }
+  };
+
   // Check for existing authentication on app load
   useEffect(() => {
     const token = localStorage.getItem('authToken');
@@ -55,7 +89,19 @@ function App() {
     }
   }, []);
 
-  const fetchUserProfile = async (token: string) => {
+  // Set up automatic token refresh every 10 minutes
+  useEffect(() => {
+    const refreshInterval = setInterval(async () => {
+      const token = localStorage.getItem('authToken');
+      if (token) {
+        await refreshAccessToken();
+      }
+    }, 10 * 60 * 1000); // 10 minutes
+
+    return () => clearInterval(refreshInterval);
+  }, []);
+
+  const fetchUserProfile = async (token: string, isRetry = false) => {
     try {
       const response = await fetch(`${API_BASE_URL}/auth/profile`, {
         headers: {
@@ -68,22 +114,48 @@ function App() {
         const userData = await response.json();
         setUser({
           id: userData.id,
-          name: `${userData.first_name} ${userData.last_name}`,
-          type: userData.account_type === 'student' ? 'Estudante' :
-            userData.account_type === 'teacher' ? 'Docente' :
-              userData.account_type === 'researcher' ? 'Investigador' :
-                userData.account_type === 'staff' ? 'Funcionário' :
-                  userData.account_type === 'admin' ? 'Administrador' : 'Utilizador',
+          name: userData.nome,
+          type: userData.role === 'STUDENT' ? 'Estudante' :
+            userData.role === 'LIBRARIAN' ? 'Bibliotecário' :
+              userData.role === 'ADMIN' ? 'Administrador' : 'Utilizador',
           email: userData.email,
-          accountType: userData.account_type
+          accountType: userData.role,
+          role: userData.role
         });
+      } else if ((response.status === 401 || response.status === 403) && !isRetry) {
+        // Token expired, try to refresh
+        const newToken = await refreshAccessToken();
+        if (newToken) {
+          // Retry with new token
+          await fetchUserProfile(newToken, true);
+        } else {
+          // Refresh failed, clear everything
+          localStorage.removeItem('authToken');
+          localStorage.removeItem('refreshToken');
+          localStorage.removeItem('userData');
+          setUser(null);
+        }
       } else {
         // Token is invalid, remove it
         localStorage.removeItem('authToken');
+        localStorage.removeItem('refreshToken');
+        localStorage.removeItem('userData');
+        setUser(null);
       }
     } catch (error) {
       console.error('Failed to fetch user profile:', error);
-      localStorage.removeItem('authToken');
+      if (!isRetry) {
+        // Try refreshing token on error
+        const newToken = await refreshAccessToken();
+        if (newToken) {
+          await fetchUserProfile(newToken, true);
+        } else {
+          localStorage.removeItem('authToken');
+          localStorage.removeItem('refreshToken');
+          localStorage.removeItem('userData');
+          setUser(null);
+        }
+      }
     }
   };
 
@@ -313,6 +385,8 @@ function App() {
 
   const handleLogout = () => {
     localStorage.removeItem('authToken');
+    localStorage.removeItem('refreshToken');
+    localStorage.removeItem('userData');
     setUser(null);
     announce('Logout realizado com sucesso');
 

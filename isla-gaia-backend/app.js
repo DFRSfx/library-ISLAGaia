@@ -13,6 +13,8 @@ const userRoutes = require('./routes/users');
 const reportRoutes = require('./routes/reports');
 const adminRoutes = require('./routes/admin');
 const passwordResetRoutes = require('./routes/password-reset');
+const categoryRoutes = require('./routes/categories');
+const authorRoutes = require('./routes/authors');
 const FineService = require('./services/fineService');
 
 const app = express();
@@ -110,6 +112,8 @@ app.use('/api/users', userRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/password-reset', passwordResetRoutes);
+app.use('/api/categories', categoryRoutes);
+app.use('/api/authors', authorRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {
