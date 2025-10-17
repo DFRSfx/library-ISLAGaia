@@ -45,7 +45,6 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
         authors: [] as number[],
         images: [] as string[]
     });
-    const [imageFiles, setImageFiles] = useState<File[]>([]);
     const [imagePreviews, setImagePreviews] = useState<string[]>([]);
 
     const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
@@ -112,12 +111,6 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
             reader.onloadend = () => {
                 const base64String = reader.result as string;
 
-                setImageFiles(prev => {
-                    const newFiles = [...prev];
-                    newFiles[index] = file;
-                    return newFiles;
-                });
-
                 setImagePreviews(prev => {
                     const newPreviews = [...prev];
                     newPreviews[index] = base64String;
@@ -136,7 +129,6 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
     };
 
     const handleRemoveImage = (index: number) => {
-        setImageFiles(prev => prev.filter((_, i) => i !== index));
         setImagePreviews(prev => prev.filter((_, i) => i !== index));
         
         // Remove the image from formData.images array
@@ -199,7 +191,6 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
             authors: [],
             images: []
         });
-        setImageFiles([]);
         setImagePreviews([]);
         onClose();
     };

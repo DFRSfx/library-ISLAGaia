@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Search, User, LogIn, LogOut, Menu, X, Shield } from 'lucide-react';
+import { Search, User, LogIn, LogOut, Shield } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 
 interface HeaderProps {

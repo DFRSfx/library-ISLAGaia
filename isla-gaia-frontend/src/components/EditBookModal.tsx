@@ -65,7 +65,6 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
         authors: [] as number[],
         images: [] as string[]
     });
-    const [imageFiles, setImageFiles] = useState<File[]>([]);
     const [imagePreviews, setImagePreviews] = useState<string[]>([]);
 
     const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
@@ -194,12 +193,6 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
             reader.onloadend = () => {
                 const base64String = reader.result as string;
 
-                setImageFiles(prev => {
-                    const newFiles = [...prev];
-                    newFiles[index] = file;
-                    return newFiles;
-                });
-
                 setImagePreviews(prev => {
                     const newPreviews = [...prev];
                     newPreviews[index] = base64String;
@@ -217,7 +210,6 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
     };
 
     const handleRemoveImage = (index: number) => {
-        setImageFiles(prev => prev.filter((_, i) => i !== index));
         setImagePreviews(prev => prev.filter((_, i) => i !== index));
         setFormData(prev => ({
             ...prev,

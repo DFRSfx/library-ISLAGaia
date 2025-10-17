@@ -89,17 +89,44 @@ function App() {
     }
   }, []);
 
-  // Set up automatic token refresh every 10 minutes
+  // Auto logout after 15 minutes of inactivity
   useEffect(() => {
-    const refreshInterval = setInterval(async () => {
-      const token = localStorage.getItem('authToken');
-      if (token) {
-        await refreshAccessToken();
-      }
-    }, 10 * 60 * 1000); // 10 minutes
+    let inactivityTimeout: NodeJS.Timeout;
+    const INACTIVITY_TIMEOUT = 15 * 60 * 1000; // 15 minutes
 
-    return () => clearInterval(refreshInterval);
-  }, []);
+    const resetInactivityTimer = () => {
+      // Clear existing timeout
+      clearTimeout(inactivityTimeout);
+
+      // Set new timeout to logout user after 15 minutes of inactivity
+      inactivityTimeout = setTimeout(() => {
+        if (user) {
+          console.log('User inactive for 15 minutes, logging out...');
+          handleLogout();
+          announce('Sessão expirada por inatividade. Por favor, faça login novamente.');
+        }
+      }, INACTIVITY_TIMEOUT);
+    };
+
+    // Add event listeners for user activity
+    if (user) {
+      const events = ['mousedown', 'mousemove', 'keypress', 'scroll', 'touchstart', 'click'];
+
+      events.forEach(event => {
+        window.addEventListener(event, resetInactivityTimer);
+      });
+
+      // Initial timer start
+      resetInactivityTimer();
+
+      return () => {
+        clearTimeout(inactivityTimeout);
+        events.forEach(event => {
+          window.removeEventListener(event, resetInactivityTimer);
+        });
+      };
+    }
+  }, [user]);
 
   const fetchUserProfile = async (token: string, isRetry = false) => {
     try {
