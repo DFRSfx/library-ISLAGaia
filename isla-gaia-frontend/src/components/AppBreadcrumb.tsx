@@ -75,7 +75,7 @@ export const AppBreadcrumb: React.FC<{ currentView: string; area?: string }> = (
                 items.push({ label: t('nav.databases'), current: true });
                 break;
             case 'profile':
-                items.push({ label: t('profile.title'), current: true });
+                items.push({ label: t('userProfile.title'), current: true });
                 break;
             case 'help':
                 items.push({ label: t('help.title'), current: true });

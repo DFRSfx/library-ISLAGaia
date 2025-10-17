@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Book, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 
@@ -30,6 +30,11 @@ interface ViewBookModalProps {
 export const ViewBookModal: React.FC<ViewBookModalProps> = ({ isOpen, onClose, book }) => {
     const { t } = useLanguage();
     const [currentImageIndex, setCurrentImageIndex] = useState(0);
+
+    // Reset image index when book changes or modal opens
+    useEffect(() => {
+        setCurrentImageIndex(0);
+    }, [book?.id, isOpen]);
 
     if (!isOpen || !book) return null;
 
@@ -79,7 +84,7 @@ export const ViewBookModal: React.FC<ViewBookModalProps> = ({ isOpen, onClose, b
             <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
                 <div className="sticky top-0 bg-white dark:bg-dark-bg-secondary border-b border-gray-200 dark:border-dark-border px-6 py-4 flex justify-between items-center">
                     <h2 className="text-2xl font-bold text-gray-900 dark:text-dark-text">
-                        {t('adminPanel.view') || 'Ver'} {t('adminPanel.book') || 'Livro'}
+                        {t('adminPanel.view') || 'Ver'} {t('type.book') || 'Livro'}
                     </h2>
                     <button
                         onClick={onClose}
@@ -156,7 +161,7 @@ export const ViewBookModal: React.FC<ViewBookModalProps> = ({ isOpen, onClose, b
 
                             <div className="grid grid-cols-2 gap-4">
                                 <InfoItem
-                                    label={t('adminPanel.type') || 'Tipo'}
+                                    label={t('common.type') || 'Tipo'}
                                     value={
                                         book.tipo === 'book' ? t('resourceType.book') || 'Livro' :
                                         book.tipo === 'article' ? t('resourceType.article') || 'Artigo' :
@@ -165,27 +170,36 @@ export const ViewBookModal: React.FC<ViewBookModalProps> = ({ isOpen, onClose, b
                                     }
                                 />
                                 <InfoItem
-                                    label={t('adminPanel.status') || 'Estado'}
+                                    label={t('common.status') || 'Estado'}
                                     value={
-                                        book.disponibilidade_status === 'disponivel' ? t('adminPanel.available') || 'Disponível' :
+                                        book.disponibilidade_status === 'disponivel' ? t('common.available') || 'Disponível' :
                                         book.disponibilidade_status === 'emprestado' ? t('adminPanel.borrowed') || 'Emprestado' :
                                         book.disponibilidade_status
                                     }
                                 />
                                 {book.isbn && <InfoItem label="ISBN" value={book.isbn} />}
-                                {book.ano && <InfoItem label={t('adminPanel.year') || 'Ano'} value={book.ano.toString()} />}
+                                {book.ano && <InfoItem label={t('common.year') || 'Ano'} value={book.ano.toString()} />}
                                 {book.edicao && <InfoItem label={t('adminPanel.edition') || 'Edição'} value={book.edicao} />}
-                                {book.idioma && <InfoItem label={t('adminPanel.language') || 'Idioma'} value={book.idioma} />}
+                                {book.idioma && <InfoItem
+                                    label={t('common.language') || 'Idioma'}
+                                    value={
+                                        book.idioma === 'portuguese' ? 'Português' :
+                                        book.idioma === 'english' ? 'English' :
+                                        book.idioma === 'spanish' ? 'Español' :
+                                        book.idioma === 'french' ? 'Français' :
+                                        book.idioma
+                                    }
+                                />}
                                 {book.paginas && <InfoItem label={t('adminPanel.pages') || 'Páginas'} value={book.paginas.toString()} />}
                                 {book.editora && <InfoItem label={t('adminPanel.publisher') || 'Editora'} value={book.editora} />}
                             </div>
 
                             {book.autores && (
                                 <div>
-                                    <h4 className="text-sm font-medium text-gray-700 dark:text-dark-text mb-1">
-                                        {t('adminPanel.authors') || 'Autores'}
+                                    <h4 className="text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider mb-1">
+                                        {t('common.authors') || 'Autores'}
                                     </h4>
-                                    <p className="text-sm text-gray-600 dark:text-dark-text-secondary">
+                                    <p className="text-sm text-gray-900 dark:text-dark-text">
                                         {book.autores}
                                     </p>
                                 </div>
@@ -193,10 +207,10 @@ export const ViewBookModal: React.FC<ViewBookModalProps> = ({ isOpen, onClose, b
 
                             {book.categorias && (
                                 <div>
-                                    <h4 className="text-sm font-medium text-gray-700 dark:text-dark-text mb-1">
+                                    <h4 className="text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider mb-1">
                                         {t('adminPanel.categories') || 'Categorias'}
                                     </h4>
-                                    <p className="text-sm text-gray-600 dark:text-dark-text-secondary">
+                                    <p className="text-sm text-gray-900 dark:text-dark-text">
                                         {book.categorias}
                                     </p>
                                 </div>
@@ -204,10 +218,10 @@ export const ViewBookModal: React.FC<ViewBookModalProps> = ({ isOpen, onClose, b
 
                             {book.resumo && (
                                 <div>
-                                    <h4 className="text-sm font-medium text-gray-700 dark:text-dark-text mb-1">
+                                    <h4 className="text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider mb-1">
                                         {t('adminPanel.summary') || 'Resumo'}
                                     </h4>
-                                    <p className="text-sm text-gray-600 dark:text-dark-text-secondary">
+                                    <p className="text-sm text-gray-900 dark:text-dark-text">
                                         {book.resumo}
                                     </p>
                                 </div>
@@ -220,7 +234,7 @@ export const ViewBookModal: React.FC<ViewBookModalProps> = ({ isOpen, onClose, b
                             onClick={onClose}
                             className="px-6 py-2 bg-gray-200 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded-lg hover:bg-gray-300 dark:hover:bg-dark-bg transition-colors"
                         >
-                            {t('adminPanel.close') || 'Fechar'}
+                            {t('common.close') || 'Fechar'}
                         </button>
                     </div>
                 </div>

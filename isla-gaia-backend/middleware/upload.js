@@ -6,8 +6,8 @@ const storage = multer.diskStorage({
     destination: (req, file, cb) => {
         if (file.fieldname === 'pdf') {
             cb(null, 'uploads/pdfs/');
-        } else if (file.fieldname === 'capa') {
-            cb(null, 'uploads/capas/');
+        } else if (file.fieldname === 'imagens') {
+            cb(null, 'uploads/imagens/');
         }
     },
     filename: (req, file, cb) => {
@@ -24,11 +24,11 @@ const fileFilter = (req, file, cb) => {
         } else {
             cb(new Error('Apenas ficheiros PDF são permitidos'), false);
         }
-    } else if (file.fieldname === 'capa') {
+    } else if (file.fieldname === 'imagens') {
         if (file.mimetype.startsWith('image/')) {
             cb(null, true);
         } else {
-            cb(new Error('Apenas imagens são permitidas para a capa'), false);
+            cb(new Error('Apenas imagens são permitidas'), false);
         }
     } else {
         cb(new Error('Campo de ficheiro não reconhecido'), false);

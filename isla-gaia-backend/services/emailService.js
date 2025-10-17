@@ -102,6 +102,56 @@ const emailTranslations = {
             automaticEmail: 'This is an automatic email, please do not reply.',
             copyright: '© {year} ISLA Gaia - Digital Library'
         }
+    },
+    fr: {
+        resetPassword: {
+            subject: 'Réinitialisation du mot de passe - ISLA Gaia',
+            title: 'Récupérer le mot de passe',
+            subtitle: "Ne vous inquiétez pas, nous allons vous aider !",
+            greeting: 'Bonjour',
+            message: 'Nous avons reçu une demande de réinitialisation du mot de passe pour votre compte sur',
+            libraryName: 'Bibliothèque numérique ISLA Gaia',
+            ifAccountExists: ". Si un compte existe avec cette adresse e-mail, vous pouvez réinitialiser votre mot de passe en cliquant sur le bouton ci-dessous :",
+            buttonText: 'Réinitialiser le mot de passe',
+            cantClick: "Si vous ne pouvez pas cliquer sur le bouton, copiez et collez ce lien :",
+            importantInfo: 'Informations importantes',
+            validFor15: 'Ce lien est valable pendant',
+            fifteenMinutes: '15 minutes',
+            onlyOnce: 'Peut être utilisé',
+            once: 'une seule fois',
+            notYou: 'Ce n’était pas vous ?',
+            ignoreEmail: 'Ignorez cet e-mail',
+            currentPasswordSafe: 'Votre mot de passe actuel reste',
+            safe: 'sécurisé',
+            securityTip: 'Conseil de sécurité :',
+            neverShare: 'Ne partagez jamais votre mot de passe avec qui que ce soit. L’équipe ISLA Gaia ne vous demandera',
+            neverAsk: 'jamais',
+            neverAskContinued: 'votre mot de passe par e-mail.',
+            automaticEmail: "Ceci est un e-mail automatique, veuillez ne pas y répondre.",
+            copyright: '© {year} ISLA Gaia - Bibliothèque numérique'
+        },
+        passwordChanged: {
+            subject: 'Mot de passe modifié avec succès - ISLA Gaia',
+            title: 'Réinitialisation du mot de passe !',
+            subtitle: 'Votre compte est maintenant sécurisé',
+            greeting: 'Bonjour',
+            message: 'Votre mot de passe pour',
+            libraryName: 'Bibliothèque numérique ISLA Gaia',
+            wasChanged: 'a été modifié avec succès.',
+            changeCompleted: 'Changement effectué',
+            yourAccountProtected: 'Votre compte est protégé',
+            noActionNeeded: 'Aucune autre action n’est requise. Vous pouvez vous connecter normalement avec votre nouveau mot de passe.',
+            notYou: 'Ce n’était pas vous ?',
+            accountCompromised: 'Si vous',
+            didNot: 'n’avez pas',
+            accountCompromisedContinued: 'effectué ce changement, votre compte peut être compromis. Veuillez contacter',
+            immediately: 'immédiatement',
+            techSupport: 'le support technique ISLA Gaia.',
+            needHelp: 'Besoin d’aide ?',
+            contactSupport: 'Contactez le support :',
+            automaticEmail: "Ceci est un e-mail automatique, veuillez ne pas y répondre.",
+            copyright: '© {year} ISLA Gaia - Bibliothèque numérique'
+        }
     }
 };
 

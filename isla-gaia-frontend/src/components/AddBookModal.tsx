@@ -254,7 +254,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                         {/* Tipo */}
                         <div>
                             <label className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-2">
-                                {t('adminPanel.bookType') || 'Tipo'} *
+                                {t('common.type') || 'Tipo'} *
                             </label>
                             <select
                                 value={formData.tipo}
@@ -272,7 +272,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                         {/* Título */}
                         <div>
                             <label className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-2">
-                                {t('adminPanel.title') || 'Título'} *
+                                {t('common.title') || 'Título'} *
                             </label>
                             <input
                                 type="text"
@@ -286,7 +286,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                         {/* Subtítulo */}
                         <div>
                             <label className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-2">
-                                {t('adminPanel.subtitle') || 'Subtítulo'}
+                                {t('common.subtitle') || 'Subtítulo'}
                             </label>
                             <input
                                 type="text"
@@ -309,18 +309,22 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                             />
                         </div>
 
-                        {/* Imagem da Capa */}
+                        {/* Imagens do Livro */}
                         <div>
                             <label className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-2">
-                                {t('adminPanel.coverImage') || 'Imagem da Capa'}
+                                {t('adminPanel.bookImages') || 'Imagens do Livro'}
                             </label>
                             <p className="text-xs text-gray-500 dark:text-dark-text-muted mb-3">
-                                {t('adminPanel.imageRequirements') || 'PNG, JPG, JPEG até 5MB.'}
+                                {t('adminPanel.imageRequirements') || 'PNG, JPG, JPEG até 5MB. Primeira imagem será a capa.'}
                             </p>
 
                             <div className="space-y-3">
+                                {/* Imagem 1 (Capa) */}
                                 <div className="flex items-start space-x-4">
                                     <div className="flex-1">
+                                        <label className="block text-xs text-gray-600 dark:text-dark-text-muted mb-1">
+                                            Imagem 1 (Capa)
+                                        </label>
                                         <input
                                             type="file"
                                             accept="image/*"
@@ -332,12 +336,74 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                                         <div className="flex-shrink-0 relative">
                                             <img
                                                 src={imagePreviews[0]}
-                                                alt="Preview da capa"
+                                                alt="Preview imagem 1"
                                                 className="w-20 h-28 object-cover rounded-lg border border-gray-300 dark:border-dark-border"
                                             />
                                             <button
                                                 type="button"
                                                 onClick={() => handleRemoveImage(0)}
+                                                className="absolute -top-2 -right-2 bg-red-500 hover:bg-red-600 text-white rounded-full p-1"
+                                            >
+                                                <X size={14} />
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+
+                                {/* Imagem 2 */}
+                                <div className="flex items-start space-x-4">
+                                    <div className="flex-1">
+                                        <label className="block text-xs text-gray-600 dark:text-dark-text-muted mb-1">
+                                            Imagem 2
+                                        </label>
+                                        <input
+                                            type="file"
+                                            accept="image/*"
+                                            onChange={(e) => handleImageChange(e, 1)}
+                                            className="w-full px-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-isla-primary file:text-white hover:file:bg-isla-primary-dark"
+                                        />
+                                    </div>
+                                    {imagePreviews[1] && (
+                                        <div className="flex-shrink-0 relative">
+                                            <img
+                                                src={imagePreviews[1]}
+                                                alt="Preview imagem 2"
+                                                className="w-20 h-28 object-cover rounded-lg border border-gray-300 dark:border-dark-border"
+                                            />
+                                            <button
+                                                type="button"
+                                                onClick={() => handleRemoveImage(1)}
+                                                className="absolute -top-2 -right-2 bg-red-500 hover:bg-red-600 text-white rounded-full p-1"
+                                            >
+                                                <X size={14} />
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+
+                                {/* Imagem 3 */}
+                                <div className="flex items-start space-x-4">
+                                    <div className="flex-1">
+                                        <label className="block text-xs text-gray-600 dark:text-dark-text-muted mb-1">
+                                            Imagem 3
+                                        </label>
+                                        <input
+                                            type="file"
+                                            accept="image/*"
+                                            onChange={(e) => handleImageChange(e, 2)}
+                                            className="w-full px-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-isla-primary file:text-white hover:file:bg-isla-primary-dark"
+                                        />
+                                    </div>
+                                    {imagePreviews[2] && (
+                                        <div className="flex-shrink-0 relative">
+                                            <img
+                                                src={imagePreviews[2]}
+                                                alt="Preview imagem 3"
+                                                className="w-20 h-28 object-cover rounded-lg border border-gray-300 dark:border-dark-border"
+                                            />
+                                            <button
+                                                type="button"
+                                                onClick={() => handleRemoveImage(2)}
                                                 className="absolute -top-2 -right-2 bg-red-500 hover:bg-red-600 text-white rounded-full p-1"
                                             >
                                                 <X size={14} />
@@ -366,7 +432,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                             {/* Ano */}
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-2">
-                                    {t('adminPanel.year') || 'Ano'}
+                                    {t('common.year') || 'Ano'}
                                 </label>
                                 <input
                                     type="number"
@@ -392,7 +458,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                             {/* Idioma */}
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-2">
-                                    {t('adminPanel.language') || 'Idioma'}
+                                    {t('common.language') || 'Idioma'}
                                 </label>
                                 <select
                                     value={formData.idioma}
@@ -437,7 +503,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                         <div>
                             <div className="flex justify-between items-center mb-2">
                                 <label className="block text-sm font-medium text-gray-700 dark:text-dark-text">
-                                    {t('adminPanel.authors') || 'Autores'}
+                                    {t('common.authors') || 'Autores'}
                                 </label>
                                 <button
                                     type="button"
@@ -512,7 +578,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                                 onClick={handleClose}
                                 className="px-6 py-2 bg-gray-200 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded-lg hover:bg-gray-300 dark:hover:bg-dark-bg transition-colors"
                             >
-                                {t('adminPanel.cancel') || 'Cancelar'}
+                                {t('common.cancel') || 'Cancelar'}
                             </button>
                             <button
                                 type="submit"
@@ -641,7 +707,7 @@ const NewCategoryModal: React.FC<NewCategoryModalProps> = ({ onClose, onSuccess,
                             onClick={onClose}
                             className="px-4 py-2 bg-gray-200 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded-lg hover:bg-gray-300"
                         >
-                            {t('adminPanel.cancel') || 'Cancelar'}
+                            {t('common.cancel') || 'Cancelar'}
                         </button>
                         <button
                             type="submit"
@@ -751,7 +817,7 @@ const NewAuthorModal: React.FC<NewAuthorModalProps> = ({ onClose, onSuccess, ann
                             onClick={onClose}
                             className="px-4 py-2 bg-gray-200 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded-lg hover:bg-gray-300"
                         >
-                            {t('adminPanel.cancel') || 'Cancelar'}
+                            {t('common.cancel') || 'Cancelar'}
                         </button>
                         <button
                             type="submit"

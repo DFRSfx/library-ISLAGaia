@@ -559,10 +559,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                             {t('adminPanel.user')}
                                         </th>
                                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
-                                            {t('adminPanel.type')}
+                                            {t('common.type')}
                                         </th>
                                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
-                                            {t('adminPanel.status')}
+                                            {t('common.status')}
                                         </th>
                                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
                                             {t('adminPanel.lastLogin')}
@@ -623,7 +623,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                                 </button>
                                                 <button className="inline-flex items-center px-3 py-1 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text hover:bg-gray-200 dark:hover:bg-dark-bg rounded-md text-xs font-medium transition-colors">
                                                     <Edit size={12} className="mr-1" />
-                                                    {t('adminPanel.edit')}
+                                                    {t('common.edit')}
                                                 </button>
                                             </td>
                                         </tr>
@@ -732,19 +732,19 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                 <thead className="bg-gray-50 dark:bg-dark-bg-tertiary">
                                     <tr>
                                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
-                                            {t('adminPanel.book') || 'Livro'}
+                                            {t('type.book') || 'Livro'}
                                         </th>
                                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
-                                            {t('adminPanel.type') || 'Tipo'}
+                                            {t('common.type') || 'Tipo'}
                                         </th>
                                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
-                                            {t('adminPanel.authors') || 'Autores'}
+                                            {t('common.authors') || 'Autores'}
                                         </th>
                                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
-                                            {t('adminPanel.year') || 'Ano'}
+                                            {t('common.year') || 'Ano'}
                                         </th>
                                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
-                                            {t('adminPanel.status') || 'Estado'}
+                                            {t('common.status') || 'Estado'}
                                         </th>
                                         <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
                                             {t('adminPanel.actions') || 'Ações'}
@@ -755,7 +755,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                     {books.length === 0 ? (
                                         <tr>
                                             <td colSpan={6} className="px-6 py-12 text-center text-gray-500 dark:text-dark-text-muted">
-                                                {isLoading ? (t('adminPanel.loading') || 'A carregar...') : (t('adminPanel.noBooksFound') || 'Nenhum livro encontrado')}
+                                                {isLoading ? (t('common.loading') || 'A carregar...') : (t('adminPanel.noBooksFound') || 'Nenhum livro encontrado')}
                                             </td>
                                         </tr>
                                     ) : (
@@ -844,7 +844,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                                             ? 'bg-yellow-100 dark:bg-yellow-900/20 text-yellow-800 dark:text-yellow-400'
                                                             : 'bg-red-100 dark:bg-red-900/20 text-red-800 dark:text-red-400'
                                                     }`}>
-                                                        {book.disponibilidade_status === 'disponivel' ? (t('adminPanel.available') || 'Disponível') :
+                                                        {book.disponibilidade_status === 'disponivel' ? (t('common.available') || 'Disponível') :
                                                          book.disponibilidade_status === 'emprestado' ? (t('adminPanel.borrowed') || 'Emprestado') :
                                                          book.disponibilidade_status}
                                                     </span>
@@ -868,7 +868,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                                         className="inline-flex items-center px-3 py-1 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text hover:bg-gray-200 dark:hover:bg-dark-bg rounded-md text-xs font-medium transition-colors"
                                                     >
                                                         <Edit size={12} className="mr-1" />
-                                                        {t('adminPanel.edit') || 'Editar'}
+                                                        {t('common.edit') || 'Editar'}
                                                     </button>
                                                 </td>
                                             </tr>
@@ -960,7 +960,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                             {t('adminPanel.dates')}
                                         </th>
                                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
-                                            {t('adminPanel.status')}
+                                            {t('common.status')}
                                         </th>
                                         <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
                                             {t('adminPanel.actions')}
@@ -1063,7 +1063,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                 <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
                     <div className="bg-white dark:bg-dark-bg-secondary rounded-lg p-6 flex items-center space-x-3">
                         <div className="w-6 h-6 border-2 border-isla-primary border-t-transparent rounded-full animate-spin"></div>
-                        <span className="text-gray-900 dark:text-dark-text">{t('adminPanel.loading')}</span>
+                        <span className="text-gray-900 dark:text-dark-text">{t('common.loading')}</span>
                     </div>
                 </div>
             )}

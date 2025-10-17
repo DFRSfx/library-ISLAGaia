@@ -30,8 +30,8 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
     'Multidisciplinar'
   ];
 
-  const types = [t('type.book'), t('type.article'), t('type.thesis'), 'Multimédia', t('type.document')];
-  const availabilities = [t('availability.available'), t('availability.borrowed'), t('availability.digital'), t('availability.reserved')];
+  const types = [t('common.type'), t('type.article'), t('type.thesis'), 'Multimédia', t('type.document')];
+  const availabilities = [t('common.available'), t('common.borrowed'), t('common.digitalOnly'), t('common.reserved')];
   const languages = [t('language.portuguese'), t('language.english'), t('language.spanish'), t('language.french')];
   const years = ['2024', '2023', '2022', '2021', '2020'];
 
@@ -132,12 +132,12 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
 
         {/* Language Filter */}
         <div>
-          <h3 className="text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-3">{t('filters.language')}</h3>
+          <h3 className="text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-3">{t('common.language')}</h3>
           <select
             value={selectedFilters.language}
             onChange={(e) => handleFilterChange('language', e.target.value)}
             className="w-full px-3 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-md focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-colors"
-            aria-label={t('filters.language')}
+            aria-label={t('common.language')}
           >
             <option value="">{t('filters.all')}</option>
             {languages.map((language) => (

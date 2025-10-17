@@ -121,7 +121,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, setUser, announc
             <div className="text-center p-4 bg-gray-50 dark:bg-dark-bg-tertiary rounded-lg">
               <Book size={24} className="mx-auto text-isla-primary mb-2" />
               <p className="text-2xl font-bold text-gray-900 dark:text-dark-text">{loans.length}</p>
-              <p className="text-sm text-gray-600 dark:text-dark-text-secondary">{t('userProfile.activeLoans')}</p>
+              <p className="text-sm text-gray-600 dark:text-dark-text-secondary">{t('common.activeLoans')}</p>
             </div>
             <div className="text-center p-4 bg-gray-50 dark:bg-dark-bg-tertiary rounded-lg">
               <Clock size={24} className="mx-auto text-isla-primary mb-2" />

@@ -47,6 +47,8 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [categories, setCategories] = useState<Category[]>([]);
     const [authors, setAuthors] = useState<Author[]>([]);
+    const [showNewCategoryModal, setShowNewCategoryModal] = useState(false);
+    const [showNewAuthorModal, setShowNewAuthorModal] = useState(false);
 
     const [formData, setFormData] = useState({
         tipo: 'book',
@@ -124,6 +126,11 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
             ? book.categoria_ids.split(',').map(id => parseInt(id.trim()))
             : [];
 
+        // Parse author IDs
+        const authorIds = (book as any).autor_ids
+            ? (book as any).autor_ids.split(',').map((id: string) => parseInt(id.trim()))
+            : [];
+
         setFormData({
             tipo: book.tipo || 'book',
             titulo: book.titulo || '',
@@ -136,7 +143,7 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
             paginas: book.paginas ? book.paginas.toString() : '',
             editora: book.editora || '',
             categories: categoryIds,
-            authors: [], // Will be populated when we have author IDs
+            authors: authorIds,
             images: images
         });
 
@@ -279,6 +286,16 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
         }));
     };
 
+    const handleNewCategoryCreated = () => {
+        fetchCategories();
+        setShowNewCategoryModal(false);
+    };
+
+    const handleNewAuthorCreated = () => {
+        fetchAuthors();
+        setShowNewAuthorModal(false);
+    };
+
     if (!isOpen || !book) return null;
 
     return (
@@ -286,7 +303,7 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
             <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
                 <div className="sticky top-0 bg-white dark:bg-dark-bg-secondary border-b border-gray-200 dark:border-dark-border px-6 py-4 flex justify-between items-center">
                     <h2 className="text-2xl font-bold text-gray-900 dark:text-dark-text">
-                        {t('adminPanel.edit') || 'Editar'} {t('adminPanel.book') || 'Livro'}
+                        {t('common.edit') || 'Editar'} {t('type.book') || 'Livro'}
                     </h2>
                     <button
                         onClick={handleClose}
@@ -300,7 +317,7 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
                     {/* Same form fields as AddBookModal */}
                     <div>
                         <label className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-2">
-                            {t('adminPanel.bookType') || 'Tipo'} *
+                            {t('common.type') || 'Tipo'} *
                         </label>
                         <select
                             value={formData.tipo}
@@ -318,7 +335,7 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
                     {/* Título */}
                     <div>
                         <label className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-2">
-                            {t('adminPanel.title') || 'Título'} *
+                            {t('common.title') || 'Título'} *
                         </label>
                         <input
                             type="text"
@@ -332,7 +349,7 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
                     {/* Subtítulo */}
                     <div>
                         <label className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-2">
-                            {t('adminPanel.subtitle') || 'Subtítulo'}
+                            {t('common.subtitle') || 'Subtítulo'}
                         </label>
                         <input
                             type="text"
@@ -361,46 +378,102 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
                             {t('adminPanel.bookImages') || 'Imagens do Livro'}
                         </label>
                         <p className="text-xs text-gray-500 dark:text-dark-text-muted mb-3">
-                            {t('adminPanel.imageRequirements') || 'PNG, JPG, JPEG até 5MB. Máximo 5 imagens.'}
+                            {t('adminPanel.imageRequirements') || 'PNG, JPG, JPEG até 5MB. Primeira imagem será a capa.'}
                         </p>
 
                         <div className="space-y-3">
-                            {[0, 1, 2, 3, 4].map((index) => (
-                                <div key={index} className="flex items-start space-x-4">
-                                    <div className="flex-1">
-                                        <div className="flex items-center space-x-2">
-                                            <input
-                                                type="file"
-                                                accept="image/*"
-                                                onChange={(e) => handleImageChange(e, index)}
-                                                disabled={index > 0 && !imagePreviews[index - 1]}
-                                                className="flex-1 px-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-isla-primary file:text-white hover:file:bg-isla-primary-dark disabled:opacity-50 disabled:cursor-not-allowed"
-                                            />
-                                            {index === 0 && (
-                                                <span className="text-xs font-medium text-isla-primary whitespace-nowrap">
-                                                    {t('adminPanel.firstImage') || 'Primeira Imagem'}
-                                                </span>
-                                            )}
-                                        </div>
-                                    </div>
-                                    {imagePreviews[index] && (
-                                        <div className="flex-shrink-0 relative">
-                                            <img
-                                                src={imagePreviews[index]}
-                                                alt={`Preview ${index + 1}`}
-                                                className="w-20 h-28 object-cover rounded-lg border border-gray-300 dark:border-dark-border"
-                                            />
-                                            <button
-                                                type="button"
-                                                onClick={() => handleRemoveImage(index)}
-                                                className="absolute -top-2 -right-2 bg-red-500 hover:bg-red-600 text-white rounded-full p-1"
-                                            >
-                                                <X size={14} />
-                                            </button>
-                                        </div>
-                                    )}
+                            {/* Imagem 1 (Capa) */}
+                            <div className="flex items-start space-x-4">
+                                <div className="flex-1">
+                                    <label className="block text-xs text-gray-600 dark:text-dark-text-muted mb-1">
+                                        Imagem 1 (Capa)
+                                    </label>
+                                    <input
+                                        type="file"
+                                        accept="image/*"
+                                        onChange={(e) => handleImageChange(e, 0)}
+                                        className="w-full px-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-isla-primary file:text-white hover:file:bg-isla-primary-dark"
+                                    />
                                 </div>
-                            ))}
+                                {imagePreviews[0] && (
+                                    <div className="flex-shrink-0 relative">
+                                        <img
+                                            src={imagePreviews[0]}
+                                            alt="Preview imagem 1"
+                                            className="w-20 h-28 object-cover rounded-lg border border-gray-300 dark:border-dark-border"
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={() => handleRemoveImage(0)}
+                                            className="absolute -top-2 -right-2 bg-red-500 hover:bg-red-600 text-white rounded-full p-1"
+                                        >
+                                            <X size={14} />
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Imagem 2 */}
+                            <div className="flex items-start space-x-4">
+                                <div className="flex-1">
+                                    <label className="block text-xs text-gray-600 dark:text-dark-text-muted mb-1">
+                                        Imagem 2
+                                    </label>
+                                    <input
+                                        type="file"
+                                        accept="image/*"
+                                        onChange={(e) => handleImageChange(e, 1)}
+                                        className="w-full px-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-isla-primary file:text-white hover:file:bg-isla-primary-dark"
+                                    />
+                                </div>
+                                {imagePreviews[1] && (
+                                    <div className="flex-shrink-0 relative">
+                                        <img
+                                            src={imagePreviews[1]}
+                                            alt="Preview imagem 2"
+                                            className="w-20 h-28 object-cover rounded-lg border border-gray-300 dark:border-dark-border"
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={() => handleRemoveImage(1)}
+                                            className="absolute -top-2 -right-2 bg-red-500 hover:bg-red-600 text-white rounded-full p-1"
+                                        >
+                                            <X size={14} />
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Imagem 3 */}
+                            <div className="flex items-start space-x-4">
+                                <div className="flex-1">
+                                    <label className="block text-xs text-gray-600 dark:text-dark-text-muted mb-1">
+                                        Imagem 3
+                                    </label>
+                                    <input
+                                        type="file"
+                                        accept="image/*"
+                                        onChange={(e) => handleImageChange(e, 2)}
+                                        className="w-full px-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-isla-primary file:text-white hover:file:bg-isla-primary-dark"
+                                    />
+                                </div>
+                                {imagePreviews[2] && (
+                                    <div className="flex-shrink-0 relative">
+                                        <img
+                                            src={imagePreviews[2]}
+                                            alt="Preview imagem 3"
+                                            className="w-20 h-28 object-cover rounded-lg border border-gray-300 dark:border-dark-border"
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={() => handleRemoveImage(2)}
+                                            className="absolute -top-2 -right-2 bg-red-500 hover:bg-red-600 text-white rounded-full p-1"
+                                        >
+                                            <X size={14} />
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
                         </div>
                     </div>
 
@@ -421,7 +494,7 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
 
                         <div>
                             <label className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-2">
-                                {t('adminPanel.year') || 'Ano'}
+                                {t('common.year') || 'Ano'}
                             </label>
                             <input
                                 type="number"
@@ -445,7 +518,7 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
 
                         <div>
                             <label className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-2">
-                                {t('adminPanel.language') || 'Idioma'}
+                                {t('common.language') || 'Idioma'}
                             </label>
                             <select
                                 value={formData.idioma}
@@ -484,12 +557,56 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
                         </div>
                     </div>
 
+                    {/* Autores */}
+                    <div>
+                        <div className="flex justify-between items-center mb-2">
+                            <label className="block text-sm font-medium text-gray-700 dark:text-dark-text">
+                                {t('common.authors') || 'Autores'}
+                            </label>
+                            <button
+                                type="button"
+                                onClick={() => setShowNewAuthorModal(true)}
+                                className="text-sm text-isla-primary hover:text-isla-primary-dark flex items-center space-x-1"
+                            >
+                                <Plus size={16} />
+                                <span>{t('adminPanel.newAuthor') || 'Novo Autor'}</span>
+                            </button>
+                        </div>
+                        <div className="max-h-40 overflow-y-auto border border-gray-300 dark:border-dark-border rounded-lg p-2">
+                            {authors.length === 0 ? (
+                                <p className="text-sm text-gray-500 dark:text-dark-text-muted p-2">
+                                    {t('adminPanel.noAuthors') || 'Nenhum autor disponível'}
+                                </p>
+                            ) : (
+                                authors.map(author => (
+                                    <label key={author.id} className="flex items-center space-x-2 p-2 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary rounded cursor-pointer">
+                                        <input
+                                            type="checkbox"
+                                            checked={formData.authors.includes(author.id)}
+                                            onChange={() => handleAuthorToggle(author.id)}
+                                            className="rounded border-gray-300 text-isla-primary focus:ring-isla-primary"
+                                        />
+                                        <span className="text-sm text-gray-900 dark:text-dark-text">{author.nome}</span>
+                                    </label>
+                                ))
+                            )}
+                        </div>
+                    </div>
+
                     {/* Categorias */}
                     <div>
                         <div className="flex justify-between items-center mb-2">
                             <label className="block text-sm font-medium text-gray-700 dark:text-dark-text">
                                 {t('adminPanel.categories') || 'Categorias'}
                             </label>
+                            <button
+                                type="button"
+                                onClick={() => setShowNewCategoryModal(true)}
+                                className="text-sm text-isla-primary hover:text-isla-primary-dark flex items-center space-x-1"
+                            >
+                                <Plus size={16} />
+                                <span>{t('adminPanel.newCategory') || 'Nova Categoria'}</span>
+                            </button>
                         </div>
                         <div className="max-h-40 overflow-y-auto border border-gray-300 dark:border-dark-border rounded-lg p-2">
                             {categories.length === 0 ? (
@@ -519,7 +636,7 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
                             onClick={handleClose}
                             className="px-6 py-2 bg-gray-200 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded-lg hover:bg-gray-300 dark:hover:bg-dark-bg transition-colors"
                         >
-                            {t('adminPanel.cancel') || 'Cancelar'}
+                            {t('common.cancel') || 'Cancelar'}
                         </button>
                         <button
                             type="submit"
@@ -527,6 +644,244 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
                             className="px-6 py-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark disabled:opacity-50 transition-colors"
                         >
                             {isSubmitting ? (t('adminPanel.updating') || 'Atualizando...') : (t('adminPanel.update') || 'Atualizar')}
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            {/* Modal para criar nova categoria */}
+            {showNewCategoryModal && (
+                <NewCategoryModal
+                    onClose={() => setShowNewCategoryModal(false)}
+                    onSuccess={handleNewCategoryCreated}
+                    announce={announce}
+                />
+            )}
+
+            {/* Modal para criar novo autor */}
+            {showNewAuthorModal && (
+                <NewAuthorModal
+                    onClose={() => setShowNewAuthorModal(false)}
+                    onSuccess={handleNewAuthorCreated}
+                    announce={announce}
+                />
+            )}
+        </div>
+    );
+};
+
+// Modal para criar nova categoria
+interface NewCategoryModalProps {
+    onClose: () => void;
+    onSuccess: () => void;
+    announce: (message: string) => void;
+}
+
+const NewCategoryModal: React.FC<NewCategoryModalProps> = ({ onClose, onSuccess, announce }) => {
+    const { t } = useLanguage();
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [formData, setFormData] = useState({
+        nome: '',
+        descricao: ''
+    });
+
+    const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
+
+    const getAuthHeaders = () => {
+        const token = localStorage.getItem('authToken');
+        return {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+        };
+    };
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setIsSubmitting(true);
+
+        try {
+            const response = await fetch(`${API_BASE_URL}/categories`, {
+                method: 'POST',
+                headers: getAuthHeaders(),
+                body: JSON.stringify(formData)
+            });
+
+            if (!response.ok) {
+                throw new Error('Erro ao criar categoria');
+            }
+
+            announce(t('adminPanel.categoryCreated') || 'Categoria criada com sucesso!');
+            onSuccess();
+        } catch (error) {
+            console.error('Erro ao criar categoria:', error);
+            announce('Erro ao criar categoria');
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
+    return (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[60]">
+            <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-xl max-w-md w-full mx-4">
+                <div className="border-b border-gray-200 dark:border-dark-border px-6 py-4 flex justify-between items-center">
+                    <h3 className="text-xl font-bold text-gray-900 dark:text-dark-text">
+                        {t('adminPanel.newCategory') || 'Nova Categoria'}
+                    </h3>
+                    <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
+                        <X size={20} />
+                    </button>
+                </div>
+
+                <form onSubmit={handleSubmit} className="p-6 space-y-4">
+                    <div>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-2">
+                            {t('adminPanel.categoryName') || 'Nome'} *
+                        </label>
+                        <input
+                            type="text"
+                            value={formData.nome}
+                            onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
+                            className="w-full px-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
+                            required
+                        />
+                    </div>
+
+                    <div>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-2">
+                            {t('adminPanel.categoryDescription') || 'Descrição'}
+                        </label>
+                        <textarea
+                            value={formData.descricao}
+                            onChange={(e) => setFormData({ ...formData, descricao: e.target.value })}
+                            rows={3}
+                            className="w-full px-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
+                        />
+                    </div>
+
+                    <div className="flex justify-end space-x-3">
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            className="px-4 py-2 bg-gray-200 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded-lg hover:bg-gray-300"
+                        >
+                            {t('common.cancel') || 'Cancelar'}
+                        </button>
+                        <button
+                            type="submit"
+                            disabled={isSubmitting}
+                            className="px-4 py-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark disabled:opacity-50"
+                        >
+                            {isSubmitting ? (t('adminPanel.creating') || 'Criando...') : (t('adminPanel.create') || 'Criar')}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    );
+};
+
+// Modal para criar novo autor
+interface NewAuthorModalProps {
+    onClose: () => void;
+    onSuccess: () => void;
+    announce: (message: string) => void;
+}
+
+const NewAuthorModal: React.FC<NewAuthorModalProps> = ({ onClose, onSuccess, announce }) => {
+    const { t } = useLanguage();
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [formData, setFormData] = useState({
+        nome: '',
+        bio: ''
+    });
+
+    const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
+
+    const getAuthHeaders = () => {
+        const token = localStorage.getItem('authToken');
+        return {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+        };
+    };
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setIsSubmitting(true);
+
+        try {
+            const response = await fetch(`${API_BASE_URL}/authors`, {
+                method: 'POST',
+                headers: getAuthHeaders(),
+                body: JSON.stringify(formData)
+            });
+
+            if (!response.ok) {
+                throw new Error('Erro ao criar autor');
+            }
+
+            announce(t('adminPanel.authorCreated') || 'Autor criado com sucesso!');
+            onSuccess();
+        } catch (error) {
+            console.error('Erro ao criar autor:', error);
+            announce('Erro ao criar autor');
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
+    return (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[60]">
+            <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-xl max-w-md w-full mx-4">
+                <div className="border-b border-gray-200 dark:border-dark-border px-6 py-4 flex justify-between items-center">
+                    <h3 className="text-xl font-bold text-gray-900 dark:text-dark-text">
+                        {t('adminPanel.newAuthor') || 'Novo Autor'}
+                    </h3>
+                    <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
+                        <X size={20} />
+                    </button>
+                </div>
+
+                <form onSubmit={handleSubmit} className="p-6 space-y-4">
+                    <div>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-2">
+                            {t('adminPanel.authorName') || 'Nome'} *
+                        </label>
+                        <input
+                            type="text"
+                            value={formData.nome}
+                            onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
+                            className="w-full px-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
+                            required
+                        />
+                    </div>
+
+                    <div>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-2">
+                            {t('adminPanel.authorBio') || 'Biografia'}
+                        </label>
+                        <textarea
+                            value={formData.bio}
+                            onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
+                            rows={3}
+                            className="w-full px-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
+                        />
+                    </div>
+
+                    <div className="flex justify-end space-x-3">
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            className="px-4 py-2 bg-gray-200 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded-lg hover:bg-gray-300"
+                        >
+                            {t('common.cancel') || 'Cancelar'}
+                        </button>
+                        <button
+                            type="submit"
+                            disabled={isSubmitting}
+                            className="px-4 py-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark disabled:opacity-50"
+                        >
+                            {isSubmitting ? (t('adminPanel.creating') || 'Criando...') : (t('adminPanel.create') || 'Criar')}
                         </button>
                     </div>
                 </form>

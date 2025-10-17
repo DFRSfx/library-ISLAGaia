@@ -52,10 +52,11 @@ export const Header: React.FC<HeaderProps> = ({
     }
   };
 
-  const handleLanguageChange = (lang: 'pt' | 'en') => {
+  const handleLanguageChange = (lang: 'pt' | 'en' | 'fr') => {
     setLanguage(lang);
     setIsLanguageMenuOpen(false);
-    announce(`Idioma alterado para ${lang === 'pt' ? 'Português' : 'English'}`);
+    const langName = lang === 'pt' ? 'Português' : lang === 'en' ? 'English' : 'Français';
+    announce(`Idioma alterado para ${langName}`);
   };
 
   return (
@@ -136,11 +137,11 @@ export const Header: React.FC<HeaderProps> = ({
                       aria-expanded={isLanguageMenuOpen}
                     >
                       <img
-                        src={`https://cdn.jsdelivr.net/gh/twitter/twemoji@latest/assets/svg/${language === 'pt' ? '1f1f5-1f1f9' : '1f1ec-1f1e7'}.svg`}
-                        alt={language === 'pt' ? 'Português' : 'English'}
+                        src={`https://cdn.jsdelivr.net/gh/twitter/twemoji@latest/assets/svg/${language === 'pt' ? '1f1f5-1f1f9' : language === 'en' ? '1f1ec-1f1e7' : '1f1eb-1f1f7'}.svg`}
+                        alt={language === 'pt' ? 'Português' : language === 'en' ? 'English' : 'Français'}
                         className="w-5 h-5"
                       />
-                      <span className="text-sm font-medium">{language === 'pt' ? 'PT' : 'EN'}</span>
+                      <span className="text-sm font-medium">{language === 'pt' ? 'PT' : language === 'en' ? 'EN' : 'FR'}</span>
                     </button>
                     {isLanguageMenuOpen && (
                       <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-dark-bg-secondary rounded-lg shadow-lg border border-gray-200 dark:border-dark-border z-50">
@@ -157,7 +158,7 @@ export const Header: React.FC<HeaderProps> = ({
                         </button>
                         <button
                           onClick={() => handleLanguageChange('en')}
-                          className={`w-full text-left px-4 py-2 hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary transition-colors rounded-b-lg flex items-center space-x-2 ${language === 'en' ? 'bg-isla-primary/10 text-isla-primary font-semibold' : 'text-gray-900 dark:text-dark-text'}`}
+                          className={`w-full text-left px-4 py-2 hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary transition-colors flex items-center space-x-2 ${language === 'en' ? 'bg-isla-primary/10 text-isla-primary font-semibold' : 'text-gray-900 dark:text-dark-text'}`}
                         >
                           <img
                             src="https://cdn.jsdelivr.net/gh/twitter/twemoji@latest/assets/svg/1f1ec-1f1e7.svg"
@@ -165,6 +166,17 @@ export const Header: React.FC<HeaderProps> = ({
                             className="w-6 h-6"
                           />
                           <span>English</span>
+                        </button>
+                        <button
+                          onClick={() => handleLanguageChange('fr')}
+                          className={`w-full text-left px-4 py-2 hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary transition-colors rounded-b-lg flex items-center space-x-2 ${language === 'fr' ? 'bg-isla-primary/10 text-isla-primary font-semibold' : 'text-gray-900 dark:text-dark-text'}`}
+                        >
+                          <img
+                            src="https://cdn.jsdelivr.net/gh/twitter/twemoji@latest/assets/svg/1f1eb-1f1f7.svg"
+                            alt="Français"
+                            className="w-6 h-6"
+                          />
+                          <span>Français</span>
                         </button>
                       </div>
                     )}
@@ -217,11 +229,11 @@ export const Header: React.FC<HeaderProps> = ({
                     aria-expanded={isLanguageMenuOpen}
                   >
                     <img
-                      src={`https://cdn.jsdelivr.net/gh/twitter/twemoji@latest/assets/svg/${language === 'pt' ? '1f1f5-1f1f9' : '1f1ec-1f1e7'}.svg`}
-                      alt={language === 'pt' ? 'Português' : 'English'}
+                      src={`https://cdn.jsdelivr.net/gh/twitter/twemoji@latest/assets/svg/${language === 'pt' ? '1f1f5-1f1f9' : language === 'en' ? '1f1ec-1f1e7' : '1f1eb-1f1f7'}.svg`}
+                      alt={language === 'pt' ? 'Português' : language === 'en' ? 'English' : 'Français'}
                       className="w-5 h-5"
                     />
-                    <span className="text-sm font-medium">{language === 'pt' ? 'PT' : 'EN'}</span>
+                    <span className="text-sm font-medium">{language === 'pt' ? 'PT' : language === 'en' ? 'EN' : 'FR'}</span>
                   </button>
                   {isLanguageMenuOpen && (
                     <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-dark-bg-secondary rounded-lg shadow-lg border border-gray-200 dark:border-dark-border z-50">
@@ -238,7 +250,7 @@ export const Header: React.FC<HeaderProps> = ({
                       </button>
                       <button
                         onClick={() => handleLanguageChange('en')}
-                        className={`w-full text-left px-4 py-2 hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary transition-colors rounded-b-lg flex items-center space-x-2 ${language === 'en' ? 'bg-isla-primary/10 text-isla-primary font-semibold' : 'text-gray-900 dark:text-dark-text'}`}
+                        className={`w-full text-left px-4 py-2 hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary transition-colors flex items-center space-x-2 ${language === 'en' ? 'bg-isla-primary/10 text-isla-primary font-semibold' : 'text-gray-900 dark:text-dark-text'}`}
                       >
                         <img
                           src="https://cdn.jsdelivr.net/gh/twitter/twemoji@latest/assets/svg/1f1ec-1f1e7.svg"
@@ -246,6 +258,17 @@ export const Header: React.FC<HeaderProps> = ({
                           className="w-6 h-6"
                         />
                         <span>English</span>
+                      </button>
+                      <button
+                        onClick={() => handleLanguageChange('fr')}
+                        className={`w-full text-left px-4 py-2 hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary transition-colors rounded-b-lg flex items-center space-x-2 ${language === 'fr' ? 'bg-isla-primary/10 text-isla-primary font-semibold' : 'text-gray-900 dark:text-dark-text'}`}
+                      >
+                        <img
+                          src="https://cdn.jsdelivr.net/gh/twitter/twemoji@latest/assets/svg/1f1eb-1f1f7.svg"
+                          alt="Français"
+                          className="w-6 h-6"
+                        />
+                        <span>Français</span>
                       </button>
                     </div>
                   )}
@@ -311,11 +334,11 @@ export const Header: React.FC<HeaderProps> = ({
                         aria-expanded={isLanguageMenuOpen}
                       >
                         <img
-                          src={`https://cdn.jsdelivr.net/gh/twitter/twemoji@latest/assets/svg/${language === 'pt' ? '1f1f5-1f1f9' : '1f1ec-1f1e7'}.svg`}
-                          alt={language === 'pt' ? 'Português' : 'English'}
+                          src={`https://cdn.jsdelivr.net/gh/twitter/twemoji@latest/assets/svg/${language === 'pt' ? '1f1f5-1f1f9' : language === 'en' ? '1f1ec-1f1e7' : '1f1eb-1f1f7'}.svg`}
+                          alt={language === 'pt' ? 'Português' : language === 'en' ? 'English' : 'Français'}
                           className="w-4 h-4"
                         />
-                        <span className="text-xs font-medium">{language === 'pt' ? 'PT' : 'EN'}</span>
+                        <span className="text-xs font-medium">{language === 'pt' ? 'PT' : language === 'en' ? 'EN' : 'FR'}</span>
                       </button>
                       {isLanguageMenuOpen && (
                         <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-dark-bg-secondary rounded-lg shadow-lg border border-gray-200 dark:border-dark-border z-50">
@@ -332,7 +355,7 @@ export const Header: React.FC<HeaderProps> = ({
                           </button>
                           <button
                             onClick={() => handleLanguageChange('en')}
-                            className={`w-full text-left px-4 py-2 hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary transition-colors rounded-b-lg flex items-center space-x-2 ${language === 'en' ? 'bg-isla-primary/10 text-isla-primary font-semibold' : 'text-gray-900 dark:text-dark-text'}`}
+                            className={`w-full text-left px-4 py-2 hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary transition-colors flex items-center space-x-2 ${language === 'en' ? 'bg-isla-primary/10 text-isla-primary font-semibold' : 'text-gray-900 dark:text-dark-text'}`}
                           >
                             <img
                               src="https://cdn.jsdelivr.net/gh/twitter/twemoji@latest/assets/svg/1f1ec-1f1e7.svg"
@@ -340,6 +363,17 @@ export const Header: React.FC<HeaderProps> = ({
                               className="w-5 h-5"
                             />
                             <span>English</span>
+                          </button>
+                          <button
+                            onClick={() => handleLanguageChange('fr')}
+                            className={`w-full text-left px-4 py-2 hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary transition-colors rounded-b-lg flex items-center space-x-2 ${language === 'fr' ? 'bg-isla-primary/10 text-isla-primary font-semibold' : 'text-gray-900 dark:text-dark-text'}`}
+                          >
+                            <img
+                              src="https://cdn.jsdelivr.net/gh/twitter/twemoji@latest/assets/svg/1f1eb-1f1f7.svg"
+                              alt="Français"
+                              className="w-5 h-5"
+                            />
+                            <span>Français</span>
                           </button>
                         </div>
                       )}
@@ -392,11 +426,11 @@ export const Header: React.FC<HeaderProps> = ({
                       aria-expanded={isLanguageMenuOpen}
                     >
                       <img
-                        src={`https://cdn.jsdelivr.net/gh/twitter/twemoji@latest/assets/svg/${language === 'pt' ? '1f1f5-1f1f9' : '1f1ec-1f1e7'}.svg`}
-                        alt={language === 'pt' ? 'Português' : 'English'}
+                        src={`https://cdn.jsdelivr.net/gh/twitter/twemoji@latest/assets/svg/${language === 'pt' ? '1f1f5-1f1f9' : language === 'en' ? '1f1ec-1f1e7' : '1f1eb-1f1f7'}.svg`}
+                        alt={language === 'pt' ? 'Português' : language === 'en' ? 'English' : 'Français'}
                         className="w-4 h-4"
                       />
-                      <span className="text-xs font-medium">{language === 'pt' ? 'PT' : 'EN'}</span>
+                      <span className="text-xs font-medium">{language === 'pt' ? 'PT' : language === 'en' ? 'EN' : 'FR'}</span>
                     </button>
                     {isLanguageMenuOpen && (
                       <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-dark-bg-secondary rounded-lg shadow-lg border border-gray-200 dark:border-dark-border z-50">
@@ -413,7 +447,7 @@ export const Header: React.FC<HeaderProps> = ({
                         </button>
                         <button
                           onClick={() => handleLanguageChange('en')}
-                          className={`w-full text-left px-4 py-2 hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary transition-colors rounded-b-lg flex items-center space-x-2 ${language === 'en' ? 'bg-isla-primary/10 text-isla-primary font-semibold' : 'text-gray-900 dark:text-dark-text'}`}
+                          className={`w-full text-left px-4 py-2 hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary transition-colors flex items-center space-x-2 ${language === 'en' ? 'bg-isla-primary/10 text-isla-primary font-semibold' : 'text-gray-900 dark:text-dark-text'}`}
                         >
                           <img
                             src="https://cdn.jsdelivr.net/gh/twitter/twemoji@latest/assets/svg/1f1ec-1f1e7.svg"
@@ -421,6 +455,17 @@ export const Header: React.FC<HeaderProps> = ({
                             className="w-5 h-5"
                           />
                           <span>English</span>
+                        </button>
+                        <button
+                          onClick={() => handleLanguageChange('fr')}
+                          className={`w-full text-left px-4 py-2 hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary transition-colors rounded-b-lg flex items-center space-x-2 ${language === 'fr' ? 'bg-isla-primary/10 text-isla-primary font-semibold' : 'text-gray-900 dark:text-dark-text'}`}
+                        >
+                          <img
+                            src="https://cdn.jsdelivr.net/gh/twitter/twemoji@latest/assets/svg/1f1eb-1f1f7.svg"
+                            alt="Français"
+                            className="w-5 h-5"
+                          />
+                          <span>Français</span>
                         </button>
                       </div>
                     )}

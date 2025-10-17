@@ -81,21 +81,12 @@ router.get('/', [
 
         const books = await Book.search(filters, limit, offset);
 
-        // Format book covers as data URLs
-        const formattedBooks = books.map(book => {
-            if (book.capa) {
-                // TO_BASE64 returns the base64 string, we need to format it as a data URL
-                book.capa = `data:image/jpeg;base64,${book.capa}`;
-            }
-            return book;
-        });
-
         res.json({
-            data: formattedBooks,
+            data: books,
             pagination: {
                 page,
                 limit,
-                total: formattedBooks.length
+                total: books.length
             }
         });
     } catch (error) {
@@ -120,11 +111,6 @@ router.get('/:id', [
             return res.status(404).json({ error: 'Livro não encontrado' });
         }
 
-        // Format book cover as data URL
-        if (book.capa) {
-            book.capa = `data:image/jpeg;base64,${book.capa}`;
-        }
-
         res.json(book);
     } catch (error) {
         console.error('Erro ao buscar livro:', error);
@@ -144,7 +130,6 @@ router.post('/', authenticateToken, requireLibrarian, [
     body('idioma').optional().isLength({ max: 50 }),
     body('paginas').optional().isInt(),
     body('editora').optional().isLength({ max: 255 }),
-    body('capa').optional().isString(),
     body('authors').optional().isArray(),
     body('authors.*').optional().isInt(),
     body('categories').optional().isArray(),
@@ -196,7 +181,6 @@ router.put('/:id', authenticateToken, requireLibrarian, [
     body('idioma').optional().isLength({ max: 50 }),
     body('paginas').optional().isInt(),
     body('editora').optional().isLength({ max: 255 }),
-    body('capa').optional().isString(),
     body('authors').optional().isArray(),
     body('authors.*').optional().isInt(),
     body('categories').optional().isArray(),

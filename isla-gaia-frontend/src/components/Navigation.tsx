@@ -47,7 +47,7 @@ export const Navigation: React.FC<NavigationProps> = ({
     ...(user ? [
       {
         id: user.accountType === 'admin' ? 'admin' : 'profile',
-        label: user.accountType === 'admin' ? t('admin.title') : t('profile.title'),
+        label: user.accountType === 'admin' ? t('admin.title') : t('userProfile.title'),
         shortLabel: user.accountType === 'admin' ? 'Admin' : t('header.profile').split(' ')[0],
         icon: user.accountType === 'admin' ? Settings : User
       }

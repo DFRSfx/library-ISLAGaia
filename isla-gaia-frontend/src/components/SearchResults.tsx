@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import {
   BookOpen,
   FileText,
@@ -27,8 +27,7 @@ interface SearchResultsProps {
 export const SearchResults: React.FC<SearchResultsProps> = ({
   results,
   query,
-  announce,
-  isLoading = false
+  announce
 }) => {
   const { t } = useLanguage();
   const [currentPage, setCurrentPage] = useState(1);
@@ -46,12 +45,12 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
 
     const translations: { [key: string]: { [key: string]: string } } = {
       tipo: {
-        'book': t('type.book'),
+        'book': t('common.type'),
         'article': t('type.article'),
         'thesis': t('type.thesis'),
         'ebook': t('type.ebook'),
         'document': t('type.document'),
-        'livro': t('type.book'),
+        'livro': t('common.type'),
         'artigo': t('type.article'),
         'tese': t('type.thesis'),
         'documento': t('type.document'),
@@ -163,7 +162,7 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
             {query ? `${t('results.found').split(' ')[0]} ${query}` : t('results.generalCatalog')}
           </h2>
           <p className="text-sm text-gray-600 dark:text-dark-text-secondary mt-1">
-            {results.length} {t('results.resources')} {t('results.found')}
+            {results.length} {t('common.resources')} {t('results.found')}
           </p>
         </div>
 
@@ -180,9 +179,9 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
               className="px-3 py-1 text-sm border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-md focus:outline-none focus:ring-2 focus:ring-isla-primary"
             >
               <option value="relevance">{t('results.relevance')}</option>
-              <option value="title">{t('results.title')}</option>
+              <option value="title">{t('common.title')}</option>
               <option value="author">{t('results.author')}</option>
-              <option value="year">{t('results.year')}</option>
+              <option value="year">{t('common.year')}</option>
             </select>
           </div>
 
@@ -216,7 +215,7 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
 
       {/* Results List */}
       <div className={`results-container ${viewMode === 'grid' && 'hidden md:grid md:grid-cols-2 md:gap-6'} ${viewMode === 'list' ? 'space-y-6' : ''}`}>
-        {currentResults.map((item, index) => {
+        {currentResults.map((item) => {
           const Icon = getIcon(item.tipo);
 
           return (

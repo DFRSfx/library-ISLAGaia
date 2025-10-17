@@ -6,10 +6,12 @@ class Book {
         const [rows] = await pool.execute(
             `SELECT b.id, b.tipo, b.titulo, b.subtitulo, b.resumo, b.isbn, b.ano,
              b.edicao, b.idioma, b.paginas, b.editora,
-             TO_BASE64(b.capa) as capa, b.ficheiro_url, b.disponibilidade_status,
+             b.ficheiro_url, b.disponibilidade_status,
              b.created_at, b.updated_at, b.imagens,
              GROUP_CONCAT(DISTINCT a.nome) as autores,
-             GROUP_CONCAT(DISTINCT c.nome) as categorias
+             GROUP_CONCAT(DISTINCT a.id) as autor_ids,
+             GROUP_CONCAT(DISTINCT c.nome) as categorias,
+             GROUP_CONCAT(DISTINCT c.id) as categoria_ids
              FROM books b
              LEFT JOIN book_author ba ON b.id = ba.book_id
              LEFT JOIN authors a ON ba.author_id = a.id
@@ -50,17 +52,9 @@ class Book {
             idioma,
             paginas,
             editora,
-            capa,
             ficheiro_url,
             imagens
         } = bookData;
-
-        // Extrai apenas a parte base64 (se for data URL)
-        let capaBlob = null;
-        if (capa) {
-            const base64Match = capa.match(/^data:image\/[^;]+;base64,(.+)$/);
-            capaBlob = base64Match ? base64Match[1] : capa;
-        }
 
         const values = [
             tipo,
@@ -73,15 +67,14 @@ class Book {
             idioma ?? null,
             paginas ?? null,
             editora ?? null,
-            capaBlob ?? null,
             ficheiro_url ?? null,
             imagens ? JSON.stringify(imagens) : null
         ];
 
         const [result] = await pool.execute(
-            `INSERT INTO books 
-             (tipo, titulo, subtitulo, resumo, isbn, ano, edicao, idioma, paginas, editora, capa, ficheiro_url, imagens, disponibilidade_status)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, FROM_BASE64(?), ?, ?, 'disponivel')`,
+            `INSERT INTO books
+             (tipo, titulo, subtitulo, resumo, isbn, ano, edicao, idioma, paginas, editora, ficheiro_url, imagens, disponibilidade_status)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'disponivel')`,
             values
         );
 
@@ -92,9 +85,10 @@ class Book {
     static async search(filters = {}, limit = 20, offset = 0) {
         let query = `SELECT b.id, b.tipo, b.titulo, b.subtitulo, b.resumo, b.isbn, b.ano,
                      b.edicao, b.idioma, b.paginas, b.editora,
-                     TO_BASE64(b.capa) as capa, b.ficheiro_url, b.disponibilidade_status,
+                     b.ficheiro_url, b.disponibilidade_status,
                      b.created_at, b.updated_at, b.imagens,
                      GROUP_CONCAT(DISTINCT a.nome) as autores,
+                     GROUP_CONCAT(DISTINCT a.id) as autor_ids,
                      GROUP_CONCAT(DISTINCT c.nome) as categorias,
                      GROUP_CONCAT(DISTINCT c.id) as categoria_ids
                      FROM books b
@@ -163,7 +157,6 @@ class Book {
             idioma,
             paginas,
             editora,
-            capa,
             ficheiro_url,
             imagens
         } = bookData;
@@ -181,17 +174,6 @@ class Book {
         if (idioma !== undefined) { fields.push('idioma = ?'); values.push(idioma); }
         if (paginas !== undefined) { fields.push('paginas = ?'); values.push(paginas); }
         if (editora !== undefined) { fields.push('editora = ?'); values.push(editora); }
-
-        // Atualizar capa
-        if (capa !== undefined) {
-            let capaBlob = null;
-            if (capa) {
-                const base64Match = capa.match(/^data:image\/[^;]+;base64,(.+)$/);
-                capaBlob = base64Match ? base64Match[1] : capa;
-            }
-            fields.push('capa = FROM_BASE64(?)');
-            values.push(capaBlob);
-        }
 
         if (ficheiro_url !== undefined) { fields.push('ficheiro_url = ?'); values.push(ficheiro_url); }
 

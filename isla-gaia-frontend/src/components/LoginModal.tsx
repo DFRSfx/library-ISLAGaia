@@ -239,7 +239,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                         <button
                             onClick={onClose}
                             className="p-2 text-gray-400 dark:text-dark-text-muted hover:text-gray-600 dark:hover:text-dark-text hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-isla-primary"
-                            aria-label={t('login.close')}
+                            aria-label={t('common.close')}
                         >
                             <X size={20} />
                         </button>

@@ -83,7 +83,7 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({
                         <button
                             onClick={handleClose}
                             className="absolute top-4 right-4 p-2 text-gray-400 dark:text-dark-text-muted hover:text-gray-600 dark:hover:text-dark-text hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary/50 focus:ring-offset-2 dark:focus:ring-offset-dark-bg-secondary"
-                            aria-label={t('forgotPassword.close')}
+                            aria-label={t('common.close')}
                         >
                             <X size={20} />
                         </button>
