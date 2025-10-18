@@ -15,6 +15,7 @@ const adminRoutes = require('./routes/admin');
 const passwordResetRoutes = require('./routes/password-reset');
 const categoryRoutes = require('./routes/categories');
 const authorRoutes = require('./routes/authors');
+const favoriteRoutes = require('./routes/favorites');
 const FineService = require('./services/fineService');
 
 const app = express();
@@ -31,8 +32,10 @@ app.use(compression());
 // CORS configurado para aceitar múltiplas origens
 const allowedOrigins = [
     'http://localhost:5173',
+    'http://localhost:5174',
     'http://localhost:3000',
     'http://127.0.0.1:5173',
+    'http://127.0.0.1:5174',
     'http://127.0.0.1:3000',
     'https://biblioteca-islagaia.pt',
     'http://biblioteca-islagaia.pt',
@@ -79,10 +82,10 @@ app.use(cors({
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
 
-// Rate limiting geral
+// Rate limiting geral - Aumentado para desenvolvimento
 const limiter = rateLimit({
     windowMs: 15 * 60 * 1000, // 15 minutos
-    max: 100,
+    max: process.env.NODE_ENV === 'production' ? 100 : 1000, // 1000 em dev, 100 em prod
     message: 'Demasiados pedidos. Tente novamente mais tarde.',
     standardHeaders: true,
     legacyHeaders: false,
@@ -92,7 +95,7 @@ app.use(limiter);
 // Rate limiting mais restrito para catálogo (proteção anti-scraping)
 const catalogLimiter = rateLimit({
     windowMs: 15 * 60 * 1000, // 15 minutos
-    max: 50, // Máximo 50 requests por 15min para o catálogo
+    max: process.env.NODE_ENV === 'production' ? 50 : 500, // 500 em dev, 50 em prod
     message: 'Demasiados pedidos ao catálogo. Tente novamente mais tarde.',
     standardHeaders: true,
     legacyHeaders: false,
@@ -114,6 +117,7 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/password-reset', passwordResetRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/authors', authorRoutes);
+app.use('/api/favorites', favoriteRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {

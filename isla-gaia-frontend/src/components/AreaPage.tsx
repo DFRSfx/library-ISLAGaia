@@ -1,18 +1,5 @@
 import React from 'react';
-import {
-  Briefcase,
-  Monitor,
-  Plane,
-  MessageCircle,
-  TrendingUp,
-  Users,
-  Globe,
-  Lightbulb,
-  BookOpen,
-  Award,
-  Target,
-  BarChart3
-} from 'lucide-react';
+import { BookOpen } from 'lucide-react';
 import { SearchFilters } from './SearchFilters';
 import { SearchResults } from './SearchResults';
 import { ResourceItem } from '../types/library';
@@ -27,6 +14,12 @@ interface AreaPageProps {
   setSelectedFilters: (filters: any) => void;
   announce: (message: string) => void;
   isLoading?: boolean;
+  categoryData?: {
+    id: number;
+    nome: string;
+    descricao: string;
+    resourceCount?: number;
+  };
 }
 
 export const AreaPage: React.FC<AreaPageProps> = ({
@@ -36,153 +29,28 @@ export const AreaPage: React.FC<AreaPageProps> = ({
   selectedFilters,
   setSelectedFilters,
   announce,
-  isLoading = false
+  isLoading = false,
+  categoryData
 }) => {
   const { t } = useLanguage();
-  const getAreaInfo = (areaName: string) => {
-    switch (areaName) {
-      case 'Gestão e Economia':
-        return {
-          icon: Briefcase,
-          gradient: 'bg-gradient-to-br from-isla-primary to-isla-secondary',
-          description: t('areaPage.management.description'),
-          highlights: [
-            { icon: TrendingUp, title: 'Análise Financeira', count: '245 recursos' },
-            { icon: Users, title: 'Gestão de Recursos Humanos', count: '189 recursos' },
-            { icon: Target, title: 'Estratégia Empresarial', count: '156 recursos' },
-            { icon: BarChart3, title: 'Marketing Digital', count: '203 recursos' }
-          ],
-          featuredTopics: [
-            'Gestão Estratégica',
-            'Economia Digital',
-            'Finanças Corporativas',
-            'Empreendedorismo',
-            'Marketing e Vendas',
-            'Recursos Humanos',
-            'Análise de Mercado',
-            'Inovação Empresarial'
-          ],
-          recentAdditions: [
-            'Transformação Digital nas PME',
-            'Sustentabilidade Empresarial',
-            'Economia Comportamental',
-            'Gestão da Inovação'
-          ]
-        };
 
-      case 'Tecnologia e Multimédia':
-        return {
-          icon: Monitor,
-          gradient: 'bg-gradient-to-br from-isla-primary to-isla-secondary',
-          description: t('areaPage.technology.description'),
-          highlights: [
-            { icon: Monitor, title: 'Desenvolvimento Web', count: '312 recursos' },
-            { icon: Lightbulb, title: 'Inteligência Artificial', count: '178 recursos' },
-            { icon: Globe, title: 'Cibersegurança', count: '134 recursos' },
-            { icon: Award, title: 'Design UX/UI', count: '267 recursos' }
-          ],
-          featuredTopics: [
-            'Inteligência Artificial',
-            'Desenvolvimento Web',
-            'Design UX/UI',
-            'Cibersegurança',
-            'Blockchain',
-            'Internet das Coisas',
-            'Realidade Virtual',
-            'Análise de Dados'
-          ],
-          recentAdditions: [
-            'Machine Learning Aplicado',
-            'Desenvolvimento Mobile',
-            'Cloud Computing',
-            'Ethical Hacking'
-          ]
-        };
-
-      case 'Turismo e Hotelaria':
-        return {
-          icon: Plane,
-          gradient: 'bg-gradient-to-br from-isla-primary to-isla-secondary',
-          description: t('areaPage.tourism.description'),
-          highlights: [
-            { icon: Plane, title: 'Gestão Turística', count: '198 recursos' },
-            { icon: Users, title: 'Hotelaria e Restauração', count: '156 recursos' },
-            { icon: Globe, title: 'Turismo Cultural', count: '123 recursos' },
-            { icon: TrendingUp, title: 'Turismo Digital', count: '89 recursos' }
-          ],
-          featuredTopics: [
-            'Gestão Hoteleira',
-            'Turismo Sustentável',
-            'Património Cultural',
-            'Turismo Digital',
-            'Eventos e Congressos',
-            'Gastronomia',
-            'Turismo Rural',
-            'Animação Turística'
-          ],
-          recentAdditions: [
-            'Turismo Pós-Pandemia',
-            'Tecnologia na Hotelaria',
-            'Turismo Acessível',
-            'Ecoturismo'
-          ]
-        };
-
-      case 'Comunicação':
-        return {
-          icon: MessageCircle,
-          gradient: 'bg-gradient-to-br from-isla-primary to-isla-secondary',
-          description: t('areaPage.communication.description'),
-          highlights: [
-            { icon: MessageCircle, title: 'Comunicação Digital', count: '234 recursos' },
-            { icon: Users, title: 'Relações Públicas', count: '167 recursos' },
-            { icon: Globe, title: 'Jornalismo', count: '145 recursos' },
-            { icon: TrendingUp, title: 'Marketing de Conteúdo', count: '189 recursos' }
-          ],
-          featuredTopics: [
-            'Comunicação Digital',
-            'Jornalismo Online',
-            'Relações Públicas',
-            'Marketing de Conteúdo',
-            'Redes Sociais',
-            'Comunicação Organizacional',
-            'Produção Audiovisual',
-            'Comunicação de Crise'
-          ],
-          recentAdditions: [
-            'Comunicação em Tempos de Crise',
-            'Influencer Marketing',
-            'Podcast e Áudio Digital',
-            'Comunicação Inclusiva'
-          ]
-        };
-
-      default:
-        return {
-          icon: BookOpen,
-          gradient: 'bg-gradient-to-br from-gray-600 to-gray-800',
-          description: 'Recursos académicos especializados.',
-          highlights: [],
-          featuredTopics: [],
-          recentAdditions: []
-        };
-    }
+  // Sempre usar dados dinâmicos do backend
+  const getAreaInfo = () => {
+    return {
+      icon: BookOpen,
+      gradient: 'bg-gradient-to-br from-isla-primary to-isla-secondary',
+      description: categoryData?.descricao || 'Recursos académicos especializados.',
+      highlights: categoryData?.resourceCount ? [
+        { icon: BookOpen, title: categoryData.nome, count: `${categoryData.resourceCount} ${categoryData.resourceCount === 1 ? 'recurso' : 'recursos'}` }
+      ] : [],
+      featuredTopics: [],
+      recentAdditions: []
+    };
   };
 
-  // Determinar currentView baseado na área
-  const getCurrentView = (areaName: string) => {
-    switch (areaName) {
-      case 'Gestão e Economia': return 'management';
-      case 'Tecnologia e Multimédia': return 'technology';
-      case 'Turismo e Hotelaria': return 'tourism';
-      case 'Comunicação': return 'communication';
-      default: return 'catalog';
-    }
-  };
-
-  const areaInfo = getAreaInfo(area);
+  const areaInfo = getAreaInfo();
   const AreaIcon = areaInfo.icon;
-  const currentView = getCurrentView(area);
+  const currentView = 'catalog';
 
   return (
     <div className="area-page">
@@ -231,37 +99,41 @@ export const AreaPage: React.FC<AreaPageProps> = ({
               announce={announce}
             />
 
-            {/* Featured Topics */}
-            <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-4">{t('areaPage.featuredTopics')}</h2>
-              <div className="space-y-2">
-                {areaInfo.featuredTopics.map((topic, index) => (
-                  <button
-                    key={index}
-                    className="block w-full text-left px-3 py-2 text-sm text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-isla-primary"
-                    onClick={() => {
-                      // Simulate topic search
-                      announce(`${t('areaPage.searchingFor')} ${topic}`);
-                    }}
-                  >
-                    {topic}
-                  </button>
-                ))}
+            {/* Featured Topics - Apenas mostrar se houver dados */}
+            {areaInfo.featuredTopics.length > 0 && (
+              <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-4">{t('areaPage.featuredTopics')}</h2>
+                <div className="space-y-2">
+                  {areaInfo.featuredTopics.map((topic, index) => (
+                    <button
+                      key={index}
+                      className="block w-full text-left px-3 py-2 text-sm text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-isla-primary"
+                      onClick={() => {
+                        // Simulate topic search
+                        announce(`${t('areaPage.searchingFor')} ${topic}`);
+                      }}
+                    >
+                      {topic}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
 
-            {/* Recent Additions */}
-            <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-4">{t('areaPage.recentAdditions')}</h2>
-              <div className="space-y-3">
-                {areaInfo.recentAdditions.map((addition, index) => (
-                  <div key={index} className="flex items-start space-x-2">
-                    <div className="w-2 h-2 bg-isla-accent rounded-full mt-2 flex-shrink-0" aria-hidden="true"></div>
-                    <p className="text-sm text-gray-600 dark:text-dark-text-secondary">{addition}</p>
-                  </div>
-                ))}
+            {/* Recent Additions - Apenas mostrar se houver dados */}
+            {areaInfo.recentAdditions.length > 0 && (
+              <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-4">{t('areaPage.recentAdditions')}</h2>
+                <div className="space-y-3">
+                  {areaInfo.recentAdditions.map((addition, index) => (
+                    <div key={index} className="flex items-start space-x-2">
+                      <div className="w-2 h-2 bg-isla-accent rounded-full mt-2 flex-shrink-0" aria-hidden="true"></div>
+                      <p className="text-sm text-gray-600 dark:text-dark-text-secondary">{addition}</p>
+                    </div>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
           </aside>
 
           {/* Results Area */}

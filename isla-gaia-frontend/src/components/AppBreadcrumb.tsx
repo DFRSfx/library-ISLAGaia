@@ -4,6 +4,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 interface BreadcrumbItem {
     label: string;
     href?: string;
+    onClick?: () => void;
     current?: boolean;
 }
 
@@ -26,12 +27,21 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({ items, className = '' })
                                 {item.label}
                             </span>
                         ) : (
-                            <a
-                                href={item.href || '#'}
-                                className="text-isla-secondary dark:text-isla-primary hover:text-isla-accent transition-colors"
-                            >
-                                {item.label}
-                            </a>
+                            item.onClick ? (
+                                <button
+                                    onClick={item.onClick}
+                                    className="text-isla-primary dark:text-isla-primary hover:text-isla-accent transition-colors"
+                                >
+                                    {item.label}
+                                </button>
+                            ) : (
+                                <a
+                                    href={item.href || '#'}
+                                    className="text-isla-primary dark:text-isla-primary hover:text-isla-accent transition-colors"
+                                >
+                                    {item.label}
+                                </a>
+                            )
                         )}
                         {index < items.length - 1 && (
                             <span className="breadcrumb-separator text-gray-400 mx-2" aria-hidden="true">/</span>
@@ -44,20 +54,39 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({ items, className = '' })
 };
 
 // Usage example component to replace inline breadcrumbs
-export const AppBreadcrumb: React.FC<{ currentView: string; area?: string }> = ({
+export const AppBreadcrumb: React.FC<{
+    currentView: string;
+    area?: string;
+    bookTitle?: string;
+    onNavigate?: (view: string) => void;
+}> = ({
     currentView,
-    area
+    area,
+    bookTitle,
+    onNavigate
 }) => {
     const { t } = useLanguage();
 
     const getBreadcrumbItems = (): BreadcrumbItem[] => {
         const items: BreadcrumbItem[] = [
-            { label: t('common.home'), href: '#' }
+            {
+                label: t('common.home'),
+                ...(onNavigate ? { onClick: () => onNavigate('catalog') } : { href: '#' })
+            }
         ];
 
         switch (currentView) {
             case 'catalog':
                 items.push({ label: t('results.generalCatalog'), current: true });
+                break;
+            case 'book-detail':
+                items.push({
+                    label: t('results.generalCatalog'),
+                    ...(onNavigate ? { onClick: () => onNavigate('catalog') } : { href: '#' })
+                });
+                if (bookTitle) {
+                    items.push({ label: bookTitle, current: true });
+                }
                 break;
             case 'management':
                 items.push({ label: t('nav.management'), current: true });

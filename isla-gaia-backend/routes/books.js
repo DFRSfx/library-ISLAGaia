@@ -13,8 +13,8 @@ router.get('/', [
     query('tipo').optional().isIn(['book', 'article', 'thesis', 'ebook']),
     query('language').optional().isString(),
     query('idioma').optional().isString(),
-    query('year').optional().isInt(),
-    query('ano').optional().isInt(),
+    query('year').optional().isString(),
+    query('ano').optional().isString(),
     query('availability').optional().isIn(['available', 'borrowed', 'reserved', 'digital_only']),
     query('disponibilidade_status').optional().isIn(['disponivel', 'emprestado', 'reservado']),
     query('area').optional().isInt(),
@@ -52,11 +52,25 @@ router.get('/', [
             filters.idioma = req.query.idioma;
         }
 
-        // Year mapping
+        // Year mapping - support year ranges (e.g., "2020-2024")
         if (req.query.year) {
-            filters.ano = req.query.year;
+            const yearParam = req.query.year;
+            if (yearParam.includes('-')) {
+                const [startYear, endYear] = yearParam.split('-').map(y => parseInt(y));
+                filters.ano_min = startYear;
+                filters.ano_max = endYear;
+            } else {
+                filters.ano = parseInt(yearParam);
+            }
         } else if (req.query.ano) {
-            filters.ano = req.query.ano;
+            const yearParam = req.query.ano;
+            if (yearParam.includes('-')) {
+                const [startYear, endYear] = yearParam.split('-').map(y => parseInt(y));
+                filters.ano_min = startYear;
+                filters.ano_max = endYear;
+            } else {
+                filters.ano = parseInt(yearParam);
+            }
         }
 
         // Availability mapping

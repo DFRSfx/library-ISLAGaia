@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Filter, X } from 'lucide-react';
 import { CustomCheckbox } from './CustomCheckbox';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -22,28 +22,109 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
 }) => {
   const { t } = useLanguage();
 
-  const areas = [
-    t('nav.management'),
-    t('nav.technology'),
-    t('nav.tourism'),
-    t('nav.communication'),
-    'Multidisciplinar'
-  ];
+  type CategoryOption = { id: string; label: string };
 
-  const types = [t('common.type'), t('type.article'), t('type.thesis'), 'Multimédia', t('type.document')];
+  const fallbackAreas = useMemo<CategoryOption[]>(() => [
+    { id: 'fallback-management', label: t('nav.management') },
+    { id: 'fallback-technology', label: t('nav.technology') },
+    { id: 'fallback-tourism', label: t('nav.tourism') },
+    { id: 'fallback-communication', label: t('nav.communication') },
+    { id: 'fallback-multidisciplinar', label: 'Multidisciplinar' }
+  ], [t]);
+
+  const [areas, setAreas] = useState<CategoryOption[]>(fallbackAreas);
+  const [hasFetchedCategories, setHasFetchedCategories] = useState(false);
+
+  const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
+
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/categories`);
+
+        if (!response.ok) {
+          throw new Error(`Failed to fetch categories: ${response.status}`);
+        }
+
+        const data = await response.json();
+        const rawCategories = Array.isArray(data) ? data : Array.isArray(data?.data) ? data.data : [];
+
+        const uniqueCategories: CategoryOption[] = [];
+        const seenLabels = new Set<string>();
+
+        for (const category of rawCategories) {
+          const label = (category?.nome || category?.name || '').trim();
+          if (!label || seenLabels.has(label)) {
+            continue;
+          }
+
+          const idValue = category?.id ?? category?.category_id ?? category?.categoryId;
+          uniqueCategories.push({
+            id: idValue !== undefined ? String(idValue) : label,
+            label
+          });
+          seenLabels.add(label);
+
+          if (uniqueCategories.length >= 5) {
+            break;
+          }
+        }
+
+        if (uniqueCategories.length) {
+          setAreas(uniqueCategories);
+          setHasFetchedCategories(true);
+          return;
+        }
+      } catch (error) {
+        console.error('Failed to load categories:', error);
+      }
+
+      setAreas(fallbackAreas);
+      setHasFetchedCategories(false);
+    };
+
+    fetchCategories();
+  }, [API_BASE_URL, fallbackAreas]);
+
+  useEffect(() => {
+    if (!hasFetchedCategories) {
+      setAreas(fallbackAreas);
+    }
+  }, [fallbackAreas, hasFetchedCategories]);
+
+  const types = [t('type.book'), t('type.article'), t('type.thesis'), 'Multimédia', t('type.document')];
   const availabilities = [t('common.available'), t('common.borrowed'), t('common.digitalOnly'), t('common.reserved')];
   const languages = [t('language.portuguese'), t('language.english'), t('language.spanish'), t('language.french')];
-  const years = ['2024', '2023', '2022', '2021', '2020'];
 
-  const handleFilterChange = (filterType: string, value: string) => {
+  // Generate year ranges from 1800 to current year
+  const currentYear = new Date().getFullYear();
+  const yearRanges = [
+    { value: `${currentYear}-${currentYear}`, label: `${currentYear}` },
+    { value: `${currentYear - 1}-${currentYear - 1}`, label: `${currentYear - 1}` },
+    { value: `${currentYear - 5}-${currentYear}`, label: `Últimos 5 anos (${currentYear - 5}-${currentYear})` },
+    { value: `2010-${currentYear}`, label: `2010-${currentYear}` },
+    { value: '2000-2009', label: '2000-2009' },
+    { value: '1990-1999', label: '1990-1999' },
+    { value: '1980-1989', label: '1980-1989' },
+    { value: '1970-1979', label: '1970-1979' },
+    { value: '1960-1969', label: '1960-1969' },
+    { value: '1950-1959', label: '1950-1959' },
+    { value: '1900-1949', label: '1900-1949' },
+    { value: '1800-1899', label: '1800-1899' },
+  ];
+
+  const handleFilterChange = (filterType: string, value: string, announcementLabel?: string) => {
     const newFilters = {
       ...selectedFilters,
       [filterType]: selectedFilters[filterType as keyof typeof selectedFilters] === value ? '' : value
     };
     setSelectedFilters(newFilters);
 
-    if (value) {
-      announce(`Filtro aplicado: ${value}`);
+    const isRemoving = selectedFilters[filterType as keyof typeof selectedFilters] === value;
+    const spokenValue = announcementLabel || value;
+
+    if (!isRemoving) {
+      announce(`Filtro aplicado: ${spokenValue}`);
     } else {
       announce(`Filtro removido`);
     }
@@ -86,13 +167,13 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
         <div>
           <h3 className="text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-3">{t('filters.area')}</h3>
           <div className="space-y-2">
-            {areas.map((area) => (
+            {areas.map((areaOption) => (
               <CustomCheckbox
-                key={area}
-                checked={selectedFilters.area === area}
-                onChange={() => handleFilterChange('area', area)}
-                label={area}
-                aria-label={`Filtrar por ${area}`}
+                key={areaOption.id}
+                checked={selectedFilters.area === areaOption.id}
+                onChange={() => handleFilterChange('area', areaOption.id, areaOption.label)}
+                label={areaOption.label}
+                aria-label={`Filtrar por ${areaOption.label}`}
               />
             ))}
           </div>
@@ -156,8 +237,8 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
             aria-label={t('filters.year')}
           >
             <option value="">{t('filters.all')}</option>
-            {years.map((year) => (
-              <option key={year} value={year}>{year}</option>
+            {yearRanges.map((yearRange) => (
+              <option key={yearRange.value} value={yearRange.value}>{yearRange.label}</option>
             ))}
           </select>
         </div>

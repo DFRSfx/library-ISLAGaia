@@ -107,7 +107,22 @@ class Book {
         }
         if (filters.tipo) { query += ' AND b.tipo = ?'; params.push(filters.tipo); }
         if (filters.idioma) { query += ' AND b.idioma = ?'; params.push(filters.idioma); }
-        if (filters.ano) { query += ' AND b.ano = ?'; params.push(filters.ano); }
+
+        // Year filter - support both specific year and year range
+        if (filters.ano) {
+            query += ' AND b.ano = ?';
+            params.push(filters.ano);
+        } else if (filters.ano_min && filters.ano_max) {
+            query += ' AND b.ano BETWEEN ? AND ?';
+            params.push(filters.ano_min, filters.ano_max);
+        } else if (filters.ano_min) {
+            query += ' AND b.ano >= ?';
+            params.push(filters.ano_min);
+        } else if (filters.ano_max) {
+            query += ' AND b.ano <= ?';
+            params.push(filters.ano_max);
+        }
+
         if (filters.disponibilidade_status) { query += ' AND b.disponibilidade_status = ?'; params.push(filters.disponibilidade_status); }
         if (filters.area || filters.category_id) {
             query += ' AND c.id = ?';

@@ -1,7 +1,8 @@
-import React from 'react';
-import { User, Book, Clock, Star, Download } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { User, Book, Clock, Star, Download, X } from 'lucide-react';
 import { AppBreadcrumb } from './AppBreadcrumb';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useFavorites } from '../contexts/FavoritesContext';
 
 interface UserProfileProps {
   user: any;
@@ -11,9 +12,55 @@ interface UserProfileProps {
 
 export const UserProfile: React.FC<UserProfileProps> = ({ user, setUser, announce }) => {
   const { t } = useLanguage();
+  const { favorites, removeFavorite } = useFavorites();
+  const [favoriteBooks, setFavoriteBooks] = useState<any[]>([]);
+  const [isLoadingFavorites, setIsLoadingFavorites] = useState(false);
+
+  const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
+
   const handleLogin = () => {
     setUser({ name: 'Maria Silva', type: t('accountType.student') });
     announce(t('message.loginSuccess'));
+  };
+
+  // Fetch favorite books details
+  useEffect(() => {
+    if (user && favorites.length > 0) {
+      fetchFavoriteBooks();
+    } else {
+      setFavoriteBooks([]);
+    }
+  }, [user, favorites]);
+
+  const fetchFavoriteBooks = async () => {
+    setIsLoadingFavorites(true);
+    try {
+      const token = localStorage.getItem('authToken');
+      const response = await fetch(`${API_BASE_URL}/favorites`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setFavoriteBooks(data.favorites);
+      }
+    } catch (error) {
+      console.error('Failed to fetch favorite books:', error);
+    } finally {
+      setIsLoadingFavorites(false);
+    }
+  };
+
+  const handleRemoveFavorite = async (bookId: string, title: string) => {
+    try {
+      await removeFavorite(bookId, title);
+    } catch (error) {
+      // Errors are already handled by the FavoritesContext with toast notifications
+      console.error('Error removing favorite:', error);
+    }
   };
 
   if (!user) {
@@ -75,12 +122,6 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, setUser, announc
     }
   ];
 
-  const favorites = [
-    "Sustentabilidade Empresarial",
-    "Blockchain Applications",
-    "Turismo Sustentável"
-  ];
-
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'active': return 'text-green-600 bg-green-50 dark:text-green-400 dark:bg-green-900/20';
@@ -130,7 +171,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, setUser, announc
             </div>
             <div className="text-center p-4 bg-gray-50 dark:bg-dark-bg-tertiary rounded-lg">
               <Star size={24} className="mx-auto text-isla-primary mb-2" />
-              <p className="text-2xl font-bold text-gray-900 dark:text-dark-text">{favorites.length}</p>
+              <p className="text-2xl font-bold text-gray-900 dark:text-dark-text">{favoriteBooks.length}</p>
               <p className="text-sm text-gray-600 dark:text-dark-text-secondary">{t('userProfile.favorites')}</p>
             </div>
             <div className="text-center p-4 bg-gray-50 dark:bg-dark-bg-tertiary rounded-lg">
@@ -213,14 +254,32 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, setUser, announc
             {/* Favorites */}
             <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
               <h2 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-4">{t('userProfile.recentFavorites')}</h2>
-              {favorites.length === 0 ? (
+              {isLoadingFavorites ? (
+                <p className="text-gray-600 dark:text-dark-text-secondary text-sm">{t('common.loading')}...</p>
+              ) : favoriteBooks.length === 0 ? (
                 <p className="text-gray-600 dark:text-dark-text-secondary text-sm">{t('userProfile.noFavorites')}</p>
               ) : (
-                <div className="space-y-2">
-                  {favorites.map((favorite, index) => (
-                    <div key={index} className="flex items-center space-x-2">
-                      <Star size={14} className="text-isla-accent flex-shrink-0" />
-                      <span className="text-sm text-gray-600 dark:text-dark-text-secondary">{favorite}</span>
+                <div className="space-y-3">
+                  {favoriteBooks.slice(0, 5).map((favorite) => (
+                    <div key={favorite.book_id} className="flex items-start justify-between group">
+                      <div className="flex items-start space-x-2 flex-1 min-w-0">
+                        <Star size={14} className="text-isla-accent flex-shrink-0 mt-0.5" fill="currentColor" />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm text-gray-900 dark:text-dark-text font-medium truncate">
+                            {favorite.titulo}
+                          </p>
+                          <p className="text-xs text-gray-500 dark:text-dark-text-muted">
+                            {favorite.autores || 'Autor desconhecido'}
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => handleRemoveFavorite(favorite.book_id.toString(), favorite.titulo)}
+                        className="flex-shrink-0 p-1 text-gray-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity focus:outline-none focus:opacity-100"
+                        aria-label={`Remover ${favorite.titulo} dos favoritos`}
+                      >
+                        <X size={14} />
+                      </button>
                     </div>
                   ))}
                 </div>

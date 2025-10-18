@@ -16,28 +16,69 @@ import {
 } from 'lucide-react';
 import { ResourceItem } from '../types/library';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useFavorites } from '../contexts/FavoritesContext';
+import { CitationModal } from './CitationModal';
 
 interface SearchResultsProps {
   results: ResourceItem[];
   query: string;
   announce: (message: string) => void;
   isLoading?: boolean;
+  onViewDetails?: (bookId: string) => void;
 }
 
 export const SearchResults: React.FC<SearchResultsProps> = ({
   results,
   query,
-  announce
+  announce,
+  onViewDetails
 }) => {
   const { t } = useLanguage();
+  const { addFavorite, removeFavorite, isFavorite } = useFavorites();
   const [currentPage, setCurrentPage] = useState(1);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('list');
   const [sortBy, setSortBy] = useState('relevance');
+  const [citationModalOpen, setCitationModalOpen] = useState(false);
+  const [selectedBookForCitation, setSelectedBookForCitation] = useState<ResourceItem | null>(null);
   const itemsPerPage = 10;
 
-  const totalPages = Math.ceil(results.length / itemsPerPage);
+  // Função para ordenar os resultados
+  const getSortedResults = () => {
+    const sorted = [...results];
+
+    switch (sortBy) {
+      case 'title':
+        return sorted.sort((a, b) => a.titulo.localeCompare(b.titulo));
+
+      case 'author':
+        // Agrupa por autor - ordena pelo primeiro autor
+        return sorted.sort((a, b) => {
+          const authorA = a.autores[0] || '';
+          const authorB = b.autores[0] || '';
+          return authorA.localeCompare(authorB);
+        });
+
+      case 'year-asc':
+        return sorted.sort((a, b) => a.ano - b.ano);
+
+      case 'year-desc':
+        return sorted.sort((a, b) => b.ano - a.ano);
+
+      case 'relevance':
+      default:
+        // TODO: No futuro, implementar ordenação por relevância baseada em:
+        // - Número de requisições/empréstimos do livro
+        // - Popularidade/número de visualizações
+        // - Rating/avaliações dos utilizadores
+        // Por enquanto, mantém a ordem original (relevância do backend)
+        return sorted;
+    }
+  };
+
+  const sortedResults = getSortedResults();
+  const totalPages = Math.ceil(sortedResults.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
-  const currentResults = results.slice(startIndex, startIndex + itemsPerPage);
+  const currentResults = sortedResults.slice(startIndex, startIndex + itemsPerPage);
 
   // Helper function to translate raw values from the database
   const translateValue = (value: string, type: 'tipo' | 'disponibilidade' | 'idioma' | 'area' | 'localizacao'): string => {
@@ -45,7 +86,7 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
 
     const translations: { [key: string]: { [key: string]: string } } = {
       tipo: {
-        'book': t('common.type'),
+        'book': t('1'),
         'article': t('type.article'),
         'thesis': t('type.thesis'),
         'ebook': t('type.ebook'),
@@ -153,6 +194,30 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
     announce(`${t('results.viewModeChanged')} ${mode === 'grid' ? t('results.grid') : t('results.list')}`);
   };
 
+  const handleToggleFavorite = async (bookId: string, title: string) => {
+    try {
+      if (isFavorite(bookId)) {
+        await removeFavorite(bookId, title);
+      } else {
+        await addFavorite(bookId, title);
+      }
+    } catch (error) {
+      // Errors are already handled by the FavoritesContext with toast notifications
+      console.error('Error toggling favorite:', error);
+    }
+  };
+
+  const handleOpenCitation = (book: ResourceItem) => {
+    setSelectedBookForCitation(book);
+    setCitationModalOpen(true);
+    announce(t('citation.modalOpened'));
+  };
+
+  const handleCloseCitation = () => {
+    setCitationModalOpen(false);
+    setSelectedBookForCitation(null);
+  };
+
   return (
     <div id="search-results" className="search-results">
       {/* Results Header */}
@@ -162,7 +227,7 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
             {query ? `${t('results.found').split(' ')[0]} ${query}` : t('results.generalCatalog')}
           </h2>
           <p className="text-sm text-gray-600 dark:text-dark-text-secondary mt-1">
-            {results.length} {t('common.resources')} {t('results.found')}
+            {results.length} {results.length === 1 ? t('results.resourceFound') : t('results.resourcesFound')}
           </p>
         </div>
 
@@ -181,7 +246,8 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
               <option value="relevance">{t('results.relevance')}</option>
               <option value="title">{t('common.title')}</option>
               <option value="author">{t('results.author')}</option>
-              <option value="year">{t('common.year')}</option>
+              <option value="year-desc">{t('results.yearDesc')}</option>
+              <option value="year-asc">{t('results.yearAsc')}</option>
             </select>
           </div>
 
@@ -221,8 +287,9 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
           return (
             <article
               key={item.id}
-              className="result-item bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6 hover:shadow-md dark:hover:shadow-dark transition-all focus-within:ring-2 focus-within:ring-isla-primary"
+              className="result-item bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6 hover:shadow-md dark:hover:shadow-dark transition-all focus-within:ring-2 focus-within:ring-isla-primary cursor-pointer"
               aria-labelledby={`result-title-${item.id}`}
+              onClick={() => onViewDetails?.(item.id)}
             >
               {/* Mobile Layout - Horizontal */}
               <div className="flex items-start space-x-4 md:hidden">
@@ -234,13 +301,7 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
 
                 <div className="flex-1 min-w-0">
                   <h3 id={`result-title-${item.id}`} className="text-base font-semibold text-gray-900 dark:text-dark-text mb-2 line-clamp-2">
-                    <a
-                      href="#"
-                      className="hover:text-isla-primary dark:hover:text-isla-accent focus:text-isla-primary dark:focus:text-isla-accent focus:outline-none transition-colors"
-                      aria-describedby={`result-meta-${item.id}`}
-                    >
-                      {item.titulo}
-                    </a>
+                    {item.titulo}
                   </h3>
 
                   <div id={`result-meta-${item.id}`} className="text-xs text-gray-600 dark:text-dark-text-secondary space-y-1 mb-2">
@@ -253,12 +314,17 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
                       {translateValue(item.disponibilidade, 'disponibilidade')}
                     </span>
 
-                    <div className="flex items-center space-x-1">
+                    <div className="flex items-center space-x-1" onClick={(e) => e.stopPropagation()}>
                       <button
-                        className="p-1.5 text-gray-400 dark:text-dark-text-muted hover:text-isla-primary dark:hover:text-isla-accent focus:outline-none focus:ring-2 focus:ring-isla-primary rounded transition-colors"
-                        aria-label={`${t('action.addToFavorites')} ${item.titulo}`}
+                        onClick={() => handleToggleFavorite(item.id, item.titulo)}
+                        className={`p-1.5 transition-colors focus:outline-none focus:ring-2 focus:ring-isla-primary rounded ${
+                          isFavorite(item.id)
+                            ? 'text-red-500 hover:text-red-600'
+                            : 'text-gray-400 dark:text-dark-text-muted hover:text-isla-primary dark:hover:text-isla-accent'
+                        }`}
+                        aria-label={`${isFavorite(item.id) ? t('action.removeFromFavorites') : t('action.addToFavorites')} ${item.titulo}`}
                       >
-                        <Heart size={14} />
+                        <Heart size={14} fill={isFavorite(item.id) ? 'currentColor' : 'none'} />
                       </button>
                       <button
                         className="p-1.5 text-gray-400 dark:text-dark-text-muted hover:text-isla-primary dark:hover:text-isla-accent focus:outline-none focus:ring-2 focus:ring-isla-primary rounded transition-colors"
@@ -267,6 +333,7 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
                         <Share2 size={14} />
                       </button>
                       <button
+                        onClick={() => handleOpenCitation(item)}
                         className="p-1.5 text-gray-400 dark:text-dark-text-muted hover:text-isla-primary dark:hover:text-isla-accent focus:outline-none focus:ring-2 focus:ring-isla-primary rounded transition-colors"
                         aria-label={`${t('action.cite')} ${item.titulo}`}
                       >
@@ -295,13 +362,7 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
 
                 <div className="flex-1 min-w-0">
                   <h3 id={`result-title-${item.id}-desktop`} className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-2">
-                    <a
-                      href="#"
-                      className="hover:text-isla-primary dark:hover:text-isla-accent focus:text-isla-primary dark:focus:text-isla-accent focus:outline-none transition-colors"
-                      aria-describedby={`result-meta-${item.id}-desktop`}
-                    >
-                      {item.titulo}
-                    </a>
+                    {item.titulo}
                   </h3>
 
                   <div id={`result-meta-${item.id}-desktop`} className="text-sm text-gray-600 dark:text-dark-text-secondary space-y-1">
@@ -319,12 +380,17 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
                       {translateValue(item.disponibilidade, 'disponibilidade')}
                     </span>
 
-                    <div className="flex items-center space-x-2">
+                    <div className="flex items-center space-x-2" onClick={(e) => e.stopPropagation()}>
                       <button
-                        className="p-2 text-gray-400 dark:text-dark-text-muted hover:text-isla-primary dark:hover:text-isla-accent focus:outline-none focus:ring-2 focus:ring-isla-primary rounded transition-colors"
-                        aria-label={`${t('action.addToFavorites')} ${item.titulo}`}
+                        onClick={() => handleToggleFavorite(item.id, item.titulo)}
+                        className={`p-2 transition-colors focus:outline-none focus:ring-2 focus:ring-isla-primary rounded ${
+                          isFavorite(item.id)
+                            ? 'text-red-500 hover:text-red-600'
+                            : 'text-gray-400 dark:text-dark-text-muted hover:text-isla-primary dark:hover:text-isla-accent'
+                        }`}
+                        aria-label={`${isFavorite(item.id) ? t('action.removeFromFavorites') : t('action.addToFavorites')} ${item.titulo}`}
                       >
-                        <Heart size={16} />
+                        <Heart size={16} fill={isFavorite(item.id) ? 'currentColor' : 'none'} />
                       </button>
                       <button
                         className="p-2 text-gray-400 dark:text-dark-text-muted hover:text-isla-primary dark:hover:text-isla-accent focus:outline-none focus:ring-2 focus:ring-isla-primary rounded transition-colors"
@@ -333,6 +399,7 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
                         <Share2 size={16} />
                       </button>
                       <button
+                        onClick={() => handleOpenCitation(item)}
                         className="p-2 text-gray-400 dark:text-dark-text-muted hover:text-isla-primary dark:hover:text-isla-accent focus:outline-none focus:ring-2 focus:ring-isla-primary rounded transition-colors"
                         aria-label={`${t('action.cite')} ${item.titulo}`}
                       >
@@ -414,6 +481,16 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
             {t('action.page')} {currentPage} {t('results.of')} {totalPages}
           </p>
         </nav>
+      )}
+
+      {/* Citation Modal */}
+      {selectedBookForCitation && (
+        <CitationModal
+          isOpen={citationModalOpen}
+          onClose={handleCloseCitation}
+          book={selectedBookForCitation}
+          announce={announce}
+        />
       )}
     </div>
   );

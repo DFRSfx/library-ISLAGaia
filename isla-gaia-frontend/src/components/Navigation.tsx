@@ -1,16 +1,13 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useState } from 'react';
 import {
   BookOpen,
-  Briefcase,
-  Monitor,
-  Plane,
-  MessageCircle,
   Database,
   User,
   HelpCircle,
   Settings,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  FolderOpen
 } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 
@@ -21,6 +18,11 @@ interface NavigationProps {
   user?: any;
 }
 
+interface Category {
+  id: number;
+  name: string;
+}
+
 export const Navigation: React.FC<NavigationProps> = ({
   currentView,
   setCurrentView,
@@ -28,16 +30,47 @@ export const Navigation: React.FC<NavigationProps> = ({
   user
 }) => {
   const navRef = useRef<HTMLUListElement>(null);
-  const [canScrollLeft, setCanScrollLeft] = React.useState(false);
-  const [canScrollRight, setCanScrollRight] = React.useState(false);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+  const [categories, setCategories] = useState<Category[]>([]);
   const { t } = useLanguage();
+
+  const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
+
+  // Fetch categories from backend
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        // Fetch categories from the backend
+        const response = await fetch(`${API_BASE_URL}/categories`);
+        if (response.ok) {
+          const data = await response.json();
+
+          // Get up to 4 categories
+          const categoriesArray = data.slice(0, 4).map((cat: any) => ({
+            id: cat.id,
+            name: cat.nome
+          }));
+
+          setCategories(categoriesArray);
+        }
+      } catch (error) {
+        console.error('Failed to fetch categories:', error);
+      }
+    };
+
+    fetchCategories();
+  }, []);
 
   const baseNavItems = [
     { id: 'catalog', label: t('nav.catalog'), shortLabel: t('nav.catalog'), icon: BookOpen },
-    { id: 'management', label: t('nav.management'), shortLabel: t('nav.management').split(' ')[0], icon: Briefcase },
-    { id: 'technology', label: t('nav.technology'), shortLabel: t('nav.technology').split(' ')[0], icon: Monitor },
-    { id: 'tourism', label: t('nav.tourism'), shortLabel: t('nav.tourism').split(' ')[0], icon: Plane },
-    { id: 'communication', label: t('nav.communication'), shortLabel: t('nav.communication'), icon: MessageCircle },
+    ...categories.map(cat => ({
+      id: `category-${cat.id}`,
+      label: cat.name,
+      shortLabel: cat.name.split(' ')[0],
+      icon: FolderOpen,
+      category: cat.name
+    })),
     { id: 'databases', label: t('nav.databases'), shortLabel: t('nav.databases').split(' ')[0], icon: Database },
   ];
 

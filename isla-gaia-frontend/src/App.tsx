@@ -12,15 +12,19 @@ import { DatabasesPage } from './components/DatabasesPage';
 import { AdminPanel } from './components/AdminPanel';
 import { LoginModal } from './components/LoginModal';
 import { ResetPasswordPage } from './components/ResetPasswordPage';
+import { HelpPage } from './components/HelpPage';
+import { BookDetailPage } from './components/BookDetailPage';
 import { AppBreadcrumb } from './components/AppBreadcrumb';
+import { ToastConfig } from './components/ToastConfig';
 import { useLanguage } from './contexts/LanguageContext';
-import { mockData } from './data/mockData';
+import { FavoritesProvider } from './contexts/FavoritesContext';
 import { ResourceItem } from './types/library';
 
 function App() {
-  const { t, language } = useLanguage(); 
+  const { t, language } = useLanguage();
   const [currentView, setCurrentView] = useState('catalog');
   const [showResetPassword, setShowResetPassword] = useState(false);
+  const [selectedBookId, setSelectedBookId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFilters, setSelectedFilters] = useState({
     area: '',
@@ -29,7 +33,7 @@ function App() {
     language: '',
     year: ''
   });
-  const [searchResults, setSearchResults] = useState<ResourceItem[]>(mockData);
+  const [searchResults, setSearchResults] = useState<ResourceItem[]>([]);
   const [darkMode, setDarkMode] = useState(() => {
     // Check for saved theme preference or default to light mode
     if (typeof window !== 'undefined') {
@@ -42,7 +46,13 @@ function App() {
   const [announcements, setAnnouncements] = useState('');
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [categoryData, setCategoryData] = useState<any>(null);
   const mainContentRef = useRef<HTMLDivElement>(null);
+  const prevFiltersRef = useRef(selectedFilters);
+  const prevSearchRef = useRef(searchQuery);
+  const prevViewRef = useRef(currentView);
+  const hasFetchedRef = useRef(false);
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
@@ -91,7 +101,7 @@ function App() {
 
   // Auto logout after 15 minutes of inactivity
   useEffect(() => {
-    let inactivityTimeout: NodeJS.Timeout;
+  let inactivityTimeout: ReturnType<typeof setTimeout>;
     const INACTIVITY_TIMEOUT = 15 * 60 * 1000; // 15 minutes
 
     const resetInactivityTimer = () => {
@@ -208,14 +218,89 @@ function App() {
     }
   }, []);
 
-  // Fetch resources from backend or use mock data as fallback
+  // Initial data fetch on mount
+  useEffect(() => {
+    fetchResources();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Fetch category data when viewing a dynamic category
+  useEffect(() => {
+    if (currentView.startsWith('category-')) {
+      const categoryId = currentView.replace('category-', '');
+      // Only fetch if categoryId is numeric (dynamic category)
+      if (/^\d+$/.test(categoryId)) {
+        fetchCategoryData(categoryId);
+        // Update the area filter to match the selected category
+        setSelectedFilters(prev => ({
+          ...prev,
+          area: categoryId
+        }));
+      }
+    } else {
+      // Clear category data and area filter when not viewing a category
+      setCategoryData(null);
+      if (currentView === 'catalog') {
+        // Clear area filter when returning to catalog
+        setSelectedFilters(prev => ({
+          ...prev,
+          area: ''
+        }));
+      }
+    }
+  }, [currentView]);
+
+  // Fetch category data from backend
+  const fetchCategoryData = async (categoryId: string) => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/categories/${categoryId}`);
+
+      if (response.ok) {
+        const category = await response.json();
+
+        // Fetch resource count for this category
+        const countResponse = await fetch(`${API_BASE_URL}/books?category_id=${categoryId}`);
+        let resourceCount = 0;
+        if (countResponse.ok) {
+          const countData = await countResponse.json();
+          resourceCount = countData.data?.length || 0;
+        }
+
+        setCategoryData({
+          id: category.id,
+          nome: category.nome,
+          descricao: category.descricao,
+          resourceCount
+        });
+      }
+    } catch (error) {
+      console.error('Failed to fetch category data:', error);
+    }
+  };
+
+  // Fetch resources from backend
   const fetchResources = async () => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
     try {
       setIsLoading(true);
       const params = new URLSearchParams();
 
       if (searchQuery) params.append('search', searchQuery);
-      if (selectedFilters.type) params.append('type', selectedFilters.type.toLowerCase());
+      if (selectedFilters.type) {
+        const typeMap: { [key: string]: string } = {
+          'Livro': 'book',
+          'Artigo': 'article',
+          'Tese': 'thesis',
+          'Multimédia': 'multimedia',
+          'Documento': 'document'
+        };
+        params.append('type', typeMap[selectedFilters.type] || selectedFilters.type.toLowerCase());
+      }
       if (selectedFilters.language) {
         const langMap: { [key: string]: string } = {
           'Português': 'portuguese',
@@ -236,25 +321,30 @@ function App() {
       }
       if (selectedFilters.year) params.append('year', selectedFilters.year);
 
-      // Map current view to area filter
-      const areaMapping: { [key: string]: number } = {
-        'management': 1, // Gestão e Economia
-        'technology': 2, // Tecnologia e Multimédia
-        'tourism': 3,    // Turismo e Hotelaria
-        'communication': 4 // Comunicação
-      };
-
-      if (areaMapping[currentView]) {
-        params.append('area', areaMapping[currentView].toString());
+      // Map current view to category filter
+      if (currentView.startsWith('category-')) {
+        // Extract category ID from the view
+        const categoryId = currentView.replace('category-', '');
+        // Only filter if categoryId is numeric (dynamic category)
+        if (/^\d+$/.test(categoryId)) {
+          params.append('category_id', categoryId);
+        }
       } else if (selectedFilters.area) {
-        // Map area name to ID - you'll need to implement this mapping
-        params.append('area', selectedFilters.area);
+        if (/^\d+$/.test(selectedFilters.area)) {
+          params.append('category_id', selectedFilters.area);
+        } else {
+          // Fallback to name-based filter when only a label is available
+          params.append('categorias', selectedFilters.area);
+        }
       }
 
-      const response = await fetch(`${API_BASE_URL}/books?${params}`);
+      const url = `${API_BASE_URL}/books?${params}`;
+
+      const response = await fetch(url, { signal: controller.signal });
 
       if (response.ok) {
         const data = await response.json();
+
         // Transform backend data to frontend format
         const transformedResults = data.data.map((item: any) => {
           // Map tipo to readable format
@@ -312,75 +402,73 @@ function App() {
         setSearchResults(transformedResults);
         announce(`${transformedResults.length} resultados encontrados`);
       } else {
-        // Fallback to mock data if backend is not available
-        console.warn('Backend not available, using mock data');
-        applyMockFilters();
+        // Se o backend retornar erro, limpar resultados
+        console.warn('Backend returned an error');
+        setSearchResults([]);
+        if (!controller.signal.aborted) {
+          announce('Erro ao carregar resultados');
+        }
       }
     } catch (error) {
+      if ((error as any)?.name === 'AbortError') {
+        return;
+      }
       console.error('Failed to fetch resources:', error);
-      // Fallback to mock data
-      applyMockFilters();
+      // Em caso de erro, limpar resultados
+      setSearchResults([]);
+      announce('Erro ao conectar com o servidor');
     } finally {
-      setIsLoading(false);
+      if (!controller.signal.aborted) {
+        setIsLoading(false);
+      }
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null;
+      }
     }
   };
 
-  // Fallback function to filter mock data
-  const applyMockFilters = () => {
-    let filtered = mockData;
-
-    // Filter by current view area if it's an area-specific view
-    const areaMapping: { [key: string]: string } = {
-      'management': 'Gestão e Economia',
-      'technology': 'Tecnologia e Multimédia',
-      'tourism': 'Turismo e Hotelaria',
-      'communication': 'Comunicação'
-    };
-
-    if (areaMapping[currentView]) {
-      filtered = filtered.filter(item => item.area === areaMapping[currentView]);
-    }
-
-    if (searchQuery) {
-      filtered = filtered.filter(item =>
-        item.titulo.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        item.autores.some(author => author.toLowerCase().includes(searchQuery.toLowerCase())) ||
-        item.palavrasChave.some(keyword => keyword.toLowerCase().includes(searchQuery.toLowerCase()))
-      );
-    }
-
-    if (selectedFilters.area) {
-      filtered = filtered.filter(item => item.area === selectedFilters.area);
-    }
-
-    if (selectedFilters.type) {
-      filtered = filtered.filter(item => item.tipo === selectedFilters.type);
-    }
-
-    if (selectedFilters.availability) {
-      filtered = filtered.filter(item => item.disponibilidade === selectedFilters.availability);
-    }
-
-    if (selectedFilters.language) {
-      filtered = filtered.filter(item => item.idioma === selectedFilters.language);
-    }
-
-    if (selectedFilters.year) {
-      filtered = filtered.filter(item => item.ano.toString() === selectedFilters.year);
-    }
-
-    setSearchResults(filtered);
-    announce(`${filtered.length} resultados encontrados`);
-  };
-
-  // Search functionality
+  // Search functionality - handle changes after mount
   useEffect(() => {
-    const debounceTimeout = setTimeout(() => {
-      fetchResources();
-    }, 300); // Debounce search requests
+    // Skip the first run - it's handled by the mount effect
+    if (!hasFetchedRef.current) {
+      hasFetchedRef.current = true;
+      prevFiltersRef.current = selectedFilters;
+      prevViewRef.current = currentView;
+      prevSearchRef.current = searchQuery;
+      return;
+    }
 
-    return () => clearTimeout(debounceTimeout);
+    const filtersChanged = JSON.stringify(prevFiltersRef.current) !== JSON.stringify(selectedFilters);
+    const viewChanged = prevViewRef.current !== currentView;
+    const searchChanged = prevSearchRef.current !== searchQuery;
+
+    // Debounce search query changes
+    if (searchChanged && !filtersChanged && !viewChanged) {
+      const debounceTimeout = setTimeout(() => {
+        fetchResources();
+        prevFiltersRef.current = selectedFilters;
+        prevViewRef.current = currentView;
+        prevSearchRef.current = searchQuery;
+      }, 300);
+
+      return () => clearTimeout(debounceTimeout);
+    }
+
+    // Fetch immediately for filter or view changes
+    if (filtersChanged || viewChanged || searchChanged) {
+      fetchResources();
+      prevFiltersRef.current = selectedFilters;
+      prevViewRef.current = currentView;
+      prevSearchRef.current = searchQuery;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchQuery, selectedFilters, currentView]);
+
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
 
   const announce = (message: string) => {
     setAnnouncements(message);
@@ -427,7 +515,28 @@ function App() {
     setIsLoginModalOpen(true);
   };
 
+  const handleViewBookDetails = (bookId: string) => {
+    setSelectedBookId(bookId);
+    setCurrentView('book-detail');
+  };
+
+  const handleBackFromBookDetail = () => {
+    setSelectedBookId(null);
+    setCurrentView('catalog');
+  };
+
   const renderMainContent = () => {
+    // Book Detail View
+    if (currentView === 'book-detail' && selectedBookId) {
+      return (
+        <BookDetailPage
+          bookId={selectedBookId}
+          onBack={handleBackFromBookDetail}
+          announce={announce}
+        />
+      );
+    }
+
     switch (currentView) {
       case 'catalog':
         return (
@@ -450,63 +559,12 @@ function App() {
                     query={searchQuery}
                     announce={announce}
                     isLoading={isLoading}
+                    onViewDetails={handleViewBookDetails}
                   />
                 </div>
               </div>
             </div>
           </div>
-        );
-
-      case 'management':
-        return (
-          <AreaPage
-            area="Gestão e Economia"
-            results={searchResults}
-            query={searchQuery}
-            selectedFilters={selectedFilters}
-            setSelectedFilters={setSelectedFilters}
-            announce={announce}
-            isLoading={isLoading}
-          />
-        );
-
-      case 'technology':
-        return (
-          <AreaPage
-            area="Tecnologia e Multimédia"
-            results={searchResults}
-            query={searchQuery}
-            selectedFilters={selectedFilters}
-            setSelectedFilters={setSelectedFilters}
-            announce={announce}
-            isLoading={isLoading}
-          />
-        );
-
-      case 'tourism':
-        return (
-          <AreaPage
-            area="Turismo e Hotelaria"
-            results={searchResults}
-            query={searchQuery}
-            selectedFilters={selectedFilters}
-            setSelectedFilters={setSelectedFilters}
-            announce={announce}
-            isLoading={isLoading}
-          />
-        );
-
-      case 'communication':
-        return (
-          <AreaPage
-            area="Comunicação"
-            results={searchResults}
-            query={searchQuery}
-            selectedFilters={selectedFilters}
-            setSelectedFilters={setSelectedFilters}
-            announce={announce}
-            isLoading={isLoading}
-          />
         );
 
       case 'databases':
@@ -519,106 +577,31 @@ function App() {
         return <AdminPanel user={user} announce={announce} />;
 
       case 'help':
-        return (
-          <div className="container mx-auto px-4 py-8">
-            <div className="max-w-4xl mx-auto">
-              <AppBreadcrumb currentView={currentView} />
-
-              <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-8">
-                <h1 className="text-3xl font-bold text-gray-900 dark:text-dark-text mb-6">{t('help.title')}</h1>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                  <div>
-                    <h2 className="text-xl font-semibold text-gray-900 dark:text-dark-text mb-4">{t('help.tutorialTitle')}</h2>
-                    <ul className="space-y-3 text-gray-600 dark:text-dark-text-secondary">
-                      <li>• {t('help.step1')}</li>
-                      <li>• {t('help.step2')}</li>
-                      <li>• {t('help.step3')}</li>
-                      <li>• {t('help.step4')}</li>
-                      <li>• {t('help.step5')}</li>
-                    </ul>
-                  </div>
-
-                  <div>
-                    <h2 className="text-xl font-semibold text-gray-900 dark:text-dark-text mb-4">{t('help.featuresTitle')}</h2>
-                    <ul className="space-y-3 text-gray-600 dark:text-dark-text-secondary">
-                      <li>• {t('help.feature1')}</li>
-                      <li>• {t('help.feature2')}</li>
-                      <li>• {t('help.feature3')}</li>
-                      <li>• {t('help.feature4')}</li>
-                      <li>• {t('help.feature5')}</li>
-                    </ul>
-                  </div>
-                </div>
-
-                <div className="mt-8 p-6 bg-isla-primary/5 dark:bg-isla-primary/10 rounded-lg border border-isla-primary/20">
-                  <h3 className="text-lg font-semibold text-isla-primary mb-3">{t('help.needHelpTitle')}</h3>
-                  <p className="text-gray-600 dark:text-dark-text-secondary mb-6">
-                    {t('help.needHelpDescription')}
-                  </p>
-                  
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                    {/* Email Contact */}
-                    <div className="bg-white dark:bg-dark-bg-tertiary p-4 rounded-lg border border-gray-200 dark:border-dark-border">
-                      <div className="flex items-center mb-2">
-                        <svg className="w-5 h-5 text-isla-primary mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                        </svg>
-                        <span className="font-semibold text-gray-900 dark:text-dark-text">{t('help.email')}</span>
-                      </div>
-                      <p className="text-isla-primary font-mono text-sm mb-3 select-all cursor-pointer">
-                        {t('help.emailContact')}
-                      </p>
-                      {/* Mobile only button */}
-                      <a
-                        href={`mailto:${t('help.emailContact')}`}
-                        className="md:hidden inline-flex items-center justify-center w-full px-4 py-3 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark transition-colors font-medium"
-                      >
-                        <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                        </svg>
-                        {t('help.sendEmail')}
-                      </a>
-                      {/* Desktop instruction */}
-                      <p className="hidden md:block text-xs text-gray-500 dark:text-dark-text-muted italic">
-                        {language === 'pt' ? 'Clique no email acima para copiar' : 'Click the email above to copy'}
-                      </p>
-                    </div>
-
-                    {/* Phone Contact */}
-                    <div className="bg-white dark:bg-dark-bg-tertiary p-4 rounded-lg border border-gray-200 dark:border-dark-border">
-                      <div className="flex items-center mb-2">
-                        <svg className="w-5 h-5 text-isla-primary mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-                        </svg>
-                        <span className="font-semibold text-gray-900 dark:text-dark-text">{t('help.telephone')}</span>
-                      </div>
-                      <p className="text-isla-primary font-mono text-sm mb-3 select-all cursor-pointer">
-                        {'+351 227 155 853'}
-                      </p>
-                      {/* Mobile only button */}
-                      <a
-                        href={`tel:+351 227 155 853`}
-                        className="md:hidden inline-flex items-center justify-center w-full px-4 py-3 border-2 border-isla-primary text-isla-primary hover:bg-isla-primary hover:text-white rounded-lg transition-colors font-medium mb-3"
-                      >
-                        <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-                        </svg>
-                        {t('help.callNow')}
-                      </a>
-                      {/* Legal disclaimer */}
-                      <p className="text-xs text-gray-500 dark:text-dark-text-muted italic">
-                        {t('help.phoneDisclaimer')}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        );
+        return <HelpPage />;
 
       default:
+        // Handle dynamic category views
+        if (currentView.startsWith('category-')) {
+          const categoryId = currentView.replace('category-', '');
+          const categoryName = categoryData?.nome || categoryId
+            .split('-')
+            .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+            .join(' ');
+
+          return (
+            <AreaPage
+              area={categoryName}
+              results={searchResults}
+              query={searchQuery}
+              selectedFilters={selectedFilters}
+              setSelectedFilters={setSelectedFilters}
+              announce={announce}
+              isLoading={isLoading}
+              categoryData={categoryData}
+            />
+          );
+        }
+
         return (
           <div className="container mx-auto px-4 py-8">
             <div className="text-center">
@@ -647,69 +630,74 @@ function App() {
   }
 
   return (
-    <div className={`min-h-screen transition-colors duration-300 ${darkMode ? 'dark' : ''}`}>
-      {/* Screen Reader Announcements */}
-      <div
-        aria-live="polite"
-        aria-atomic="true"
-        className="sr-only"
-      >
-        {announcements}
-      </div>
+    <FavoritesProvider user={user}>
+      <div className={`min-h-screen transition-colors duration-300 ${darkMode ? 'dark' : ''}`}>
+        {/* Toast Notifications */}
+        <ToastConfig darkMode={darkMode} />
 
-      <Header
-        searchQuery={searchQuery}
-        setSearchQuery={handleSearchQueryChange}
-        user={user}
-        onLogin={handleLoginClick}
-        onLogout={handleLogout}
-        announce={announce}
-        currentView={currentView}
-        setCurrentView={setCurrentView}
-      />
-
-      <Navigation
-        currentView={currentView}
-        setCurrentView={setCurrentView}
-        announce={announce}
-        user={user}
-      />
-
-      <AccessibilityControls
-        darkMode={darkMode}
-        setDarkMode={setDarkMode}
-        announce={announce}
-      />
-
-      <ScrollToTop announce={announce} />
-
-      <main
-        ref={mainContentRef}
-        tabIndex={-1}
-        className="main-content bg-gray-50 dark:bg-dark-bg transition-colors duration-300"
-        role="main"
-        aria-label="Conteúdo principal"
-      >
-        {renderMainContent()}
-      </main>
-
-      <Footer />
-
-      {/* Login Modal */}
-      <LoginModal
-        isOpen={isLoginModalOpen}
-        onClose={() => setIsLoginModalOpen(false)}
-        onLogin={handleLogin}
-        announce={announce}
-      />
-
-      {/* Global Loading Overlay */}
-      {isLoading && (
-        <div className="fixed top-0 left-0 right-0 z-40 bg-gray-100 dark:bg-dark-bg-secondary border-b border-gray-200 dark:border-dark-border">
-          <div className="h-1 bg-isla-primary animate-pulse"></div>
+        {/* Screen Reader Announcements */}
+        <div
+          aria-live="polite"
+          aria-atomic="true"
+          className="sr-only"
+        >
+          {announcements}
         </div>
-      )}
-    </div>
+
+        <Header
+          searchQuery={searchQuery}
+          setSearchQuery={handleSearchQueryChange}
+          user={user}
+          onLogin={handleLoginClick}
+          onLogout={handleLogout}
+          announce={announce}
+          currentView={currentView}
+          setCurrentView={setCurrentView}
+        />
+
+        <Navigation
+          currentView={currentView}
+          setCurrentView={setCurrentView}
+          announce={announce}
+          user={user}
+        />
+
+        <AccessibilityControls
+          darkMode={darkMode}
+          setDarkMode={setDarkMode}
+          announce={announce}
+        />
+
+        <ScrollToTop announce={announce} />
+
+        <main
+          ref={mainContentRef}
+          tabIndex={-1}
+          className="main-content bg-gray-50 dark:bg-dark-bg transition-colors duration-300"
+          role="main"
+          aria-label="Conteúdo principal"
+        >
+          {renderMainContent()}
+        </main>
+
+        <Footer />
+
+        {/* Login Modal */}
+        <LoginModal
+          isOpen={isLoginModalOpen}
+          onClose={() => setIsLoginModalOpen(false)}
+          onLogin={handleLogin}
+          announce={announce}
+        />
+
+        {/* Global Loading Overlay */}
+        {isLoading && (
+          <div className="fixed top-0 left-0 right-0 z-40 bg-gray-100 dark:bg-dark-bg-secondary border-b border-gray-200 dark:border-dark-border">
+            <div className="h-1 bg-isla-primary animate-pulse"></div>
+          </div>
+        )}
+      </div>
+    </FavoritesProvider>
   );
 }
 
