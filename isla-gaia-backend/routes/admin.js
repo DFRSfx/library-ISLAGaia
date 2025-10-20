@@ -4,6 +4,8 @@ const { authenticateToken } = require('../middleware/auth');
 const User = require('../models/User');
 const Book = require('../models/Book');
 const Loan = require('../models/Loan');
+const PasswordReset = require('../models/PasswordReset');
+const emailService = require('../services/emailService');
 const db = require('../config/database');
 const router = express.Router();
 
@@ -125,7 +127,8 @@ router.get('/users', authenticateToken, requireAdmin, [
     query('page').optional().isInt({ min: 1 }),
     query('limit').optional().isInt({ min: 1, max: 100 }),
     query('search').optional().trim(),
-    query('accountType').optional().trim()
+    query('accountType').optional().trim(),
+    query('status').optional().trim()
 ], async (req, res) => {
     try {
         const errors = validationResult(req);
@@ -138,14 +141,13 @@ router.get('/users', authenticateToken, requireAdmin, [
         const offset = (page - 1) * limit;
         const search = req.query.search || '';
         const accountType = req.query.accountType || '';
+        const status = req.query.status || '';
 
         let query = `
             SELECT
-                id, email, nome as first_name, '' as last_name,
-                role as account_type, numero_estudante as student_number,
-                NULL as phone, NULL as course,
-                IF(estado = 'activo', 1, 0) as is_active, 0 as email_verified,
-                created_at, updated_at as last_login
+                id, email, nome, role, numero_estudante,
+                departamento_id, phonenumber, estado,
+                created_at, updated_at
             FROM users
             WHERE 1=1
         `;
@@ -153,13 +155,20 @@ router.get('/users', authenticateToken, requireAdmin, [
         const params = [];
 
         if (search) {
-            query += ` AND (nome LIKE ? OR email LIKE ?)`;
-            params.push(`%${search}%`, `%${search}%`);
+            query += ` AND (id = ? OR nome LIKE ? OR email LIKE ? OR numero_estudante LIKE ?)`;
+            // Try to parse search as int for ID search, otherwise use 0
+            const searchId = !isNaN(search) ? parseInt(search) : 0;
+            params.push(searchId, `%${search}%`, `%${search}%`, `%${search}%`);
         }
 
         if (accountType) {
             query += ` AND role = ?`;
             params.push(accountType.toUpperCase());
+        }
+
+        if (status) {
+            query += ` AND estado = ?`;
+            params.push(status);
         }
 
         // Contar total
@@ -188,9 +197,103 @@ router.get('/users', authenticateToken, requireAdmin, [
     }
 });
 
-// Atualizar utilizador
-router.put('/users/:id', authenticateToken, requireAdmin, [
-    param('id').isInt(),
+// Criar novo utilizador
+router.post('/users', authenticateToken, requireAdmin, [
+    body('email').isEmail().normalizeEmail(),
+    body('password').isLength({ min: 6 }),
+    body('first_name').trim().notEmpty(),
+    body('account_type').isIn(['student', 'teacher', 'researcher', 'staff', 'admin']),
+    body('student_number').optional().trim(),
+    body('employee_number').optional().trim(),
+    body('phonenumber').optional().trim(),
+    body('department').optional().trim(),
+    body('course').optional().trim(),
+    body('is_active').optional().isBoolean()
+], async (req, res) => {
+    try {
+        const errors = validationResult(req);
+        if (!errors.isEmpty()) {
+            return res.status(400).json({ errors: errors.array() });
+        }
+
+        const {
+            email,
+            password,
+            first_name,
+            account_type,
+            student_number,
+            employee_number,
+            phonenumber,
+            department,
+            course,
+            is_active = true
+        } = req.body;
+
+        // Verificar se o email já existe
+        const [existingUsers] = await db.query(
+            'SELECT id FROM users WHERE email = ?',
+            [email]
+        );
+
+        if (existingUsers.length > 0) {
+            return res.status(400).json({ error: 'Email já está em uso' });
+        }
+
+        // Verificar se numero_estudante já existe (se fornecido)
+        if (student_number) {
+            const [existingStudent] = await db.query(
+                'SELECT id FROM users WHERE numero_estudante = ?',
+                [student_number]
+            );
+
+            if (existingStudent.length > 0) {
+                return res.status(400).json({ error: 'Número de estudante já está em uso' });
+            }
+        }
+
+        // Hash da senha
+        const bcrypt = require('bcrypt');
+        const hashedPassword = await bcrypt.hash(password, 10);
+
+        // Criar utilizador
+        const estado = is_active ? 'activo' : 'suspenso';
+        const role = account_type.toUpperCase();
+
+        const [result] = await db.query(
+            `INSERT INTO users
+            (email, password_hash, nome, role, numero_estudante, phonenumber, departamento_id, estado, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
+            [
+                email,
+                hashedPassword,
+                first_name,
+                role,
+                student_number || null,
+                phonenumber || null,
+                department || null,
+                estado
+            ]
+        );
+
+        res.status(201).json({
+            message: 'Utilizador criado com sucesso',
+            userId: result.insertId
+        });
+
+    } catch (error) {
+        console.error('Erro ao criar utilizador:', error);
+        res.status(500).json({ error: 'Erro interno do servidor' });
+    }
+});
+
+// Atualizar utilizador (aceita numero_estudante ou id)
+router.put('/users/:identifier', authenticateToken, requireAdmin, [
+    body('email').optional().isEmail(),
+    body('nome').optional().trim(),
+    body('role').optional().isIn(['STUDENT', 'LIBRARIAN', 'ADMIN']),
+    body('numero_estudante').optional().trim(),
+    body('phonenumber').optional(),
+    body('estado').optional().isIn(['activo', 'suspenso']),
     body('isActive').optional().isBoolean()
 ], async (req, res) => {
     try {
@@ -199,20 +302,134 @@ router.put('/users/:id', authenticateToken, requireAdmin, [
             return res.status(400).json({ errors: errors.array() });
         }
 
-        const userId = req.params.id;
-        const { isActive } = req.body;
+        const identifier = req.params.identifier;
+        const { email, nome, role, numero_estudante, phonenumber, estado, isActive } = req.body;
 
+        // Primeiro, encontrar o usuário pelo numero_estudante ou id
+        let query = 'SELECT id, email, nome, numero_estudante FROM users WHERE ';
+        let params = [];
+
+        if (isNaN(identifier)) {
+            // É uma string com letras, procurar por numero_estudante exato
+            query += 'numero_estudante = ?';
+            params = [identifier];
+        } else {
+            // É numérico, tentar por numero_estudante ou id
+            query += '(numero_estudante = ? OR id = ?)';
+            params = [identifier, parseInt(identifier)];
+        }
+
+        // Verificar se o usuário existe
+        const [existingUser] = await db.query(query, params);
+
+        if (existingUser.length === 0) {
+            return res.status(404).json({ error: 'Utilizador não encontrado' });
+        }
+
+        const userId = existingUser[0].id;
+
+        // Construir query de atualização dinamicamente
+        const updates = [];
+        const updateParams = [];
+
+        if (email !== undefined) {
+            updates.push('email = ?');
+            updateParams.push(email);
+        }
+        if (nome !== undefined) {
+            updates.push('nome = ?');
+            updateParams.push(nome);
+        }
+        if (role !== undefined) {
+            updates.push('role = ?');
+            updateParams.push(role);
+        }
+        if (numero_estudante !== undefined) {
+            updates.push('numero_estudante = ?');
+            updateParams.push(numero_estudante);
+        }
+        if (phonenumber !== undefined) {
+            updates.push('phonenumber = ?');
+            updateParams.push(phonenumber);
+        }
+        if (estado !== undefined) {
+            updates.push('estado = ?');
+            updateParams.push(estado);
+        }
         if (isActive !== undefined) {
-            const estado = isActive ? 'activo' : 'suspenso';
-            await db.query(
-                'UPDATE users SET estado = ? WHERE id = ?',
-                [estado, userId]
-            );
+            updates.push('estado = ?');
+            updateParams.push(isActive ? 'activo' : 'suspenso');
+        }
+
+        if (updates.length > 0) {
+            updates.push('updated_at = NOW()');
+            updateParams.push(userId);
+            const updateQuery = `UPDATE users SET ${updates.join(', ')} WHERE id = ?`;
+            
+            await db.query(updateQuery, updateParams);
         }
 
         res.json({ message: 'Utilizador atualizado com sucesso' });
     } catch (error) {
-        console.error('Erro ao atualizar utilizador:', error);
+        console.error('❌ Erro ao atualizar utilizador:', error);
+        res.status(500).json({ 
+            error: 'Erro interno do servidor',
+            details: error.message 
+        });
+    }
+});
+
+// Enviar email de recuperação de senha (aceita numero_estudante ou id)
+router.post('/users/:identifier/reset-password', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        const identifier = req.params.identifier;
+        const { language = 'pt' } = req.body;
+
+        // Encontrar o usuário pelo numero_estudante ou id
+        let query = 'SELECT id, email, nome FROM users WHERE ';
+        let params = [];
+
+        if (isNaN(identifier)) {
+            // É uma string com letras, procurar por numero_estudante exato
+            query += 'numero_estudante = ?';
+            params = [identifier];
+        } else {
+            // É numérico, tentar por numero_estudante ou id
+            query += '(numero_estudante = ? OR id = ?)';
+            params = [identifier, parseInt(identifier)];
+        }
+
+        // Buscar o usuário
+        const [users] = await db.query(query, params);
+
+        if (users.length === 0) {
+            return res.status(404).json({ error: 'Utilizador não encontrado' });
+        }
+
+        const user = users[0];
+
+        // Gerar token de reset
+        const { token, expiresAt } = await PasswordReset.createToken(user.id, 15);
+
+        // Enviar email
+        try {
+            await emailService.sendPasswordResetEmail(user.email, token, user.nome, language);
+            console.log(`✅ Email de reset enviado para ${user.email} pelo admin`);
+
+            res.json({
+                success: true,
+                message: 'Email de recuperação enviado com sucesso'
+            });
+        } catch (emailError) {
+            console.error('Erro ao enviar email:', emailError);
+            res.status(500).json({
+                error: 'Erro ao enviar email de recuperação',
+                details: emailError.message
+            });
+        }
+
+    } catch (error) {
+        console.error('Erro ao processar reset de senha:', error);
         res.status(500).json({ error: 'Erro interno do servidor' });
     }
 });

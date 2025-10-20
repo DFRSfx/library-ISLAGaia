@@ -12,13 +12,18 @@ import {
     Edit,
     Eye,
     RefreshCw,
-    Plus
+    Plus,
+    Mail,
+    Send
 } from 'lucide-react';
 import { AppBreadcrumb } from './AppBreadcrumb';
 import { useLanguage } from '../contexts/LanguageContext';
 import { AddBookModal } from './AddBookModal';
 import { ViewBookModal } from './ViewBookModal';
 import { EditBookModal } from './EditBookModal';
+import { AddUserModal } from './AddUserModal';
+import { EditUserModal } from './EditUserModal';
+import toast from 'react-hot-toast';
 
 interface AdminPanelProps {
     user: any;
@@ -49,18 +54,14 @@ interface DashboardStats {
 interface User {
     id: number;
     email: string;
-    first_name: string;
-    last_name: string;
-    account_type: string;
-    student_number?: string;
-    employee_number?: string;
-    phone?: string;
-    department?: string;
-    course?: string;
-    is_active: boolean;
-    email_verified: boolean;
+    nome: string;
+    role: string;
+    numero_estudante?: string;
+    departamento_id?: number;
+    phonenumber?: string;
+    estado: string;
     created_at: string;
-    last_login?: string;
+    updated_at: string;
 }
 
 interface BookItem {
@@ -117,6 +118,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
     const [showViewBookModal, setShowViewBookModal] = useState(false);
     const [showEditBookModal, setShowEditBookModal] = useState(false);
     const [selectedBook, setSelectedBook] = useState<BookItem | null>(null);
+    const [showAddUserModal, setShowAddUserModal] = useState(false);
+    const [showEditUserModal, setShowEditUserModal] = useState(false);
+    const [selectedUser, setSelectedUser] = useState<User | null>(null);
+    const [filterStatus, setFilterStatus] = useState('');
+    const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
+    const [showLoading, setShowLoading] = useState(false);
 
     const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
@@ -146,9 +153,19 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
     const fetchDashboardStats = async () => {
         try {
             setIsLoading(true);
+
+            // Only show loading overlay if request takes more than 500ms
+            const loadingTimer = setTimeout(() => {
+                if (isLoading) {
+                    setShowLoading(true);
+                }
+            }, 500);
+
             const response = await fetch(`${API_BASE_URL}/admin/dashboard`, {
                 headers: getAuthHeaders()
             });
+
+            clearTimeout(loadingTimer);
 
             if (!response.ok) {
                 throw new Error('Failed to fetch dashboard stats');
@@ -161,12 +178,21 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
             announce(t('adminPanel.errorLoadingStats'));
         } finally {
             setIsLoading(false);
+            setShowLoading(false);
         }
     };
 
-    const fetchUsers = async (page = 1, search = '', accountType = '') => {
+    const fetchUsers = async (page = 1, search = '', accountType = '', status = '') => {
         try {
             setIsLoading(true);
+
+            // Only show loading overlay if request takes more than 500ms
+            const loadingTimer = setTimeout(() => {
+                if (isLoading) {
+                    setShowLoading(true);
+                }
+            }, 500);
+
             const params = new URLSearchParams({
                 page: page.toString(),
                 limit: '20'
@@ -174,10 +200,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
 
             if (search) params.append('search', search);
             if (accountType) params.append('accountType', accountType);
+            if (status) params.append('status', status);
 
             const response = await fetch(`${API_BASE_URL}/admin/users?${params}`, {
                 headers: getAuthHeaders()
             });
+
+            clearTimeout(loadingTimer);
 
             if (!response.ok) {
                 throw new Error('Failed to fetch users');
@@ -191,12 +220,43 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
             announce(t('adminPanel.errorLoadingUsers'));
         } finally {
             setIsLoading(false);
+            setShowLoading(false);
+        }
+    };
+
+    const sendPasswordRecovery = async (userIdentifier: string | number, email: string) => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/admin/users/${userIdentifier}/reset-password`, {
+                method: 'POST',
+                headers: getAuthHeaders()
+            });
+
+            if (response.ok) {
+                toast.success(t('adminPanel.passwordRecoverySent') || `Email de recuperação enviado para ${email}`);
+                announce(t('adminPanel.passwordRecoverySent') || `Email de recuperação enviado para ${email}`);
+            } else {
+                const error = await response.json();
+                toast.error(error.error || t('adminPanel.errorSendingRecovery') || 'Erro ao enviar email de recuperação');
+                announce(t('adminPanel.errorSendingRecovery') || 'Erro ao enviar email de recuperação');
+            }
+        } catch (error) {
+            console.error('Password recovery error:', error);
+            toast.error(t('adminPanel.errorSendingRecovery') || 'Erro ao enviar email de recuperação');
+            announce(t('adminPanel.errorSendingRecovery') || 'Erro ao enviar email de recuperação');
         }
     };
 
     const fetchBooks = async (page = 1, search = '', type = '') => {
         try {
             setIsLoading(true);
+
+            // Only show loading overlay if request takes more than 500ms
+            const loadingTimer = setTimeout(() => {
+                if (isLoading) {
+                    setShowLoading(true);
+                }
+            }, 500);
+
             const params = new URLSearchParams({
                 page: page.toString(),
                 limit: '20'
@@ -208,6 +268,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
             const response = await fetch(`${API_BASE_URL}/books?${params}`, {
                 headers: getAuthHeaders()
             });
+
+            clearTimeout(loadingTimer);
 
             if (!response.ok) {
                 throw new Error('Failed to fetch books');
@@ -221,12 +283,21 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
             announce(t('adminPanel.errorLoadingBooks') || 'Erro ao carregar livros');
         } finally {
             setIsLoading(false);
+            setShowLoading(false);
         }
     };
 
     const fetchLoans = async (page = 1, status = '', userId = '') => {
         try {
             setIsLoading(true);
+
+            // Only show loading overlay if request takes more than 500ms
+            const loadingTimer = setTimeout(() => {
+                if (isLoading) {
+                    setShowLoading(true);
+                }
+            }, 500);
+
             const params = new URLSearchParams({
                 page: page.toString(),
                 limit: '20'
@@ -238,6 +309,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
             const response = await fetch(`${API_BASE_URL}/admin/loans?${params}`, {
                 headers: getAuthHeaders()
             });
+
+            clearTimeout(loadingTimer);
 
             if (!response.ok) {
                 throw new Error('Failed to fetch loans');
@@ -251,6 +324,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
             announce(t('adminPanel.errorLoadingLoans'));
         } finally {
             setIsLoading(false);
+            setShowLoading(false);
         }
     };
 
@@ -274,37 +348,48 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
         }
     };
 
-    const toggleUserStatus = async (userId: number, currentStatus: boolean) => {
+    const toggleUserStatus = async (userIdentifier: string | number, currentStatus: string) => {
         try {
-            const response = await fetch(`${API_BASE_URL}/admin/users/${userId}`, {
+            const newStatus = currentStatus === 'activo' ? 'suspenso' : 'activo';
+            const response = await fetch(`${API_BASE_URL}/admin/users/${userIdentifier}`, {
                 method: 'PUT',
                 headers: getAuthHeaders(),
-                body: JSON.stringify({ isActive: !currentStatus })
+                body: JSON.stringify({ estado: newStatus })
             });
 
             if (!response.ok) {
                 throw new Error('Failed to update user status');
             }
 
-            announce(`${t('adminPanel.user')} ${!currentStatus ? t('adminPanel.userActivated') : t('adminPanel.userDeactivated')} ${t('adminPanel.userStatusSuccess')}`);
-            fetchUsers(currentPage, searchTerm, filterType);
+            announce(`${t('adminPanel.user')} ${newStatus === 'activo' ? t('adminPanel.userActivated') : t('adminPanel.userDeactivated')}`);
+            fetchUsers(currentPage, debouncedSearchTerm, filterType, filterStatus);
         } catch (error) {
             console.error('Update user status error:', error);
+            toast.error(t('adminPanel.errorUpdatingUser'));
             announce(t('adminPanel.errorUpdatingUser'));
         }
     };
+
+    // Debounce search term
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setDebouncedSearchTerm(searchTerm);
+        }, 500); // Wait 500ms after user stops typing
+
+        return () => clearTimeout(timer);
+    }, [searchTerm]);
 
     useEffect(() => {
         if (activeTab === 'dashboard') {
             fetchDashboardStats();
         } else if (activeTab === 'users') {
-            fetchUsers(currentPage, searchTerm, filterType);
+            fetchUsers(currentPage, debouncedSearchTerm, filterType, filterStatus);
         } else if (activeTab === 'books') {
-            fetchBooks(currentPage, searchTerm, filterType);
+            fetchBooks(currentPage, debouncedSearchTerm, filterType);
         } else if (activeTab === 'loans') {
             fetchLoans(currentPage, filterType);
         }
-    }, [activeTab, currentPage, searchTerm, filterType]);
+    }, [activeTab, currentPage, debouncedSearchTerm, filterType, filterStatus]);
 
     const formatDate = (dateString: string) => {
         return new Date(dateString).toLocaleDateString('pt-PT');
@@ -324,14 +409,24 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
     };
 
     const getAccountTypeLabel = (type: string) => {
-        switch (type) {
-            case 'student': return t('accountType.student');
-            case 'teacher': return t('accountType.teacher');
-            case 'researcher': return t('accountType.researcher');
-            case 'staff': return t('accountType.staff');
-            case 'admin': return t('accountType.admin');
+        const upperType = type?.toUpperCase();
+        switch (upperType) {
+            case 'STUDENT': return t('accountType.student');
+            case 'LIBRARIAN': return t('accountType.librarian') || 'Bibliotecário';
+            case 'ADMIN': return t('accountType.admin');
             default: return type;
         }
+    };
+
+    const getUserTypeFromNumero = (numeroEstudante: string | undefined) => {
+        if (!numeroEstudante) return null;
+        const firstChar = numeroEstudante.charAt(0).toLowerCase();
+        if (firstChar === 'p') {
+            return t('accountType.professor') || 'Professor';
+        } else if (firstChar === 'a') {
+            return t('accountType.student') || 'Aluno';
+        }
+        return null;
     };
 
     const tabs = [
@@ -493,47 +588,68 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                 <div className="space-y-6">
                     {/* Search and Filters */}
                     <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
-                        <div className="flex flex-col md:flex-row md:items-center md:justify-between space-y-4 md:space-y-0">
-                            <div className="flex-1 max-w-md">
-                                <div className="relative">
-                                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
-                                    <input
-                                        type="search"
-                                        placeholder={t('adminPanel.searchUsers')}
-                                        value={searchTerm}
+                        <div className="flex flex-col space-y-4">
+                            <div className="flex flex-col md:flex-row md:items-center md:justify-between space-y-4 md:space-y-0">
+                                <div className="flex-1 max-w-md">
+                                    <div className="relative">
+                                        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
+                                        <input
+                                            type="search"
+                                            placeholder={t('adminPanel.searchUsers') || 'Pesquisar por ID, nome ou email...'}
+                                            value={searchTerm}
+                                            onChange={(e) => {
+                                                setSearchTerm(e.target.value);
+                                                setCurrentPage(1);
+                                            }}
+                                            className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="flex items-center space-x-3">
+                                    <select
+                                        value={filterType}
                                         onChange={(e) => {
-                                            setSearchTerm(e.target.value);
+                                            setFilterType(e.target.value);
                                             setCurrentPage(1);
                                         }}
-                                        className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
-                                    />
+                                        className="px-3 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
+                                    >
+                                        <option value="">{t('adminPanel.allTypes') || 'Todos os Tipos'}</option>
+                                        <option value="STUDENT">{t('adminPanel.students') || 'Estudantes'}</option>
+                                        <option value="LIBRARIAN">{t('adminPanel.librarians') || 'Bibliotecários'}</option>
+                                        <option value="ADMIN">{t('adminPanel.administrators') || 'Administradores'}</option>
+                                    </select>
+
+                                    <select
+                                        value={filterStatus}
+                                        onChange={(e) => {
+                                            setFilterStatus(e.target.value);
+                                            setCurrentPage(1);
+                                        }}
+                                        className="px-3 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
+                                    >
+                                        <option value="">{t('adminPanel.allStatuses') || 'Todos os Estados'}</option>
+                                        <option value="activo">{t('adminPanel.active') || 'Ativo'}</option>
+                                        <option value="suspenso">{t('adminPanel.suspended') || 'Suspenso'}</option>
+                                    </select>
+
+                                    <button
+                                        onClick={() => fetchUsers(currentPage, debouncedSearchTerm, filterType, filterStatus)}
+                                        disabled={isLoading}
+                                        className="p-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark disabled:opacity-50 transition-colors"
+                                    >
+                                        <RefreshCw size={16} className={isLoading ? 'animate-spin' : ''} />
+                                    </button>
+
+                                    <button
+                                        onClick={() => setShowAddUserModal(true)}
+                                        className="flex items-center space-x-2 px-4 py-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark transition-colors"
+                                    >
+                                        <Plus size={20} />
+                                        <span>{t('adminPanel.createUser') || 'Criar Utilizador'}</span>
+                                    </button>
                                 </div>
-                            </div>
-
-                            <div className="flex items-center space-x-3">
-                                <select
-                                    value={filterType}
-                                    onChange={(e) => {
-                                        setFilterType(e.target.value);
-                                        setCurrentPage(1);
-                                    }}
-                                    className="px-3 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
-                                >
-                                    <option value="">{t('adminPanel.allTypes')}</option>
-                                    <option value="student">{t('adminPanel.students')}</option>
-                                    <option value="teacher">{t('adminPanel.teachers')}</option>
-                                    <option value="researcher">{t('adminPanel.researchers')}</option>
-                                    <option value="staff">{t('adminPanel.staff')}</option>
-                                    <option value="admin">{t('adminPanel.administrators')}</option>
-                                </select>
-
-                                <button
-                                    onClick={() => fetchUsers(currentPage, searchTerm, filterType)}
-                                    disabled={isLoading}
-                                    className="p-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark disabled:opacity-50 transition-colors"
-                                >
-                                    <RefreshCw size={16} className={isLoading ? 'animate-spin' : ''} />
-                                </button>
                             </div>
                         </div>
                     </div>
@@ -550,6 +666,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                             <table className="w-full">
                                 <thead className="bg-gray-50 dark:bg-dark-bg-tertiary">
                                     <tr>
+                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
+                                            ID
+                                        </th>
                                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
                                             {t('adminPanel.user')}
                                         </th>
@@ -571,55 +690,73 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                     {users.map((user) => (
                                         <tr key={user.id} className="hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary">
                                             <td className="px-6 py-4 whitespace-nowrap">
+                                                <div className="text-sm font-medium text-gray-900 dark:text-dark-text">
+                                                    {user.numero_estudante || `#${user.id}`}
+                                                </div>
+                                            </td>
+                                            <td className="px-6 py-4 whitespace-nowrap">
                                                 <div className="flex items-center">
                                                     <div className="w-10 h-10 bg-isla-primary rounded-full flex items-center justify-center">
                                                         <Users size={16} className="text-white" />
                                                     </div>
                                                     <div className="ml-4">
                                                         <div className="text-sm font-medium text-gray-900 dark:text-dark-text">
-                                                            {user.first_name} {user.last_name}
+                                                            {user.nome}
                                                         </div>
                                                         <div className="text-sm text-gray-500 dark:text-dark-text-muted">
                                                             {user.email}
                                                         </div>
-                                                        {user.student_number && (
-                                                            <div className="text-xs text-gray-400 dark:text-dark-text-muted">
-                                                                {t('adminPanel.studentNumber')} {user.student_number}
-                                                            </div>
-                                                        )}
                                                     </div>
                                                 </div>
                                             </td>
                                             <td className="px-6 py-4 whitespace-nowrap">
                                                 <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 dark:bg-dark-bg-tertiary text-gray-800 dark:text-dark-text">
-                                                    {getAccountTypeLabel(user.account_type)}
+                                                    {getUserTypeFromNumero(user.numero_estudante) || getAccountTypeLabel(user.role)}
                                                 </span>
                                             </td>
                                             <td className="px-6 py-4 whitespace-nowrap">
-                                                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${user.is_active
+                                                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${user.estado === 'activo'
                                                     ? 'bg-green-100 dark:bg-green-900/20 text-green-800 dark:text-green-400'
                                                     : 'bg-red-100 dark:bg-red-900/20 text-red-800 dark:text-red-400'
                                                     }`}>
-                                                    {user.is_active ? t('adminPanel.active') : t('adminPanel.inactive')}
+                                                    {user.estado === 'activo' ? t('adminPanel.active') : t('adminPanel.inactive')}
                                                 </span>
                                             </td>
                                             <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-dark-text-muted">
-                                                {user.last_login ? formatDateTime(user.last_login) : t('adminPanel.never')}
+                                                {user.updated_at ? formatDateTime(user.updated_at) : '-'}
                                             </td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium space-x-2">
-                                                <button
-                                                    onClick={() => toggleUserStatus(user.id, user.is_active)}
-                                                    className={`inline-flex items-center px-3 py-1 rounded-md text-xs font-medium ${user.is_active
-                                                        ? 'bg-red-100 dark:bg-red-900/20 text-red-700 dark:text-red-400 hover:bg-red-200'
-                                                        : 'bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-400 hover:bg-green-200'
-                                                        } transition-colors`}
-                                                >
-                                                    {user.is_active ? t('adminPanel.deactivate') : t('adminPanel.activate')}
-                                                </button>
-                                                <button className="inline-flex items-center px-3 py-1 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text hover:bg-gray-200 dark:hover:bg-dark-bg rounded-md text-xs font-medium transition-colors">
-                                                    <Edit size={12} className="mr-1" />
-                                                    {t('common.edit')}
-                                                </button>
+                                            <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                                <div className="flex justify-end space-x-2">
+                                                    <button
+                                                        onClick={() => {
+                                                            setSelectedUser(user);
+                                                            setShowEditUserModal(true);
+                                                        }}
+                                                        className="inline-flex items-center px-3 py-1 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text hover:bg-gray-200 dark:hover:bg-dark-bg rounded-md text-xs font-medium transition-colors"
+                                                        title={t('common.edit') || 'Editar'}
+                                                    >
+                                                        <Edit size={12} className="mr-1" />
+                                                        {t('common.edit')}
+                                                    </button>
+                                                    <button
+                                                        onClick={() => sendPasswordRecovery(user.numero_estudante || user.id, user.email)}
+                                                        className="inline-flex items-center px-3 py-1 bg-blue-100 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 hover:bg-blue-200 dark:hover:bg-blue-900/30 rounded-md text-xs font-medium transition-colors"
+                                                        title={t('adminPanel.sendPasswordRecovery') || 'Enviar recuperação de senha'}
+                                                    >
+                                                        <Mail size={12} className="mr-1" />
+                                                        {t('adminPanel.resetPassword') || 'Reset'}
+                                                    </button>
+                                                    <button
+                                                        onClick={() => toggleUserStatus(user.numero_estudante || user.id, user.estado)}
+                                                        className={`inline-flex items-center px-3 py-1 rounded-md text-xs font-medium ${user.estado === 'activo'
+                                                            ? 'bg-red-100 dark:bg-red-900/20 text-red-700 dark:text-red-400 hover:bg-red-200'
+                                                            : 'bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-400 hover:bg-green-200'
+                                                            } transition-colors`}
+                                                        title={user.estado === 'activo' ? t('adminPanel.suspend') || 'Suspender' : t('adminPanel.activate')}
+                                                    >
+                                                        {user.estado === 'activo' ? t('adminPanel.suspend') || 'Suspender' : t('adminPanel.activate')}
+                                                    </button>
+                                                </div>
                                             </td>
                                         </tr>
                                     ))}
@@ -696,7 +833,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                 </select>
 
                                 <button
-                                    onClick={() => fetchBooks(currentPage, searchTerm, filterType)}
+                                    onClick={() => fetchBooks(currentPage, debouncedSearchTerm, filterType)}
                                     disabled={isLoading}
                                     className="p-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark disabled:opacity-50 transition-colors"
                                 >
@@ -1054,7 +1191,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                 </div>
             )}
 
-            {isLoading && (
+            {showLoading && (
                 <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
                     <div className="bg-white dark:bg-dark-bg-secondary rounded-lg p-6 flex items-center space-x-3">
                         <div className="w-6 h-6 border-2 border-isla-primary border-t-transparent rounded-full animate-spin"></div>
@@ -1071,7 +1208,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                     setShowAddBookModal(false);
                     // Refresh books list
                     if (activeTab === 'books') {
-                        fetchBooks(currentPage, searchTerm, filterType);
+                        fetchBooks(currentPage, debouncedSearchTerm, filterType);
                     }
                 }}
                 announce={announce}
@@ -1099,11 +1236,44 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                     setSelectedBook(null);
                     // Refresh books list
                     if (activeTab === 'books') {
-                        fetchBooks(currentPage, searchTerm, filterType);
+                        fetchBooks(currentPage, debouncedSearchTerm, filterType);
                     }
                 }}
                 announce={announce}
                 book={selectedBook}
+            />
+
+            {/* Add User Modal */}
+            <AddUserModal
+                isOpen={showAddUserModal}
+                onClose={() => setShowAddUserModal(false)}
+                onSuccess={() => {
+                    setShowAddUserModal(false);
+                    // Refresh users list
+                    if (activeTab === 'users') {
+                        fetchUsers(currentPage, debouncedSearchTerm, filterType, filterStatus);
+                    }
+                }}
+                announce={announce}
+            />
+
+            {/* Edit User Modal */}
+            <EditUserModal
+                isOpen={showEditUserModal}
+                onClose={() => {
+                    setShowEditUserModal(false);
+                    setSelectedUser(null);
+                }}
+                onSuccess={() => {
+                    setShowEditUserModal(false);
+                    setSelectedUser(null);
+                    // Refresh users list
+                    if (activeTab === 'users') {
+                        fetchUsers(currentPage, debouncedSearchTerm, filterType, filterStatus);
+                    }
+                }}
+                announce={announce}
+                user={selectedUser}
             />
         </div>
     );

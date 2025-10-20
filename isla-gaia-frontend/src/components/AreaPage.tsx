@@ -1,10 +1,12 @@
 import React from 'react';
+import { useState, useEffect } from 'react';
 import { BookOpen } from 'lucide-react';
 import { SearchFilters } from './SearchFilters';
 import { SearchResults } from './SearchResults';
 import { ResourceItem } from '../types/library';
 import { AppBreadcrumb } from './AppBreadcrumb';
 import { useLanguage } from '../contexts/LanguageContext';
+import { BookDetailPage } from './BookDetailPage';
 
 interface AreaPageProps {
   area: string;
@@ -50,8 +52,38 @@ export const AreaPage: React.FC<AreaPageProps> = ({
 
   const areaInfo = getAreaInfo();
   const AreaIcon = areaInfo.icon;
-  const currentView = 'catalog';
 
+  const [selectedBookId, setSelectedBookId] = useState<string | null>(null);
+  const [currentView, setCurrentView] = useState('catalog');
+
+  // Reset book detail view when area changes
+  useEffect(() => {
+    setSelectedBookId(null);
+    setCurrentView('catalog');
+  }, [area, categoryData?.id]);
+
+  const handleViewBookDetails = (bookId: string) => {
+    setSelectedBookId(bookId);
+    setCurrentView('book-detail');
+  };
+
+  const handleBackFromBookDetail = () => {
+    setSelectedBookId(null);
+    setCurrentView('catalog');
+  };
+
+  // Render Book Detail View
+  if (currentView === 'book-detail' && selectedBookId) {
+    return (
+      <BookDetailPage
+        bookId={selectedBookId}
+        onBack={handleBackFromBookDetail}
+        announce={announce}
+      />
+    );
+  }
+
+  // Render Area Catalog View
   return (
     <div className="area-page">
       {/* Area Header */}
@@ -143,6 +175,7 @@ export const AreaPage: React.FC<AreaPageProps> = ({
               query={query}
               announce={announce}
               isLoading={isLoading}
+              onViewDetails={handleViewBookDetails}
             />
           </div>
         </div>
