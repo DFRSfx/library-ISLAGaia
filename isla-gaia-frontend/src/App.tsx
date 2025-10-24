@@ -157,7 +157,8 @@ function App() {
               userData.role === 'ADMIN' ? 'Administrador' : 'Utilizador',
           email: userData.email,
           accountType: userData.role,
-          role: userData.role
+          role: userData.role,
+          profile_img: userData.profile_img
         });
       } else if ((response.status === 401 || response.status === 403) && !isRetry) {
         // Token expired, try to refresh
@@ -395,7 +396,8 @@ function App() {
             resumo: item.resumo || '',
             palavrasChave: [],
             formatosDisponiveis: ['Físico'],
-            avaliacaoAcessibilidade: 'N/A'
+            avaliacaoAcessibilidade: 'N/A',
+            stock: item.stock !== undefined ? item.stock : 0
           };
         });
 
@@ -571,7 +573,7 @@ function App() {
         return <DatabasesPage announce={announce} />;
 
       case 'profile':
-        return <UserProfile user={user} setUser={setUser} announce={announce} />;
+        return <UserProfile user={user} setUser={setUser} announce={announce} onNavigateToHelp={() => setCurrentView('help')} />;
 
       case 'admin':
         return <AdminPanel user={user} announce={announce} />;
@@ -629,9 +631,26 @@ function App() {
     );
   }
 
+  const skipToMainContent = () => {
+    mainContentRef.current?.focus();
+    announce('Navegado para o conteúdo principal');
+  };
+
   return (
     <FavoritesProvider user={user}>
       <div className={`min-h-screen transition-colors duration-300 ${darkMode ? 'dark' : ''}`}>
+        {/* Skip to Main Content Link */}
+        <a
+          href="#main-content"
+          onClick={(e) => {
+            e.preventDefault();
+            skipToMainContent();
+          }}
+          className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-[9999] focus:px-4 focus:py-2 focus:bg-isla-primary focus:text-white focus:rounded focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-isla-primary focus:ring-offset-2"
+        >
+          Saltar para o conteúdo principal
+        </a>
+
         {/* Toast Notifications */}
         <ToastConfig darkMode={darkMode} />
 
@@ -662,15 +681,18 @@ function App() {
           user={user}
         />
 
-        <AccessibilityControls
-          darkMode={darkMode}
-          setDarkMode={setDarkMode}
-          announce={announce}
-        />
+        <aside role="complementary" aria-label="Controlos auxiliares">
+          <AccessibilityControls
+            darkMode={darkMode}
+            setDarkMode={setDarkMode}
+            announce={announce}
+          />
 
-        <ScrollToTop announce={announce} />
+          <ScrollToTop announce={announce} />
+        </aside>
 
         <main
+          id="main-content"
           ref={mainContentRef}
           tabIndex={-1}
           className="main-content bg-gray-50 dark:bg-dark-bg transition-colors duration-300"

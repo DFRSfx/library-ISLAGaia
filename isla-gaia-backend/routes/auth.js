@@ -55,7 +55,8 @@ router.post('/login', [
                 id: user.id,
                 nome: user.nome,
                 email: user.email,
-                role: user.role
+                role: user.role,
+                profile_img: user.profile_img
             }
         });
     } catch (error) {
@@ -76,7 +77,8 @@ router.get('/profile', authenticateToken, async (req, res) => {
             role: user.role,
             numero_estudante: user.numero_estudante,
             departamento_id: user.departamento_id,
-            estado: user.estado
+            estado: user.estado,
+            profile_img: user.profile_img
         });
     } catch (error) {
         console.error('Erro ao buscar perfil:', error);

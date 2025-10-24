@@ -168,10 +168,21 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, onClose, o
                             </label>
                             <select
                                 value={formData.role}
-                                onChange={(e) => setFormData({ ...formData, role: e.target.value })}
+                                onChange={(e) => {
+                                    const newRole = e.target.value;
+                                    const prefix = newRole === 'PROFESSOR' ? 'p' : newRole === 'STUDENT' ? 'a' : '';
+                                    // Update student number with new prefix if there's an existing number
+                                    const currentNumber = formData.numero_estudante.substring(1); // Remove old prefix
+                                    setFormData({
+                                        ...formData,
+                                        role: newRole,
+                                        numero_estudante: currentNumber && prefix ? prefix + currentNumber : formData.numero_estudante
+                                    });
+                                }}
                                 className="w-full px-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
                             >
                                 <option value="STUDENT">{t('accountType.student') || 'Estudante'}</option>
+                                <option value="PROFESSOR">{t('accountType.professor') || 'Professor'}</option>
                                 <option value="LIBRARIAN">{t('accountType.librarian') || 'Bibliotecário'}</option>
                                 <option value="ADMIN">{t('accountType.admin') || 'Administrador'}</option>
                             </select>
@@ -198,20 +209,40 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, onClose, o
                             {t('adminPanel.additionalInformation') || 'Informações Adicionais'}
                         </h3>
 
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-2">
-                                {t('adminPanel.studentNumber') || 'Número de Estudante'}
-                            </label>
-                            <div className="relative">
-                                <GraduationCap className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
-                                <input
-                                    type="text"
-                                    value={formData.numero_estudante}
-                                    onChange={(e) => setFormData({ ...formData, numero_estudante: e.target.value })}
-                                    className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
-                                />
+                        {/* Student/Professor Number */}
+                        {(formData.role === 'STUDENT' || formData.role === 'PROFESSOR') && (
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-2">
+                                    {formData.role === 'PROFESSOR'
+                                        ? (t('adminPanel.professorNumber') || 'Número de Professor')
+                                        : (t('adminPanel.studentNumber') || 'Número de Estudante')
+                                    }
+                                </label>
+                                <div className="relative">
+                                    <GraduationCap className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
+                                    <div className="absolute left-10 top-1/2 transform -translate-y-1/2 text-gray-500 font-medium">
+                                        {formData.role === 'PROFESSOR' ? 'p' : 'a'}
+                                    </div>
+                                    <input
+                                        type="text"
+                                        value={formData.numero_estudante.substring(1)}
+                                        onChange={(e) => {
+                                            const prefix = formData.role === 'PROFESSOR' ? 'p' : 'a';
+                                            const value = e.target.value.replace(/[^0-9]/g, ''); // Only numbers
+                                            setFormData({ ...formData, numero_estudante: prefix + value });
+                                        }}
+                                        placeholder="123456"
+                                        className="w-full pl-14 pr-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
+                                    />
+                                </div>
+                                <p className="mt-1 text-xs text-gray-500 dark:text-dark-text-muted">
+                                    {formData.role === 'PROFESSOR'
+                                        ? (t('adminPanel.professorNumberHint') || 'Começa com "p" para professor')
+                                        : (t('adminPanel.studentNumberHint') || 'Começa com "a" para aluno')
+                                    }
+                                </p>
                             </div>
-                        </div>
+                        )}
 
                         <div>
                             <label className="block text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-2">

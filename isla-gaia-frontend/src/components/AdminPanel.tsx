@@ -23,6 +23,7 @@ import { ViewBookModal } from './ViewBookModal';
 import { EditBookModal } from './EditBookModal';
 import { AddUserModal } from './AddUserModal';
 import { EditUserModal } from './EditUserModal';
+import { AddLoanModal } from './AddLoanModal';
 import toast from 'react-hot-toast';
 
 interface AdminPanelProps {
@@ -80,6 +81,7 @@ interface BookItem {
     autores?: string;
     categorias?: string;
     disponibilidade_status: string;
+    stock?: number;
     created_at: string;
 }
 
@@ -121,6 +123,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
     const [showAddUserModal, setShowAddUserModal] = useState(false);
     const [showEditUserModal, setShowEditUserModal] = useState(false);
     const [selectedUser, setSelectedUser] = useState<User | null>(null);
+    const [showAddLoanModal, setShowAddLoanModal] = useState(false);
     const [filterStatus, setFilterStatus] = useState('');
     const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
     const [showLoading, setShowLoading] = useState(false);
@@ -195,7 +198,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
 
             const params = new URLSearchParams({
                 page: page.toString(),
-                limit: '20'
+                limit: '10'
             });
 
             if (search) params.append('search', search);
@@ -259,7 +262,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
 
             const params = new URLSearchParams({
                 page: page.toString(),
-                limit: '20'
+                limit: '10'
             });
 
             if (search) params.append('search', search);
@@ -277,7 +280,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
 
             const data = await response.json();
             setBooks(data.data);
-            setTotalPages(Math.ceil(data.pagination.total / 20));
+            setTotalPages(Math.ceil(data.pagination.total / 10));
         } catch (error) {
             console.error('Books fetch error:', error);
             announce(t('adminPanel.errorLoadingBooks') || 'Erro ao carregar livros');
@@ -300,7 +303,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
 
             const params = new URLSearchParams({
                 page: page.toString(),
-                limit: '20'
+                limit: '10'
             });
 
             if (status) params.append('status', status);
@@ -401,10 +404,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
 
     const getStatusColor = (status: string) => {
         switch (status) {
-            case 'active': return 'text-green-600 bg-green-50 dark:text-green-400 dark:bg-green-900/20';
-            case 'overdue': return 'text-red-600 bg-red-50 dark:text-red-400 dark:bg-red-900/20';
-            case 'returned': return 'text-gray-600 bg-gray-50 dark:text-gray-400 dark:bg-gray-800';
-            default: return 'text-gray-600 bg-gray-50 dark:text-gray-400 dark:bg-gray-800';
+            case 'active': return 'text-green-800 bg-green-50 dark:text-green-300 dark:bg-green-900/30';
+            case 'overdue': return 'text-red-800 bg-red-50 dark:text-red-300 dark:bg-red-900/30';
+            case 'returned': return 'text-gray-700 bg-gray-50 dark:text-gray-300 dark:bg-gray-800';
+            default: return 'text-gray-700 bg-gray-50 dark:text-gray-300 dark:bg-gray-800';
         }
     };
 
@@ -451,27 +454,30 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
             </div>
 
             {/* Tab Navigation */}
-            <div className="mb-8">
-                <nav className="flex space-x-1 bg-gray-100 dark:bg-dark-bg-tertiary p-1 rounded-lg">
-                    {tabs.map(({ id, label, icon: Icon }) => (
-                        <button
-                            key={id}
-                            onClick={() => {
-                                setActiveTab(id);
-                                setCurrentPage(1);
-                                setSearchTerm('');
-                                setFilterType('');
-                            }}
-                            className={`flex items-center space-x-2 px-4 py-2 rounded-md text-sm font-medium transition-colors ${activeTab === id
-                                ? 'bg-white dark:bg-dark-bg-secondary text-isla-primary shadow-sm'
-                                : 'text-gray-600 dark:text-dark-text-secondary hover:text-gray-900 dark:hover:text-dark-text'
-                                }`}
-                        >
-                            <Icon size={16} />
-                            <span>{label}</span>
-                        </button>
-                    ))}
-                </nav>
+            <div className="mb-8 -mx-4 px-4 md:mx-0 md:px-0">
+                <div className="bg-gray-100 dark:bg-dark-bg-tertiary p-1 rounded-lg overflow-x-auto">
+                    <nav className="flex space-x-1 min-w-max md:min-w-0">
+                        {tabs.map(({ id, label, icon: Icon }) => (
+                            <button
+                                key={id}
+                                onClick={() => {
+                                    setActiveTab(id);
+                                    setCurrentPage(1);
+                                    setSearchTerm('');
+                                    setFilterType('');
+                                }}
+                                className={`flex items-center space-x-2 px-4 py-2 rounded-md text-sm font-medium transition-colors whitespace-nowrap ${activeTab === id
+                                    ? 'bg-white dark:bg-dark-bg-secondary text-isla-primary shadow-sm'
+                                    : 'text-gray-600 dark:text-dark-text-secondary hover:text-gray-900 dark:hover:text-dark-text'
+                                    }`}
+                            >
+                                <Icon size={16} />
+                                <span className="hidden sm:inline">{label}</span>
+                                <span className="sm:hidden">{label.split(' ')[0]}</span>
+                            </button>
+                        ))}
+                    </nav>
+                </div>
             </div>
 
             {/* Dashboard Tab */}
@@ -606,14 +612,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                     </div>
                                 </div>
 
-                                <div className="flex items-center space-x-3">
+                                <div className="flex flex-wrap items-center gap-3">
                                     <select
                                         value={filterType}
                                         onChange={(e) => {
                                             setFilterType(e.target.value);
                                             setCurrentPage(1);
                                         }}
-                                        className="px-3 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
+                                        className="px-3 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary text-sm"
                                     >
                                         <option value="">{t('adminPanel.allTypes') || 'Todos os Tipos'}</option>
                                         <option value="STUDENT">{t('adminPanel.students') || 'Estudantes'}</option>
@@ -627,7 +633,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                             setFilterStatus(e.target.value);
                                             setCurrentPage(1);
                                         }}
-                                        className="px-3 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
+                                        className="px-3 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary text-sm"
                                     >
                                         <option value="">{t('adminPanel.allStatuses') || 'Todos os Estados'}</option>
                                         <option value="activo">{t('adminPanel.active') || 'Ativo'}</option>
@@ -637,17 +643,19 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                     <button
                                         onClick={() => fetchUsers(currentPage, debouncedSearchTerm, filterType, filterStatus)}
                                         disabled={isLoading}
-                                        className="p-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark disabled:opacity-50 transition-colors"
+                                        className="p-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark disabled:opacity-50 transition-colors flex-shrink-0"
+                                        aria-label="Refresh"
                                     >
                                         <RefreshCw size={16} className={isLoading ? 'animate-spin' : ''} />
                                     </button>
 
                                     <button
                                         onClick={() => setShowAddUserModal(true)}
-                                        className="flex items-center space-x-2 px-4 py-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark transition-colors"
+                                        className="flex items-center space-x-2 px-4 py-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark transition-colors text-sm whitespace-nowrap"
                                     >
                                         <Plus size={20} />
-                                        <span>{t('adminPanel.createUser') || 'Criar Utilizador'}</span>
+                                        <span className="hidden sm:inline">{t('adminPanel.createUser') || 'Criar Utilizador'}</span>
+                                        <span className="sm:hidden">{t('adminPanel.createUser') || 'Criar'}</span>
                                     </button>
                                 </div>
                             </div>
@@ -662,26 +670,27 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                             </h3>
                         </div>
 
-                        <div className="overflow-x-auto">
-                            <table className="w-full">
+                        <div className="overflow-x-auto -mx-px">
+                            <div className="inline-block min-w-full align-middle">
+                                <table className="min-w-full text-sm">
                                 <thead className="bg-gray-50 dark:bg-dark-bg-tertiary">
                                     <tr>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
+                                        <th className="px-3 md:px-6 py-2 md:py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
                                             ID
                                         </th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
+                                        <th className="px-3 md:px-6 py-2 md:py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
                                             {t('adminPanel.user')}
                                         </th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
+                                        <th className="px-3 md:px-6 py-2 md:py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider hidden md:table-cell">
                                             {t('common.type')}
                                         </th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
+                                        <th className="px-3 md:px-6 py-2 md:py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
                                             {t('common.status')}
                                         </th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
+                                        <th className="px-3 md:px-6 py-2 md:py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider hidden lg:table-cell">
                                             {t('adminPanel.lastLogin')}
                                         </th>
-                                        <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
+                                        <th className="px-3 md:px-6 py-2 md:py-3 text-right text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
                                             {t('adminPanel.actions')}
                                         </th>
                                     </tr>
@@ -689,72 +698,87 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                 <tbody className="divide-y divide-gray-200 dark:divide-dark-border">
                                     {users.map((user) => (
                                         <tr key={user.id} className="hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary">
-                                            <td className="px-6 py-4 whitespace-nowrap">
-                                                <div className="text-sm font-medium text-gray-900 dark:text-dark-text">
+                                            <td className="px-3 md:px-6 py-2 md:py-4 whitespace-nowrap">
+                                                <div className="text-xs md:text-sm font-medium text-gray-900 dark:text-dark-text">
                                                     {user.numero_estudante || `#${user.id}`}
                                                 </div>
                                             </td>
-                                            <td className="px-6 py-4 whitespace-nowrap">
+                                            <td className="px-3 md:px-6 py-2 md:py-4 whitespace-nowrap">
                                                 <div className="flex items-center">
-                                                    <div className="w-10 h-10 bg-isla-primary rounded-full flex items-center justify-center">
-                                                        <Users size={16} className="text-white" />
+                                                    <div className="w-8 h-8 md:w-10 md:h-10 bg-isla-primary rounded-full flex items-center justify-center flex-shrink-0">
+                                                        <Users size={14} className="text-white md:hidden" />
+                                                        <Users size={16} className="text-white hidden md:block" />
                                                     </div>
-                                                    <div className="ml-4">
-                                                        <div className="text-sm font-medium text-gray-900 dark:text-dark-text">
+                                                    <div className="ml-2 md:ml-4 min-w-0">
+                                                        <div className="text-xs md:text-sm font-medium text-gray-900 dark:text-dark-text truncate">
                                                             {user.nome}
                                                         </div>
-                                                        <div className="text-sm text-gray-500 dark:text-dark-text-muted">
+                                                        <div className="text-xs md:text-sm text-gray-500 dark:text-dark-text-muted truncate">
                                                             {user.email}
                                                         </div>
                                                     </div>
                                                 </div>
                                             </td>
-                                            <td className="px-6 py-4 whitespace-nowrap">
-                                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 dark:bg-dark-bg-tertiary text-gray-800 dark:text-dark-text">
-                                                    {getUserTypeFromNumero(user.numero_estudante) || getAccountTypeLabel(user.role)}
+                                            <td className="px-3 md:px-6 py-2 md:py-4 whitespace-nowrap hidden md:table-cell">
+                                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 dark:bg-dark-bg-tertiary text-gray-800 dark:text-dark-text">
+                                                    {(() => {
+                                                        const studentType = getUserTypeFromNumero(user.numero_estudante);
+                                                        const roleType = getAccountTypeLabel(user.role);
+                                                        const isAdmin = user.role?.toUpperCase() === 'ADMIN';
+
+                                                        // If user has a student/professor type and is also an admin, show both
+                                                        if (studentType && isAdmin) {
+                                                            return `${roleType} / ${studentType}`;
+                                                        }
+
+                                                        // Otherwise, show student/professor type if available, or role
+                                                        return studentType || roleType;
+                                                    })()}
                                                 </span>
                                             </td>
-                                            <td className="px-6 py-4 whitespace-nowrap">
-                                                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${user.estado === 'activo'
+                                            <td className="px-3 md:px-6 py-2 md:py-4 whitespace-nowrap">
+                                                <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${user.estado === 'activo'
                                                     ? 'bg-green-100 dark:bg-green-900/20 text-green-800 dark:text-green-400'
                                                     : 'bg-red-100 dark:bg-red-900/20 text-red-800 dark:text-red-400'
                                                     }`}>
-                                                    {user.estado === 'activo' ? t('adminPanel.active') : t('adminPanel.inactive')}
+                                                    <span className="hidden md:inline">{user.estado === 'activo' ? t('adminPanel.active') : t('adminPanel.inactive')}</span>
+                                                    <span className="md:hidden">{user.estado === 'activo' ? '✓' : '✗'}</span>
                                                 </span>
                                             </td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-dark-text-muted">
+                                            <td className="px-3 md:px-6 py-2 md:py-4 whitespace-nowrap text-xs md:text-sm text-gray-500 dark:text-dark-text-muted hidden lg:table-cell">
                                                 {user.updated_at ? formatDateTime(user.updated_at) : '-'}
                                             </td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                                                <div className="flex justify-end space-x-2">
+                                            <td className="px-3 md:px-6 py-2 md:py-4 whitespace-nowrap text-right text-xs md:text-sm font-medium">
+                                                <div className="flex justify-end space-x-1 md:space-x-2">
                                                     <button
                                                         onClick={() => {
                                                             setSelectedUser(user);
                                                             setShowEditUserModal(true);
                                                         }}
-                                                        className="inline-flex items-center px-3 py-1 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text hover:bg-gray-200 dark:hover:bg-dark-bg rounded-md text-xs font-medium transition-colors"
+                                                        className="inline-flex items-center px-2 md:px-3 py-1 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text hover:bg-gray-200 dark:hover:bg-dark-bg rounded-md text-xs font-medium transition-colors"
                                                         title={t('common.edit') || 'Editar'}
                                                     >
-                                                        <Edit size={12} className="mr-1" />
-                                                        {t('common.edit')}
+                                                        <Edit size={12} className="md:mr-1" />
+                                                        <span className="hidden md:inline">{t('common.edit')}</span>
                                                     </button>
                                                     <button
                                                         onClick={() => sendPasswordRecovery(user.numero_estudante || user.id, user.email)}
-                                                        className="inline-flex items-center px-3 py-1 bg-blue-100 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 hover:bg-blue-200 dark:hover:bg-blue-900/30 rounded-md text-xs font-medium transition-colors"
+                                                        className="inline-flex items-center px-2 md:px-3 py-1 bg-blue-100 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 hover:bg-blue-200 dark:hover:bg-blue-900/30 rounded-md text-xs font-medium transition-colors"
                                                         title={t('adminPanel.sendPasswordRecovery') || 'Enviar recuperação de senha'}
                                                     >
-                                                        <Mail size={12} className="mr-1" />
-                                                        {t('adminPanel.resetPassword') || 'Reset'}
+                                                        <Mail size={12} className="md:mr-1" />
+                                                        <span className="hidden md:inline">{t('adminPanel.resetPassword') || 'Reset'}</span>
                                                     </button>
                                                     <button
                                                         onClick={() => toggleUserStatus(user.numero_estudante || user.id, user.estado)}
-                                                        className={`inline-flex items-center px-3 py-1 rounded-md text-xs font-medium ${user.estado === 'activo'
+                                                        className={`inline-flex items-center px-2 md:px-3 py-1 rounded-md text-xs font-medium ${user.estado === 'activo'
                                                             ? 'bg-red-100 dark:bg-red-900/20 text-red-700 dark:text-red-400 hover:bg-red-200'
                                                             : 'bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-400 hover:bg-green-200'
                                                             } transition-colors`}
                                                         title={user.estado === 'activo' ? t('adminPanel.suspend') || 'Suspender' : t('adminPanel.activate')}
                                                     >
-                                                        {user.estado === 'activo' ? t('adminPanel.suspend') || 'Suspender' : t('adminPanel.activate')}
+                                                        <span className="hidden sm:inline">{user.estado === 'activo' ? t('adminPanel.suspend') || 'Suspender' : t('adminPanel.activate')}</span>
+                                                        <span className="sm:hidden">{user.estado === 'activo' ? '✗' : '✓'}</span>
                                                     </button>
                                                 </div>
                                             </td>
@@ -762,6 +786,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                     ))}
                                 </tbody>
                             </table>
+                            </div>
                         </div>
 
                         {/* Pagination */}
@@ -816,14 +841,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                 </div>
                             </div>
 
-                            <div className="flex items-center space-x-3">
+                            <div className="flex flex-wrap items-center gap-3">
                                 <select
                                     value={filterType}
                                     onChange={(e) => {
                                         setFilterType(e.target.value);
                                         setCurrentPage(1);
                                     }}
-                                    className="px-3 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
+                                    className="px-3 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary text-sm"
                                 >
                                     <option value="">{t('adminPanel.allTypes') || 'Todos os Tipos'}</option>
                                     <option value="book">{t('resourceType.book') || 'Livro'}</option>
@@ -835,17 +860,19 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                 <button
                                     onClick={() => fetchBooks(currentPage, debouncedSearchTerm, filterType)}
                                     disabled={isLoading}
-                                    className="p-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark disabled:opacity-50 transition-colors"
+                                    className="p-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark disabled:opacity-50 transition-colors flex-shrink-0"
+                                    aria-label="Refresh"
                                 >
                                     <RefreshCw size={16} className={isLoading ? 'animate-spin' : ''} />
                                 </button>
 
                                 <button
                                     onClick={() => setShowAddBookModal(true)}
-                                    className="flex items-center space-x-2 px-4 py-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark transition-colors"
+                                    className="flex items-center space-x-2 px-4 py-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark transition-colors text-sm whitespace-nowrap"
                                 >
                                     <Plus size={20} />
-                                    <span>{t('adminPanel.addBook') || 'Adicionar Livro'}</span>
+                                    <span className="hidden sm:inline">{t('adminPanel.addBook') || 'Adicionar Livro'}</span>
+                                    <span className="sm:hidden">{t('common.add') || 'Adicionar'}</span>
                                 </button>
                             </div>
                         </div>
@@ -859,26 +886,30 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                             </h3>
                         </div>
 
-                        <div className="overflow-x-auto">
-                            <table className="w-full">
+                        <div className="overflow-x-auto -mx-px">
+                            <div className="inline-block min-w-full align-middle">
+                                <table className="min-w-full text-sm">
                                 <thead className="bg-gray-50 dark:bg-dark-bg-tertiary">
                                     <tr>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
+                                        <th className="px-3 md:px-6 py-2 md:py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
                                             {t('type.book') || 'Livro'}
                                         </th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
+                                        <th className="px-3 md:px-6 py-2 md:py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider hidden lg:table-cell">
                                             {t('common.type') || 'Tipo'}
                                         </th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
+                                        <th className="px-3 md:px-6 py-2 md:py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider hidden md:table-cell">
                                             {t('common.authors') || 'Autores'}
                                         </th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
+                                        <th className="px-3 md:px-6 py-2 md:py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider hidden lg:table-cell">
                                             {t('common.year') || 'Ano'}
                                         </th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
+                                        <th className="px-3 md:px-6 py-2 md:py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
+                                            Stock
+                                        </th>
+                                        <th className="px-3 md:px-6 py-2 md:py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider hidden md:table-cell">
                                             {t('common.status') || 'Estado'}
                                         </th>
-                                        <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
+                                        <th className="px-3 md:px-6 py-2 md:py-3 text-right text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
                                             {t('adminPanel.actions') || 'Ações'}
                                         </th>
                                     </tr>
@@ -886,16 +917,16 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                 <tbody className="divide-y divide-gray-200 dark:divide-dark-border">
                                     {books.length === 0 ? (
                                         <tr>
-                                            <td colSpan={6} className="px-6 py-12 text-center text-gray-500 dark:text-dark-text-muted">
+                                            <td colSpan={7} className="px-6 py-12 text-center text-gray-500 dark:text-dark-text-muted">
                                                 {isLoading ? (t('common.loading') || 'A carregar...') : (t('adminPanel.noBooksFound') || 'Nenhum livro encontrado')}
                                             </td>
                                         </tr>
                                     ) : (
                                         books.map((book) => (
                                             <tr key={book.id} className="hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary">
-                                                <td className="px-6 py-4">
+                                                <td className="px-3 md:px-6 py-2 md:py-4">
                                                     <div className="flex items-center">
-                                                        <div className="flex-shrink-0 h-16 w-12">
+                                                        <div className="flex-shrink-0 h-12 w-10 md:h-16 md:w-12">
                                                         {(() => {
                                                             let imageUrl: string | null = null;
 
@@ -969,16 +1000,19 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                                     {book.ano || '-'}
                                                 </td>
                                                 <td className="px-6 py-4 whitespace-nowrap">
+                                                    <span className="text-sm font-medium text-gray-900 dark:text-dark-text">
+                                                        {book.stock !== undefined ? book.stock : 0}
+                                                    </span>
+                                                </td>
+                                                <td className="px-6 py-4 whitespace-nowrap">
                                                     <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                                                        book.disponibilidade_status === 'disponivel'
+                                                        book.stock && book.stock > 0
                                                             ? 'bg-green-100 dark:bg-green-900/20 text-green-800 dark:text-green-400'
-                                                            : book.disponibilidade_status === 'emprestado'
-                                                            ? 'bg-yellow-100 dark:bg-yellow-900/20 text-yellow-800 dark:text-yellow-400'
                                                             : 'bg-red-100 dark:bg-red-900/20 text-red-800 dark:text-red-400'
                                                     }`}>
-                                                        {book.disponibilidade_status === 'disponivel' ? (t('common.available') || 'Disponível') :
-                                                         book.disponibilidade_status === 'emprestado' ? (t('adminPanel.borrowed') || 'Emprestado') :
-                                                         book.disponibilidade_status}
+                                                        {book.stock && book.stock > 0
+                                                            ? `${t('common.available') || 'Disponível'} (${book.stock})`
+                                                            : (t('common.unavailable') || 'Indisponível')}
                                                     </span>
                                                 </td>
                                                 <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium space-x-2">
@@ -1008,6 +1042,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                     )}
                                 </tbody>
                             </table>
+                            </div>
                         </div>
 
                         {/* Pagination */}
@@ -1045,27 +1080,39 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                 <div className="space-y-6">
                     {/* Filters */}
                     <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
-                        <div className="flex items-center space-x-4">
-                            <select
-                                value={filterType}
-                                onChange={(e) => {
-                                    setFilterType(e.target.value);
-                                    setCurrentPage(1);
-                                }}
-                                className="px-3 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
-                            >
-                                <option value="">{t('adminPanel.allStatuses')}</option>
-                                <option value="active">{t('adminPanel.activeStatus')}</option>
-                                <option value="overdue">{t('adminPanel.overdueStatus')}</option>
-                                <option value="returned">{t('adminPanel.returned')}</option>
-                            </select>
+                        <div className="flex flex-wrap items-center justify-between gap-4">
+                            <div className="flex flex-wrap items-center gap-3">
+                                <select
+                                    value={filterType}
+                                    onChange={(e) => {
+                                        setFilterType(e.target.value);
+                                        setCurrentPage(1);
+                                    }}
+                                    className="px-3 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary text-sm"
+                                >
+                                    <option value="">{t('adminPanel.allStatuses')}</option>
+                                    <option value="active">{t('adminPanel.activeStatus')}</option>
+                                    <option value="overdue">{t('adminPanel.overdueStatus')}</option>
+                                    <option value="returned">{t('adminPanel.returned')}</option>
+                                </select>
+
+                                <button
+                                    onClick={() => fetchLoans(currentPage, filterType)}
+                                    disabled={isLoading}
+                                    className="p-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark disabled:opacity-50 transition-colors flex-shrink-0"
+                                    aria-label="Refresh"
+                                >
+                                    <RefreshCw size={16} className={isLoading ? 'animate-spin' : ''} />
+                                </button>
+                            </div>
 
                             <button
-                                onClick={() => fetchLoans(currentPage, filterType)}
-                                disabled={isLoading}
-                                className="p-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark disabled:opacity-50 transition-colors"
+                                onClick={() => setShowAddLoanModal(true)}
+                                className="flex items-center space-x-2 px-4 py-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark transition-colors text-sm whitespace-nowrap"
                             >
-                                <RefreshCw size={16} className={isLoading ? 'animate-spin' : ''} />
+                                <Plus size={20} />
+                                <span className="hidden sm:inline">{t('adminPanel.createLoan') || 'Criar Empréstimo'}</span>
+                                <span className="sm:hidden">{t('adminPanel.createLoan') || 'Criar'}</span>
                             </button>
                         </div>
                     </div>
@@ -1274,6 +1321,20 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                 }}
                 announce={announce}
                 user={selectedUser}
+            />
+
+            {/* Add Loan Modal */}
+            <AddLoanModal
+                isOpen={showAddLoanModal}
+                onClose={() => setShowAddLoanModal(false)}
+                onSuccess={() => {
+                    setShowAddLoanModal(false);
+                    // Refresh loans list
+                    if (activeTab === 'loans') {
+                        fetchLoans(currentPage, filterType);
+                    }
+                }}
+                announce={announce}
             />
         </div>
     );

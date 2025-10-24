@@ -1,10 +1,43 @@
-import { Toaster } from 'react-hot-toast';
+import { Toaster, toast } from 'react-hot-toast';
+import { useEffect } from 'react';
 
 interface ToastConfigProps {
   darkMode: boolean;
 }
 
 export const ToastConfig: React.FC<ToastConfigProps> = ({ darkMode }) => {
+  // Add click listener to dismiss toasts on mobile and desktop
+  useEffect(() => {
+    const handleToastClick = (e: Event) => {
+      const target = e.target as HTMLElement;
+      // react-hot-toast wraps toasts in divs with role="status"
+      const toastElement = target.closest('[role="status"]');
+
+      if (toastElement) {
+        // Find the toast bar div which has the id attribute
+        const toastBar = toastElement.querySelector('[id]');
+        if (toastBar) {
+          const toastId = toastBar.getAttribute('id');
+          if (toastId) {
+            toast.dismiss(toastId);
+          }
+        } else {
+          // Fallback: dismiss all if we can't find specific ID
+          toast.dismiss();
+        }
+      }
+    };
+
+    // Add both click and touch events for better mobile support
+    document.addEventListener('click', handleToastClick, true); // Use capture phase
+    document.addEventListener('touchend', handleToastClick, true);
+
+    return () => {
+      document.removeEventListener('click', handleToastClick, true);
+      document.removeEventListener('touchend', handleToastClick, true);
+    };
+  }, []);
+
   return (
     <Toaster
       position="top-center"
@@ -29,6 +62,7 @@ export const ToastConfig: React.FC<ToastConfigProps> = ({ darkMode }) => {
           boxShadow: darkMode
             ? '0 10px 15px -3px rgba(0, 0, 0, 0.3), 0 4px 6px -2px rgba(0, 0, 0, 0.2)'
             : '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
+          cursor: 'pointer',
         },
 
         // Success

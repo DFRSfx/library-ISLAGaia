@@ -154,10 +154,10 @@ export const DatabasesPage: React.FC<DatabasesPageProps> = ({ announce }) => {
 
   const getUsageColor = (usage: string) => {
     switch (usage) {
-      case 'high': return 'text-green-600 bg-green-50';
-      case 'medium': return 'text-yellow-600 bg-yellow-50';
-      case 'low': return 'text-gray-600 bg-gray-50';
-      default: return 'text-gray-600 bg-gray-50';
+      case 'high': return 'text-green-800 bg-green-50';
+      case 'medium': return 'text-yellow-800 bg-yellow-50';
+      case 'low': return 'text-gray-700 bg-gray-50';
+      default: return 'text-gray-700 bg-gray-50';
     }
   };
 

@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, LogIn, Eye, EyeOff, AlertCircle, CheckCircle } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { ForgotPasswordModal } from './ForgotPasswordModal';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 
 interface LoginModalProps {
     isOpen: boolean;
@@ -34,6 +35,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
     announce
 }) => {
     const { t } = useLanguage();
+    const modalRef = useFocusTrap(isOpen);
     const [isRegistering, setIsRegistering] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -61,8 +63,20 @@ export const LoginModal: React.FC<LoginModalProps> = ({
 
     const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
+    // Handle Escape key to close modal
+    useEffect(() => {
+        const handleEscape = (event: KeyboardEvent) => {
+            if (event.key === 'Escape' && isOpen) {
+                onClose();
+            }
+        };
+
+        document.addEventListener('keydown', handleEscape);
+        return () => document.removeEventListener('keydown', handleEscape);
+    }, [isOpen, onClose]);
+
     // Reset form when modal opens/closes
-    React.useEffect(() => {
+    useEffect(() => {
         if (isOpen) {
             setError('');
             setSuccess('');
@@ -117,7 +131,8 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                         data.user.role === 'ADMIN' ? 'Administrador' : 'Utilizador',
                 email: data.user.email,
                 accountType: data.user.role,
-                role: data.user.role
+                role: data.user.role,
+                profile_img: data.user.profile_img
             };
 
             // Guardar dados do utilizador no localStorage
@@ -226,6 +241,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
 
             <div className="flex min-h-full items-center justify-center p-4">
                 <div
+                    ref={modalRef}
                     className="relative w-full max-w-md bg-white dark:bg-dark-bg-secondary rounded-lg shadow-xl border border-gray-200 dark:border-dark-border transform transition-all"
                     role="dialog"
                     aria-modal="true"

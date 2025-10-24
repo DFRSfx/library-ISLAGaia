@@ -12,6 +12,7 @@ export interface ResourceItem {
   palavrasChave: string[];
   formatosDisponiveis: string[];
   avaliacaoAcessibilidade: 'A' | 'AA' | 'AAA' | 'N/A';
+  stock?: number;
 }
 
 export interface UserProfile {

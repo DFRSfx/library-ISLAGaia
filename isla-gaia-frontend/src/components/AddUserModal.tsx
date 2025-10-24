@@ -177,13 +177,22 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({ isOpen, onClose, onS
                             </label>
                             <select
                                 value={formData.accountType}
-                                onChange={(e) => setFormData({ ...formData, accountType: e.target.value })}
+                                onChange={(e) => {
+                                    const newAccountType = e.target.value;
+                                    const prefix = newAccountType === 'professor' ? 'p' : newAccountType === 'student' ? 'a' : '';
+                                    // Update student number with new prefix if there's an existing number
+                                    const currentNumber = formData.studentNumber.substring(1); // Remove old prefix
+                                    setFormData({
+                                        ...formData,
+                                        accountType: newAccountType,
+                                        studentNumber: currentNumber && prefix ? prefix + currentNumber : ''
+                                    });
+                                }}
                                 className="w-full px-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
                             >
                                 <option value="student">{t('accountType.student') || 'Estudante'}</option>
-                                <option value="teacher">{t('accountType.teacher') || 'Professor'}</option>
-                                <option value="researcher">{t('accountType.researcher') || 'Investigador'}</option>
-                                <option value="staff">{t('accountType.staff') || 'Funcionário'}</option>
+                                <option value="professor">{t('accountType.professor') || 'Professor'}</option>
+                                <option value="librarian">{t('accountType.librarian') || 'Bibliotecário'}</option>
                                 <option value="admin">{t('accountType.admin') || 'Administrador'}</option>
                             </select>
                         </div>
@@ -195,38 +204,58 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({ isOpen, onClose, onS
                             {t('adminPanel.additionalInformation') || 'Informações Adicionais'}
                         </h3>
 
-                        {formData.accountType === 'student' && (
+                        {/* Student/Professor Number */}
+                        {(formData.accountType === 'student' || formData.accountType === 'professor') && (
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-2">
-                                        {t('adminPanel.studentNumber') || 'Número de Estudante'}
+                                        {formData.accountType === 'professor'
+                                            ? (t('adminPanel.professorNumber') || 'Número de Professor')
+                                            : (t('adminPanel.studentNumber') || 'Número de Estudante')
+                                        }
                                     </label>
                                     <div className="relative">
                                         <GraduationCap className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
+                                        <div className="absolute left-10 top-1/2 transform -translate-y-1/2 text-gray-500 font-medium">
+                                            {formData.accountType === 'professor' ? 'p' : 'a'}
+                                        </div>
                                         <input
                                             type="text"
-                                            value={formData.studentNumber}
-                                            onChange={(e) => setFormData({ ...formData, studentNumber: e.target.value })}
-                                            className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
+                                            value={formData.studentNumber.substring(1)}
+                                            onChange={(e) => {
+                                                const prefix = formData.accountType === 'professor' ? 'p' : 'a';
+                                                const value = e.target.value.replace(/[^0-9]/g, ''); // Only numbers
+                                                setFormData({ ...formData, studentNumber: prefix + value });
+                                            }}
+                                            placeholder="123456"
+                                            className="w-full pl-14 pr-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
                                         />
                                     </div>
+                                    <p className="mt-1 text-xs text-gray-500 dark:text-dark-text-muted">
+                                        {formData.accountType === 'professor'
+                                            ? (t('adminPanel.professorNumberHint') || 'Começa com "p" para professor')
+                                            : (t('adminPanel.studentNumberHint') || 'Começa com "a" para aluno')
+                                        }
+                                    </p>
                                 </div>
 
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-2">
-                                        {t('adminPanel.course') || 'Curso'}
-                                    </label>
-                                    <input
-                                        type="text"
-                                        value={formData.course}
-                                        onChange={(e) => setFormData({ ...formData, course: e.target.value })}
-                                        className="w-full px-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
-                                    />
-                                </div>
+                                {formData.accountType === 'student' && (
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-2">
+                                            {t('adminPanel.course') || 'Curso'}
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={formData.course}
+                                            onChange={(e) => setFormData({ ...formData, course: e.target.value })}
+                                            className="w-full px-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
+                                        />
+                                    </div>
+                                )}
                             </div>
                         )}
 
-                        {(formData.accountType === 'teacher' || formData.accountType === 'researcher' || formData.accountType === 'staff' || formData.accountType === 'admin') && (
+                        {(formData.accountType === 'librarian' || formData.accountType === 'admin') && (
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-2">

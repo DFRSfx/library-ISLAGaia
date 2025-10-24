@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Filter, X } from 'lucide-react';
+import { Filter, X, ChevronDown, ChevronUp } from 'lucide-react';
 import { CustomCheckbox } from './CustomCheckbox';
 import { useLanguage } from '../contexts/LanguageContext';
 
@@ -21,6 +21,7 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
   announce
 }) => {
   const { t } = useLanguage();
+  const [isFiltersOpen, setIsFiltersOpen] = useState(false);
 
   type CategoryOption = { id: string; label: string };
 
@@ -143,26 +144,55 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
 
   const hasActiveFilters = Object.values(selectedFilters).some(filter => filter !== '');
 
+  const toggleFilters = () => {
+    setIsFiltersOpen(!isFiltersOpen);
+    announce(isFiltersOpen ? t('filters.collapsed') : t('filters.expanded'));
+  };
+
+  const handleHeaderClick = (e: React.MouseEvent) => {
+    // Only toggle on mobile (screen width < 768px)
+    if (window.innerWidth < 768) {
+      toggleFilters();
+    }
+  };
+
   return (
     <div className="filters-container bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
+      {/* Header - always visible */}
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-dark-text flex items-center">
+        <button
+          onClick={handleHeaderClick}
+          className="md:cursor-default flex items-center min-h-[44px] text-lg font-semibold text-gray-900 dark:text-dark-text md:pointer-events-none focus:outline-none focus:ring-2 focus:ring-isla-primary rounded md:focus:ring-0 transition-[color] -ml-2 pl-2 md:ml-0 md:pl-0"
+          aria-expanded={isFiltersOpen}
+          aria-label={isFiltersOpen ? t('filters.collapse') : t('filters.expand')}
+        >
           <Filter size={20} className="mr-2 text-isla-primary" aria-hidden="true" />
           {t('filters.title')}
-        </h2>
+          {/* Chevron only visible on mobile */}
+          <span className="ml-2 md:hidden">
+            {isFiltersOpen ? <ChevronUp size={20} aria-hidden="true" /> : <ChevronDown size={20} aria-hidden="true" />}
+          </span>
+        </button>
         {hasActiveFilters && (
           <button
             onClick={clearAllFilters}
-            className="text-sm text-isla-primary hover:text-isla-secondary dark:hover:text-isla-accent focus:outline-none focus:ring-2 focus:ring-isla-primary rounded px-2 py-1 transition-colors"
+            className="text-sm text-isla-primary hover:text-isla-secondary dark:hover:text-isla-accent focus:outline-none focus:ring-2 focus:ring-isla-primary rounded px-3 py-2 min-h-[44px] flex items-center transition-[color]"
             aria-label={t('filters.clear')}
           >
-            <X size={16} className="inline mr-1" aria-hidden="true" />
-            {t('filters.clear')}
+            <X size={16} className="mr-1" aria-hidden="true" />
+            <span className="hidden sm:inline">{t('filters.clear')}</span>
           </button>
         )}
       </div>
 
-      <div className="space-y-6">
+      {/* Filters content - collapsible on mobile, always open on desktop */}
+      <div
+        className={`space-y-6 transition-all duration-300 ease-in-out md:block ${
+          isFiltersOpen
+            ? 'block opacity-100 max-h-[2000px]'
+            : 'hidden opacity-0 max-h-0 md:opacity-100 md:max-h-none'
+        }`}
+      >
         {/* Area Filter */}
         <div>
           <h3 className="text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-3">{t('filters.area')}</h3>

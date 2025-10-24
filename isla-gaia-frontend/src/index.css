@@ -216,12 +216,29 @@ body {
 .filters-container {
   background: white;
   border: 1px solid #e2e8f0;
+  overflow: visible !important;
 }
 
 .dark .filters-container {
   background: var(--bg-secondary);
   border: 1px solid var(--border-color);
   color: var(--text-primary);
+}
+
+/* Fix dropdown positioning in filters */
+.filters-container select {
+  position: relative;
+}
+
+/* Ensure dropdowns don't get clipped */
+@media (max-width: 768px) {
+  .filters-container {
+    overflow: visible !important;
+  }
+
+  .filters-container > div {
+    overflow: visible !important;
+  }
 }
 
 /* Form Elements */
@@ -255,13 +272,13 @@ button {
   transition: all 0.2s ease;
 }
 
-.dark button:not(.nav-item) {
-  background: var(--bg-tertiary);
+.dark button:not(.nav-item):not(.text-isla-primary):not(.text-isla-accent) {
+ /* background: var(--bg-tertiary);*/
   color: var(--text-primary);
   border-color: var(--border-color);
 }
 
-.dark button:not(.nav-item):hover {
+.dark button:not(.nav-item):not(.text-isla-primary):not(.text-isla-accent):hover {
   background: var(--bg-secondary);
 }
 
@@ -443,17 +460,41 @@ input[type="radio"]:focus {
 }
 
 /* Button hover effects */
-button:hover:not(:disabled) {
+button:hover:not(:disabled):not(.text-isla-primary):not(.text-isla-accent):not(.breadcrumb button) {
   transform: translateY(-1px);
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
 }
 
-.dark button:hover:not(:disabled) {
+.dark button:hover:not(:disabled):not(.text-isla-primary):not(.text-isla-accent):not(.breadcrumb button) {
   box-shadow: 0 4px 8px var(--shadow-color);
 }
 
-button:active:not(:disabled) {
+button:active:not(:disabled):not(.text-isla-primary):not(.text-isla-accent):not(.breadcrumb button) {
   transform: translateY(0);
+}
+
+/* Back button and breadcrumb links hover - simple color change */
+button.text-isla-primary,
+button.text-isla-accent {
+  transition: color 0.2s ease;
+}
+
+button.text-isla-primary:hover,
+button.text-isla-accent:hover {
+  color: #5c202f !important; /* Isla secondary color in light mode */
+  transform: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+  border: none !important;
+}
+
+.dark button.text-isla-primary:hover,
+.dark button.text-isla-accent:hover {
+  color: white !important;
+  transform: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+  border: none !important;
 }
 
 /* Loading animations */
@@ -558,6 +599,28 @@ button:active:not(:disabled) {
   .container {
     padding-left: 1rem;
     padding-right: 1rem;
+    overflow: visible !important;
+  }
+
+  /* Ensure catalog and area page containers allow overflow for dropdowns */
+  .catalog-container,
+  .area-page,
+  aside[role="complementary"] {
+    overflow: visible !important;
+    width: 100%;
+    margin: 0;
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
+  /* Grid layouts must allow overflow */
+  .grid {
+    overflow: visible !important;
+  }
+
+  /* Force full width for grid column that contains filters */
+  .lg\\:col-span-1 {
+    width: 100% !important;
   }
 
   /* Header Mobile Layout */
@@ -860,8 +923,12 @@ button:active:not(:disabled) {
   }
 
   /* Filters Mobile */
+  .filters-container {
+    overflow: visible !important;
+  }
+
   .filters-container .flex.items-center.justify-between {
-    flex-direction: column;
+    /* flex-direction: column; */
     align-items: stretch;
     gap: 1rem;
   }
@@ -872,6 +939,37 @@ button:active:not(:disabled) {
 
   .filters-container button {
     align-self: flex-end;
+  }
+
+  /* Fix select dropdowns in mobile - align left and ensure visibility */
+  .filters-container select {
+    text-align: left;
+    text-align-last: left;
+    direction: ltr;
+    width: 100% !important;
+    max-width: 100%;
+    margin-left: 0;
+    margin-right: 0;
+    position: relative;
+    left: 0;
+    right: auto;
+  }
+
+  .filters-container select option {
+    text-align: left;
+    direction: ltr;
+  }
+
+  .filters-container > div,
+  .filters-container .space-y-6 {
+    overflow: visible !important;
+  }
+
+  /* Ensure the parent div of select takes full width and is positioned correctly */
+  .filters-container > div > div > div,
+  .filters-container .space-y-6 > div {
+    width: 100%;
+    position: relative;
   }
 
   /* Footer Mobile */
@@ -1101,15 +1199,24 @@ input[type="checkbox"]:focus-visible {
 }
 
 /* 2. Melhorias no Breadcrumb */
-.breadcrumb a {
+.breadcrumb a,
+.breadcrumb button {
   color: var(--isla-primary) !important;
   text-decoration: none;
   transition: color 0.2s ease;
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
 }
 
-.breadcrumb a:hover {
+.breadcrumb a:hover,
+.breadcrumb button:hover {
   color: var(--isla-primary-dark) !important;
-  text-decoration: underline;
+  text-decoration: none;
+  background: transparent !important;
+  transform: none !important;
+  box-shadow: none !important;
 }
 
 .breadcrumb span[aria-current="page"] {
@@ -1119,11 +1226,13 @@ input[type="checkbox"]:focus-visible {
 }
 
 /* Breadcrumb no dark mode */
-.dark .breadcrumb a {
+.dark .breadcrumb a,
+.dark .breadcrumb button {
   color: var(--isla-accent) !important;
 }
 
-.dark .breadcrumb a:hover {
+.dark .breadcrumb a:hover,
+.dark .breadcrumb button:hover {
   color: white !important;
 }
 
@@ -1132,11 +1241,13 @@ input[type="checkbox"]:focus-visible {
 }
 
 /* Breadcrumb em páginas com fundo colorido (áreas) */
-.area-page .breadcrumb a {
+.area-page .breadcrumb a,
+.area-page .breadcrumb button {
   color: rgba(255, 255, 255, 0.8) !important;
 }
 
-.area-page .breadcrumb a:hover {
+.area-page .breadcrumb a:hover,
+.area-page .breadcrumb button:hover {
   color: white !important;
 }
 
@@ -1145,11 +1256,13 @@ input[type="checkbox"]:focus-visible {
 }
 
 /* Databases page breadcrumb */
-.databases-page .breadcrumb a {
+.databases-page .breadcrumb a,
+.databases-page .breadcrumb button {
   color: rgba(255, 255, 255, 0.8) !important;
 }
 
-.databases-page .breadcrumb a:hover {
+.databases-page .breadcrumb a:hover,
+.databases-page .breadcrumb button:hover {
   color: white !important;
 }
 
@@ -1207,12 +1320,14 @@ input[type="checkbox"]:checked {
 }
 
 /* 7. Garantir que os links do breadcrumb são sempre visíveis */
-.breadcrumb a {
+.breadcrumb a,
+.breadcrumb button {
   font-weight: 500;
   position: relative;
 }
 
-.breadcrumb a::after {
+.breadcrumb a::after,
+.breadcrumb button::after {
   content: '';
   position: absolute;
   bottom: -2px;
@@ -1223,7 +1338,8 @@ input[type="checkbox"]:checked {
   transition: width 0.2s ease;
 }
 
-.breadcrumb a:hover::after {
+.breadcrumb a:hover::after,
+.breadcrumb button:hover::after {
   width: 100%;
 }
 
@@ -1343,4 +1459,22 @@ input[type="checkbox"]:checked {
 .dark .scroll-to-top:hover {
   background-color: var(--isla-primary-light);
   box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
+}
+
+/* Toast - Click to dismiss */
+[data-sonner-toast],
+[role="status"],
+.Toaster > div {
+  cursor: pointer !important;
+  user-select: none;
+}
+
+/* Add touch feedback for mobile */
+@media (max-width: 768px) {
+  [data-sonner-toast]:active,
+  [role="status"]:active,
+  .Toaster > div:active {
+    opacity: 0.8;
+    transform: scale(0.98);
+  }
 }

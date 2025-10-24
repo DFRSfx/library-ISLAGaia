@@ -5,7 +5,7 @@ class Book {
     static async findById(id) {
         const [rows] = await pool.execute(
             `SELECT b.id, b.tipo, b.titulo, b.subtitulo, b.resumo, b.isbn, b.ano,
-             b.edicao, b.idioma, b.paginas, b.editora,
+             b.edicao, b.idioma, b.paginas, b.editora, b.stock,
              b.ficheiro_url, b.disponibilidade_status,
              b.created_at, b.updated_at, b.imagens,
              GROUP_CONCAT(DISTINCT a.nome) as autores,
@@ -53,7 +53,8 @@ class Book {
             paginas,
             editora,
             ficheiro_url,
-            imagens
+            imagens,
+            stock
         } = bookData;
 
         const values = [
@@ -68,13 +69,14 @@ class Book {
             paginas ?? null,
             editora ?? null,
             ficheiro_url ?? null,
-            imagens ? JSON.stringify(imagens) : null
+            imagens ? JSON.stringify(imagens) : null,
+            stock ?? 0
         ];
 
         const [result] = await pool.execute(
             `INSERT INTO books
-             (tipo, titulo, subtitulo, resumo, isbn, ano, edicao, idioma, paginas, editora, ficheiro_url, imagens, disponibilidade_status)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'disponivel')`,
+             (tipo, titulo, subtitulo, resumo, isbn, ano, edicao, idioma, paginas, editora, ficheiro_url, imagens, stock, disponibilidade_status)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'disponivel')`,
             values
         );
 
@@ -84,7 +86,7 @@ class Book {
     // 🔹 Pesquisa / listagem com filtros
     static async search(filters = {}, limit = 20, offset = 0) {
         let query = `SELECT b.id, b.tipo, b.titulo, b.subtitulo, b.resumo, b.isbn, b.ano,
-                     b.edicao, b.idioma, b.paginas, b.editora,
+                     b.edicao, b.idioma, b.paginas, b.editora, b.stock,
                      b.ficheiro_url, b.disponibilidade_status,
                      b.created_at, b.updated_at, b.imagens,
                      GROUP_CONCAT(DISTINCT a.nome) as autores,
@@ -173,7 +175,8 @@ class Book {
             paginas,
             editora,
             ficheiro_url,
-            imagens
+            imagens,
+            stock
         } = bookData;
 
         const fields = [];
@@ -189,6 +192,7 @@ class Book {
         if (idioma !== undefined) { fields.push('idioma = ?'); values.push(idioma); }
         if (paginas !== undefined) { fields.push('paginas = ?'); values.push(paginas); }
         if (editora !== undefined) { fields.push('editora = ?'); values.push(editora); }
+        if (stock !== undefined) { fields.push('stock = ?'); values.push(stock); }
 
         if (ficheiro_url !== undefined) { fields.push('ficheiro_url = ?'); values.push(ficheiro_url); }
 

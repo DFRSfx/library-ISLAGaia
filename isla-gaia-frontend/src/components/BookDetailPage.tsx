@@ -38,6 +38,7 @@ interface BookDetails extends ResourceItem {
   subtitulo?: string;
   palavrasChave?: string[];
   imagens?: string[];
+  stock?: number;
 }
 
 export const BookDetailPage: React.FC<BookDetailPageProps> = ({ bookId, onBack, announce }) => {
@@ -110,6 +111,7 @@ export const BookDetailPage: React.FC<BookDetailPageProps> = ({ bookId, onBack, 
           editora: data.editora,
           edicao: data.edicao,
           paginas: data.paginas,
+          stock: data.stock || 0,
           palavrasChave: [],
           formatosDisponiveis: data.ficheiro_url ? ['Físico', 'PDF'] : ['Físico'],
           avaliacaoAcessibilidade: 'N/A',
@@ -284,14 +286,14 @@ export const BookDetailPage: React.FC<BookDetailPageProps> = ({ bookId, onBack, 
                   <>
                     <button
                       onClick={handlePreviousImage}
-                      className="absolute left-2 top-1/2 -translate-y-1/2 p-2 bg-black/50 hover:bg-black/70 text-white rounded-full transition-colors"
+                      className="absolute left-2 top-1/2 -translate-y-[10%] p-2 bg-black/50 hover:bg-black/70 text-white rounded-full transition-colors"
                       aria-label={t('bookDetail.previousImage')}
                     >
                       <ChevronLeft size={20} />
                     </button>
                     <button
                       onClick={handleNextImage}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 p-2 bg-black/50 hover:bg-black/70 text-white rounded-full transition-colors"
+                      className="absolute right-2 top-1/2 -translate-y-[10%] p-2 bg-black/50 hover:bg-black/70 text-white rounded-full transition-colors"
                       aria-label={t('bookDetail.nextImage')}
                     >
                       <ChevronRight size={20} />
@@ -361,9 +363,11 @@ export const BookDetailPage: React.FC<BookDetailPageProps> = ({ bookId, onBack, 
 
             {/* Availability Status */}
             <div className="flex items-center mb-6">
-              {getAvailabilityIcon(book.disponibilidade)}
+              {getAvailabilityIcon(book.stock && book.stock > 0 ? 'disponivel' : 'emprestado')}
               <span className="ml-2 font-semibold text-gray-900 dark:text-dark-text">
-                {translateAvailability(book.disponibilidade)}
+                {book.stock && book.stock > 0
+                  ? `${translateAvailability('disponivel')} - ${book.stock} ${book.stock === 1 ? (t('bookDetail.copy') || 'exemplar') : (t('bookDetail.copies') || 'exemplares')}`
+                  : translateAvailability('emprestado')}
               </span>
             </div>
 
@@ -478,6 +482,16 @@ export const BookDetailPage: React.FC<BookDetailPageProps> = ({ bookId, onBack, 
                   <div>
                     <p className="text-sm text-gray-500 dark:text-dark-text-muted">{t('bookDetail.pages')}</p>
                     <p className="font-medium text-gray-900 dark:text-dark-text">{book.paginas}</p>
+                  </div>
+                </div>
+              )}
+
+              {book.stock !== undefined && (
+                <div className="flex items-start">
+                  <Book size={18} className="mr-3 mt-1 text-gray-500 flex-shrink-0" />
+                  <div>
+                    <p className="text-sm text-gray-500 dark:text-dark-text-muted">{t('bookDetail.availableCopies') || 'Exemplares Disponíveis'}</p>
+                    <p className="font-medium text-gray-900 dark:text-dark-text">{book.stock}</p>
                   </div>
                 </div>
               )}

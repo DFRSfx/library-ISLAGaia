@@ -46,8 +46,8 @@ export const Navigation: React.FC<NavigationProps> = ({
         if (response.ok) {
           const data = await response.json();
 
-          // Get up to 4 categories
-          const categoriesArray = data.slice(0, 4).map((cat: any) => ({
+          // Get up to 6 categories (increased from 4)
+          const categoriesArray = data.slice(0, 6).map((cat: any) => ({
             id: cat.id,
             name: cat.nome
           }));
@@ -80,7 +80,7 @@ export const Navigation: React.FC<NavigationProps> = ({
     ...(user ? [
       {
         id: user.accountType === 'admin' ? 'admin' : 'profile',
-        label: user.accountType === 'admin' ? t('admin.title') : t('userProfile.title'),
+        label: user.accountType === 'admin' ? t('adminPanel.title') : t('userProfile.title'),
         shortLabel: user.accountType === 'admin' ? 'Admin' : t('header.profile').split(' ')[0],
         icon: user.accountType === 'admin' ? Settings : User
       }

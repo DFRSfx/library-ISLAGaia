@@ -27,11 +27,15 @@ class Loan {
 
     static async findByUserId(userId) {
         const [rows] = await pool.execute(
-            `SELECT l.*, c.codigo_exemplar, b.titulo, b.tipo
+            `SELECT l.*, c.codigo_exemplar, b.titulo, b.tipo, b.id as book_id,
+                    GROUP_CONCAT(DISTINCT a.nome ORDER BY a.nome SEPARATOR ', ') as autores
              FROM loan l
              INNER JOIN copy c ON l.copy_id = c.id
              INNER JOIN books b ON c.book_id = b.id
+             LEFT JOIN book_author ba ON b.id = ba.book_id
+             LEFT JOIN authors a ON ba.author_id = a.id
              WHERE l.user_id = ? AND l.estado IN ('activo', 'atrasado')
+             GROUP BY l.id, c.codigo_exemplar, b.titulo, b.tipo, b.id
              ORDER BY l.data_fim_prevista ASC`,
             [userId]
         );

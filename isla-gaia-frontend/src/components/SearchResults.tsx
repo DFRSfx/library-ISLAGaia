@@ -161,18 +161,18 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
 
     // Verifica por palavras-chave ao invés de strings exatas
     if (normalizedAvailability.includes('disponivel') || normalizedAvailability.includes('available')) {
-      return 'text-green-600 bg-green-50 dark:text-green-400 dark:bg-green-900/20';
+      return 'text-green-800 bg-green-50 dark:text-green-300 dark:bg-green-900/30';
     }
     if (normalizedAvailability.includes('emprestado') || normalizedAvailability.includes('borrowed')) {
-      return 'text-red-600 bg-red-50 dark:text-red-400 dark:bg-red-900/20';
+      return 'text-red-800 bg-red-50 dark:text-red-300 dark:bg-red-900/30';
     }
     if (normalizedAvailability.includes('digital')) {
-      return 'text-blue-600 bg-blue-50 dark:text-blue-400 dark:bg-blue-900/20';
+      return 'text-blue-800 bg-blue-50 dark:text-blue-300 dark:bg-blue-900/30';
     }
     if (normalizedAvailability.includes('reservado') || normalizedAvailability.includes('reserved')) {
-      return 'text-yellow-600 bg-yellow-50 dark:text-yellow-400 dark:bg-yellow-900/20';
+      return 'text-yellow-800 bg-yellow-50 dark:text-yellow-300 dark:bg-yellow-900/30';
     }
-    return 'text-gray-600 bg-gray-50 dark:text-gray-400 dark:bg-gray-800';
+    return 'text-gray-700 bg-gray-50 dark:text-gray-300 dark:bg-gray-800';
   };
 
   const handlePageChange = (page: number) => {
@@ -223,9 +223,9 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
       {/* Results Header */}
       <div className="flex flex-col space-y-4 mb-6">
         <div>
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-dark-text">
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-dark-text">
             {query ? `${t('results.found').split(' ')[0]} ${query}` : t('results.generalCatalog')}
-          </h2>
+          </h1>
           <p className="text-sm text-gray-600 dark:text-dark-text-secondary mt-1">
             {results.length} {results.length === 1 ? t('results.resourceFound') : t('results.resourcesFound')}
           </p>
@@ -300,9 +300,9 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
                 </div>
 
                 <div className="flex-1 min-w-0">
-                  <h3 id={`result-title-${item.id}`} className="text-base font-semibold text-gray-900 dark:text-dark-text mb-2 line-clamp-2">
+                  <h2 id={`result-title-${item.id}`} className="text-base font-semibold text-gray-900 dark:text-dark-text mb-2 line-clamp-2">
                     {item.titulo}
-                  </h3>
+                  </h2>
 
                   <div id={`result-meta-${item.id}`} className="text-xs text-gray-600 dark:text-dark-text-secondary space-y-1 mb-2">
                     <p><strong>{t('common.authors')}:</strong> {item.autores.join(', ')}</p>
@@ -310,8 +310,14 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
                   </div>
 
                   <div className="flex items-center justify-between mt-3">
-                    <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${getAvailabilityColor(item.disponibilidade)}`}>
-                      {translateValue(item.disponibilidade, 'disponibilidade')}
+                    <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
+                      item.stock !== undefined && item.stock > 0
+                        ? 'text-green-800 bg-green-50 dark:text-green-300 dark:bg-green-900/30'
+                        : 'text-red-800 bg-red-50 dark:text-red-300 dark:bg-red-900/30'
+                    }`}>
+                      {item.stock !== undefined && item.stock > 0
+                        ? `${t('common.available')} (${item.stock})`
+                        : t('common.unavailable') || 'Indisponível'}
                     </span>
 
                     <div className="flex items-center space-x-1" onClick={(e) => e.stopPropagation()}>
@@ -361,9 +367,9 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
                 </div>
 
                 <div className="flex-1 min-w-0">
-                  <h3 id={`result-title-${item.id}-desktop`} className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-2">
+                  <h2 id={`result-title-${item.id}-desktop`} className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-2">
                     {item.titulo}
-                  </h3>
+                  </h2>
 
                   <div id={`result-meta-${item.id}-desktop`} className="text-sm text-gray-600 dark:text-dark-text-secondary space-y-1">
                     <p><strong>{t('common.authors')}:</strong> {item.autores.join(', ')}</p>
@@ -376,8 +382,14 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
                   </p>
 
                   <div className="flex items-center justify-between mt-4">
-                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getAvailabilityColor(item.disponibilidade)}`}>
-                      {translateValue(item.disponibilidade, 'disponibilidade')}
+                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                      item.stock !== undefined && item.stock > 0
+                        ? 'text-green-800 bg-green-50 dark:text-green-300 dark:bg-green-900/30'
+                        : 'text-red-800 bg-red-50 dark:text-red-300 dark:bg-red-900/30'
+                    }`}>
+                      {item.stock !== undefined && item.stock > 0
+                        ? `${t('common.available')} (${item.stock})`
+                        : t('common.unavailable') || 'Indisponível'}
                     </span>
 
                     <div className="flex items-center space-x-2" onClick={(e) => e.stopPropagation()}>
@@ -426,7 +438,7 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
       {results.length === 0 && (
         <div className="text-center py-12">
           <BookOpen size={48} className="mx-auto text-gray-400 dark:text-dark-text-muted mb-4" />
-          <h3 className="text-lg font-medium text-gray-900 dark:text-dark-text mb-2">Nenhum resultado encontrado</h3>
+          <h2 className="text-lg font-medium text-gray-900 dark:text-dark-text mb-2">Nenhum resultado encontrado</h2>
           <p className="text-gray-600 dark:text-dark-text-secondary">
             Tente ajustar os filtros ou termo de pesquisa.
           </p>

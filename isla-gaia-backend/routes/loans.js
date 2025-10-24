@@ -4,6 +4,7 @@ const Loan = require('../models/Loan');
 const Reservation = require('../models/Reservation');
 const Fine = require('../models/Fine');
 const User = require('../models/User');
+const pool = require('../config/database');
 const { authenticateToken, requireLibrarian } = require('../middleware/auth');
 const router = express.Router();
 
@@ -111,6 +112,48 @@ router.get('/my-loans', authenticateToken, async (req, res) => {
         res.json(loans);
     } catch (error) {
         console.error('Erro ao buscar empréstimos:', error);
+        res.status(500).json({ error: 'Erro interno do servidor' });
+    }
+});
+
+// Histórico de empréstimos com paginação
+router.get('/history', authenticateToken, async (req, res) => {
+    try {
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 10;
+        const offset = (page - 1) * limit;
+        const userId = req.user.id;
+
+        // Buscar TODOS os empréstimos do utilizador (incluindo devolvidos)
+        const [rows] = await pool.execute(
+            `SELECT l.*, c.codigo_exemplar, b.titulo, b.tipo, b.id as book_id,
+                    GROUP_CONCAT(DISTINCT a.nome ORDER BY a.nome SEPARATOR ', ') as autores
+             FROM loan l
+             INNER JOIN copy c ON l.copy_id = c.id
+             INNER JOIN books b ON c.book_id = b.id
+             LEFT JOIN book_author ba ON b.id = ba.book_id
+             LEFT JOIN authors a ON ba.author_id = a.id
+             WHERE l.user_id = ?
+             GROUP BY l.id, c.codigo_exemplar, b.titulo, b.tipo, b.id
+             ORDER BY l.data_inicio DESC`,
+            [userId]
+        );
+
+        // Calcular total e aplicar paginação
+        const total = rows.length;
+        const paginatedLoans = rows.slice(offset, offset + limit);
+
+        res.json({
+            loans: paginatedLoans,
+            pagination: {
+                currentPage: page,
+                totalPages: Math.ceil(total / limit),
+                totalItems: total,
+                itemsPerPage: limit
+            }
+        });
+    } catch (error) {
+        console.error('Erro ao buscar histórico:', error);
         res.status(500).json({ error: 'Erro interno do servidor' });
     }
 });

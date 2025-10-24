@@ -18,6 +18,7 @@ interface BookItem {
     autores?: string;
     categorias?: string;
     disponibilidade_status: string;
+    stock?: number;
     created_at: string;
 }
 
@@ -110,13 +111,13 @@ export const ViewBookModal: React.FC<ViewBookModalProps> = ({ isOpen, onClose, b
                                             <>
                                                 <button
                                                     onClick={prevImage}
-                                                    className="absolute left-2 top-1/2 -translate-y-1/2 bg-black bg-opacity-50 hover:bg-opacity-70 text-white rounded-full p-2"
+                                                    className="absolute left-2 top-1/2 -translate-y-[10%] bg-black bg-opacity-50 hover:bg-opacity-70 text-white rounded-full p-2"
                                                 >
                                                     <ChevronLeft size={24} />
                                                 </button>
                                                 <button
                                                     onClick={nextImage}
-                                                    className="absolute right-2 top-1/2 -translate-y-1/2 bg-black bg-opacity-50 hover:bg-opacity-70 text-white rounded-full p-2"
+                                                    className="absolute right-2 top-1/2 -translate-y-[10%] bg-black bg-opacity-50 hover:bg-opacity-70 text-white rounded-full p-2"
                                                 >
                                                     <ChevronRight size={24} />
                                                 </button>
@@ -172,11 +173,17 @@ export const ViewBookModal: React.FC<ViewBookModalProps> = ({ isOpen, onClose, b
                                 <InfoItem
                                     label={t('common.status') || 'Estado'}
                                     value={
-                                        book.disponibilidade_status === 'disponivel' ? t('common.available') || 'Disponível' :
-                                        book.disponibilidade_status === 'emprestado' ? t('adminPanel.borrowed') || 'Emprestado' :
-                                        book.disponibilidade_status
+                                        book.stock && book.stock > 0
+                                            ? `${t('common.available') || 'Disponível'} (${book.stock})`
+                                            : (t('common.unavailable') || 'Indisponível')
                                     }
                                 />
+                                {book.stock !== undefined && (
+                                    <InfoItem 
+                                        label={t('adminPanel.stock') || 'Stock'} 
+                                        value={book.stock.toString()} 
+                                    />
+                                )}
                                 {book.isbn && <InfoItem label="ISBN" value={book.isbn} />}
                                 {book.ano && <InfoItem label={t('common.year') || 'Ano'} value={book.ano.toString()} />}
                                 {book.edicao && <InfoItem label={t('adminPanel.edition') || 'Edição'} value={book.edicao} />}

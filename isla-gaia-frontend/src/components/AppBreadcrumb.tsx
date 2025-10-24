@@ -21,7 +21,6 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({ items, className = '' })
                     <li key={index} className="breadcrumb-item">
                         {item.current ? (
                             <span
-                                className="text-white"
                                 aria-current="page"
                             >
                                 {item.label}
@@ -30,21 +29,21 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({ items, className = '' })
                             item.onClick ? (
                                 <button
                                     onClick={item.onClick}
-                                    className="text-isla-primary dark:text-isla-primary hover:text-isla-accent transition-colors"
+                                    className="hover:underline transition-colors"
                                 >
                                     {item.label}
                                 </button>
                             ) : (
                                 <a
                                     href={item.href || '#'}
-                                    className="text-isla-primary dark:text-isla-primary hover:text-isla-accent transition-colors"
+                                    className="hover:underline transition-colors"
                                 >
                                     {item.label}
                                 </a>
                             )
                         )}
                         {index < items.length - 1 && (
-                            <span className="breadcrumb-separator text-gray-400 mx-2" aria-hidden="true">/</span>
+                            <span className="breadcrumb-separator mx-2" aria-hidden="true">/</span>
                         )}
                     </li>
                 ))}
@@ -105,6 +104,9 @@ export const AppBreadcrumb: React.FC<{
                 break;
             case 'profile':
                 items.push({ label: t('userProfile.title'), current: true });
+                break;
+            case 'admin':
+                items.push({ label: t('adminPanel.title'), current: true });
                 break;
             case 'help':
                 items.push({ label: t('help.title'), current: true });

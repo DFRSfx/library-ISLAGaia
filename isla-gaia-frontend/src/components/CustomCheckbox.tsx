@@ -44,13 +44,14 @@ export const CustomCheckbox: React.FC<CustomCheckboxProps> = ({
                 <div
                     role="checkbox"
                     aria-checked={checked}
+                    aria-label={ariaLabel || label}
                     tabIndex={disabled ? -1 : 0}
                     onKeyDown={handleKeyDown}
                     className={`
             custom-checkbox
-            w-5 h-5 
-            border-2 rounded 
-            transition-all duration-200 
+            w-5 h-5
+            border-2 rounded
+            transition-all duration-200
             flex items-center justify-center
             ${checked
                             ? 'bg-isla-primary border-isla-primary dark:bg-isla-primary dark:border-isla-primary'

@@ -32,6 +32,7 @@ interface BookItem {
     categorias?: string;
     categoria_ids?: string;
     disponibilidade_status: string;
+    stock?: number;
 }
 
 interface EditBookModalProps {
@@ -61,6 +62,7 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
         idioma: 'portuguese',
         paginas: '',
         editora: '',
+        stock: '1',
         categories: [] as number[],
         authors: [] as number[],
         images: [] as string[]
@@ -141,6 +143,7 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
             idioma: book.idioma || 'portuguese',
             paginas: book.paginas ? book.paginas.toString() : '',
             editora: book.editora || '',
+            stock: book.stock !== undefined ? book.stock.toString() : '0',
             categories: categoryIds,
             authors: authorIds,
             images: images
@@ -228,6 +231,7 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
                 ...formData,
                 ano: formData.ano ? parseInt(formData.ano) : undefined,
                 paginas: formData.paginas ? parseInt(formData.paginas) : undefined,
+                stock: formData.stock ? parseInt(formData.stock) : 0,
                 imagens: JSON.stringify(formData.images) // Convert images array to JSON string
             };
 
@@ -545,6 +549,21 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
                                 value={formData.editora}
                                 onChange={(e) => setFormData({ ...formData, editora: e.target.value })}
                                 className="w-full px-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
+                            />
+                        </div>
+
+                        {/* Stock */}
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-2">
+                                {t('adminPanel.stock') || 'Stock'} *
+                            </label>
+                            <input
+                                type="number"
+                                min="0"
+                                value={formData.stock}
+                                onChange={(e) => setFormData({ ...formData, stock: e.target.value })}
+                                className="w-full px-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
+                                required
                             />
                         </div>
                     </div>

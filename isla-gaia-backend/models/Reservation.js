@@ -25,10 +25,18 @@ class Reservation {
 
     static async findByUserId(userId) {
         const [rows] = await pool.execute(
-            `SELECT r.*, b.titulo, b.tipo
+            `SELECT r.*, b.titulo, b.tipo,
+                    GROUP_CONCAT(DISTINCT a.nome ORDER BY a.nome SEPARATOR ', ') as autores,
+                    (SELECT COUNT(*) + 1 FROM reservation r2 
+                     WHERE r2.book_id = r.book_id 
+                     AND r2.estado = 'pendente' 
+                     AND r2.data_reserva < r.data_reserva) as position
              FROM reservation r
              INNER JOIN books b ON r.book_id = b.id
+             LEFT JOIN book_author ba ON b.id = ba.book_id
+             LEFT JOIN authors a ON ba.author_id = a.id
              WHERE r.user_id = ? AND r.estado = 'pendente'
+             GROUP BY r.id, b.titulo, b.tipo
              ORDER BY r.data_reserva ASC`,
             [userId]
         );

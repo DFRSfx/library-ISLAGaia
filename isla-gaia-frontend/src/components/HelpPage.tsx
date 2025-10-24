@@ -250,7 +250,7 @@ export const HelpPage: React.FC = () => {
         </div>
 
         {/* Contact Section */}
-        <div className="bg-gradient-to-br from-isla-primary/10 to-isla-accent/10 dark:from-isla-primary/20 dark:to-isla-accent/20 rounded-lg border-2 border-isla-primary/30 p-8">
+        <div id="contact-section" className="bg-gradient-to-br from-isla-primary/10 to-isla-accent/10 dark:from-isla-primary/20 dark:to-isla-accent/20 rounded-lg border-2 border-isla-primary/30 p-8">
           <h3 className="text-2xl font-bold text-gray-900 dark:text-dark-text mb-3 flex items-center">
             <svg className="w-7 h-7 mr-3 text-isla-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z" />

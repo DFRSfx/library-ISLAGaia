@@ -17,6 +17,14 @@ const requireAdmin = (req, res, next) => {
     next();
 };
 
+// Middleware para verificar se é admin ou bibliotecário
+const requireAdminOrLibrarian = (req, res, next) => {
+    if (req.user.role !== 'ADMIN' && req.user.role !== 'LIBRARIAN') {
+        return res.status(403).json({ error: 'Acesso negado. Apenas administradores e bibliotecários.' });
+    }
+    next();
+};
+
 // Dashboard - Estatísticas gerais
 router.get('/dashboard', authenticateToken, requireAdmin, async (req, res) => {
     try {
@@ -435,7 +443,7 @@ router.post('/users/:identifier/reset-password', authenticateToken, requireAdmin
 });
 
 // Listar empréstimos com paginação e filtros
-router.get('/loans', authenticateToken, requireAdmin, [
+router.get('/loans', authenticateToken, requireAdminOrLibrarian, [
     query('page').optional().isInt({ min: 1 }),
     query('limit').optional().isInt({ min: 1, max: 100 }),
     query('status').optional().trim(),
@@ -536,8 +544,119 @@ router.get('/loans', authenticateToken, requireAdmin, [
     }
 });
 
+// Criar empréstimo
+router.post('/loans', authenticateToken, requireAdminOrLibrarian, [
+    body('user_id').isInt({ min: 1 }),
+    body('resource_id').isInt({ min: 1 }),
+    body('due_date').optional().isISO8601(),
+    body('notes').optional().trim()
+], async (req, res) => {
+    try {
+        const errors = validationResult(req);
+        if (!errors.isEmpty()) {
+            return res.status(400).json({ errors: errors.array() });
+        }
+
+        const { user_id, resource_id, due_date, notes } = req.body;
+
+        // Verificar se o usuário existe
+        const [userResult] = await db.query(
+            'SELECT id, nome FROM users WHERE id = ? AND estado = "activo"',
+            [user_id]
+        );
+
+        if (userResult.length === 0) {
+            return res.status(404).json({ error: 'Utilizador não encontrado ou inativo' });
+        }
+
+        // Verificar se o livro existe e tem stock
+        const [bookResult] = await db.query(
+            'SELECT id, titulo, stock FROM books WHERE id = ?',
+            [resource_id]
+        );
+
+        if (bookResult.length === 0) {
+            return res.status(404).json({ error: 'Livro não encontrado' });
+        }
+
+        const book = bookResult[0];
+
+        // Verificar stock disponível
+        if (book.stock <= 0) {
+            return res.status(400).json({ error: 'Não há exemplares disponíveis em stock' });
+        }
+
+        // Buscar um exemplar disponível
+        let [availableCopy] = await db.query(
+            'SELECT id FROM copy WHERE book_id = ? AND ativo = TRUE LIMIT 1',
+            [resource_id]
+        );
+
+        let copyId;
+
+        // Se não existir exemplar disponível, criar um novo
+        if (availableCopy.length === 0) {
+            // Verificar se existe algum exemplar para este livro
+            const [existingCopies] = await db.query(
+                'SELECT COUNT(*) as count FROM copy WHERE book_id = ?',
+                [resource_id]
+            );
+
+            // Criar um novo exemplar
+            const copyNumber = existingCopies[0].count + 1;
+            const codigoExemplar = `${resource_id}-${copyNumber}`;
+
+            const [newCopy] = await db.query(
+                `INSERT INTO copy (book_id, codigo_exemplar, localizacao_fisica, estado, ativo)
+                 VALUES (?, ?, 'Biblioteca Principal', 'bom', TRUE)`,
+                [resource_id, codigoExemplar]
+            );
+            copyId = newCopy.insertId;
+        } else {
+            copyId = availableCopy[0].id;
+        }
+
+        // Calcular data de devolução (15 dias padrão se não fornecida)
+        let dueDateValue = due_date;
+        if (!dueDateValue) {
+            const defaultDueDate = new Date();
+            defaultDueDate.setDate(defaultDueDate.getDate() + 15);
+            dueDateValue = defaultDueDate.toISOString().split('T')[0];
+        }
+
+        // Criar empréstimo
+        const [loanResult] = await db.query(
+            `INSERT INTO loan (user_id, copy_id, data_inicio, data_fim_prevista, estado)
+             VALUES (?, ?, NOW(), ?, 'activo')`,
+            [user_id, copyId, dueDateValue]
+        );
+
+        // Marcar exemplar como indisponível
+        await db.query(
+            'UPDATE copy SET ativo = FALSE WHERE id = ?',
+            [copyId]
+        );
+
+        // Decrementar stock e atualizar status do livro
+        await db.query(
+            'UPDATE books SET stock = stock - 1, disponibilidade_status = IF(stock - 1 = 0, "emprestado", "disponivel") WHERE id = ?',
+            [resource_id]
+        );
+
+        res.status(201).json({
+            message: 'Empréstimo criado com sucesso',
+            loanId: loanResult.insertId,
+            dueDate: dueDateValue
+        });
+
+    } catch (error) {
+        console.error('Erro ao criar empréstimo:', error);
+        res.status(500).json({ error: 'Erro interno do servidor', details: error.message });
+    }
+});
+
 // Devolver empréstimo
-router.post('/loans/:id/return', authenticateToken, requireAdmin, [
+router.post('/loans/:id/return', authenticateToken, requireAdminOrLibrarian, [
     param('id').isInt(),
     body('notes').optional().trim()
 ], async (req, res) => {
@@ -581,17 +700,12 @@ router.post('/loans/:id/return', authenticateToken, requireAdmin, [
             WHERE id = ?
         `, [loan.copy_id]);
 
-        // Atualizar status do livro se necessário
+        // Incrementar stock e atualizar status do livro
         await db.query(`
-            UPDATE books b
-            SET disponibilidade_status = 'disponivel'
-            WHERE b.id = ?
-            AND NOT EXISTS (
-                SELECT 1 FROM loan l2
-                JOIN copy c2 ON l2.copy_id = c2.id
-                WHERE c2.book_id = b.id
-                AND l2.estado IN ('activo', 'atrasado')
-            )
+            UPDATE books
+            SET stock = stock + 1,
+                disponibilidade_status = 'disponivel'
+            WHERE id = ?
         `, [loan.book_id]);
 
         res.json({ message: 'Empréstimo devolvido com sucesso' });
