@@ -1,0 +1,244 @@
+import React, { useState } from 'react';
+import { Search, User, LogIn, LogOut, Menu, X } from 'lucide-react';
+
+interface HeaderProps {
+  searchQuery: string;
+  setSearchQuery: (query: string) => void;
+  user: any;
+  setUser: (user: any) => void;
+  announce: (message: string) => void;
+  currentView: string;
+  setCurrentView: (view: string) => void;
+}
+
+export const Header: React.FC<HeaderProps> = ({
+  searchQuery,
+  setSearchQuery,
+  user,
+  setUser,
+  announce,
+  currentView,
+  setCurrentView
+}) => {
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  const handleLogin = () => {
+    setUser({ name: 'Maria Silva', type: 'Estudante' });
+    announce('Login realizado com sucesso');
+    setIsMobileMenuOpen(false);
+  };
+
+  const handleLogout = () => {
+    setUser(null);
+    announce('Logout realizado com sucesso');
+    setIsMobileMenuOpen(false);
+  };
+
+  const toggleMobileMenu = () => {
+    setIsMobileMenuOpen(!isMobileMenuOpen);
+    announce(isMobileMenuOpen ? 'Menu fechado' : 'Menu aberto');
+  };
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (searchQuery.trim()) {
+      // Navegar para o catálogo se não estivermos já lá
+      if (currentView !== 'catalog') {
+        setCurrentView('catalog');
+      }
+      announce(`Pesquisando por "${searchQuery}" no catálogo`);
+    }
+  };
+
+  const handleSearchChange = (value: string) => {
+    setSearchQuery(value);
+    // Se há uma pesquisa ativa e não estamos no catálogo, navegar para lá
+    if (value.trim() && currentView !== 'catalog') {
+      setCurrentView('catalog');
+      announce('Navegando para o catálogo');
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      handleSearchSubmit(e as any);
+    }
+  };
+
+  return (
+    <header className="header bg-white dark:bg-dark-bg-secondary shadow-lg border-b border-gray-200 dark:border-dark-border" role="banner">
+      <div className="container mx-auto px-4 py-4">
+        {/* Desktop Layout */}
+        <div className="hidden md:flex items-center justify-between">
+          {/* Logo */}
+          <div className="logo">
+            <a
+              href="/"
+              onClick={(e) => {
+                e.preventDefault();
+                setCurrentView('catalog');
+                announce('Navegando para a página inicial');
+              }}
+              className="flex items-center hover:opacity-90 focus:opacity-90 focus:outline-2 focus:outline-isla-primary transition-opacity"
+              aria-label="ISLA Gaia - Biblioteca Digital - Página inicial"
+            >
+              <img
+                src="/isla-gaia-logo.svg"
+                alt="ISLA Gaia"
+                className="h-20 w-auto dark:hidden"
+              />
+              <img
+                src="/isla-gaia-logo-dark.svg"
+                alt="ISLA Gaia"
+                className="h-20 w-auto hidden dark:block"
+              />
+            </a>
+            <p className="text-base font-medium text-gray-600 dark:text-dark-text-secondary ml-1 mt-1">Biblioteca Digital</p>
+          </div>
+
+          {/* Global Search */}
+          <div className="search-container flex-1 max-w-2xl mx-8">
+            <form onSubmit={handleSearchSubmit} className="relative">
+              <label htmlFor="global-search" className="sr-only">
+                Pesquisar no catálogo da biblioteca
+              </label>
+              <input
+                id="global-search"
+                type="search"
+                value={searchQuery}
+                onChange={(e) => handleSearchChange(e.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder="Pesquisar livros, artigos, teses..."
+                className="w-full px-4 py-3 pl-12 pr-4 text-gray-900 dark:text-dark-text bg-gray-50 dark:bg-dark-bg-tertiary border-2 border-gray-200 dark:border-dark-border rounded-lg focus:border-isla-primary focus:outline-none focus:ring-2 focus:ring-isla-primary/20 shadow-sm transition-all duration-200"
+                aria-describedby="search-help"
+              />
+              <button
+                type="submit"
+                className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-dark-text-muted hover:text-isla-primary dark:hover:text-isla-accent transition-colors"
+                aria-label="Executar pesquisa"
+              >
+                <Search size={20} />
+              </button>
+              <div id="search-help" className="sr-only">
+                Digite sua pesquisa e pressione Enter ou clique no botão de pesquisa
+              </div>
+            </form>
+          </div>
+
+          {/* User Area */}
+          <div className="user-area">
+            {user ? (
+              <div className="flex items-center space-x-4">
+                <div className="text-right">
+                  <p className="text-sm font-medium text-gray-900 dark:text-dark-text">{user.name}</p>
+                  <p className="text-xs text-gray-600 dark:text-dark-text-secondary">{user.type}</p>
+                </div>
+                <button
+                  onClick={handleLogout}
+                  className="p-3 text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary transition-colors"
+                  aria-label="Fazer logout"
+                >
+                  <LogOut size={20} />
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={handleLogin}
+                className="flex items-center space-x-2 px-4 py-2 bg-isla-primary text-white hover:bg-isla-primary-dark rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary/20 transition-colors shadow-sm"
+                aria-label="Fazer login"
+              >
+                <LogIn size={20} />
+                <span>Entrar</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Mobile Layout */}
+        <div className="md:hidden">
+          {/* Top Row - Logo and Login Button */}
+          <div className="flex items-center justify-between mb-4">
+            <div className="logo">
+              <a
+                href="/"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setCurrentView('catalog');
+                  announce('Navegando para a página inicial');
+                }}
+                className="flex items-center hover:opacity-90 focus:opacity-90 focus:outline-2 focus:outline-isla-primary transition-opacity"
+                aria-label="ISLA Gaia - Biblioteca Digital - Página inicial"
+              >
+                <img
+                  src="/isla-gaia-logo.svg"
+                  alt="ISLA Gaia"
+                  className="h-12 w-auto dark:hidden"
+                />
+                <img
+                  src="/isla-gaia-logo-dark.svg"
+                  alt="ISLA Gaia"
+                  className="h-12 w-auto hidden dark:block"
+                />
+
+              </a>
+              <p className="text-xs font-medium text-gray-600 dark:text-dark-text-secondary ml-1">Biblioteca Digital</p>
+            </div>
+
+            {/* User Area Mobile */}
+            <div className="user-area">
+              {user ? (
+                <div className="flex items-center space-x-2">
+                  <div className="text-right">
+                    <p className="text-xs font-medium text-gray-900 dark:text-dark-text">{user.name}</p>
+                    <p className="text-xs text-gray-600 dark:text-dark-text-secondary">{user.type}</p>
+                  </div>
+                  <button
+                    onClick={handleLogout}
+                    className="p-2 text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary transition-colors"
+                    aria-label="Fazer logout"
+                  >
+                    <LogOut size={18} />
+                  </button>
+                </div>
+              ) : (
+                <button
+                  onClick={handleLogin}
+                  className="flex items-center space-x-1 px-3 py-2 bg-isla-primary text-white hover:bg-isla-primary-dark rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary/20 transition-colors shadow-sm text-sm"
+                  aria-label="Fazer login"
+                >
+                  <LogIn size={16} />
+                  <span>Entrar</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Search Bar - Always Visible on Mobile */}
+          <div className="search-container">
+            <form onSubmit={handleSearchSubmit} className="relative">
+              <label htmlFor="global-search-mobile" className="sr-only">
+                Pesquisar no catálogo da biblioteca
+              </label>
+              <input
+                id="global-search-mobile"
+                type="search"
+                value={searchQuery}
+                onChange={(e) => handleSearchChange(e.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder="Pesquisar..."
+                className="w-full px-4 py-3 pl-12 pr-4 text-gray-900 dark:text-dark-text bg-gray-50 dark:bg-dark-bg-tertiary border-2 border-gray-200 dark:border-dark-border rounded-lg focus:border-isla-primary focus:outline-none focus:ring-2 focus:ring-isla-primary/20 shadow-sm transition-all duration-200 text-base"
+              />
+              <button
+                type="submit"
+                className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-dark-text-muted hover:text-isla-primary dark:hover:text-isla-accent transition-colors"
+                aria-label="Executar pesquisa"
+              >
+                <Search size={20} />
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+};

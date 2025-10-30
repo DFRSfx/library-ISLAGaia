@@ -1,1 +1,0 @@
-Adicionar funcionalidade de abrir detalhes de um livro nos outros catálogos
