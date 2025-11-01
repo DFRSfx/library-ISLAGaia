@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Search, User, LogIn, LogOut, Shield } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Search, User, LogIn, LogOut, Shield, Moon, Sun } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 
 interface HeaderProps {
@@ -11,6 +12,8 @@ interface HeaderProps {
   announce: (message: string) => void;
   currentView: string;
   setCurrentView: (view: string) => void;
+  darkMode?: boolean;
+  setDarkMode?: (enabled: boolean) => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -21,10 +24,20 @@ export const Header: React.FC<HeaderProps> = ({
   onLogout,
   announce,
   currentView,
-  setCurrentView
+  setCurrentView,
+  darkMode,
+  setDarkMode
 }) => {
   const [isLanguageMenuOpen, setIsLanguageMenuOpen] = useState(false);
   const { language, setLanguage, t } = useLanguage();
+
+  const toggleDarkMode = () => {
+    if (setDarkMode && darkMode !== undefined) {
+      const newState = !darkMode;
+      setDarkMode(newState);
+      announce(newState ? (t('accessibility.darkModeActive') || 'Modo escuro ativado') : (t('accessibility.lightModeActive') || 'Modo claro ativado'));
+    }
+  };
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -66,13 +79,9 @@ export const Header: React.FC<HeaderProps> = ({
         <div className="hidden md:flex items-center justify-between">
           {/* Logo */}
           <div className="logo">
-            <a
-              href="/"
-              onClick={(e) => {
-                e.preventDefault();
-                setCurrentView('catalog');
-                announce('Navegando para a página inicial');
-              }}
+            <Link
+              to="/"
+              onClick={() => announce('Navegando para a página inicial')}
               className="flex items-center hover:opacity-90 focus:opacity-90 focus:outline-2 focus:outline-isla-primary transition-opacity"
               aria-label="ISLA Gaia - Biblioteca Digital - Página inicial"
             >
@@ -86,7 +95,7 @@ export const Header: React.FC<HeaderProps> = ({
                 alt="ISLA Gaia"
                 className="h-20 w-auto hidden dark:block"
               />
-            </a>
+            </Link>
             <p className="text-xl font-medium text-gray-600 dark:text-dark-text-secondary ml-1 mt-1">{t('header.title')}</p>
           </div>
 
@@ -179,11 +188,9 @@ export const Header: React.FC<HeaderProps> = ({
                 </div>
 
                 {/* Profile Button with Image, Name and Type */}
-                <button
-                  onClick={() => {
-                    setCurrentView('profile');
-                    announce('Navegando para perfil do utilizador');
-                  }}
+                <Link
+                  to="/perfil"
+                  onClick={() => announce('Navegando para perfil do utilizador')}
                   className="flex items-center space-x-3 px-3 py-2 hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary transition-colors group"
                   aria-label={t('header.profile')}
                 >
@@ -202,20 +209,18 @@ export const Header: React.FC<HeaderProps> = ({
                     <p className="text-sm font-medium text-gray-900 dark:text-dark-text group-hover:text-isla-primary dark:group-hover:text-white transition-colors">{user.name}</p>
                     <p className="text-xs text-gray-600 dark:text-dark-text-secondary group-hover:text-isla-primary dark:group-hover:text-gray-300 transition-colors">{user.type}</p>
                   </div>
-                </button>
+                </Link>
 
                 {/* Admin Panel Button - Only visible for admins */}
                 {user.accountType === 'ADMIN' && (
-                  <button
-                    onClick={() => {
-                      setCurrentView('admin');
-                      announce('Navegando para painel de administração');
-                    }}
+                  <Link
+                    to="/admin"
+                    onClick={() => announce('Navegando para painel de administração')}
                     className="p-3 text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary transition-colors"
                     aria-label={t('header.admin')}
                   >
                     <Shield size={20} />
-                  </button>
+                  </Link>
                 )}
 
                 {/* Logout Button */}
@@ -329,6 +334,18 @@ export const Header: React.FC<HeaderProps> = ({
             <div className="user-area">
               {user ? (
                 <div className="flex items-center space-x-1">
+                  {/* Dark Mode Toggle - Mobile Only */}
+                  {darkMode !== undefined && setDarkMode && (
+                    <button
+                      onClick={toggleDarkMode}
+                      className="p-2 text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary transition-colors"
+                      aria-label={darkMode ? (t('accessibility.activateLightMode') || 'Ativar modo claro') : (t('accessibility.activateDarkMode') || 'Ativar modo escuro')}
+                      title={t('accessibility.toggleDarkMode') || 'Alternar modo escuro'}
+                    >
+                      {darkMode ? <Sun size={16} /> : <Moon size={16} />}
+                    </button>
+                  )}
+
                   {/* Language Selector Mobile */}
                   <div className="relative">
                     <button
@@ -434,6 +451,18 @@ export const Header: React.FC<HeaderProps> = ({
                 </div>
               ) : (
                 <div className="flex items-center space-x-1">
+                  {/* Dark Mode Toggle - Mobile Only (for non-logged users) */}
+                  {darkMode !== undefined && setDarkMode && (
+                    <button
+                      onClick={toggleDarkMode}
+                      className="p-2 text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary transition-colors"
+                      aria-label={darkMode ? (t('accessibility.activateLightMode') || 'Ativar modo claro') : (t('accessibility.activateDarkMode') || 'Ativar modo escuro')}
+                      title={t('accessibility.toggleDarkMode') || 'Alternar modo escuro'}
+                    >
+                      {darkMode ? <Sun size={16} /> : <Moon size={16} />}
+                    </button>
+                  )}
+
                   {/* Language Selector Mobile (for non-logged users) */}
                   <div className="relative">
                     <button

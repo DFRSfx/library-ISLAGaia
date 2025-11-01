@@ -1,4 +1,5 @@
 import React, { useRef, useEffect, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import {
   BookOpen,
   Database,
@@ -10,6 +11,7 @@ import {
   FolderOpen
 } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
+import { generatePath } from '../routes';
 
 interface NavigationProps {
   currentView: string;
@@ -128,19 +130,49 @@ export const Navigation: React.FC<NavigationProps> = ({
     };
   }, []);
 
-  const handleNavigation = (viewId: string, label: string) => {
+  const location = useLocation();
+
+  const getNavUrl = (item: any) => {
+    if (item.category) {
+      return `/area/${encodeURIComponent(item.category)}`;
+    }
+    switch (item.id) {
+      case 'catalog':
+        return '/';
+      case 'databases':
+        return '/bases-de-dados';
+      case 'admin':
+        return '/admin';
+      case 'profile':
+        return '/perfil';
+      case 'help':
+        return '/ajuda';
+      default:
+        return '/';
+    }
+  };
+
+  const isActive = (item: any) => {
+    if (item.category) {
+      return location.pathname.startsWith('/area/') &&
+             decodeURIComponent(location.pathname).includes(item.category);
+    }
+    const url = getNavUrl(item);
+    return location.pathname === url || (url === '/' && currentView === 'catalog');
+  };
+
+  const handleNavigation = (item: any, label: string) => {
     // Check if user has permission for admin area
-    if (viewId === 'admin' && (!user || user.accountType !== 'admin')) {
+    if (item.id === 'admin' && (!user || user.accountType !== 'ADMIN')) {
       announce('Acesso negado - apenas administradores podem aceder a esta área');
       return;
     }
 
-    setCurrentView(viewId);
     announce(`Navegando para ${label}`);
 
     // Scroll the active item into view
     setTimeout(() => {
-      const activeItem = document.querySelector(`[data-nav-id="${viewId}"]`);
+      const activeItem = document.querySelector(`[data-nav-id="${item.id}"]`);
       if (activeItem && navRef.current) {
         activeItem.scrollIntoView({
           behavior: 'smooth',
@@ -161,26 +193,28 @@ export const Navigation: React.FC<NavigationProps> = ({
       <div className="container mx-auto px-4">
         {/* Desktop Navigation */}
         <ul className="hidden md:flex items-center space-x-1 overflow-x-auto">
-          {navItems.map(({ id, label, icon: Icon }) => (
-            <li key={id}>
-              <button
-                onClick={() => handleNavigation(id, label)}
-                className={`nav-item flex items-center space-x-2 px-4 py-3 text-sm font-medium rounded-t-lg transition-all duration-200 ${currentView === id
+          {navItems.map((item) => (
+            <li key={item.id}>
+              <Link
+                to={getNavUrl(item)}
+                onClick={() => handleNavigation(item, item.label)}
+                data-nav-id={item.id}
+                className={`nav-item flex items-center space-x-2 px-4 py-3 text-sm font-medium rounded-t-lg transition-all duration-200 ${isActive(item)
                   ? 'bg-isla-primary text-white border-b-2 border-isla-accent shadow-sm'
                   : 'text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary focus:text-isla-primary dark:focus:text-isla-accent focus:bg-gray-50 dark:focus:bg-dark-bg-tertiary'
-                  } focus:outline-none focus:ring-2 focus:ring-isla-primary focus:ring-inset ${id === 'admin' ? 'bg-gradient-to-r from-isla-primary to-isla-secondary' : ''
+                  } focus:outline-none focus:ring-2 focus:ring-isla-primary focus:ring-inset ${item.id === 'admin' ? 'bg-gradient-to-r from-isla-primary to-isla-secondary' : ''
                   }`}
-                aria-current={currentView === id ? 'page' : undefined}
-                title={id === 'admin' ? 'Painel de Administração' : label}
+                aria-current={isActive(item) ? 'page' : undefined}
+                title={item.id === 'admin' ? 'Painel de Administração' : item.label}
               >
-                <Icon size={18} aria-hidden="true" />
-                <span className="whitespace-nowrap">{label}</span>
-                {id === 'admin' && (
+                <item.icon size={18} aria-hidden="true" />
+                <span className="whitespace-nowrap">{item.label}</span>
+                {item.id === 'admin' && (
                   <span className="ml-1 px-1.5 py-0.5 bg-white/20 text-xs rounded-full">
                     Admin
                   </span>
                 )}
-              </button>
+              </Link>
             </li>
           ))}
         </ul>
@@ -217,28 +251,29 @@ export const Navigation: React.FC<NavigationProps> = ({
               WebkitOverflowScrolling: 'touch'
             }}
           >
-            {navItems.map(({ id, label, shortLabel, icon: Icon }) => (
-              <li key={id} className="flex-shrink-0">
-                <button
-                  data-nav-id={id}
-                  onClick={() => handleNavigation(id, label)}
-                  className={`nav-item flex flex-col items-center justify-center p-3 min-w-[4rem] rounded-lg transition-all duration-200 relative ${currentView === id
+            {navItems.map((item) => (
+              <li key={item.id} className="flex-shrink-0">
+                <Link
+                  to={getNavUrl(item)}
+                  data-nav-id={item.id}
+                  onClick={() => handleNavigation(item, item.label)}
+                  className={`nav-item flex flex-col items-center justify-center p-3 min-w-[4rem] rounded-lg transition-all duration-200 relative ${isActive(item)
                     ? 'bg-isla-primary text-white shadow-sm'
                     : 'text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary'
-                    } focus:outline-none focus:ring-2 focus:ring-isla-primary ${id === 'admin' ? 'bg-gradient-to-br from-isla-primary to-isla-secondary' : ''
+                    } focus:outline-none focus:ring-2 focus:ring-isla-primary ${item.id === 'admin' ? 'bg-gradient-to-br from-isla-primary to-isla-secondary' : ''
                     }`}
-                  aria-current={currentView === id ? 'page' : undefined}
-                  aria-label={label}
-                  title={id === 'admin' ? 'Painel de Administração' : label}
+                  aria-current={isActive(item) ? 'page' : undefined}
+                  aria-label={item.label}
+                  title={item.id === 'admin' ? 'Painel de Administração' : item.label}
                 >
-                  <Icon size={20} aria-hidden="true" className="mb-1" />
+                  <item.icon size={20} aria-hidden="true" className="mb-1" />
                   <span className="text-xs font-medium whitespace-nowrap">
-                    {shortLabel}
+                    {item.shortLabel}
                   </span>
-                  {id === 'admin' && (
+                  {item.id === 'admin' && (
                     <div className="absolute -top-1 -right-1 w-3 h-3 bg-isla-accent rounded-full border border-white"></div>
                   )}
-                </button>
+                </Link>
               </li>
             ))}
           </ul>

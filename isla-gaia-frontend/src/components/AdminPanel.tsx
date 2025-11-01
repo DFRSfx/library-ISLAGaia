@@ -749,13 +749,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                                 {user.updated_at ? formatDateTime(user.updated_at) : '-'}
                                             </td>
                                             <td className="px-3 md:px-6 py-2 md:py-4 whitespace-nowrap text-right text-xs md:text-sm font-medium">
-                                                <div className="flex justify-end space-x-1 md:space-x-2">
+                                                <div className="flex justify-end md:justify-center space-x-1 md:space-x-2">
                                                     <button
                                                         onClick={() => {
                                                             setSelectedUser(user);
                                                             setShowEditUserModal(true);
                                                         }}
-                                                        className="inline-flex items-center px-2 md:px-3 py-1 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text hover:bg-gray-200 dark:hover:bg-dark-bg rounded-md text-xs font-medium transition-colors"
+                                                        className="inline-flex items-center justify-center px-2 md:px-3 py-1 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text hover:bg-gray-200 dark:hover:bg-dark-bg rounded-md text-xs font-medium transition-colors"
                                                         title={t('common.edit') || 'Editar'}
                                                     >
                                                         <Edit size={12} className="md:mr-1" />
@@ -763,7 +763,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                                     </button>
                                                     <button
                                                         onClick={() => sendPasswordRecovery(user.numero_estudante || user.id, user.email)}
-                                                        className="inline-flex items-center px-2 md:px-3 py-1 bg-blue-100 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 hover:bg-blue-200 dark:hover:bg-blue-900/30 rounded-md text-xs font-medium transition-colors"
+                                                        className="inline-flex items-center justify-center px-2 md:px-3 py-1 bg-blue-100 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 hover:bg-blue-200 dark:hover:bg-blue-900/30 rounded-md text-xs font-medium transition-colors"
                                                         title={t('adminPanel.sendPasswordRecovery') || 'Enviar recuperação de senha'}
                                                     >
                                                         <Mail size={12} className="md:mr-1" />
@@ -771,7 +771,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                                     </button>
                                                     <button
                                                         onClick={() => toggleUserStatus(user.numero_estudante || user.id, user.estado)}
-                                                        className={`inline-flex items-center px-2 md:px-3 py-1 rounded-md text-xs font-medium ${user.estado === 'activo'
+                                                        className={`inline-flex items-center justify-center px-2 md:px-3 py-1 rounded-md text-xs font-medium ${user.estado === 'activo'
                                                             ? 'bg-red-100 dark:bg-red-900/20 text-red-700 dark:text-red-400 hover:bg-red-200'
                                                             : 'bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-400 hover:bg-green-200'
                                                             } transition-colors`}

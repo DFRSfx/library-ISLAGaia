@@ -13,6 +13,7 @@ export interface ResourceItem {
   formatosDisponiveis: string[];
   avaliacaoAcessibilidade: 'A' | 'AA' | 'AAA' | 'N/A';
   stock?: number;
+  imagens?: string[];
 }
 
 export interface UserProfile {

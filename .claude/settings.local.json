@@ -12,7 +12,8 @@
       "Bash(timeout:*)",
       "Bash(wmic process:*)",
       "Bash(taskkill:*)",
-      "Bash(npm run dev)"
+      "Bash(npm run dev)",
+      "WebFetch(domain:www.islagaia.pt)"
     ],
     "deny": [],
     "ask": []

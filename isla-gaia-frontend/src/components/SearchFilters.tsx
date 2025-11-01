@@ -162,7 +162,7 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
       <div className="flex items-center justify-between mb-4">
         <button
           onClick={handleHeaderClick}
-          className="md:cursor-default flex items-center min-h-[44px] text-lg font-semibold text-gray-900 dark:text-dark-text md:pointer-events-none focus:outline-none focus:ring-2 focus:ring-isla-primary rounded md:focus:ring-0 transition-[color] -ml-2 pl-2 md:ml-0 md:pl-0"
+          className="md:cursor-default flex items-center justify-center md:justify-start min-h-[44px] text-lg font-semibold text-gray-900 dark:text-dark-text md:pointer-events-none focus:outline-none focus:ring-2 focus:ring-isla-primary rounded md:focus:ring-0 transition-[color] w-full md:w-auto -ml-2 pl-2 md:ml-0 md:pl-0"
           aria-expanded={isFiltersOpen}
           aria-label={isFiltersOpen ? t('filters.collapse') : t('filters.expand')}
         >

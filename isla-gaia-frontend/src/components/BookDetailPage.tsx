@@ -23,6 +23,7 @@ import { CitationModal } from './CitationModal';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useFavorites } from '../contexts/FavoritesContext';
 import { ResourceItem } from '../types/library';
+import { useToast } from '../hooks/useToast';
 
 interface BookDetailPageProps {
   bookId: string;
@@ -44,6 +45,7 @@ interface BookDetails extends ResourceItem {
 export const BookDetailPage: React.FC<BookDetailPageProps> = ({ bookId, onBack, announce }) => {
   const { t } = useLanguage();
   const { addFavorite, removeFavorite, isFavorite } = useFavorites();
+  const toast = useToast();
   const [book, setBook] = useState<BookDetails | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -156,6 +158,50 @@ export const BookDetailPage: React.FC<BookDetailPageProps> = ({ bookId, onBack, 
   const handleNextImage = () => {
     if (!book?.imagens || !Array.isArray(book.imagens)) return;
     setCurrentImageIndex((prev) => (prev === book.imagens!.length - 1 ? 0 : prev + 1));
+  };
+
+  const handleCopyLink = async () => {
+    if (!book) return;
+
+    const bookUrl = `${window.location.origin}/livro/${book.id}`;
+
+    try {
+      // Tenta usar a API moderna de clipboard
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(bookUrl);
+        toast.success(`${t('action.linkCopied') || 'Link copiado com sucesso'}!`);
+        announce(`${t('action.linkCopied') || 'Link copiado'}: ${book.titulo}`);
+      } else {
+        // Fallback para navegadores mais antigos
+        const textArea = document.createElement('textarea');
+        textArea.value = bookUrl;
+        textArea.style.position = 'fixed';
+        textArea.style.left = '-999999px';
+        textArea.style.top = '-999999px';
+        document.body.appendChild(textArea);
+        textArea.focus();
+        textArea.select();
+
+        try {
+          const successful = document.execCommand('copy');
+          document.body.removeChild(textArea);
+
+          if (successful) {
+            toast.success(`${t('action.linkCopied') || 'Link copiado com sucesso'}!`);
+            announce(`${t('action.linkCopied') || 'Link copiado'}: ${book.titulo}`);
+          } else {
+            throw new Error('execCommand failed');
+          }
+        } catch (execErr) {
+          document.body.removeChild(textArea);
+          throw execErr;
+        }
+      }
+    } catch (err) {
+      console.error('Failed to copy link:', err);
+      toast.error(t('action.linkCopyFailed') || 'Erro ao copiar link. Por favor, copie manualmente.');
+      announce(t('action.linkCopyFailed') || 'Erro ao copiar link');
+    }
   };
 
   const getAvailabilityIcon = (status: string) => {
@@ -393,7 +439,10 @@ export const BookDetailPage: React.FC<BookDetailPageProps> = ({ bookId, onBack, 
                 {t('bookDetail.cite')}
               </button>
 
-              <button className="flex items-center px-4 py-2 bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-dark-bg-tertiary dark:text-dark-text dark:hover:bg-gray-700 rounded-lg transition-colors">
+              <button
+                onClick={handleCopyLink}
+                className="flex items-center px-4 py-2 bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-dark-bg-tertiary dark:text-dark-text dark:hover:bg-gray-700 rounded-lg transition-colors"
+              >
                 <Share2 size={18} className="mr-2" />
                 {t('bookDetail.share')}
               </button>

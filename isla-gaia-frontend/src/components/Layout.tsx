@@ -1,0 +1,157 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { Outlet, useNavigate, useLocation } from 'react-router-dom';
+import { Header } from './Header';
+import { Navigation } from './Navigation';
+import { Footer } from './Footer';
+import { AccessibilityControls } from './AccessibilityControls';
+import { ScrollToTop } from './ScrollToTop';
+import { LoginModal } from './LoginModal';
+import { ToastConfig } from './ToastConfig';
+import { useLanguage } from '../contexts/LanguageContext';
+
+interface LayoutProps {
+  user: any;
+  setUser: (user: any) => void;
+  darkMode: boolean;
+  setDarkMode: (enabled: boolean) => void;
+  searchQuery: string;
+  setSearchQuery: (query: string) => void;
+  handleLogout: () => void;
+  fetchUserProfile: (token: string) => void;
+}
+
+export const Layout: React.FC<LayoutProps> = ({
+  user,
+  setUser,
+  darkMode,
+  setDarkMode,
+  searchQuery,
+  setSearchQuery,
+  handleLogout,
+  fetchUserProfile,
+}) => {
+  const { t } = useLanguage();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [announcements, setAnnouncements] = useState('');
+  const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+
+  const announce = (message: string) => {
+    setAnnouncements(message);
+    setTimeout(() => setAnnouncements(''), 1000);
+  };
+
+  const handleLoginClick = () => {
+    setIsLoginModalOpen(true);
+    announce(t('auth.loginModalOpened'));
+  };
+
+  const handleLoginSuccess = async (token: string, refreshToken: string) => {
+    localStorage.setItem('authToken', token);
+    localStorage.setItem('refreshToken', refreshToken);
+    await fetchUserProfile(token);
+    setIsLoginModalOpen(false);
+    announce(t('auth.loginSuccess'));
+  };
+
+  const handleSearchQueryChange = (query: string) => {
+    setSearchQuery(query);
+    // If there's a search query and we're not on catalog, navigate to catalog
+    if (query.trim() && location.pathname !== '/') {
+      navigate('/');
+    }
+  };
+
+  // Map pathname to view for Navigation component
+  const getCurrentView = () => {
+    if (location.pathname.startsWith('/livro/')) return 'book-detail';
+    if (location.pathname === '/perfil') return 'profile';
+    if (location.pathname.startsWith('/admin')) return 'admin';
+    if (location.pathname.startsWith('/area/')) return 'area';
+    if (location.pathname === '/bases-de-dados') return 'databases';
+    if (location.pathname === '/ajuda') return 'help';
+    if (location.pathname === '/recuperar-senha') return 'reset-password';
+    return 'catalog';
+  };
+
+  const setCurrentView = (view: string) => {
+    switch (view) {
+      case 'catalog':
+        navigate('/');
+        break;
+      case 'profile':
+        navigate('/perfil');
+        break;
+      case 'admin':
+        navigate('/admin');
+        break;
+      case 'databases':
+        navigate('/bases-de-dados');
+        break;
+      case 'help':
+        navigate('/ajuda');
+        break;
+      case 'area':
+        // This needs an area name, handle separately
+        break;
+      default:
+        navigate('/');
+    }
+  };
+
+  return (
+    <div className={`app min-h-screen flex flex-col ${darkMode ? 'dark' : ''}`}>
+      <ToastConfig />
+
+      <div
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        className="sr-only"
+      >
+        {announcements}
+      </div>
+
+      <Header
+        searchQuery={searchQuery}
+        setSearchQuery={handleSearchQueryChange}
+        user={user}
+        onLogin={handleLoginClick}
+        onLogout={handleLogout}
+        announce={announce}
+        currentView={getCurrentView()}
+        setCurrentView={setCurrentView}
+        darkMode={darkMode}
+        setDarkMode={setDarkMode}
+      />
+
+      <Navigation
+        currentView={getCurrentView()}
+        setCurrentView={setCurrentView}
+        user={user}
+        announce={announce}
+      />
+
+      <main className="flex-grow bg-gray-50 dark:bg-dark-bg" role="main">
+        <Outlet context={{ user, announce }} />
+      </main>
+
+      <Footer />
+
+      <AccessibilityControls
+        darkMode={darkMode}
+        setDarkMode={setDarkMode}
+        announce={announce}
+      />
+
+      <ScrollToTop />
+
+      <LoginModal
+        isOpen={isLoginModalOpen}
+        onClose={() => setIsLoginModalOpen(false)}
+        onLoginSuccess={handleLoginSuccess}
+        announce={announce}
+      />
+    </div>
+  );
+};

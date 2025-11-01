@@ -12,12 +12,14 @@ import {
   ChevronLeft,
   ChevronRight,
   Grid,
-  List
+  List,
+  Link as LinkIcon
 } from 'lucide-react';
 import { ResourceItem } from '../types/library';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useFavorites } from '../contexts/FavoritesContext';
 import { CitationModal } from './CitationModal';
+import { useToast } from '../hooks/useToast';
 
 interface SearchResultsProps {
   results: ResourceItem[];
@@ -35,6 +37,7 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
 }) => {
   const { t } = useLanguage();
   const { addFavorite, removeFavorite, isFavorite } = useFavorites();
+  const toast = useToast();
   const [currentPage, setCurrentPage] = useState(1);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('list');
   const [sortBy, setSortBy] = useState('relevance');
@@ -218,6 +221,48 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
     setSelectedBookForCitation(null);
   };
 
+  const handleCopyLink = async (bookId: string, title: string) => {
+    const bookUrl = `${window.location.origin}/livro/${bookId}`;
+
+    try{
+      // Tenta usar a API moderna de clipboard
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(bookUrl);
+        toast.success(`${t('action.linkCopied') || 'Link copiado com sucesso'}!`);
+        announce(`${t('action.linkCopied') || 'Link copiado'}: ${title}`);
+      } else {
+        // Fallback para navegadores mais antigos
+        const textArea = document.createElement('textarea');
+        textArea.value = bookUrl;
+        textArea.style.position = 'fixed';
+        textArea.style.left = '-999999px';
+        textArea.style.top = '-999999px';
+        document.body.appendChild(textArea);
+        textArea.focus();
+        textArea.select();
+
+        try {
+          const successful = document.execCommand('copy');
+          document.body.removeChild(textArea);
+
+          if (successful) {
+            toast.success(`${t('action.linkCopied') || 'Link copiado com sucesso'}!`);
+            announce(`${t('action.linkCopied') || 'Link copiado'}: ${title}`);
+          } else {
+            throw new Error('execCommand failed');
+          }
+        } catch (execErr) {
+          document.body.removeChild(textArea);
+          throw execErr;
+        }
+      }
+    } catch (err) {
+      console.error('Failed to copy link:', err);
+      toast.error(t('action.linkCopyFailed') || 'Erro ao copiar link. Por favor, copie manualmente.');
+      announce(t('action.linkCopyFailed') || 'Erro ao copiar link');
+    }
+  };
+
   return (
     <div id="search-results" className="search-results">
       {/* Results Header */}
@@ -294,9 +339,23 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
               {/* Mobile Layout - Horizontal */}
               <div className="flex items-start space-x-4 md:hidden">
                 <div className="flex-shrink-0">
-                  <div className="w-12 h-12 bg-isla-primary rounded-lg flex items-center justify-center">
-                    <Icon size={20} className="text-white" aria-hidden="true" />
-                  </div>
+                  {item.imagens && item.imagens.length > 0 ? (
+                    <img
+                      src={item.imagens[0]}
+                      alt={item.titulo}
+                      className="w-12 h-16 object-cover rounded-lg"
+                      onError={(e) => {
+                        const parent = (e.target as HTMLImageElement).parentElement;
+                        if (parent) {
+                          parent.innerHTML = `<div class="w-12 h-12 bg-isla-primary rounded-lg flex items-center justify-center"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-white"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg></div>`;
+                        }
+                      }}
+                    />
+                  ) : (
+                    <div className="w-12 h-12 bg-isla-primary rounded-lg flex items-center justify-center">
+                      <Icon size={20} className="text-white" aria-hidden="true" />
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex-1 min-w-0">
@@ -333,10 +392,11 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
                         <Heart size={14} fill={isFavorite(item.id) ? 'currentColor' : 'none'} />
                       </button>
                       <button
+                        onClick={() => handleCopyLink(item.id, item.titulo)}
                         className="p-1.5 text-gray-400 dark:text-dark-text-muted hover:text-isla-primary dark:hover:text-isla-accent focus:outline-none focus:ring-2 focus:ring-isla-primary rounded transition-colors"
-                        aria-label={`${t('action.share')} ${item.titulo}`}
+                        aria-label={`${t('action.copyLink') || 'Copiar link'} ${item.titulo}`}
                       >
-                        <Share2 size={14} />
+                        <LinkIcon size={14} />
                       </button>
                       <button
                         onClick={() => handleOpenCitation(item)}
@@ -361,9 +421,23 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
               {/* Desktop Layout - Original */}
               <div className="hidden md:flex items-start space-x-4">
                 <div className="flex-shrink-0">
-                  <div className="w-12 h-12 bg-isla-primary rounded-lg flex items-center justify-center">
-                    <Icon size={24} className="text-white" aria-hidden="true" />
-                  </div>
+                  {item.imagens && item.imagens.length > 0 ? (
+                    <img
+                      src={item.imagens[0]}
+                      alt={item.titulo}
+                      className="w-16 h-20 object-cover rounded-lg"
+                      onError={(e) => {
+                        const parent = (e.target as HTMLImageElement).parentElement;
+                        if (parent) {
+                          parent.innerHTML = `<div class="w-12 h-12 bg-isla-primary rounded-lg flex items-center justify-center"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-white"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg></div>`;
+                        }
+                      }}
+                    />
+                  ) : (
+                    <div className="w-12 h-12 bg-isla-primary rounded-lg flex items-center justify-center">
+                      <Icon size={24} className="text-white" aria-hidden="true" />
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex-1 min-w-0">
@@ -405,10 +479,11 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
                         <Heart size={16} fill={isFavorite(item.id) ? 'currentColor' : 'none'} />
                       </button>
                       <button
+                        onClick={() => handleCopyLink(item.id, item.titulo)}
                         className="p-2 text-gray-400 dark:text-dark-text-muted hover:text-isla-primary dark:hover:text-isla-accent focus:outline-none focus:ring-2 focus:ring-isla-primary rounded transition-colors"
-                        aria-label={`${t('action.share')} ${item.titulo}`}
+                        aria-label={`${t('action.copyLink') || 'Copiar link'} ${item.titulo}`}
                       >
-                        <Share2 size={16} />
+                        <LinkIcon size={16} />
                       </button>
                       <button
                         onClick={() => handleOpenCitation(item)}

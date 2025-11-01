@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { useLanguage } from '../contexts/LanguageContext';
 
 interface BreadcrumbItem {
@@ -26,21 +27,12 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({ items, className = '' })
                                 {item.label}
                             </span>
                         ) : (
-                            item.onClick ? (
-                                <button
-                                    onClick={item.onClick}
-                                    className="hover:underline transition-colors"
-                                >
-                                    {item.label}
-                                </button>
-                            ) : (
-                                <a
-                                    href={item.href || '#'}
-                                    className="hover:underline transition-colors"
-                                >
-                                    {item.label}
-                                </a>
-                            )
+                            <Link
+                                to={item.href || '/'}
+                                className="hover:underline transition-colors"
+                            >
+                                {item.label}
+                            </Link>
                         )}
                         {index < items.length - 1 && (
                             <span className="breadcrumb-separator mx-2" aria-hidden="true">/</span>
@@ -70,7 +62,7 @@ export const AppBreadcrumb: React.FC<{
         const items: BreadcrumbItem[] = [
             {
                 label: t('common.home'),
-                ...(onNavigate ? { onClick: () => onNavigate('catalog') } : { href: '#' })
+                href: '/'
             }
         ];
 
@@ -81,23 +73,16 @@ export const AppBreadcrumb: React.FC<{
             case 'book-detail':
                 items.push({
                     label: t('results.generalCatalog'),
-                    ...(onNavigate ? { onClick: () => onNavigate('catalog') } : { href: '#' })
+                    href: '/'
                 });
                 if (bookTitle) {
                     items.push({ label: bookTitle, current: true });
                 }
                 break;
-            case 'management':
-                items.push({ label: t('nav.management'), current: true });
-                break;
-            case 'technology':
-                items.push({ label: t('nav.technology'), current: true });
-                break;
-            case 'tourism':
-                items.push({ label: t('nav.tourism'), current: true });
-                break;
-            case 'communication':
-                items.push({ label: t('nav.communication'), current: true });
+            case 'area':
+                if (area) {
+                    items.push({ label: area, current: true });
+                }
                 break;
             case 'databases':
                 items.push({ label: t('nav.databases'), current: true });
