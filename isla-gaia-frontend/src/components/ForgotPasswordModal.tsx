@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { X, Mail, AlertCircle, CheckCircle, ArrowLeft } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 
@@ -63,8 +64,19 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({
 
     if (!isOpen) return null;
 
-    return (
-        <div className="fixed inset-0 z-50 overflow-y-auto">
+    const modalContent = (
+        <div
+            className="fixed inset-0 overflow-y-auto"
+            style={{
+                zIndex: 9999,
+                backgroundColor: 'rgba(0, 0, 0, 0.5)',
+                position: 'fixed',
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: 0
+            }}
+        >
             <div
                 className="fixed inset-0 bg-black/50 backdrop-blur-md"
                 onClick={handleClose}
@@ -79,35 +91,34 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({
                     aria-labelledby="forgot-password-title"
                 >
                     {/* Header */}
-                    <div className="relative px-6 pt-8 pb-6">
+                    <div className="relative px-6 pt-6 pb-6 border-b border-gray-100 dark:border-dark-border">
                         <button
                             onClick={handleClose}
-                            className="absolute top-4 right-4 p-2 text-gray-400 dark:text-dark-text-muted hover:text-gray-600 dark:hover:text-dark-text hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary/50 focus:ring-offset-2 dark:focus:ring-offset-dark-bg-secondary"
+                            className="absolute top-4 right-4 p-2 text-gray-400 dark:text-dark-text-muted hover:text-gray-600 dark:hover:text-dark-text hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary/50 focus:ring-offset-2 dark:focus:ring-offset-dark-bg-secondary flex items-center justify-center"
                             aria-label={t('common.close')}
                         >
                             <X size={20} />
                         </button>
 
-                        <div className="flex flex-col items-center text-center mb-6">
-                            <div className="w-16 h-16 bg-gradient-to-br from-isla-primary to-isla-primary-dark rounded-2xl flex items-center justify-center mb-4 shadow-lg">
-                                <Mail size={28} className="text-white" />
+                        <div className="flex items-start gap-4">
+                            <div className="w-12 h-12 bg-gradient-to-br from-isla-primary to-isla-primary-dark rounded-xl flex items-center justify-center shadow-lg flex-shrink-0">
+                                <Mail size={24} className="text-white" />
                             </div>
-                            <h2 id="forgot-password-title" className="text-2xl font-bold text-gray-900 dark:text-dark-text">
-                                {t('forgotPassword.title')}
-                            </h2>
-                            <p className="text-sm text-gray-500 dark:text-dark-text-secondary mt-2">
-                                {t('forgotPassword.subtitle')}
-                            </p>
+                            <div className="flex-1 pt-1">
+                                <h2 id="forgot-password-title" className="text-xl font-bold text-gray-900 dark:text-dark-text mb-1">
+                                    {t('forgotPassword.title')}
+                                </h2>
+                                <p className="text-sm text-gray-500 dark:text-dark-text-secondary">
+                                    {t('forgotPassword.subtitle')}
+                                </p>
+                            </div>
                         </div>
                     </div>
 
                     {/* Content */}
-                    <div className="px-6 pb-8">
+                    <div className="px-6 pt-6 pb-8">
                         {!success ? (
                             <>
-                                <p className="text-sm text-gray-600 dark:text-dark-text-secondary mb-6 text-center">
-                                    {t('forgotPassword.description')}
-                                </p>
 
                                 {/* Error Message */}
                                 {error && (
@@ -211,4 +222,6 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({
             </div>
         </div>
     );
+
+    return createPortal(modalContent, document.body);
 };

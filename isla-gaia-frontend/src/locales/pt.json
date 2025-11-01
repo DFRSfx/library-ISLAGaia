@@ -346,6 +346,7 @@
   "login.studentNumberPlaceholder": "2024001",
   "login.submit": "Entrar",
   "login.success": "Login realizado com sucesso",
+  "login.subtitle": "Aceda à sua conta para gerir reservas e favoritos",
   "login.terms": "termos e condições",
   "login.title": "Entrar na Biblioteca",
   "message.loginSuccess": "Login realizado com sucesso",

@@ -125,7 +125,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                 }}
             >
             <div
-                className="fixed inset-0 bg-black bg-opacity-50 transition-opacity"
+                className="fixed inset-0 bg-black/50 backdrop-blur-md"
                 onClick={onClose}
                 aria-hidden="true"
             />
@@ -133,38 +133,51 @@ export const LoginModal: React.FC<LoginModalProps> = ({
             <div className="flex min-h-full items-center justify-center p-4">
                 <div
                     ref={modalRef}
-                    className="relative w-full max-w-md bg-white dark:bg-dark-bg-secondary rounded-lg shadow-xl border border-gray-200 dark:border-dark-border transform transition-all"
+                    className="relative w-full max-w-md bg-white dark:bg-dark-bg-secondary rounded-2xl shadow-strong dark:shadow-dark border border-gray-100 dark:border-dark-border overflow-hidden"
                     role="dialog"
                     aria-modal="true"
                     aria-labelledby="modal-title"
                 >
                     {/* Header */}
-                    <div className="flex items-center justify-between p-6 border-b border-gray-200 dark:border-dark-border">
-                        <h2 id="modal-title" className="text-xl font-semibold text-gray-900 dark:text-dark-text">
-                            {t('login.title')}
-                        </h2>
+                    <div className="relative px-6 pt-6 pb-6 border-b border-gray-100 dark:border-dark-border">
                         <button
                             onClick={onClose}
-                            className="p-2 text-gray-400 dark:text-dark-text-muted hover:text-gray-600 dark:hover:text-dark-text hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-isla-primary flex items-center justify-center"
+                            className="absolute top-4 right-4 p-2 text-gray-400 dark:text-dark-text-muted hover:text-gray-600 dark:hover:text-dark-text hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary/50 focus:ring-offset-2 dark:focus:ring-offset-dark-bg-secondary flex items-center justify-center"
                             aria-label={t('common.close')}
                         >
                             <X size={20} />
                         </button>
+
+                        <div className="flex items-start gap-4">
+                            <div className="w-12 h-12 bg-gradient-to-br from-isla-primary to-isla-primary-dark rounded-xl flex items-center justify-center shadow-lg flex-shrink-0">
+                                <LogIn size={24} className="text-white" />
+                            </div>
+                            <div className="flex-1 pt-1">
+                                <h2 id="modal-title" className="text-xl font-bold text-gray-900 dark:text-dark-text mb-1">
+                                    {t('login.title')}
+                                </h2>
+                                <p className="text-sm text-gray-500 dark:text-dark-text-secondary">
+                                    {t('login.subtitle')}
+                                </p>
+                            </div>
+                        </div>
                     </div>
 
                     {/* Content */}
-                    <div className="p-6">
+                    <div className="px-6 pt-6 pb-8">
                         {/* Error Messages */}
                         {error && (
-                            <div className="mb-4 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg flex items-center">
-                                <AlertCircle size={16} className="text-red-600 dark:text-red-400 mr-2 flex-shrink-0" />
-                                <span className="text-sm text-red-700 dark:text-red-300">{error}</span>
+                            <div className="mb-6 p-4 bg-gradient-to-r from-isla-primary/5 to-isla-primary/5 dark:from-isla-primary/10 dark:to-isla-primary/5 border border-isla-primary/20 dark:border-isla-primary/30 rounded-xl flex items-start gap-3">
+                                <div className="flex-shrink-0 w-5 h-5 bg-isla-primary/10 dark:bg-isla-primary/20 rounded-full flex items-center justify-center mt-0.5">
+                                    <AlertCircle size={14} className="text-isla-primary dark:text-isla-primary-light" />
+                                </div>
+                                <span className="text-sm text-isla-primary dark:text-isla-primary-light flex-1">{error}</span>
                             </div>
                         )}
 
                         {/* Login Form */}
                         {(
-                            <form onSubmit={handleLoginSubmit} className="space-y-4">
+                            <form onSubmit={handleLoginSubmit} className="space-y-5">
                                 <div>
                                     <label htmlFor="login-email" className="block text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-1">
                                         {t('login.email')}
@@ -201,22 +214,24 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                                         <button
                                             type="button"
                                             onClick={() => setShowPassword(!showPassword)}
-                                            className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-dark-text-muted hover:text-gray-600 dark:hover:text-dark-text focus:outline-none focus:ring-2 focus:ring-isla-primary rounded"
+                                            className="absolute right-3 top-[1%] sm:top-[30%] flex items-center justify-center h-5 w-5 text-gray-400 dark:text-dark-text-muted hover:text-gray-600 dark:hover:text-dark-text focus:outline-none focus:ring-2 focus:ring-isla-primary rounded transition-none"
                                             aria-label={showPassword ? t('login.hidePassword') : t('login.showPassword')}
                                         >
                                             {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                                         </button>
+
+
                                     </div>
                                 </div>
 
-                                <div className="flex items-center justify-end">
+                                <div className="flex items-center justify-end -mt-2">
                                     <button
                                         type="button"
                                         onClick={() => {
                                             onClose();
                                             setShowForgotPassword(true);
                                         }}
-                                        className="text-sm text-isla-primary hover:text-isla-secondary dark:hover:text-isla-accent focus:outline-none focus:ring-2 focus:ring-isla-primary rounded"
+                                        className="text-sm text-isla-primary hover:text-isla-secondary dark:hover:text-isla-accent focus:outline-none focus:ring-2 focus:ring-isla-primary/50 rounded px-1"
                                     >
                                         {t('login.forgotPassword')}
                                     </button>
@@ -225,14 +240,14 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                                 <button
                                     type="submit"
                                     disabled={isLoading}
-                                    className="w-full flex items-center justify-center px-4 py-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark focus:outline-none focus:ring-2 focus:ring-isla-primary disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                    className="w-full flex items-center justify-center gap-2 px-6 py-3.5 bg-gradient-to-r from-isla-primary to-isla-primary-dark text-white font-medium rounded-xl hover:shadow-lg hover:scale-[1.02] active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-isla-primary/50 focus:ring-offset-2 dark:focus:ring-offset-dark-bg-secondary disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 transition-all duration-200"
                                 >
                                     {isLoading ? (
                                         <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
                                     ) : (
                                         <>
-                                            <LogIn size={16} className="mr-2" />
-                                            {t('login.submit')}
+                                            <LogIn size={18} />
+                                            <span>{t('login.submit')}</span>
                                         </>
                                     )}
                                 </button>
