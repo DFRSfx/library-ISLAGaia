@@ -22,9 +22,8 @@ export const AccessibilityControls: React.FC<AccessibilityControlsProps> = ({
   };
 
   return (
-    <div
+    <aside
       className="accessibility-controls fixed right-4 top-1/2 transform -translate-y-1/2 z-50 hidden md:block"
-      role="toolbar"
       aria-label={t('accessibility.controls')}
       style={{ background: 'transparent' }}
     >
@@ -46,6 +45,6 @@ export const AccessibilityControls: React.FC<AccessibilityControlsProps> = ({
           </button>
         </div>
       </div>
-    </div>
+    </aside>
   );
 };
