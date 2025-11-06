@@ -26,6 +26,18 @@ function AppContent() {
 
   const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
+  // Normalize user data from backend to frontend format
+  const normalizeUserData = (backendUser: any) => {
+    if (!backendUser) return null;
+
+    return {
+      ...backendUser,
+      name: backendUser.nome || backendUser.name,
+      accountType: backendUser.role || backendUser.accountType,
+      type: backendUser.role === 'admin' ? 'Administrador' : 'Estudante'
+    };
+  };
+
   // Refresh access token using refresh token
   const refreshAccessToken = async (): Promise<string | null> => {
     try {
@@ -70,8 +82,9 @@ function AppContent() {
 
       if (response.ok) {
         const data = await response.json();
-        setUser(data.user);
-        localStorage.setItem('userData', JSON.stringify(data.user));
+        const normalizedUser = normalizeUserData(data.user || data);
+        setUser(normalizedUser);
+        localStorage.setItem('userData', JSON.stringify(normalizedUser));
       } else if (response.status === 401 && !isRetry) {
         const newToken = await refreshAccessToken();
         if (newToken) {
