@@ -1,7 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import { Filter, X, ChevronDown, ChevronUp } from 'lucide-react';
 import { CustomCheckbox } from './CustomCheckbox';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useLanguageRefetch } from '../hooks/useLanguageRefetch';
+import api from '../services/api';
 
 interface SearchFiltersProps {
   selectedFilters: {
@@ -13,12 +15,14 @@ interface SearchFiltersProps {
   };
   setSelectedFilters: (filters: any) => void;
   announce: (message: string) => void;
+  user?: any;
 }
 
 export const SearchFilters: React.FC<SearchFiltersProps> = ({
   selectedFilters,
   setSelectedFilters,
-  announce
+  announce,
+  user
 }) => {
   const { t } = useLanguage();
   const [isFiltersOpen, setIsFiltersOpen] = useState(false);
@@ -36,65 +40,72 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
   const [areas, setAreas] = useState<CategoryOption[]>(fallbackAreas);
   const [hasFetchedCategories, setHasFetchedCategories] = useState(false);
 
-  const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
+  // Função para buscar categorias (será chamada no mount e quando idioma mudar)
+  const fetchCategories = useCallback(async () => {
+    try {
+      // Usa o serviço api que envia cookies automaticamente
+      const data = await api.get<any>('/categories');
 
-  useEffect(() => {
-    const fetchCategories = async () => {
-      try {
-        const response = await fetch(`${API_BASE_URL}/categories`);
+      const rawCategories = Array.isArray(data) ? data : Array.isArray(data?.data) ? data.data : [];
 
-        if (!response.ok) {
-          throw new Error(`Failed to fetch categories: ${response.status}`);
+      const uniqueCategories: CategoryOption[] = [];
+      const seenLabels = new Set<string>();
+
+      for (const category of rawCategories) {
+        // Backend já retorna 'nome' traduzido automaticamente
+        const label = (category?.nome || category?.name || '').trim();
+        if (!label || seenLabels.has(label)) {
+          continue;
         }
 
-        const data = await response.json();
-        const rawCategories = Array.isArray(data) ? data : Array.isArray(data?.data) ? data.data : [];
+        const idValue = category?.id ?? category?.category_id ?? category?.categoryId;
+        uniqueCategories.push({
+          id: idValue !== undefined ? String(idValue) : label,
+          label
+        });
+        seenLabels.add(label);
 
-        const uniqueCategories: CategoryOption[] = [];
-        const seenLabels = new Set<string>();
-
-        for (const category of rawCategories) {
-          const label = (category?.nome || category?.name || '').trim();
-          if (!label || seenLabels.has(label)) {
-            continue;
-          }
-
-          const idValue = category?.id ?? category?.category_id ?? category?.categoryId;
-          uniqueCategories.push({
-            id: idValue !== undefined ? String(idValue) : label,
-            label
-          });
-          seenLabels.add(label);
-
-          if (uniqueCategories.length >= 5) {
-            break;
-          }
+        if (uniqueCategories.length >= 5) {
+          break;
         }
-
-        if (uniqueCategories.length) {
-          setAreas(uniqueCategories);
-          setHasFetchedCategories(true);
-          return;
-        }
-      } catch (error) {
-        console.error('Failed to load categories:', error);
       }
 
-      setAreas(fallbackAreas);
-      setHasFetchedCategories(false);
-    };
-
-    fetchCategories();
-  }, [API_BASE_URL, fallbackAreas]);
-
-  useEffect(() => {
-    if (!hasFetchedCategories) {
-      setAreas(fallbackAreas);
+      if (uniqueCategories.length) {
+        setAreas(uniqueCategories);
+        setHasFetchedCategories(true);
+        return;
+      }
+    } catch (error) {
+      // Silently handle error and use fallback
     }
-  }, [fallbackAreas, hasFetchedCategories]);
+
+    // Fallback se não conseguir buscar
+    setAreas(fallbackAreas);
+    setHasFetchedCategories(false);
+  }, []); // fallbackAreas is in scope, no need as dependency
+
+  // ✅ Refetch automático quando idioma mudar
+  useLanguageRefetch(fetchCategories);
+
+  // Fetch inicial
+  useEffect(() => {
+    fetchCategories();
+  }, [fetchCategories]);
 
   const types = [t('type.book'), t('type.article'), t('type.thesis'), 'Multimédia', t('type.document')];
-  const availabilities = [t('common.available'), t('common.borrowed'), t('common.digitalOnly'), t('common.reserved')];
+
+  // Disponibilidade condicional baseada no utilizador
+  const availabilities = useMemo(() => {
+    const baseAvailabilities = [t('common.available'), t('common.borrowed')];
+
+    // Apenas utilizadores autenticados podem ver "Reservado"
+    if (user) {
+      baseAvailabilities.push(t('common.reserved'));
+    }
+
+    return baseAvailabilities;
+  }, [user, t]);
+
   const languages = [t('language.portuguese'), t('language.english'), t('language.spanish'), t('language.french')];
 
   // Generate year ranges from 1800 to current year
@@ -157,20 +168,20 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
   };
 
   return (
-    <div className="filters-container bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
+    <div className="filters-container bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-3 md:p-6">
       {/* Header - always visible */}
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex items-center justify-between mb-3 md:mb-4">
         <button
           onClick={handleHeaderClick}
-          className="md:cursor-default flex items-center justify-center md:justify-start min-h-[44px] text-lg font-semibold text-gray-900 dark:text-dark-text md:pointer-events-none focus:outline-none focus:ring-2 focus:ring-isla-primary rounded md:focus:ring-0 transition-[color] w-full md:w-auto -ml-2 pl-2 md:ml-0 md:pl-0"
+          className="md:cursor-default flex items-center justify-start md:justify-start min-h-[44px] text-base md:text-lg font-semibold text-gray-900 dark:text-dark-text md:pointer-events-none focus:outline-none focus:ring-2 focus:ring-isla-primary rounded md:focus:ring-0 transition-[color] w-full md:w-auto px-2 md:px-0"
           aria-expanded={isFiltersOpen}
           aria-label={isFiltersOpen ? t('filters.collapse') : t('filters.expand')}
         >
-          <Filter size={20} className="mr-2 text-isla-primary" aria-hidden="true" />
-          {t('filters.title')}
+          <Filter size={18} className="mr-2 text-isla-primary flex-shrink-0" aria-hidden="true" />
+          <span className="flex-1 text-left md:flex-none">{t('filters.title')}</span>
           {/* Chevron only visible on mobile */}
-          <span className="ml-2 md:hidden">
-            {isFiltersOpen ? <ChevronUp size={20} aria-hidden="true" /> : <ChevronDown size={20} aria-hidden="true" />}
+          <span className="ml-auto md:hidden flex-shrink-0">
+            {isFiltersOpen ? <ChevronUp size={18} aria-hidden="true" /> : <ChevronDown size={18} aria-hidden="true" />}
           </span>
         </button>
         {hasActiveFilters && (
@@ -187,10 +198,10 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
 
       {/* Filters content - collapsible on mobile, always open on desktop */}
       <div
-        className={`space-y-6 transition-all duration-300 ease-in-out md:block ${
+        className={`overflow-hidden space-y-6 transition-all duration-500 ease-in-out md:block ${
           isFiltersOpen
-            ? 'block opacity-100 max-h-[2000px]'
-            : 'hidden opacity-0 max-h-0 md:opacity-100 md:max-h-none'
+            ? 'block opacity-100 max-h-[2000px] translate-y-0'
+            : 'hidden opacity-0 max-h-0 -translate-y-4 md:opacity-100 md:max-h-none md:translate-y-0'
         }`}
       >
         {/* Area Filter */}
@@ -200,8 +211,8 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
             {areas.map((areaOption) => (
               <CustomCheckbox
                 key={areaOption.id}
-                checked={selectedFilters.area === areaOption.id}
-                onChange={() => handleFilterChange('area', areaOption.id, areaOption.label)}
+                checked={selectedFilters.area === areaOption.label}
+                onChange={() => handleFilterChange('area', areaOption.label, areaOption.label)}
                 label={areaOption.label}
                 aria-label={`Filtrar por ${areaOption.label}`}
               />
@@ -245,6 +256,7 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
         <div>
           <h3 className="text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-3">{t('common.language')}</h3>
           <select
+            name="language"
             value={selectedFilters.language}
             onChange={(e) => handleFilterChange('language', e.target.value)}
             className="w-full px-3 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-md focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-colors"
@@ -261,6 +273,7 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
         <div>
           <h3 className="text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-3">{t('filters.year')}</h3>
           <select
+            name="year"
             value={selectedFilters.year}
             onChange={(e) => handleFilterChange('year', e.target.value)}
             className="w-full px-3 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-md focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-colors"

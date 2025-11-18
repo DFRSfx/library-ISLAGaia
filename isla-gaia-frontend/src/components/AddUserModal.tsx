@@ -21,7 +21,6 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({ isOpen, onClose, onS
         studentNumber: '',
         employeeNumber: '',
         phone: '',
-        department: '',
         course: '',
         isActive: true
     });
@@ -52,7 +51,6 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({ isOpen, onClose, onS
                     student_number: formData.studentNumber || undefined,
                     employee_number: formData.employeeNumber || undefined,
                     phonenumber: formData.phone || undefined,
-                    department: formData.department || undefined,
                     course: formData.course || undefined,
                     is_active: formData.isActive
                 })
@@ -86,7 +84,6 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({ isOpen, onClose, onS
             studentNumber: '',
             employeeNumber: '',
             phone: '',
-            department: '',
             course: '',
             isActive: true
         });
@@ -132,6 +129,7 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({ isOpen, onClose, onS
                                 <User className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
                                 <input
                                     type="text"
+                                    name="firstName"
                                     required
                                     value={formData.firstName}
                                     onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
@@ -148,6 +146,7 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({ isOpen, onClose, onS
                                 <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
                                 <input
                                     type="email"
+                                    name="email"
                                     required
                                     value={formData.email}
                                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
@@ -162,6 +161,7 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({ isOpen, onClose, onS
                             </label>
                             <input
                                 type="password"
+                                name="password"
                                 required
                                 minLength={6}
                                 value={formData.password}
@@ -176,6 +176,7 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({ isOpen, onClose, onS
                                 {t('adminPanel.accountType') || 'Tipo de Conta'} *
                             </label>
                             <select
+                                name="accountType"
                                 value={formData.accountType}
                                 onChange={(e) => {
                                     const newAccountType = e.target.value;
@@ -221,6 +222,7 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({ isOpen, onClose, onS
                                         </div>
                                         <input
                                             type="text"
+                                            name="studentNumber"
                                             value={formData.studentNumber.substring(1)}
                                             onChange={(e) => {
                                                 const prefix = formData.accountType === 'professor' ? 'p' : 'a';
@@ -246,6 +248,7 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({ isOpen, onClose, onS
                                         </label>
                                         <input
                                             type="text"
+                                            name="course"
                                             value={formData.course}
                                             onChange={(e) => setFormData({ ...formData, course: e.target.value })}
                                             className="w-full px-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
@@ -256,31 +259,18 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({ isOpen, onClose, onS
                         )}
 
                         {(formData.accountType === 'librarian' || formData.accountType === 'admin') && (
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-2">
-                                        {t('adminPanel.employeeNumber') || 'Número de Funcionário'}
-                                    </label>
-                                    <div className="relative">
-                                        <Building className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
-                                        <input
-                                            type="text"
-                                            value={formData.employeeNumber}
-                                            onChange={(e) => setFormData({ ...formData, employeeNumber: e.target.value })}
-                                            className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
-                                        />
-                                    </div>
-                                </div>
-
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-2">
-                                        {t('adminPanel.department') || 'Departamento'}
-                                    </label>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-2">
+                                    {t('adminPanel.employeeNumber') || 'Número de Funcionário'}
+                                </label>
+                                <div className="relative">
+                                    <Building className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
                                     <input
                                         type="text"
-                                        value={formData.department}
-                                        onChange={(e) => setFormData({ ...formData, department: e.target.value })}
-                                        className="w-full px-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
+                                        name="employeeNumber"
+                                        value={formData.employeeNumber}
+                                        onChange={(e) => setFormData({ ...formData, employeeNumber: e.target.value })}
+                                        className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
                                     />
                                 </div>
                             </div>
@@ -294,6 +284,7 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({ isOpen, onClose, onS
                                 <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
                                 <input
                                     type="tel"
+                                    name="phone"
                                     value={formData.phone}
                                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                                     className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
@@ -308,6 +299,7 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({ isOpen, onClose, onS
                             <input
                                 type="checkbox"
                                 id="isActive"
+                                name="isActive"
                                 checked={formData.isActive}
                                 onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
                                 className="w-4 h-4 text-isla-primary border-gray-300 rounded focus:ring-isla-primary"

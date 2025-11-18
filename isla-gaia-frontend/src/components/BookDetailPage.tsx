@@ -37,9 +37,6 @@ interface BookDetails extends ResourceItem {
   edicao?: string;
   paginas?: number;
   subtitulo?: string;
-  palavrasChave?: string[];
-  imagens?: string[];
-  stock?: number;
 }
 
 export const BookDetailPage: React.FC<BookDetailPageProps> = ({ bookId, onBack, announce }) => {
@@ -51,11 +48,14 @@ export const BookDetailPage: React.FC<BookDetailPageProps> = ({ bookId, onBack, 
   const [error, setError] = useState<string | null>(null);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [citationModalOpen, setCitationModalOpen] = useState(false);
+  const [hasReservation, setHasReservation] = useState(false);
+  const [isCreatingReservation, setIsCreatingReservation] = useState(false);
 
   const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
   useEffect(() => {
     fetchBookDetails();
+    checkUserReservation();
   }, [bookId]);
 
   const fetchBookDetails = async () => {
@@ -132,6 +132,70 @@ export const BookDetailPage: React.FC<BookDetailPageProps> = ({ bookId, onBack, 
       announce(t('bookDetail.error'));
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const checkUserReservation = async () => {
+    const token = localStorage.getItem('authToken');
+    if (!token) {
+      setHasReservation(false);
+      return;
+    }
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/reservations/my-reservations`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (response.ok) {
+        const reservations = await response.json();
+        // Check if user has a reservation for this book
+        const hasCurrentReservation = reservations.some((r: any) => r.book_id.toString() === bookId);
+        setHasReservation(hasCurrentReservation);
+      }
+    } catch (error) {
+      console.error('Failed to check user reservations:', error);
+    }
+  };
+
+  const handleCreateReservation = async () => {
+    const token = localStorage.getItem('authToken');
+    if (!token) {
+      toast.error(t('message.loginRequired') || 'É necessário fazer login para reservar');
+      return;
+    }
+
+    if (!book) return;
+
+    setIsCreatingReservation(true);
+    try {
+      const response = await fetch(`${API_BASE_URL}/reservations`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          book_id: parseInt(bookId)
+        })
+      });
+
+      if (response.ok) {
+        toast.success(t('message.reservationCreated') || 'Reserva criada com sucesso! Será notificado quando o livro estiver disponível.');
+        setHasReservation(true);
+        announce(t('message.reservationCreated') || 'Reserva criada com sucesso');
+      } else {
+        const errorData = await response.json();
+        toast.error(errorData.error || t('message.reservationError') || 'Erro ao criar reserva');
+      }
+    } catch (error) {
+      console.error('Failed to create reservation:', error);
+      toast.error(t('message.reservationError') || 'Erro ao criar reserva');
+    } finally {
+      setIsCreatingReservation(false);
     }
   };
 
@@ -254,13 +318,28 @@ export const BookDetailPage: React.FC<BookDetailPageProps> = ({ bookId, onBack, 
     return translations[languageKey] || language;
   };
 
+  const translateArea = (area: string): string => {
+    const areaKey = area.toLowerCase();
+
+    const translations: { [key: string]: string } = {
+      'gestão e economia': t('nav.management'),
+      'tecnologia e multimédia': t('nav.technology'),
+      'turismo e hotelaria': t('nav.tourism'),
+      'comunicação': t('nav.communication'),
+      'multidisciplinar': t('area.multidisciplinary') || 'Multidisciplinar',
+      'geral': t('area.general') || 'Geral'
+    };
+
+    return translations[areaKey] || area;
+  };
+
   if (isLoading) {
     return (
-      <div className="container mx-auto px-4 py-8">
-        <div className="flex items-center justify-center min-h-[400px]">
+      <div className="container mx-auto px-3 md:px-4 py-4 md:py-8">
+        <div className="flex items-center justify-center min-h-[300px] md:min-h-[400px]">
           <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-isla-primary mx-auto mb-4"></div>
-            <p className="text-gray-600 dark:text-dark-text-secondary">{t('common.loading')}</p>
+            <div className="animate-spin rounded-full h-10 w-10 md:h-12 md:w-12 border-b-2 border-isla-primary mx-auto mb-3 md:mb-4"></div>
+            <p className="text-sm md:text-base text-gray-600 dark:text-dark-text-secondary">{t('common.loading')}</p>
           </div>
         </div>
       </div>
@@ -269,18 +348,18 @@ export const BookDetailPage: React.FC<BookDetailPageProps> = ({ bookId, onBack, 
 
   if (error || !book) {
     return (
-      <div className="container mx-auto px-4 py-8">
+      <div className="container mx-auto px-3 md:px-4 py-4 md:py-8">
         <AppBreadcrumb currentView="catalog" />
-        <div className="flex items-center justify-center min-h-[400px]">
-          <div className="text-center">
-            <AlertCircle size={48} className="mx-auto text-red-500 mb-4" />
-            <h2 className="text-2xl font-bold text-gray-900 dark:text-dark-text mb-2">
+        <div className="flex items-center justify-center min-h-[300px] md:min-h-[400px]">
+          <div className="text-center px-4">
+            <AlertCircle size={40} className="md:size-48 mx-auto text-red-500 mb-3 md:mb-4" />
+            <h2 className="text-xl md:text-2xl font-bold text-gray-900 dark:text-dark-text mb-2">
               {t('bookDetail.notFound')}
             </h2>
-            <p className="text-gray-600 dark:text-dark-text-secondary mb-6">{error}</p>
+            <p className="text-sm md:text-base text-gray-600 dark:text-dark-text-secondary mb-4 md:mb-6">{error}</p>
             <button
               onClick={onBack}
-              className="px-6 py-3 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark transition-colors"
+              className="px-4 py-2 md:px-6 md:py-3 text-sm md:text-base bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark transition-colors"
             >
               {t('bookDetail.backToCatalog')}
             </button>
@@ -293,7 +372,7 @@ export const BookDetailPage: React.FC<BookDetailPageProps> = ({ bookId, onBack, 
   const hasImages = book.imagens && Array.isArray(book.imagens) && book.imagens.length > 0;
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="container mx-auto px-3 md:px-4 py-4 md:py-8">
       <AppBreadcrumb
         currentView="book-detail"
         bookTitle={book.titulo}
@@ -303,20 +382,20 @@ export const BookDetailPage: React.FC<BookDetailPageProps> = ({ bookId, onBack, 
       {/* Back Button */}
       <button
         onClick={onBack}
-        className="flex items-center text-isla-primary hover:text-isla-primary-dark dark:text-isla-accent dark:hover:text-isla-accent/80 mb-6 transition-colors"
+        className="inline-flex items-center gap-2 px-4 py-2.5 bg-white dark:bg-dark-bg-secondary border-2 border-gray-200 dark:border-dark-border text-gray-700 dark:text-dark-text hover:border-isla-primary dark:hover:border-isla-accent hover:text-isla-primary dark:hover:text-isla-accent rounded-lg shadow-sm hover:shadow-md transition-all duration-200 mb-6 font-medium text-sm focus:outline-none focus:ring-2 focus:ring-isla-primary focus:ring-offset-2"
       >
-        <ChevronLeft size={20} />
-        <span className="ml-1">{t('bookDetail.backToCatalog')}</span>
+        <ChevronLeft size={18} />
+        <span>{t('bookDetail.backToCatalog')}</span>
       </button>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-8">
         {/* Left Column - Image Gallery */}
         <div className="lg:col-span-1">
-          <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border overflow-hidden sticky top-4">
+          <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border overflow-hidden lg:sticky lg:top-4">
             {hasImages ? (
               <div className="relative">
                 {/* Main Image */}
-                <div className="aspect-[3/4] bg-gray-100 dark:bg-dark-bg-tertiary">
+                <div className="aspect-[4/3] md:aspect-[3/4] bg-gray-100 dark:bg-dark-bg-tertiary">
                   <img
                     src={book.imagens![currentImageIndex]}
                     alt={`${book.titulo} - Imagem ${currentImageIndex + 1}`}
@@ -355,9 +434,9 @@ export const BookDetailPage: React.FC<BookDetailPageProps> = ({ bookId, onBack, 
                 )}
               </div>
             ) : (
-              <div className="aspect-[3/4] bg-gray-100 dark:bg-dark-bg-tertiary flex items-center justify-center">
+              <div className="aspect-[4/3] md:aspect-[3/4] bg-gray-100 dark:bg-dark-bg-tertiary flex items-center justify-center">
                 <div className="text-center text-gray-400 dark:text-dark-text-muted">
-                  <Book size={64} className="mx-auto mb-2" />
+                  <Book size={48} className="mx-auto mb-2" />
                   <p className="text-sm">{t('bookDetail.noImages')}</p>
                 </div>
               </div>
@@ -365,7 +444,7 @@ export const BookDetailPage: React.FC<BookDetailPageProps> = ({ bookId, onBack, 
 
             {/* Thumbnail Gallery */}
             {hasImages && book.imagens!.length > 1 && (
-              <div className="p-4 grid grid-cols-4 gap-2">
+              <div className="p-2 md:p-4 grid grid-cols-4 gap-1 md:gap-2">
                 {book.imagens!.map((img, idx) => (
                   <button
                     key={idx}
@@ -389,28 +468,28 @@ export const BookDetailPage: React.FC<BookDetailPageProps> = ({ bookId, onBack, 
         </div>
 
         {/* Right Column - Book Details */}
-        <div className="lg:col-span-2 space-y-6">
+        <div className="lg:col-span-2 space-y-4 lg:space-y-6">
           {/* Title and Actions */}
-          <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-dark-text mb-2">
+          <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-4 md:p-6">
+            <h1 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-dark-text mb-2">
               {book.titulo}
             </h1>
             {book.subtitulo && (
-              <h2 className="text-xl text-gray-600 dark:text-dark-text-secondary mb-4">
+              <h2 className="text-lg md:text-xl text-gray-600 dark:text-dark-text-secondary mb-3">
                 {book.subtitulo}
               </h2>
             )}
 
             {/* Authors */}
-            <div className="flex items-center text-gray-700 dark:text-dark-text-secondary mb-4">
-              <User size={18} className="mr-2" />
-              <span className="font-medium">{book.autores.join(', ') || t('bookDetail.unknownAuthor')}</span>
+            <div className="flex items-center text-gray-700 dark:text-dark-text-secondary mb-3">
+              <User size={16} className="mr-2 flex-shrink-0" />
+              <span className="font-medium text-sm md:text-base">{book.autores.join(', ') || t('bookDetail.unknownAuthor')}</span>
             </div>
 
             {/* Availability Status */}
-            <div className="flex items-center mb-6">
+            <div className="flex items-center mb-4">
               {getAvailabilityIcon(book.stock && book.stock > 0 ? 'disponivel' : 'emprestado')}
-              <span className="ml-2 font-semibold text-gray-900 dark:text-dark-text">
+              <span className="ml-2 font-semibold text-gray-900 dark:text-dark-text text-sm md:text-base">
                 {book.stock && book.stock > 0
                   ? `${translateAvailability('disponivel')} - ${book.stock} ${book.stock === 1 ? (t('bookDetail.copy') || 'exemplar') : (t('bookDetail.copies') || 'exemplares')}`
                   : translateAvailability('emprestado')}
@@ -418,129 +497,170 @@ export const BookDetailPage: React.FC<BookDetailPageProps> = ({ bookId, onBack, 
             </div>
 
             {/* Action Buttons */}
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap gap-2">
+              {/* Reserve Button - Show when book is not available */}
+              {book.stock !== undefined && book.stock === 0 && !hasReservation && (
+                <button
+                  onClick={handleCreateReservation}
+                  disabled={isCreatingReservation}
+                  className="flex items-center px-3 py-2 text-sm md:text-base bg-isla-primary text-white hover:bg-isla-primary-dark rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <Clock size={16} className="mr-1.5" />
+                  {isCreatingReservation ? (t('bookDetail.reserving') || 'A reservar...') : (t('bookDetail.reserve') || 'Reservar')}
+                </button>
+              )}
+
+              {/* Already Reserved - Show when user has reservation */}
+              {hasReservation && (
+                <div className="flex items-center px-3 py-2 text-sm md:text-base bg-yellow-50 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-300 rounded-lg border border-yellow-200 dark:border-yellow-800">
+                  <Clock size={16} className="mr-1.5" />
+                  {t('bookDetail.alreadyReserved') || 'Já reservado'}
+                </div>
+              )}
+
               <button
                 onClick={handleToggleFavorite}
-                className={`flex items-center px-4 py-2 rounded-lg transition-colors ${
+                className={`flex items-center px-3 py-2 text-sm md:text-base rounded-lg transition-colors ${
                   isFavorite(book.id)
                     ? 'bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-900/20 dark:text-red-400 dark:hover:bg-red-900/30'
                     : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-dark-bg-tertiary dark:text-dark-text dark:hover:bg-gray-700'
                 }`}
               >
-                <Heart size={18} className="mr-2" fill={isFavorite(book.id) ? 'currentColor' : 'none'} />
-                {isFavorite(book.id) ? t('bookDetail.removeFromFavorites') : t('bookDetail.addToFavorites')}
+                <Heart size={16} className="mr-1.5" fill={isFavorite(book.id) ? 'currentColor' : 'none'} />
+                <span className="hidden sm:inline">{isFavorite(book.id) ? t('bookDetail.removeFromFavorites') : t('bookDetail.addToFavorites')}</span>
+                <span className="sm:hidden">{isFavorite(book.id) ? t('bookDetail.removeFromFavorites') || 'Remover' : t('bookDetail.addToFavorites') || 'Adicionar'}</span>
               </button>
 
               <button
                 onClick={() => setCitationModalOpen(true)}
-                className="flex items-center px-4 py-2 bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-dark-bg-tertiary dark:text-dark-text dark:hover:bg-gray-700 rounded-lg transition-colors"
+                className="flex items-center px-3 py-2 text-sm md:text-base bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-dark-bg-tertiary dark:text-dark-text dark:hover:bg-gray-700 rounded-lg transition-colors"
               >
-                <Quote size={18} className="mr-2" />
-                {t('bookDetail.cite')}
+                <Quote size={16} className="mr-1.5" />
+                <span className="hidden sm:inline">{t('bookDetail.cite')}</span>
+                <span className="sm:hidden">{t('bookDetail.cite') || 'Citar'}</span>
               </button>
 
               <button
                 onClick={handleCopyLink}
-                className="flex items-center px-4 py-2 bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-dark-bg-tertiary dark:text-dark-text dark:hover:bg-gray-700 rounded-lg transition-colors"
+                className="flex items-center px-3 py-2 text-sm md:text-base bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-dark-bg-tertiary dark:text-dark-text dark:hover:bg-gray-700 rounded-lg transition-colors"
               >
-                <Share2 size={18} className="mr-2" />
-                {t('bookDetail.share')}
+                <Share2 size={16} className="mr-1.5" />
+                <span className="hidden sm:inline">{t('bookDetail.share')}</span>
+                <span className="sm:hidden">{t('bookDetail.share') || 'Partilhar'}</span>
               </button>
 
               {book.formatosDisponiveis.includes('PDF') && (
-                <button className="flex items-center px-4 py-2 bg-isla-primary text-white hover:bg-isla-primary-dark rounded-lg transition-colors">
-                  <Download size={18} className="mr-2" />
-                  {t('bookDetail.download')}
+                <button className="flex items-center px-3 py-2 text-sm md:text-base bg-isla-primary text-white hover:bg-isla-primary-dark rounded-lg transition-colors">
+                  <Download size={16} className="mr-1.5" />
+                  <span className="hidden sm:inline">{t('bookDetail.download')}</span>
+                  <span className="sm:hidden">PDF</span>
                 </button>
               )}
             </div>
           </div>
 
           {/* Book Information */}
-          <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
-            <h3 className="text-xl font-semibold text-gray-900 dark:text-dark-text mb-4">
+          <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-4 md:p-6">
+            <h3 className="text-lg md:text-xl font-semibold text-gray-900 dark:text-dark-text mb-3 md:mb-4">
               {t('bookDetail.information')}
             </h3>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="flex items-start">
-                <Calendar size={18} className="mr-3 mt-1 text-gray-500 flex-shrink-0" />
-                <div>
-                  <p className="text-sm text-gray-500 dark:text-dark-text-muted">{t('bookDetail.year')}</p>
-                  <p className="font-medium text-gray-900 dark:text-dark-text">{book.ano || 'N/A'}</p>
+            <div className="grid grid-cols-2 gap-x-4 gap-y-3 md:gap-x-6 md:gap-y-4">
+              {/* Year */}
+              {book.ano && (
+                <div className="flex items-start">
+                  <Calendar size={14} className="mr-1.5 md:mr-2 mt-0.5 text-gray-500 flex-shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-xs text-gray-500 dark:text-dark-text-muted">{t('bookDetail.year')}</p>
+                    <p className="font-medium text-sm text-gray-900 dark:text-dark-text">{book.ano}</p>
+                  </div>
                 </div>
-              </div>
+              )}
 
-              <div className="flex items-start">
-                <Globe size={18} className="mr-3 mt-1 text-gray-500 flex-shrink-0" />
-                <div>
-                  <p className="text-sm text-gray-500 dark:text-dark-text-muted">{t('bookDetail.language')}</p>
-                  <p className="font-medium text-gray-900 dark:text-dark-text">{translateLanguage(book.idioma)}</p>
+              {/* Language */}
+              {book.idioma && (
+                <div className="flex items-start">
+                  <Globe size={14} className="mr-1.5 md:mr-2 mt-0.5 text-gray-500 flex-shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-xs text-gray-500 dark:text-dark-text-muted">{t('bookDetail.language')}</p>
+                    <p className="font-medium text-sm text-gray-900 dark:text-dark-text truncate">{translateLanguage(book.idioma)}</p>
+                  </div>
                 </div>
-              </div>
+              )}
 
-              <div className="flex items-start">
-                <Tag size={18} className="mr-3 mt-1 text-gray-500 flex-shrink-0" />
-                <div>
-                  <p className="text-sm text-gray-500 dark:text-dark-text-muted">{t('bookDetail.area')}</p>
-                  <p className="font-medium text-gray-900 dark:text-dark-text">{book.area}</p>
+              {/* Area */}
+              {book.area && (
+                <div className="flex items-start">
+                  <Tag size={14} className="mr-1.5 md:mr-2 mt-0.5 text-gray-500 flex-shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-xs text-gray-500 dark:text-dark-text-muted">{t('bookDetail.area')}</p>
+                    <p className="font-medium text-sm text-gray-900 dark:text-dark-text truncate">{translateArea(book.area)}</p>
+                  </div>
                 </div>
-              </div>
+              )}
 
-              <div className="flex items-start">
-                <MapPin size={18} className="mr-3 mt-1 text-gray-500 flex-shrink-0" />
-                <div>
-                  <p className="text-sm text-gray-500 dark:text-dark-text-muted">{t('bookDetail.location')}</p>
-                  <p className="font-medium text-gray-900 dark:text-dark-text">{book.localizacao}</p>
+              {/* Location */}
+              {book.localizacao && (
+                <div className="flex items-start">
+                  <MapPin size={14} className="mr-1.5 md:mr-2 mt-0.5 text-gray-500 flex-shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-xs text-gray-500 dark:text-dark-text-muted">{t('bookDetail.location')}</p>
+                    <p className="font-medium text-sm text-gray-900 dark:text-dark-text">{book.localizacao}</p>
+                  </div>
                 </div>
-              </div>
+              )}
 
+              {/* ISBN */}
               {book.isbn && (
                 <div className="flex items-start">
-                  <FileText size={18} className="mr-3 mt-1 text-gray-500 flex-shrink-0" />
-                  <div>
-                    <p className="text-sm text-gray-500 dark:text-dark-text-muted">ISBN</p>
-                    <p className="font-medium text-gray-900 dark:text-dark-text">{book.isbn}</p>
+                  <FileText size={14} className="mr-1.5 md:mr-2 mt-0.5 text-gray-500 flex-shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-xs text-gray-500 dark:text-dark-text-muted">ISBN</p>
+                    <p className="font-medium text-sm text-gray-900 dark:text-dark-text truncate">{book.isbn}</p>
                   </div>
                 </div>
               )}
 
+              {/* Publisher */}
               {book.editora && (
                 <div className="flex items-start">
-                  <Book size={18} className="mr-3 mt-1 text-gray-500 flex-shrink-0" />
-                  <div>
-                    <p className="text-sm text-gray-500 dark:text-dark-text-muted">{t('bookDetail.publisher')}</p>
-                    <p className="font-medium text-gray-900 dark:text-dark-text">{book.editora}</p>
+                  <Book size={14} className="mr-1.5 md:mr-2 mt-0.5 text-gray-500 flex-shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-xs text-gray-500 dark:text-dark-text-muted">{t('bookDetail.publisher')}</p>
+                    <p className="font-medium text-sm text-gray-900 dark:text-dark-text truncate">{book.editora}</p>
                   </div>
                 </div>
               )}
 
+              {/* Edition */}
               {book.edicao && (
                 <div className="flex items-start">
-                  <FileText size={18} className="mr-3 mt-1 text-gray-500 flex-shrink-0" />
-                  <div>
-                    <p className="text-sm text-gray-500 dark:text-dark-text-muted">{t('bookDetail.edition')}</p>
-                    <p className="font-medium text-gray-900 dark:text-dark-text">{book.edicao}</p>
+                  <FileText size={14} className="mr-1.5 md:mr-2 mt-0.5 text-gray-500 flex-shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-xs text-gray-500 dark:text-dark-text-muted">{t('bookDetail.edition')}</p>
+                    <p className="font-medium text-sm text-gray-900 dark:text-dark-text">{book.edicao}</p>
                   </div>
                 </div>
               )}
 
+              {/* Pages */}
               {book.paginas && (
                 <div className="flex items-start">
-                  <FileText size={18} className="mr-3 mt-1 text-gray-500 flex-shrink-0" />
-                  <div>
-                    <p className="text-sm text-gray-500 dark:text-dark-text-muted">{t('bookDetail.pages')}</p>
-                    <p className="font-medium text-gray-900 dark:text-dark-text">{book.paginas}</p>
+                  <FileText size={14} className="mr-1.5 md:mr-2 mt-0.5 text-gray-500 flex-shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-xs text-gray-500 dark:text-dark-text-muted">{t('bookDetail.pages')}</p>
+                    <p className="font-medium text-sm text-gray-900 dark:text-dark-text">{book.paginas}</p>
                   </div>
                 </div>
               )}
 
+              {/* Stock */}
               {book.stock !== undefined && (
                 <div className="flex items-start">
-                  <Book size={18} className="mr-3 mt-1 text-gray-500 flex-shrink-0" />
-                  <div>
-                    <p className="text-sm text-gray-500 dark:text-dark-text-muted">{t('bookDetail.availableCopies') || 'Exemplares Disponíveis'}</p>
-                    <p className="font-medium text-gray-900 dark:text-dark-text">{book.stock}</p>
+                  <Book size={14} className="mr-1.5 md:mr-2 mt-0.5 text-gray-500 flex-shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-xs text-gray-500 dark:text-dark-text-muted">{t('bookDetail.availableCopies') || 'Exemplares'}</p>
+                    <p className="font-medium text-sm text-gray-900 dark:text-dark-text">{book.stock}</p>
                   </div>
                 </div>
               )}
@@ -549,11 +669,11 @@ export const BookDetailPage: React.FC<BookDetailPageProps> = ({ bookId, onBack, 
 
           {/* Description */}
           {book.resumo && (
-            <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
-              <h3 className="text-xl font-semibold text-gray-900 dark:text-dark-text mb-4">
+            <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-4 md:p-6">
+              <h3 className="text-lg md:text-xl font-semibold text-gray-900 dark:text-dark-text mb-3 md:mb-4">
                 {t('bookDetail.description')}
               </h3>
-              <p className="text-gray-700 dark:text-dark-text-secondary leading-relaxed whitespace-pre-line">
+              <p className="text-sm md:text-base text-gray-700 dark:text-dark-text-secondary leading-relaxed whitespace-pre-line">
                 {book.resumo}
               </p>
             </div>
@@ -561,15 +681,15 @@ export const BookDetailPage: React.FC<BookDetailPageProps> = ({ bookId, onBack, 
 
           {/* Keywords */}
           {book.palavrasChave && book.palavrasChave.length > 0 && (
-            <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
-              <h3 className="text-xl font-semibold text-gray-900 dark:text-dark-text mb-4">
+            <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-4 md:p-6">
+              <h3 className="text-lg md:text-xl font-semibold text-gray-900 dark:text-dark-text mb-3 md:mb-4">
                 {t('bookDetail.keywords')}
               </h3>
               <div className="flex flex-wrap gap-2">
                 {book.palavrasChave.map((keyword, idx) => (
                   <span
                     key={idx}
-                    className="px-3 py-1 bg-isla-primary/10 text-isla-primary dark:bg-isla-accent/10 dark:text-isla-accent rounded-full text-sm"
+                    className="px-2.5 py-1 bg-isla-primary/10 text-isla-primary dark:bg-isla-accent/10 dark:text-isla-accent rounded-full text-xs md:text-sm"
                   >
                     {keyword}
                   </span>

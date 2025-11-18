@@ -22,6 +22,7 @@ interface AreaPageProps {
     descricao: string;
     resourceCount?: number;
   };
+  user?: any;
 }
 
 export const AreaPage: React.FC<AreaPageProps> = ({
@@ -32,7 +33,8 @@ export const AreaPage: React.FC<AreaPageProps> = ({
   setSelectedFilters,
   announce,
   isLoading = false,
-  categoryData
+  categoryData,
+  user
 }) => {
   const { t } = useLanguage();
 
@@ -40,7 +42,7 @@ export const AreaPage: React.FC<AreaPageProps> = ({
   const getAreaInfo = () => {
     return {
       icon: BookOpen,
-      gradient: 'bg-gradient-to-br from-isla-primary to-isla-secondary',
+      gradient: 'bg-gradient-to-br from-isla-primary to-isla-secondary dark:from-isla-secondary dark:via-[#3d1520] dark:to-isla-secondary',
       description: categoryData?.descricao || 'Recursos académicos especializados.',
       highlights: categoryData?.resourceCount ? [
         { icon: BookOpen, title: categoryData.nome, count: `${categoryData.resourceCount} ${categoryData.resourceCount === 1 ? 'recurso' : 'recursos'}` }
@@ -129,6 +131,7 @@ export const AreaPage: React.FC<AreaPageProps> = ({
               selectedFilters={selectedFilters}
               setSelectedFilters={setSelectedFilters}
               announce={announce}
+              user={user}
             />
 
             {/* Featured Topics - Apenas mostrar se houver dados */}

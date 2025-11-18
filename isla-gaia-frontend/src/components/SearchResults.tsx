@@ -343,17 +343,17 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
                     <img
                       src={item.imagens[0]}
                       alt={item.titulo}
-                      className="w-12 h-16 object-cover rounded-lg"
+                      className="w-16 h-24 object-cover rounded-lg shadow-md"
                       onError={(e) => {
                         const parent = (e.target as HTMLImageElement).parentElement;
                         if (parent) {
-                          parent.innerHTML = `<div class="w-12 h-12 bg-isla-primary rounded-lg flex items-center justify-center"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-white"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg></div>`;
+                          parent.innerHTML = `<div class="w-16 h-24 bg-isla-primary rounded-lg flex items-center justify-center shadow-md"><svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-white"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg></div>`;
                         }
                       }}
                     />
                   ) : (
-                    <div className="w-12 h-12 bg-isla-primary rounded-lg flex items-center justify-center">
-                      <Icon size={20} className="text-white" aria-hidden="true" />
+                    <div className="w-16 h-24 bg-isla-primary rounded-lg flex items-center justify-center shadow-md">
+                      <Icon size={28} className="text-white" aria-hidden="true" />
                     </div>
                   )}
                 </div>
@@ -369,10 +369,10 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
                   </div>
 
                   <div className="flex items-center justify-between mt-3">
-                    <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
+                    <span className={`inline-flex items-center px-3 py-1.5 rounded-full text-sm font-semibold ${
                       item.stock !== undefined && item.stock > 0
-                        ? 'text-green-800 bg-green-50 dark:text-green-300 dark:bg-green-900/30'
-                        : 'text-red-800 bg-red-50 dark:text-red-300 dark:bg-red-900/30'
+                        ? 'text-green-800 bg-green-100 dark:text-green-200 dark:bg-green-900/40'
+                        : 'text-red-800 bg-red-100 dark:text-red-200 dark:bg-red-900/40'
                     }`}>
                       {item.stock !== undefined && item.stock > 0
                         ? `${t('common.available')} (${item.stock})`
@@ -425,17 +425,17 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
                     <img
                       src={item.imagens[0]}
                       alt={item.titulo}
-                      className="w-16 h-20 object-cover rounded-lg"
+                      className="w-24 h-32 object-cover rounded-lg shadow-lg hover:shadow-xl transition-shadow"
                       onError={(e) => {
                         const parent = (e.target as HTMLImageElement).parentElement;
                         if (parent) {
-                          parent.innerHTML = `<div class="w-12 h-12 bg-isla-primary rounded-lg flex items-center justify-center"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-white"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg></div>`;
+                          parent.innerHTML = `<div class="w-24 h-32 bg-isla-primary rounded-lg flex items-center justify-center shadow-lg"><svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-white"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg></div>`;
                         }
                       }}
                     />
                   ) : (
-                    <div className="w-12 h-12 bg-isla-primary rounded-lg flex items-center justify-center">
-                      <Icon size={24} className="text-white" aria-hidden="true" />
+                    <div className="w-24 h-32 bg-isla-primary rounded-lg flex items-center justify-center shadow-lg">
+                      <Icon size={36} className="text-white" aria-hidden="true" />
                     </div>
                   )}
                 </div>

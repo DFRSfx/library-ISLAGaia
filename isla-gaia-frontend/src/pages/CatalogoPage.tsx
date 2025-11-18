@@ -1,8 +1,10 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useOutletContext, useNavigate } from 'react-router-dom';
 import { SearchFilters } from '../components/SearchFilters';
 import { SearchResults } from '../components/SearchResults';
 import { ResourceItem } from '../types/library';
+import { useLanguageRefetch } from '../hooks/useLanguageRefetch';
+import api from '../services/api';
 
 interface CatalogoContext {
   user: any;
@@ -23,32 +25,27 @@ export const CatalogoPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const abortControllerRef = useRef<AbortController | null>(null);
 
-  const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
-
   // Get search query from URL
   const urlParams = new URLSearchParams(window.location.search);
   const searchQuery = urlParams.get('q') || '';
 
-  // Fetch books from API
-  useEffect(() => {
-    const fetchBooks = async () => {
-      // Cancel previous request if exists
-      if (abortControllerRef.current) {
-        abortControllerRef.current.abort();
-      }
+  // Fetch books from API (will refetch when language changes)
+  const fetchBooks = useCallback(async () => {
+    // Cancel previous request if exists
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
 
-      // Create new abort controller
-      abortControllerRef.current = new AbortController();
+    // Create new abort controller
+    abortControllerRef.current = new AbortController();
 
-      setIsLoading(true);
+    setIsLoading(true);
 
-      try {
-        const response = await fetch(`${API_BASE_URL}/books`, {
-          signal: abortControllerRef.current.signal,
-        });
+    try {
+      // Use api service that sends cookies automatically
+      const data = await api.get<any>('/books');
 
-        if (response.ok) {
-          const data = await response.json();
+      if (data) {
 
           // Transform backend data to frontend format
           const transformedResults = data.data.map((item: any) => {
@@ -100,14 +97,14 @@ export const CatalogoPage: React.FC = () => {
             return {
               id: item.id.toString(),
               tipo: tipoMap[item.tipo] || 'Documento',
-              titulo: item.titulo,
+              titulo: item.titulo, // Already translated by backend
               autores: item.autores ? (Array.isArray(item.autores) ? item.autores : item.autores.split(',').map((a: string) => a.trim())) : [],
               ano: item.ano,
-              area: item.categorias || 'Geral',
+              area: item.categorias || 'Geral', // Already translated by backend
               idioma: idiomaMap[item.idioma] || item.idioma || 'Português',
               disponibilidade: dispMap[item.disponibilidade_status] || 'Disponível',
               localizacao: 'Biblioteca',
-              resumo: item.resumo || '',
+              resumo: item.resumo || '', // Already translated by backend
               palavrasChave: [],
               formatosDisponiveis: ['Físico'],
               avaliacaoAcessibilidade: 'N/A',
@@ -118,18 +115,20 @@ export const CatalogoPage: React.FC = () => {
 
           setSearchResults(transformedResults);
           announce(`${transformedResults.length} resultados encontrados`);
-        } else {
-          console.error('Failed to fetch books');
-        }
-      } catch (error: any) {
-        if (error.name !== 'AbortError') {
-          console.error('Failed to fetch books:', error);
-        }
-      } finally {
-        setIsLoading(false);
       }
-    };
+    } catch (error: any) {
+      if (error.name !== 'AbortError') {
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  }, []); // announce should be stable from context
 
+  // ✅ Refetch books when language changes
+  useLanguageRefetch(fetchBooks);
+
+  // Initial fetch
+  useEffect(() => {
     fetchBooks();
 
     return () => {
@@ -137,11 +136,44 @@ export const CatalogoPage: React.FC = () => {
         abortControllerRef.current.abort();
       }
     };
-  }, []);
+  }, [fetchBooks]);
 
   const handleViewDetails = (bookId: string) => {
     navigate(`/livro/${bookId}`);
   };
+
+  // Filter results based on selected filters
+  const filteredResults = searchResults.filter((item) => {
+    // Area filter
+    if (selectedFilters.area && item.area !== selectedFilters.area) {
+      return false;
+    }
+
+    // Type filter
+    if (selectedFilters.type && item.tipo !== selectedFilters.type) {
+      return false;
+    }
+
+    // Availability filter
+    if (selectedFilters.availability && item.disponibilidade !== selectedFilters.availability) {
+      return false;
+    }
+
+    // Language filter
+    if (selectedFilters.language && item.idioma !== selectedFilters.language) {
+      return false;
+    }
+
+    // Year filter (year range format: "2020-2025")
+    if (selectedFilters.year) {
+      const [startYear, endYear] = selectedFilters.year.split('-').map(Number);
+      if (item.ano < startYear || item.ano > endYear) {
+        return false;
+      }
+    }
+
+    return true;
+  });
 
   return (
     <div className="container mx-auto px-4 py-8">
@@ -151,6 +183,7 @@ export const CatalogoPage: React.FC = () => {
             selectedFilters={selectedFilters}
             setSelectedFilters={setSelectedFilters}
             announce={announce}
+            user={user}
           />
         </aside>
 
@@ -164,7 +197,7 @@ export const CatalogoPage: React.FC = () => {
             </div>
           ) : (
             <SearchResults
-              results={searchResults}
+              results={filteredResults}
               query={searchQuery}
               announce={announce}
               onViewDetails={handleViewDetails}

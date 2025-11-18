@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useState } from 'react';
+import React, { useRef, useEffect, useState, useCallback } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   BookOpen,
@@ -11,6 +11,8 @@ import {
   FolderOpen
 } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useLanguageRefetch } from '../hooks/useLanguageRefetch';
+import api from '../services/api';
 import { generatePath } from '../routes';
 
 interface NavigationProps {
@@ -37,41 +39,41 @@ export const Navigation: React.FC<NavigationProps> = ({
   const [categories, setCategories] = useState<Category[]>([]);
   const { t } = useLanguage();
 
-  const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
+  // Fetch categories from backend (with dynamic translation)
+  const fetchCategories = useCallback(async () => {
+    try {
+      // Use api service that sends cookies automatically
+      const data = await api.get<any>('/categories');
 
-  // Fetch categories from backend
-  useEffect(() => {
-    const fetchCategories = async () => {
-      try {
-        // Fetch categories from the backend
-        const response = await fetch(`${API_BASE_URL}/categories`);
-        if (response.ok) {
-          const data = await response.json();
+      // Get up to 6 categories (backend returns translated 'nome' and 'nome_original')
+      const categoriesArray = data.slice(0, 6).map((cat: any) => ({
+        id: cat.id,
+        name: cat.nome, // Translated name (for display)
+        originalName: cat.nome_original // Original Portuguese name (for URL)
+      }));
 
-          // Get up to 6 categories (increased from 4)
-          const categoriesArray = data.slice(0, 6).map((cat: any) => ({
-            id: cat.id,
-            name: cat.nome
-          }));
-
-          setCategories(categoriesArray);
-        }
-      } catch (error) {
-        console.error('Failed to fetch categories:', error);
-      }
-    };
-
-    fetchCategories();
+      setCategories(categoriesArray);
+    } catch (error) {
+      // Silently handle error
+    }
   }, []);
+
+  // ✅ Refetch categories when language changes
+  useLanguageRefetch(fetchCategories);
+
+  // Initial fetch
+  useEffect(() => {
+    fetchCategories();
+  }, [fetchCategories]);
 
   const baseNavItems = [
     { id: 'catalog', label: t('nav.catalog'), shortLabel: t('nav.catalog'), icon: BookOpen },
     ...categories.map(cat => ({
       id: `category-${cat.id}`,
-      label: cat.name,
+      label: cat.name, // Translated name for display
       shortLabel: cat.name.split(' ')[0],
       icon: FolderOpen,
-      category: cat.name
+      category: cat.originalName // Original name for URL
     })),
     { id: 'databases', label: t('nav.databases'), shortLabel: t('nav.databases').split(' ')[0], icon: Database },
   ];
@@ -260,7 +262,7 @@ export const Navigation: React.FC<NavigationProps> = ({
                   className={`nav-item flex flex-col items-center justify-center p-3 min-w-[4rem] rounded-lg transition-all duration-200 relative ${isActive(item)
                     ? 'bg-isla-primary text-white shadow-sm'
                     : 'text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary'
-                    } focus:outline-none focus:ring-2 focus:ring-isla-primary ${item.id === 'admin' ? 'bg-gradient-to-br from-isla-primary to-isla-secondary' : ''
+                    } focus:outline-none focus:ring-2 focus:ring-isla-primary ${item.id === 'admin' ? 'bg-gradient-to-br from-isla-primary to-isla-secondary dark:from-isla-secondary dark:via-[#3d1520] dark:to-isla-secondary' : ''
                     }`}
                   aria-current={isActive(item) ? 'page' : undefined}
                   aria-label={item.label}

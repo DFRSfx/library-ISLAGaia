@@ -2,6 +2,7 @@ const express = require('express');
 const { body, query, param, validationResult } = require('express-validator');
 const Book = require('../models/Book');
 const { authenticateToken, requireLibrarian } = require('../middleware/auth');
+const translationService = require('../services/translationService');
 const router = express.Router();
 
 // Listagem de livros com filtros e pesquisa (PÚBLICO com rate limiting)
@@ -95,12 +96,26 @@ router.get('/', [
 
         const books = await Book.search(filters, limit, offset);
 
+        // Get user's language from middleware
+        const targetLang = req.userLanguage;
+
+        // Translate books if language is not Portuguese (default)
+        let translatedBooks = books;
+        if (targetLang !== 'pt') {
+            translatedBooks = await translationService.translateObjects(
+                books,
+                ['titulo', 'subtitulo', 'resumo', 'editora'],
+                targetLang,
+                'pt'
+            );
+        }
+
         res.json({
-            data: books,
+            data: translatedBooks,
             pagination: {
                 page,
                 limit,
-                total: books.length
+                total: translatedBooks.length
             }
         });
     } catch (error) {
@@ -123,6 +138,20 @@ router.get('/:id', [
 
         if (!book) {
             return res.status(404).json({ error: 'Livro não encontrado' });
+        }
+
+        // Get user's language from middleware
+        const targetLang = req.userLanguage;
+
+        // Translate book if language is not Portuguese (default)
+        if (targetLang !== 'pt') {
+            const translatedBook = await translationService.translateObject(
+                book,
+                ['titulo', 'subtitulo', 'resumo', 'editora'],
+                targetLang,
+                'pt'
+            );
+            return res.json(translatedBook);
         }
 
         res.json(book);

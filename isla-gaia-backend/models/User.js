@@ -18,10 +18,10 @@ class User {
     }
 
     static async create(userData) {
-        const { nome, email, password_hash, role, numero_estudante, departamento_id } = userData;
+        const { nome, email, password_hash, role, numero_interno } = userData;
         const [result] = await pool.execute(
-            'INSERT INTO users (nome, email, password_hash, role, numero_estudante, departamento_id) VALUES (?, ?, ?, ?, ?, ?)',
-            [nome, email, password_hash, role, numero_estudante, departamento_id]
+            'INSERT INTO users (nome, email, password_hash, role, numero_interno) VALUES (?, ?, ?, ?, ?)',
+            [nome, email, password_hash, role, numero_interno]
         );
         return result.insertId;
     }

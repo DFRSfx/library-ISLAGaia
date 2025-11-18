@@ -52,14 +52,11 @@ export const FavoritesProvider: React.FC<FavoritesProviderProps> = ({ children, 
       if (response.ok) {
         const data = await response.json();
         const favoriteIds = data.favorites.map((fav: any) => fav.book_id.toString());
-        console.log('Favorites loaded:', favoriteIds);
         setFavorites(favoriteIds);
       } else {
-        console.error('Failed to fetch favorites, status:', response.status);
         setFavorites([]);
       }
     } catch (error) {
-      console.error('Failed to fetch favorites:', error);
       setFavorites([]);
     } finally {
       setIsLoading(false);
@@ -69,11 +66,9 @@ export const FavoritesProvider: React.FC<FavoritesProviderProps> = ({ children, 
   // Fetch user's favorites when user logs in
   useEffect(() => {
     if (user) {
-      console.log('User logged in, fetching favorites...');
       fetchFavorites();
     } else {
       // Clear favorites when user logs out
-      console.log('User logged out, clearing favorites');
       setFavorites([]);
     }
   }, [user]);
@@ -194,4 +189,4 @@ export const FavoritesProvider: React.FC<FavoritesProviderProps> = ({ children, 
       {children}
     </FavoritesContext.Provider>
   );
-};
+}

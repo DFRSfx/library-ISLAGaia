@@ -141,6 +141,7 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({
                                             </div>
                                             <input
                                                 id="forgot-email"
+                                                name="email"
                                                 type="email"
                                                 value={email}
                                                 onChange={(e) => setEmail(e.target.value)}

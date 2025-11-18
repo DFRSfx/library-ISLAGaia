@@ -2,15 +2,44 @@ const express = require('express');
 const { body, param, validationResult } = require('express-validator');
 const Category = require('../models/Category');
 const { authenticateToken, requireLibrarian } = require('../middleware/auth');
+const translationService = require('../services/translationService');
 const router = express.Router();
 
 // Listar todas as categorias (público)
 router.get('/', async (req, res) => {
     try {
         const categories = await Category.findAll();
-        res.json(categories);
+
+        // Get user's language from middleware
+        const targetLang = req.userLanguage;
+
+        // Translate categories if language is not Portuguese (default)
+        if (targetLang !== 'pt') {
+            
+            const translatedCategories = await translationService.translateObjects(
+                categories,
+                ['nome', 'descricao'],
+                targetLang,
+                'pt'
+            );
+
+            // Add original name (Portuguese) for URL routing
+            const categoriesWithOriginal = translatedCategories.map((cat, index) => ({
+                ...cat,
+                nome_original: categories[index].nome // Keep original Portuguese name
+            }));
+
+            return res.json(categoriesWithOriginal);
+        }
+
+        // Add nome_original even for Portuguese (same as nome)
+        const categoriesWithOriginal = categories.map(cat => ({
+            ...cat,
+            nome_original: cat.nome
+        }));
+        res.json(categoriesWithOriginal);
     } catch (error) {
-        console.error('Erro ao buscar categorias:', error);
+        console.error('❌ [CATEGORIES] Erro ao buscar categorias:', error);
         res.status(500).json({ error: 'Erro interno do servidor' });
     }
 });
@@ -29,6 +58,20 @@ router.get('/:id', [
 
         if (!category) {
             return res.status(404).json({ error: 'Categoria não encontrada' });
+        }
+
+        // Get user's language from middleware
+        const targetLang = req.userLanguage;
+
+        // Translate category if language is not Portuguese (default)
+        if (targetLang !== 'pt') {
+            const translatedCategory = await translationService.translateObject(
+                category,
+                ['nome', 'descricao'],
+                targetLang,
+                'pt'
+            );
+            return res.json(translatedCategory);
         }
 
         res.json(category);

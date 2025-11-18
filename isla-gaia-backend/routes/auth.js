@@ -75,7 +75,7 @@ router.get('/profile', authenticateToken, async (req, res) => {
             nome: user.nome,
             email: user.email,
             role: user.role,
-            numero_estudante: user.numero_estudante,
+            numero_interno: user.numero_interno,
             departamento_id: user.departamento_id,
             estado: user.estado,
             profile_img: user.profile_img

@@ -2,6 +2,7 @@ const express = require('express');
 const { body, param, query, validationResult } = require('express-validator');
 const Author = require('../models/Author');
 const { authenticateToken, requireLibrarian } = require('../middleware/auth');
+const translationService = require('../services/translationService');
 const router = express.Router();
 
 // Listar todos os autores (público)
@@ -19,6 +20,20 @@ router.get('/', [
             authors = await Author.search(req.query.search);
         } else {
             authors = await Author.findAll();
+        }
+
+        // Get user's language from middleware
+        const targetLang = req.userLanguage;
+
+        // Translate authors if language is not Portuguese (default)
+        if (targetLang !== 'pt') {
+            const translatedAuthors = await translationService.translateObjects(
+                authors,
+                ['bio'],
+                targetLang,
+                'pt'
+            );
+            return res.json(translatedAuthors);
         }
 
         res.json(authors);
@@ -42,6 +57,20 @@ router.get('/:id', [
 
         if (!author) {
             return res.status(404).json({ error: 'Autor não encontrado' });
+        }
+
+        // Get user's language from middleware
+        const targetLang = req.userLanguage;
+
+        // Translate author if language is not Portuguese (default)
+        if (targetLang !== 'pt') {
+            const translatedAuthor = await translationService.translateObject(
+                author,
+                ['bio'],
+                targetLang,
+                'pt'
+            );
+            return res.json(translatedAuthor);
         }
 
         res.json(author);

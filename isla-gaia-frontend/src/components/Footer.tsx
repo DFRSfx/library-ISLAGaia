@@ -1,5 +1,5 @@
 import React from 'react';
-import { Mail, Phone, MapPin, Facebook, Instagram, Linkedin } from 'lucide-react';
+import { Mail, Phone, MapPin, Facebook, Instagram, Linkedin, Building2, GraduationCap, Award } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 
 function getDate() {
@@ -10,113 +10,147 @@ export const Footer: React.FC = () => {
   const { t } = useLanguage();
 
   return (
-    <footer className="footer bg-gradient-to-br from-isla-primary to-isla-secondary text-white mt-12" role="contentinfo">
-      <div className="container mx-auto px-4 py-8">
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6 md:gap-8">
+    <footer className="footer bg-gradient-to-br from-isla-primary via-isla-primary to-isla-secondary text-white mt-16" role="contentinfo">
+      <div className="container mx-auto px-4 py-12">
+        {/* Main Footer Content */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 mb-8">
           {/* Institution Info */}
           <div className="text-center sm:text-left">
-            <h3 className="text-lg font-semibold mb-4">
-              <span className="text-isla-accent font-bold">ISLA</span> Gaia
+            <h3 className="text-xl font-bold mb-3 flex items-center justify-center sm:justify-start">
+              <Building2 size={24} className="mr-2 text-isla-accent" />
+              <span className="text-isla-accent">ISLA</span>
+              <span className="ml-1">Gaia</span>
             </h3>
-            <p className="text-white/80 text-sm mb-4">
+            <p className="text-white/90 text-sm font-medium mb-4 leading-relaxed">
               Instituto Politécnico de Gestão e Tecnologia
             </p>
-            <div className="space-y-2 text-sm">
-              <div className="flex items-center justify-center sm:justify-start">
-                <MapPin size={16} className="mr-2 flex-shrink-0 text-isla-accent" aria-hidden="true" />
-                <span>Vila Nova de Gaia, Portugal</span>
+            <div className="space-y-2.5 text-sm">
+              <div className="flex items-start justify-center sm:justify-start">
+                <MapPin size={16} className="mr-2 mt-0.5 flex-shrink-0 text-isla-accent" aria-hidden="true" />
+                <span className="text-white/90">Vila Nova de Gaia, Portugal</span>
               </div>
               <div className="flex items-center justify-center sm:justify-start">
                 <Phone size={16} className="mr-2 flex-shrink-0 text-isla-accent" aria-hidden="true" />
-                <a href="tel:+351223456789" className="hover:text-isla-accent transition-colors">
+                <a href="tel:+351223456789" className="hover:text-isla-accent transition-colors text-white/90">
                   +351 223 456 789
                 </a>
               </div>
               <div className="flex items-center justify-center sm:justify-start">
                 <Mail size={16} className="mr-2 flex-shrink-0 text-isla-accent" aria-hidden="true" />
-                <a href="mailto:biblioteca@islagaia.pt" className="hover:text-isla-accent transition-colors break-all">
+                <a href="mailto:biblioteca@islagaia.pt" className="hover:text-isla-accent transition-colors break-all text-white/90">
                   biblioteca@islagaia.pt
                 </a>
               </div>
             </div>
           </div>
 
-          {/* Quick Links */}
+          {/* Library Services */}
           <div className="text-center sm:text-left">
-            <h3 className="text-lg font-semibold mb-4">Links Rápidos</h3>
-            <nav aria-label="Links rápidos do rodapé">
-              <ul className="space-y-2 text-sm">
-                <li><a href="#" className="hover:text-isla-accent transition-colors inline-block">Sobre a Biblioteca</a></li>
-                <li><a href="#" className="hover:text-isla-accent transition-colors inline-block">Horários de Funcionamento</a></li>
-                <li><a href="#" className="hover:text-isla-accent transition-colors inline-block">Regulamento</a></li>
-                <li><a href="#" className="hover:text-isla-accent transition-colors inline-block">FAQ</a></li>
-              </ul>
-            </nav>
-          </div>
-
-          {/* Services */}
-          <div className="text-center sm:text-left">
-            <h3 className="text-lg font-semibold mb-4">Serviços</h3>
+            <h3 className="text-lg font-bold mb-4 flex items-center justify-center sm:justify-start">
+              <GraduationCap size={20} className="mr-2 text-isla-accent" />
+              Biblioteca
+            </h3>
             <nav aria-label="Serviços da biblioteca">
-              <ul className="space-y-2 text-sm">
-                <li><a href="#" className="hover:text-isla-accent transition-colors inline-block">Empréstimo Domiciliário</a></li>
-                <li><a href="#" className="hover:text-isla-accent transition-colors inline-block">Empréstimo Interbibliotecas</a></li>
-                <li><a href="#" className="hover:text-isla-accent transition-colors inline-block">Apoio à Investigação</a></li>
-                <li><a href="#" className="hover:text-isla-accent transition-colors inline-block">Formação de Utilizadores</a></li>
+              <ul className="space-y-2.5 text-sm">
+                <li><a href="#" className="text-white/90 hover:text-isla-accent hover:underline transition-all inline-block">Catálogo Digital</a></li>
+                <li><a href="#" className="text-white/90 hover:text-isla-accent hover:underline transition-all inline-block">Empréstimo Domiciliário</a></li>
+                <li><a href="#" className="text-white/90 hover:text-isla-accent hover:underline transition-all inline-block">Recursos Eletrónicos</a></li>
+                <li><a href="#" className="text-white/90 hover:text-isla-accent hover:underline transition-all inline-block">Apoio à Investigação</a></li>
+                <li><a href="#" className="text-white/90 hover:text-isla-accent hover:underline transition-all inline-block">Formação de Utilizadores</a></li>
               </ul>
             </nav>
           </div>
 
-          {/* Accessibility & Social */}
+          {/* Institutional */}
           <div className="text-center sm:text-left">
-            <h3 className="text-lg font-semibold mb-4">Acessibilidade</h3>
-            <nav aria-label="Informações de acessibilidade">
-              <ul className="space-y-2 text-sm mb-4">
-                <li><a href="#" className="hover:text-isla-accent transition-colors inline-block">Declaração de Acessibilidade</a></li>
-                <li><a href="#" className="hover:text-isla-accent transition-colors inline-block">Tutorial de Acessibilidade</a></li>
-                <li><a href="#" className="hover:text-isla-accent transition-colors inline-block">Contacto para Suporte</a></li>
+            <h3 className="text-lg font-bold mb-4 flex items-center justify-center sm:justify-start">
+              <Building2 size={20} className="mr-2 text-isla-accent" />
+              Institucional
+            </h3>
+            <nav aria-label="Links institucionais">
+              <ul className="space-y-2.5 text-sm">
+                <li><a href="https://www.islagaia.pt" target="_blank" rel="noopener noreferrer" className="text-white/90 hover:text-isla-accent hover:underline transition-all inline-block">Site Oficial</a></li>
+                <li><a href="#" className="text-white/90 hover:text-isla-accent hover:underline transition-all inline-block">Sobre o ISLA</a></li>
+                <li><a href="#" className="text-white/90 hover:text-isla-accent hover:underline transition-all inline-block">Cursos e Programas</a></li>
+                <li><a href="#" className="text-white/90 hover:text-isla-accent hover:underline transition-all inline-block">Horários</a></li>
+                <li><a href="#" className="text-white/90 hover:text-isla-accent hover:underline transition-all inline-block">Regulamentos</a></li>
+              </ul>
+            </nav>
+          </div>
+
+          {/* Support & Social */}
+          <div className="text-center sm:text-left">
+            <h3 className="text-lg font-bold mb-4 flex items-center justify-center sm:justify-start">
+              <Award size={20} className="mr-2 text-isla-accent" />
+              Suporte
+            </h3>
+            <nav aria-label="Informações de suporte">
+              <ul className="space-y-2.5 text-sm mb-6">
+                <li><a href="#" className="text-white/90 hover:text-isla-accent hover:underline transition-all inline-block">Ajuda e FAQ</a></li>
+                <li><a href="#" className="text-white/90 hover:text-isla-accent hover:underline transition-all inline-block">Declaração de Acessibilidade</a></li>
+                <li><a href="#" className="text-white/90 hover:text-isla-accent hover:underline transition-all inline-block">Contactos</a></li>
               </ul>
             </nav>
 
             <div>
-              <h4 className="font-medium mb-2">Redes Sociais</h4>
+              <h4 className="font-semibold mb-3 text-sm uppercase tracking-wide">Siga-nos</h4>
               <div className="flex space-x-3 justify-center sm:justify-start">
                 <a
                   href="#"
-                  className="text-white/80 hover:text-isla-accent transition-colors p-2 rounded-full hover:bg-white/10"
+                  className="text-white/90 hover:text-isla-accent hover:scale-110 transition-all p-2 rounded-lg hover:bg-white/10"
                   aria-label="Facebook do ISLA Gaia"
                 >
-                  <Facebook size={20} />
+                  <Facebook size={22} />
                 </a>
                 <a
                   href="#"
-                  className="text-white/80 hover:text-isla-accent transition-colors p-2 rounded-full hover:bg-white/10"
+                  className="text-white/90 hover:text-isla-accent hover:scale-110 transition-all p-2 rounded-lg hover:bg-white/10"
                   aria-label="Instagram do ISLA Gaia"
                 >
-                  <Instagram size={20} />
+                  <Instagram size={22} />
                 </a>
                 <a
                   href="#"
-                  className="text-white/80 hover:text-isla-accent transition-colors p-2 rounded-full hover:bg-white/10"
+                  className="text-white/90 hover:text-isla-accent hover:scale-110 transition-all p-2 rounded-lg hover:bg-white/10"
                   aria-label="LinkedIn do ISLA Gaia"
                 >
-                  <Linkedin size={20} />
+                  <Linkedin size={22} />
                 </a>
               </div>
             </div>
           </div>
         </div>
 
-        <hr className="border-white/20 my-6" />
+        <hr className="border-white/30 my-8" />
 
-        <div className="flex flex-col md:flex-row justify-between items-center text-sm text-white/80">
-          <p>&copy; {getDate()} ISLA Gaia. {t('footer.rights')}.</p>
-          <div className="flex flex-wrap justify-center gap-x-4 gap-y-2 mt-2 md:mt-0">
-            <a href="#" className="hover:text-isla-accent transition-colors">{t('footer.privacy')}</a>
-            <a href="#" className="hover:text-isla-accent transition-colors">{t('footer.terms')}</a>
-            <a href="#" className="hover:text-isla-accent transition-colors">{t('footer.cookies')}</a>
-            <a href="https://www.livroreclamacoes.pt/Inicio/" target="_blank" rel="noopener noreferrer" className="hover:text-isla-accent transition-colors">{t('footer.complaintsBook')}</a>
-            <a href="#" className="hover:text-isla-accent transition-colors">{t('footer.sitemap')}</a>
+        {/* Bottom Section */}
+        <div className="space-y-4">
+          {/* Legal Links */}
+          <div className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm">
+            <a href="#" className="text-white/80 hover:text-isla-accent hover:underline transition-colors">{t('footer.privacy')}</a>
+            <span className="text-white/40 hidden sm:inline">|</span>
+            <a href="#" className="text-white/80 hover:text-isla-accent hover:underline transition-colors">{t('footer.terms')}</a>
+            <span className="text-white/40 hidden sm:inline">|</span>
+            <a href="#" className="text-white/80 hover:text-isla-accent hover:underline transition-colors">{t('footer.cookies')}</a>
+            <span className="text-white/40 hidden sm:inline">|</span>
+            <a href="https://www.livroreclamacoes.pt/Inicio/" target="_blank" rel="noopener noreferrer" className="text-white/80 hover:text-isla-accent hover:underline transition-colors">{t('footer.complaintsBook')}</a>
+            <span className="text-white/40 hidden sm:inline">|</span>
+            <a href="#" className="text-white/80 hover:text-isla-accent hover:underline transition-colors">{t('footer.sitemap')}</a>
+          </div>
+
+          {/* Copyright */}
+          <div className="text-center">
+            <p className="text-sm text-white/70">
+              &copy; {getDate()} <span className="font-semibold text-white/90">ISLA Gaia</span> - Instituto Politécnico de Gestão e Tecnologia
+            </p>
+            <p className="text-xs text-white/60 mt-1">
+              {t('footer.rights')}
+            </p>
+          </div>
+
+          {/* Institutional Info */}
+          <div className="text-center text-xs text-white/60 pt-2 border-t border-white/10">
+            <p>Sistema de Gestão Bibliográfica - Versão 1.0</p>
           </div>
         </div>
       </div>

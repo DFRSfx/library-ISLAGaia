@@ -1,10 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { User, Book, Clock, Star, Download, X } from 'lucide-react';
+import { User, Book, Clock, Star, Download, X, XCircle, BookOpen, AlertTriangle, ClipboardCheck } from 'lucide-react';
 import { AppBreadcrumb } from './AppBreadcrumb';
 import { LoanHistoryModal } from './LoanHistoryModal';
 import { AccountSettingsModal } from './AccountSettingsModal';
+import { ProfessorRequirementsModal } from './ProfessorRequirementsModal';
+import { OverdueLoansModal } from './OverdueLoansModal';
+import { AdminRequirementsModal } from './AdminRequirementsModal';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useFavorites } from '../contexts/FavoritesContext';
+import { useToast } from '../hooks/useToast';
 
 interface UserProfileProps {
   user: any;
@@ -16,6 +20,7 @@ interface UserProfileProps {
 export const UserProfile: React.FC<UserProfileProps> = ({ user, setUser, announce, onNavigateToHelp }) => {
   const { t } = useLanguage();
   const { favorites, removeFavorite } = useFavorites();
+  const toast = useToast();
   const [favoriteBooks, setFavoriteBooks] = useState<any[]>([]);
   const [isLoadingFavorites, setIsLoadingFavorites] = useState(false);
   const [loans, setLoans] = useState<any[]>([]);
@@ -30,6 +35,12 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, setUser, announc
   const [isLoadingData, setIsLoadingData] = useState(false);
   const [isLoanHistoryOpen, setIsLoanHistoryOpen] = useState(false);
   const [isAccountSettingsOpen, setIsAccountSettingsOpen] = useState(false);
+  const [isProfessorRequirementsOpen, setIsProfessorRequirementsOpen] = useState(false);
+  const [isOverdueLoansOpen, setIsOverdueLoansOpen] = useState(false);
+  const [isAdminRequirementsOpen, setIsAdminRequirementsOpen] = useState(false);
+  const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false);
+  const [reservationToCancel, setReservationToCancel] = useState<any>(null);
+  const [isCancellingReservation, setIsCancellingReservation] = useState(false);
 
   const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
@@ -140,10 +151,24 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, setUser, announc
     }
   };
 
-  const handleRenewLoan = async (loanId: number) => {
+
+  const handleOpenCancelConfirm = (reservation: any) => {
+    setReservationToCancel(reservation);
+    setCancelConfirmOpen(true);
+  };
+
+  const handleCloseCancelConfirm = () => {
+    setCancelConfirmOpen(false);
+    setReservationToCancel(null);
+  };
+
+  const handleCancelReservation = async () => {
+    if (!reservationToCancel) return;
+
+    setIsCancellingReservation(true);
     try {
       const token = localStorage.getItem('authToken');
-      const response = await fetch(`${API_BASE_URL}/loans/${loanId}/renew`, {
+      const response = await fetch(`${API_BASE_URL}/reservations/${reservationToCancel.id}/cancel`, {
         method: 'PUT',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -152,14 +177,19 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, setUser, announc
       });
 
       if (response.ok) {
-        announce(t('userProfile.renewSuccess'));
+        toast.success(t('userProfile.reservationCancelled') || 'Reserva cancelada com sucesso');
+        announce(t('userProfile.reservationCancelled') || 'Reserva cancelada');
+        handleCloseCancelConfirm();
         fetchUserData();
       } else {
-        announce(t('userProfile.renewError'));
+        const errorData = await response.json();
+        toast.error(errorData.error || t('userProfile.reservationCancelError') || 'Erro ao cancelar reserva');
       }
     } catch (error) {
-      console.error('Failed to renew loan:', error);
-      announce(t('userProfile.renewError'));
+      console.error('Failed to cancel reservation:', error);
+      toast.error(t('userProfile.reservationCancelError') || 'Erro ao cancelar reserva');
+    } finally {
+      setIsCancellingReservation(false);
     }
   };
 
@@ -278,8 +308,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, setUser, announc
                 <div className="space-y-4">
                   {loans.map((loan) => {
                     const status = getLoanStatus(loan);
-                    const renewable = loan.estado === 'activo' && status !== 'overdue';
-                    
+
                     return (
                       <div key={loan.id} className="border border-gray-200 dark:border-dark-border rounded-lg p-4 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary transition-colors">
                         <div className="flex items-start justify-between">
@@ -297,22 +326,16 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, setUser, announc
                               </span>
                             </div>
                           </div>
-                          <div className="flex items-center space-x-2 ml-4">
-                            {renewable && (
-                              <button 
-                                onClick={() => handleRenewLoan(loan.id)}
-                                className="px-3 py-1 text-sm bg-isla-primary text-white rounded hover:bg-isla-primary-dark focus:outline-none focus:ring-2 focus:ring-isla-primary transition-colors"
+                          {loan.tipo && loan.tipo.toLowerCase() === 'ebook' && (
+                            <div className="flex items-center space-x-2 ml-4">
+                              <button
+                                className="p-2 text-gray-400 dark:text-dark-text-muted hover:text-isla-primary dark:hover:text-isla-accent focus:outline-none focus:ring-2 focus:ring-isla-primary rounded transition-colors"
+                                aria-label={`${t('userProfile.download')} ${loan.titulo}`}
                               >
-                                {t('userProfile.renew')}
+                                <Download size={16} />
                               </button>
-                            )}
-                            <button
-                              className="p-2 text-gray-400 dark:text-dark-text-muted hover:text-isla-primary dark:hover:text-isla-accent focus:outline-none focus:ring-2 focus:ring-isla-primary rounded transition-colors"
-                              aria-label={`${t('userProfile.download')} ${loan.titulo}`}
-                            >
-                              <Download size={16} />
-                            </button>
-                          </div>
+                            </div>
+                          )}
                         </div>
                       </div>
                     );
@@ -335,13 +358,25 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, setUser, announc
                 <div className="space-y-3">
                   {reservations.map((reservation) => (
                     <div key={reservation.id} className="border border-gray-200 dark:border-dark-border rounded-lg p-3">
-                      <h3 className="font-medium text-gray-900 dark:text-dark-text text-sm">{reservation.titulo}</h3>
-                      <p className="text-xs text-gray-600 dark:text-dark-text-secondary">
-                        {reservation.autores ? `${t('userProfile.by')} ${reservation.autores}` : t('userProfile.by') + ' ' + t('common.unknownAuthor')}
-                      </p>
-                      <div className="mt-2 text-xs text-gray-500 dark:text-dark-text-muted">
-                        <p>{t('userProfile.queuePosition')} {reservation.position}</p>
-                        <p>{t('userProfile.reservedOn')} {new Date(reservation.data_reserva).toLocaleDateString('pt-PT')}</p>
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1">
+                          <h3 className="font-medium text-gray-900 dark:text-dark-text text-sm">{reservation.titulo}</h3>
+                          <p className="text-xs text-gray-600 dark:text-dark-text-secondary">
+                            {reservation.autores ? `${t('userProfile.by')} ${reservation.autores}` : t('userProfile.by') + ' ' + t('common.unknownAuthor')}
+                          </p>
+                          <div className="mt-2 text-xs text-gray-500 dark:text-dark-text-muted">
+                            <p>{t('userProfile.queuePosition')} {reservation.position}</p>
+                            <p>{t('userProfile.reservedOn')} {new Date(reservation.data_reserva).toLocaleDateString('pt-PT')}</p>
+                          </div>
+                        </div>
+                        <button
+                          onClick={() => handleOpenCancelConfirm(reservation)}
+                          className="flex-shrink-0 p-2 text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-red-500"
+                          aria-label={`${t('userProfile.cancelReservation')} ${reservation.titulo}`}
+                          title={t('userProfile.cancelReservation')}
+                        >
+                          <XCircle size={18} />
+                        </button>
                       </div>
                     </div>
                   ))}
@@ -417,6 +452,37 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, setUser, announc
                 >
                   {t('userProfile.contactLibrary')}
                 </button>
+
+                {/* Professor Requirements Button */}
+                {user && user.role === 'PROFESSOR' && (
+                  <button
+                    onClick={() => setIsProfessorRequirementsOpen(true)}
+                    className="w-full text-left px-3 py-2 text-sm text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-isla-primary flex items-center"
+                  >
+                    <BookOpen size={16} className="mr-2" />
+                    {t('professor.courseRequirements') || 'Livros para Disciplinas'}
+                  </button>
+                )}
+
+                {/* Overdue Loans Button */}
+                {user && (user.role === 'ADMIN' || user.role === 'LIBRARIAN') && (
+                  <>
+                    <button
+                      onClick={() => setIsOverdueLoansOpen(true)}
+                      className="w-full text-left px-3 py-2 text-sm text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-isla-primary flex items-center"
+                    >
+                      <AlertTriangle size={16} className="mr-2" />
+                      {t('secretary.overdueLoans') || 'Empréstimos em Atraso'}
+                    </button>
+                    <button
+                      onClick={() => setIsAdminRequirementsOpen(true)}
+                      className="w-full text-left px-3 py-2 text-sm text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-isla-primary flex items-center"
+                    >
+                      <ClipboardCheck size={16} className="mr-2" />
+                      {t('admin.manageRequirements') || 'Gerir Requisitos'}
+                    </button>
+                  </>
+                )}
               </div>
             </div>
           </div>
@@ -424,6 +490,71 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, setUser, announc
       </div>
 
       {/* Modals */}
+      {/* Cancel Reservation Confirmation Modal */}
+      {cancelConfirmOpen && reservationToCancel && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={handleCloseCancelConfirm}>
+          <div
+            className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-xl max-w-md w-full p-6"
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-labelledby="cancel-modal-title"
+            aria-describedby="cancel-modal-description"
+          >
+            <div className="flex items-center justify-between mb-4">
+              <h3 id="cancel-modal-title" className="text-lg font-semibold text-gray-900 dark:text-dark-text">
+                {t('userProfile.confirmCancelTitle') || 'Cancelar Reserva'}
+              </h3>
+              <button
+                onClick={handleCloseCancelConfirm}
+                className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-isla-primary"
+                aria-label="Fechar"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div id="cancel-modal-description" className="mb-6">
+              <p className="text-gray-700 dark:text-dark-text-secondary mb-2">
+                {t('userProfile.confirmCancelMessage') || 'Tem a certeza que deseja cancelar a reserva do livro:'}
+              </p>
+              <p className="font-medium text-gray-900 dark:text-dark-text">
+                "{reservationToCancel.titulo}"
+              </p>
+              <p className="text-sm text-gray-600 dark:text-dark-text-secondary mt-2">
+                {t('userProfile.confirmCancelWarning') || 'Esta ação não pode ser desfeita. Perderá a sua posição na fila de espera.'}
+              </p>
+            </div>
+
+            <div className="flex items-center justify-end space-x-3">
+              <button
+                onClick={handleCloseCancelConfirm}
+                disabled={isCancellingReservation}
+                className="px-4 py-2 text-gray-700 dark:text-dark-text-secondary bg-gray-100 dark:bg-dark-bg-tertiary hover:bg-gray-200 dark:hover:bg-gray-700 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-isla-primary disabled:opacity-50"
+              >
+                {t('common.cancel') || 'Cancelar'}
+              </button>
+              <button
+                onClick={handleCancelReservation}
+                disabled={isCancellingReservation}
+                className="px-4 py-2 bg-red-500 text-white hover:bg-red-600 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-red-500 disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2"
+              >
+                {isCancellingReservation ? (
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                    <span>{t('userProfile.cancelling') || 'A cancelar...'}</span>
+                  </>
+                ) : (
+                  <>
+                    <XCircle size={18} />
+                    <span>{t('userProfile.confirmCancel') || 'Confirmar Cancelamento'}</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <LoanHistoryModal
         isOpen={isLoanHistoryOpen}
         onClose={() => setIsLoanHistoryOpen(false)}
@@ -435,6 +566,18 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, setUser, announc
         announce={announce}
         user={user}
         onUpdateUser={setUser}
+      />
+      <ProfessorRequirementsModal
+        isOpen={isProfessorRequirementsOpen}
+        onClose={() => setIsProfessorRequirementsOpen(false)}
+      />
+      <OverdueLoansModal
+        isOpen={isOverdueLoansOpen}
+        onClose={() => setIsOverdueLoansOpen(false)}
+      />
+      <AdminRequirementsModal
+        isOpen={isAdminRequirementsOpen}
+        onClose={() => setIsAdminRequirementsOpen(false)}
       />
     </div>
   );

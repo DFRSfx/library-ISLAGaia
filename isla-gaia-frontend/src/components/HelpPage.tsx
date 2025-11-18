@@ -122,124 +122,165 @@ export const HelpPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-dark-bg py-8">
-      <div className="max-w-6xl mx-auto px-4">
+    <div className="min-h-screen bg-gray-50 dark:bg-dark-bg py-4 sm:py-8">
+      <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-6">
         <AppBreadcrumb currentView="help" />
 
-        {/* Hero Section */}
-        <div className="bg-gradient-to-r from-isla-primary to-isla-primary-dark rounded-xl shadow-lg p-8 md:p-12 mb-8 text-white">
-          <div className="flex items-center justify-between flex-wrap gap-4">
-            <div>
-              <h1 className="text-4xl font-bold mb-3">{t('help.title')}</h1>
-              <p className="text-xl opacity-90">{t('help.subtitle')}</p>
+        {/* Hero Section - More institutional */}
+        <div className="bg-gradient-to-br from-isla-primary via-isla-primary-dark to-[#1a4d7a] dark:from-isla-secondary dark:via-[#3d1520] dark:to-isla-secondary rounded-xl sm:rounded-2xl shadow-2xl dark:shadow-isla-primary/20 overflow-hidden mb-6 sm:mb-8 ring-1 ring-white/10 dark:ring-isla-accent/20">
+          <div className="relative px-6 sm:px-8 md:px-12 py-8 sm:py-10 md:py-14">
+            {/* Decorative Background Pattern */}
+            <div className="absolute inset-0 opacity-10 dark:opacity-5">
+              <div className="absolute top-0 left-0 w-64 h-64 bg-white dark:bg-isla-accent rounded-full -translate-x-1/2 -translate-y-1/2"></div>
+              <div className="absolute bottom-0 right-0 w-96 h-96 bg-white dark:bg-isla-accent rounded-full translate-x-1/3 translate-y-1/3"></div>
             </div>
-            <div className="bg-white/10 backdrop-blur-sm rounded-lg p-4">
-              <svg className="w-16 h-16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
+
+            <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-6 md:gap-8">
+              <div className="flex-1 text-center md:text-left">
+                <div className="inline-block px-4 py-1.5 bg-white/20 dark:bg-isla-accent/20 backdrop-blur-sm rounded-full text-xs sm:text-sm font-medium text-white mb-4 shadow-lg">
+                  Centro de Ajuda Institucional
+                </div>
+                <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-3 sm:mb-4 text-white leading-tight drop-shadow-lg">
+                  {t('help.title')}
+                </h1>
+                <p className="text-base sm:text-lg md:text-xl text-white/90 dark:text-white/95 leading-relaxed max-w-2xl drop-shadow-md">
+                  {t('help.subtitle')}
+                </p>
+              </div>
+              <div className="flex-shrink-0">
+                <div className="bg-white/15 dark:bg-isla-accent/15 backdrop-blur-md rounded-2xl p-6 sm:p-8 border-2 border-white/20 dark:border-isla-accent/30 shadow-xl ring-1 ring-white/10 dark:ring-isla-accent/20">
+                  <svg className="w-16 h-16 sm:w-20 sm:h-20 text-white drop-shadow-lg" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                </div>
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Tutorial Steps */}
-        <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-8 mb-8">
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-dark-text mb-6 flex items-center">
-            <svg className="w-7 h-7 mr-3 text-isla-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-            </svg>
-            {t('help.tutorialTitle')}
-          </h2>
+        {/* Tutorial Steps - More institutional design */}
+        <div className="bg-white dark:bg-dark-bg-secondary rounded-xl shadow-lg dark:shadow-isla-primary/10 border border-gray-200 dark:border-dark-border overflow-hidden mb-6 sm:mb-8">
+          <div className="bg-gradient-to-r from-gray-50 to-gray-100 dark:from-dark-bg dark:to-dark-bg-tertiary border-b-2 border-gray-200 dark:border-isla-primary/20 px-6 sm:px-8 py-5 sm:py-6">
+            <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-900 dark:text-dark-text flex items-center gap-3">
+              <div className="flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 bg-isla-primary/10 dark:bg-isla-primary/20 rounded-lg flex items-center justify-center shadow-sm dark:shadow-md dark:shadow-isla-primary/30">
+                <svg className="w-6 h-6 sm:w-7 sm:h-7 text-isla-primary dark:text-isla-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                </svg>
+              </div>
+              <span>{t('help.tutorialTitle')}</span>
+            </h2>
+          </div>
 
-          <div className="space-y-6">
+          <div className="p-4 sm:p-6 md:p-8 space-y-4 sm:space-y-5">
             {tutorialSteps.map((step, index) => (
               <div
                 key={index}
-                className="flex items-start gap-4 p-5 rounded-lg bg-gray-50 dark:bg-dark-bg-tertiary border border-gray-100 dark:border-dark-border hover:border-isla-primary dark:hover:border-isla-primary transition-all group"
+                className="flex flex-col sm:flex-row items-start gap-4 p-4 sm:p-6 rounded-xl bg-gradient-to-br from-gray-50 to-white dark:from-dark-bg-tertiary dark:to-dark-bg border-2 border-gray-100 dark:border-dark-border hover:border-isla-primary dark:hover:border-isla-primary hover:shadow-md dark:hover:shadow-isla-primary/20 transition-all duration-300 group"
               >
-                <div className="flex-shrink-0 w-12 h-12 bg-isla-primary/10 group-hover:bg-isla-primary group-hover:text-white text-isla-primary rounded-lg flex items-center justify-center transition-all">
-                  {step.icon}
-                </div>
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-2">
-                    <span className="inline-flex items-center justify-center w-6 h-6 bg-isla-primary text-white text-sm font-bold rounded-full">
-                      {index + 1}
-                    </span>
-                    <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text">
-                      {t(step.titleKey)}
-                    </h3>
+                <div className="flex items-start gap-4 w-full sm:w-auto">
+                  <div className="flex-shrink-0 w-14 h-14 sm:w-16 sm:h-16 bg-gradient-to-br from-isla-primary/10 to-isla-primary/5 dark:from-isla-primary/20 dark:to-isla-primary/30 group-hover:from-isla-primary group-hover:to-isla-primary-dark group-hover:text-white text-isla-primary dark:text-isla-accent rounded-xl flex items-center justify-center transition-all duration-300 shadow-sm dark:shadow-lg dark:shadow-isla-primary/30">
+                    {step.icon}
                   </div>
-                  <p className="text-gray-600 dark:text-dark-text-secondary">
-                    {t(step.descriptionKey) || t(step.titleKey)}
-                  </p>
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 sm:gap-3 mb-2 sm:mb-3">
+                      <div className="flex-shrink-0 w-6 h-6 sm:w-7 sm:h-7 bg-gradient-to-br from-isla-primary to-isla-primary-dark dark:from-isla-primary dark:to-isla-accent rounded-full shadow-md dark:shadow-lg dark:shadow-isla-primary/50 ring-2 ring-white/50 dark:ring-isla-primary/30 grid place-items-center">
+                        <span className="text-white text-xs sm:text-sm font-bold leading-none -translate-y-px">
+                          {index + 1}
+                        </span>
+                      </div>
+                      <h3 className="text-base sm:text-lg md:text-xl font-bold text-gray-900 dark:text-dark-text leading-tight">
+                        {t(step.titleKey)}
+                      </h3>
+                    </div>
+                    <p className="text-sm sm:text-base text-gray-600 dark:text-dark-text-secondary leading-relaxed">
+                      {t(step.descriptionKey) || t(step.titleKey)}
+                    </p>
+                  </div>
                 </div>
               </div>
             ))}
           </div>
         </div>
 
-        {/* Features Grid */}
-        <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-8 mb-8">
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-dark-text mb-6 flex items-center">
-            <svg className="w-7 h-7 mr-3 text-isla-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
-            </svg>
-            {t('help.featuresTitle')}
-          </h2>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {features.map((feature, index) => (
-              <div
-                key={index}
-                className="flex items-center gap-3 p-4 rounded-lg bg-gradient-to-br from-isla-primary/5 to-isla-primary/10 dark:from-isla-primary/10 dark:to-isla-primary/20 border border-isla-primary/20 hover:border-isla-primary/40 transition-all"
-              >
-                <div className="flex-shrink-0 text-isla-primary">
-                  {feature.icon}
-                </div>
-                <span className="text-gray-900 dark:text-dark-text font-medium">
-                  {t(feature.titleKey)}
-                </span>
+        {/* Features Grid - More institutional */}
+        <div className="bg-white dark:bg-dark-bg-secondary rounded-xl shadow-lg dark:shadow-isla-primary/10 border border-gray-200 dark:border-dark-border overflow-hidden mb-6 sm:mb-8">
+          <div className="bg-gradient-to-r from-gray-50 to-gray-100 dark:from-dark-bg dark:to-dark-bg-tertiary border-b-2 border-gray-200 dark:border-isla-primary/20 px-6 sm:px-8 py-5 sm:py-6">
+            <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-900 dark:text-dark-text flex items-center gap-3">
+              <div className="flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 bg-isla-primary/10 dark:bg-isla-primary/20 rounded-lg flex items-center justify-center shadow-sm dark:shadow-md dark:shadow-isla-primary/30">
+                <svg className="w-6 h-6 sm:w-7 sm:h-7 text-isla-primary dark:text-isla-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+                </svg>
               </div>
-            ))}
+              <span>{t('help.featuresTitle')}</span>
+            </h2>
+          </div>
+
+          <div className="p-4 sm:p-6 md:p-8">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+              {features.map((feature, index) => (
+                <div
+                  key={index}
+                  className="flex items-center gap-3 sm:gap-4 p-4 sm:p-5 rounded-xl bg-gradient-to-br from-isla-primary/5 via-isla-primary/10 to-isla-accent/5 dark:from-isla-primary/15 dark:via-isla-primary/20 dark:to-isla-accent/15 border-2 border-isla-primary/20 dark:border-isla-primary/30 hover:border-isla-primary dark:hover:border-isla-accent hover:shadow-lg dark:hover:shadow-xl dark:hover:shadow-isla-accent/40 hover:scale-105 dark:hover:bg-gradient-to-br dark:hover:from-isla-primary/25 dark:hover:via-isla-accent/30 dark:hover:to-isla-primary/25 transition-all duration-300 group cursor-pointer"
+                >
+                  <div className="flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 bg-white dark:bg-dark-bg-tertiary rounded-lg flex items-center justify-center text-isla-primary dark:text-isla-accent group-hover:bg-isla-primary dark:group-hover:bg-isla-accent group-hover:text-white transition-all duration-300 shadow-sm dark:shadow-md dark:shadow-isla-primary/20 dark:group-hover:shadow-lg dark:group-hover:shadow-isla-accent/50 ring-1 ring-isla-primary/10 dark:ring-isla-primary/30 dark:group-hover:ring-isla-accent/40 group-hover:scale-110">
+                    {feature.icon}
+                  </div>
+                  <span className="text-sm sm:text-base text-gray-900 dark:text-dark-text group-hover:text-isla-primary dark:group-hover:text-isla-accent font-semibold leading-tight transition-colors duration-300">
+                    {t(feature.titleKey)}
+                  </span>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
 
-        {/* FAQ Section */}
-        <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-8 mb-8">
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-dark-text mb-6 flex items-center">
-            <svg className="w-7 h-7 mr-3 text-isla-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            {t('help.faqTitle')}
-          </h2>
+        {/* FAQ Section - More institutional */}
+        <div className="bg-white dark:bg-dark-bg-secondary rounded-xl shadow-lg dark:shadow-isla-primary/10 border border-gray-200 dark:border-dark-border overflow-hidden mb-6 sm:mb-8">
+          <div className="bg-gradient-to-r from-gray-50 to-gray-100 dark:from-dark-bg dark:to-dark-bg-tertiary border-b-2 border-gray-200 dark:border-isla-primary/20 px-6 sm:px-8 py-5 sm:py-6">
+            <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-900 dark:text-dark-text flex items-center gap-3">
+              <div className="flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 bg-isla-primary/10 dark:bg-isla-primary/20 rounded-lg flex items-center justify-center shadow-sm dark:shadow-md dark:shadow-isla-primary/30">
+                <svg className="w-6 h-6 sm:w-7 sm:h-7 text-isla-primary dark:text-isla-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              </div>
+              <span>{t('help.faqTitle')}</span>
+            </h2>
+          </div>
 
-          <div className="space-y-3">
+          <div className="p-4 sm:p-6 md:p-8 space-y-3 sm:space-y-4">
             {faqs.map((faq, index) => (
               <div
                 key={index}
-                className="border border-gray-200 dark:border-dark-border rounded-lg overflow-hidden"
+                className="border-2 border-gray-200 dark:border-dark-border rounded-xl overflow-hidden hover:border-isla-primary/30 dark:hover:border-isla-primary/50 transition-all duration-300 shadow-sm dark:shadow-md dark:shadow-isla-primary/10"
               >
                 <button
                   onClick={() => toggleFAQ(index)}
-                  className="w-full flex items-center justify-between p-5 text-left bg-gray-50 dark:bg-dark-bg-tertiary hover:bg-gray-100 dark:hover:bg-dark-bg transition-colors"
+                  className="w-full flex items-center justify-between p-4 sm:p-5 md:p-6 text-left bg-gradient-to-r from-gray-50 to-white dark:from-dark-bg-tertiary dark:to-dark-bg hover:from-gray-100 hover:to-gray-50 dark:hover:from-dark-bg/80 dark:hover:to-dark-bg-tertiary/80 transition-all duration-300 group"
                   aria-expanded={openFAQ === index}
                 >
-                  <span className="font-semibold text-gray-900 dark:text-dark-text pr-4">
+                  <span className="font-bold text-sm sm:text-base md:text-lg text-gray-900 dark:text-dark-text pr-4 leading-tight group-hover:text-isla-primary dark:group-hover:text-isla-accent transition-colors">
                     {t(faq.questionKey) || faq.questionKey}
                   </span>
-                  <svg
-                    className={`w-5 h-5 text-isla-primary flex-shrink-0 transition-transform ${
-                      openFAQ === index ? 'rotate-180' : ''
-                    }`}
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                  </svg>
+                  <div className={`flex-shrink-0 w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center transition-all duration-300 shadow-sm dark:shadow-md ${
+                    openFAQ === index
+                      ? 'bg-isla-primary dark:bg-isla-accent rotate-180 shadow-md dark:shadow-lg dark:shadow-isla-primary/40'
+                      : 'bg-isla-primary/10 dark:bg-isla-primary/20 group-hover:bg-isla-primary/20 dark:group-hover:bg-isla-primary/30 dark:shadow-isla-primary/20'
+                  }`}>
+                    <svg
+                      className={`w-5 h-5 sm:w-6 sm:h-6 transition-colors ${
+                        openFAQ === index ? 'text-white' : 'text-isla-primary dark:text-isla-accent'
+                      }`}
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </div>
                 </button>
                 {openFAQ === index && (
-                  <div className="p-5 bg-white dark:bg-dark-bg-secondary border-t border-gray-200 dark:border-dark-border">
-                    <p className="text-gray-600 dark:text-dark-text-secondary leading-relaxed">
+                  <div className="px-4 sm:px-5 md:px-6 py-4 sm:py-5 bg-white dark:bg-dark-bg-secondary border-t-2 border-gray-200 dark:border-dark-border">
+                    <p className="text-sm sm:text-base text-gray-700 dark:text-dark-text-secondary leading-relaxed">
                       {t(faq.answerKey) || faq.answerKey}
                     </p>
                   </div>
@@ -249,68 +290,108 @@ export const HelpPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Contact Section */}
-        <div id="contact-section" className="bg-gradient-to-br from-isla-primary/10 to-isla-accent/10 dark:from-isla-primary/20 dark:to-isla-accent/20 rounded-lg border-2 border-isla-primary/30 p-8">
-          <h3 className="text-2xl font-bold text-gray-900 dark:text-dark-text mb-3 flex items-center">
-            <svg className="w-7 h-7 mr-3 text-isla-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z" />
-            </svg>
-            {t('help.needHelpTitle')}
-          </h3>
-          <p className="text-gray-700 dark:text-dark-text-secondary mb-6 text-lg">
-            {t('help.needHelpDescription')}
-          </p>
+        {/* Contact Section - More institutional and detailed */}
+        <div id="contact-section" className="bg-gradient-to-br from-isla-primary/10 via-isla-accent/5 to-isla-primary/10 dark:from-isla-primary/20 dark:via-isla-accent/10 dark:to-isla-primary/20 rounded-xl sm:rounded-2xl border-2 border-isla-primary/30 dark:border-isla-primary/40 overflow-hidden shadow-xl dark:shadow-isla-primary/20">
+          <div className="bg-gradient-to-r from-isla-primary/5 to-isla-accent/5 dark:from-isla-primary/15 dark:to-isla-accent/15 border-b-2 border-isla-primary/20 dark:border-isla-primary/30 px-6 sm:px-8 py-5 sm:py-6">
+            <h3 className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-900 dark:text-dark-text flex items-center gap-3">
+              <div className="flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 bg-isla-primary/20 dark:bg-isla-primary/30 rounded-lg flex items-center justify-center shadow-sm dark:shadow-md dark:shadow-isla-primary/30">
+                <svg className="w-6 h-6 sm:w-7 sm:h-7 text-isla-primary dark:text-isla-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z" />
+                </svg>
+              </div>
+              <span>{t('help.needHelpTitle')}</span>
+            </h3>
+            <p className="text-sm sm:text-base md:text-lg text-gray-700 dark:text-dark-text-secondary mt-3 leading-relaxed">
+              {t('help.needHelpDescription')}
+            </p>
+          </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Email Contact Card */}
-            <div className="bg-white dark:bg-dark-bg-secondary p-6 rounded-lg border border-gray-200 dark:border-dark-border shadow-sm hover:shadow-md transition-shadow">
-              <div className="flex items-center mb-4">
-                <div className="w-12 h-12 bg-isla-primary/10 rounded-lg flex items-center justify-center mr-3">
-                  <svg className="w-6 h-6 text-isla-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="p-4 sm:p-6 md:p-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+              {/* Email Contact Card */}
+              <div className="group bg-white dark:bg-dark-bg-secondary p-5 sm:p-6 md:p-7 rounded-xl border-2 border-gray-200 dark:border-dark-border shadow-md dark:shadow-lg dark:shadow-isla-primary/10 hover:shadow-xl dark:hover:shadow-2xl dark:hover:shadow-isla-accent/30 hover:border-isla-primary dark:hover:border-isla-accent dark:hover:bg-dark-bg-tertiary hover:scale-[1.02] transition-all duration-300">
+                <div className="flex items-start gap-4 mb-5">
+                  <div className="flex-shrink-0 w-14 h-14 sm:w-16 sm:h-16 bg-gradient-to-br from-isla-primary/10 to-isla-primary/20 dark:from-isla-primary/20 dark:to-isla-primary/30 group-hover:from-isla-primary group-hover:to-isla-primary-dark dark:group-hover:from-isla-accent dark:group-hover:to-isla-primary rounded-xl flex items-center justify-center transition-all duration-300 shadow-sm dark:shadow-md dark:shadow-isla-primary/30 dark:group-hover:shadow-xl dark:group-hover:shadow-isla-accent/50 ring-1 ring-isla-primary/10 dark:ring-isla-primary/20 dark:group-hover:ring-2 dark:group-hover:ring-isla-accent/50 group-hover:scale-105">
+                    <svg className="w-7 h-7 sm:w-8 sm:h-8 text-isla-primary dark:text-isla-accent group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                    </svg>
+                  </div>
+                  <div className="flex-1">
+                    <span className="text-xs sm:text-sm text-gray-500 dark:text-dark-text-muted font-medium uppercase tracking-wide group-hover:text-gray-700 dark:group-hover:text-dark-text transition-colors">{t('help.email')}</span>
+                    <p className="text-base sm:text-lg text-isla-primary dark:text-isla-accent font-bold mt-1 break-all group-hover:text-isla-primary-dark dark:group-hover:text-white transition-colors">{t('help.emailContact')}</p>
+                  </div>
+                </div>
+                <a
+                  href={`mailto:${t('help.emailContact')}`}
+                  className="group/btn inline-flex items-center justify-center w-full px-4 sm:px-5 py-3 sm:py-3.5 border-2 border-isla-primary dark:border-isla-accent text-isla-primary dark:text-isla-accent hover:bg-isla-primary dark:hover:bg-isla-accent hover:text-white dark:hover:text-white rounded-xl transition-all duration-300 font-bold text-sm sm:text-base shadow-sm hover:shadow-md dark:hover:shadow-lg dark:hover:shadow-isla-primary/40"
+                >
+                  <svg className="w-4 h-4 sm:w-5 sm:h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                   </svg>
-                </div>
-                <div>
-                  <span className="text-sm text-gray-500 dark:text-dark-text-muted">{t('help.email')}</span>
-                  <p className="text-isla-primary font-semibold">{t('help.emailContact')}</p>
-                </div>
+                  <span className="group-hover/btn:text-white">{t('help.sendEmail')}</span>
+                </a>
               </div>
-              <a
-                href={`mailto:${t('help.emailContact')}`}
-                className="inline-flex items-center justify-center w-full px-4 py-3 border-2 border-isla-primary text-isla-primary hover:bg-isla-primary hover:text-white rounded-lg transition-colors font-medium"
-              >
-                <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                </svg>
-                {t('help.sendEmail')}
-              </a>
-            </div>
 
-            {/* Phone Contact Card */}
-            <div className="bg-white dark:bg-dark-bg-secondary p-6 rounded-lg border border-gray-200 dark:border-dark-border shadow-sm hover:shadow-md transition-shadow">
-              <div className="flex items-center mb-4">
-                <div className="w-12 h-12 bg-isla-primary/10 rounded-lg flex items-center justify-center mr-3">
-                  <svg className="w-6 h-6 text-isla-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              {/* Phone Contact Card */}
+              <div className="group bg-white dark:bg-dark-bg-secondary p-5 sm:p-6 md:p-7 rounded-xl border-2 border-gray-200 dark:border-dark-border shadow-md dark:shadow-lg dark:shadow-isla-primary/10 hover:shadow-xl dark:hover:shadow-2xl dark:hover:shadow-isla-accent/30 hover:border-isla-primary dark:hover:border-isla-accent dark:hover:bg-dark-bg-tertiary hover:scale-[1.02] transition-all duration-300">
+                <div className="flex items-start gap-4 mb-5">
+                  <div className="flex-shrink-0 w-14 h-14 sm:w-16 sm:h-16 bg-gradient-to-br from-isla-primary/10 to-isla-primary/20 dark:from-isla-primary/20 dark:to-isla-primary/30 group-hover:from-isla-primary group-hover:to-isla-primary-dark dark:group-hover:from-isla-accent dark:group-hover:to-isla-primary rounded-xl flex items-center justify-center transition-all duration-300 shadow-sm dark:shadow-md dark:shadow-isla-primary/30 dark:group-hover:shadow-xl dark:group-hover:shadow-isla-accent/50 ring-1 ring-isla-primary/10 dark:ring-isla-primary/20 dark:group-hover:ring-2 dark:group-hover:ring-isla-accent/50 group-hover:scale-105">
+                    <svg className="w-7 h-7 sm:w-8 sm:h-8 text-isla-primary dark:text-isla-accent group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                    </svg>
+                  </div>
+                  <div className="flex-1">
+                    <span className="text-xs sm:text-sm text-gray-500 dark:text-dark-text-muted font-medium uppercase tracking-wide group-hover:text-gray-700 dark:group-hover:text-dark-text transition-colors">{t('help.telephone')}</span>
+                    <p className="text-base sm:text-lg text-isla-primary dark:text-isla-accent font-bold mt-1 group-hover:text-isla-primary-dark dark:group-hover:text-white transition-colors">+351 227 155 853</p>
+                  </div>
+                </div>
+                <a
+                  href="tel:+351227155853"
+                  className="group/btn inline-flex items-center justify-center w-full px-4 sm:px-5 py-3 sm:py-3.5 border-2 border-isla-primary dark:border-isla-accent text-isla-primary dark:text-isla-accent hover:bg-isla-primary dark:hover:bg-isla-accent hover:text-white dark:hover:text-white rounded-xl transition-all duration-300 font-bold text-sm sm:text-base shadow-sm hover:shadow-md dark:hover:shadow-lg dark:hover:shadow-isla-primary/40"
+                >
+                  <svg className="w-4 h-4 sm:w-5 sm:h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
                   </svg>
+                  <span className="group-hover/btn:text-white">{t('help.callNow')}</span>
+                </a>
+                <p className="text-xs text-gray-500 dark:text-dark-text-muted italic mt-4 text-center leading-tight">
+                  {t('help.phoneDisclaimer')}
+                </p>
+              </div>
+            </div>
+
+            {/* Additional Institutional Information */}
+            <div className="mt-6 sm:mt-8 p-5 sm:p-6 bg-white/50 dark:bg-dark-bg-tertiary/80 rounded-xl border-2 border-gray-200 dark:border-isla-primary/20 shadow-sm dark:shadow-md dark:shadow-isla-primary/10">
+              <div className="flex items-start gap-3 sm:gap-4">
+                <div className="flex-shrink-0">
+                  <div className="w-10 h-10 sm:w-12 sm:h-12 bg-isla-primary/10 dark:bg-isla-primary/20 rounded-lg flex items-center justify-center">
+                    <svg className="w-6 h-6 sm:w-7 sm:h-7 text-isla-primary dark:text-isla-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                  </div>
                 </div>
-                <div>
-                  <span className="text-sm text-gray-500 dark:text-dark-text-muted">{t('help.telephone')}</span>
-                  <p className="text-isla-primary font-semibold">+351 227 155 853</p>
+                <div className="flex-1">
+                  <h4 className="text-base sm:text-lg font-bold text-gray-900 dark:text-dark-text mb-3">Horário de Atendimento</h4>
+                  <div className="space-y-2 text-xs sm:text-sm text-gray-700 dark:text-dark-text-secondary">
+                    <div className="flex items-center gap-2">
+                      <div className="w-2 h-2 rounded-full bg-isla-primary dark:bg-isla-accent"></div>
+                      <p className="font-semibold">Segunda a Sexta-feira: <span className="font-normal text-gray-600 dark:text-dark-text-muted">9h00 - 18h00</span></p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <div className="w-2 h-2 rounded-full bg-gray-400 dark:bg-gray-600"></div>
+                      <p className="font-semibold">Fim de semana: <span className="font-normal text-gray-600 dark:text-dark-text-muted">Encerrado</span></p>
+                    </div>
+                    <div className="mt-3 pt-3 border-t border-gray-200 dark:border-isla-primary/20">
+                      <p className="text-xs text-gray-500 dark:text-dark-text-muted italic flex items-start gap-2">
+                        <svg className="w-3 h-3 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                          <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
+                        </svg>
+                        <span>Respostas a emails podem demorar até 48 horas úteis</span>
+                      </p>
+                    </div>
+                  </div>
                 </div>
               </div>
-              <a
-                href="tel:+351227155853"
-                className="inline-flex items-center justify-center w-full px-4 py-3 border-2 border-isla-primary text-isla-primary hover:bg-isla-primary hover:text-white rounded-lg transition-colors font-medium"
-              >
-                <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-                </svg>
-                {t('help.callNow')}
-              </a>
-              <p className="text-xs text-gray-500 dark:text-dark-text-muted italic mt-3 text-center">
-                {t('help.phoneDisclaimer')}
-              </p>
             </div>
           </div>
         </div>

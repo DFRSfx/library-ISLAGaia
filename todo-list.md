@@ -1,1 +1,0 @@
-Ao fazer login já nao atualiza o navbar nao aparecendo o user logout painel admin etc.

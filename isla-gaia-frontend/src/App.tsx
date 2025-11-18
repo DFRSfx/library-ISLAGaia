@@ -10,10 +10,12 @@ import { BasesDadosPage } from './pages/BasesDadosPage';
 import { AjudaPage } from './pages/AjudaPage';
 import { RecuperarSenhaPage } from './pages/RecuperarSenhaPage';
 import { FavoritesProvider } from './contexts/FavoritesContext';
+import { useLanguage } from './contexts/LanguageContext';
 import { ROUTES } from './routes';
 
 function AppContent() {
   const navigate = useNavigate();
+  const { t, onLanguageChange, offLanguageChange } = useLanguage();
   const [darkMode, setDarkMode] = useState(() => {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('theme');
@@ -26,6 +28,38 @@ function AppContent() {
 
   const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
+  // Map role types using translation system
+  const mapRoles = (roles: string | string[]): string => {
+    const roleKeyMap: { [key: string]: string } = {
+      'ADMIN': 'accountType.admin',
+      'STUDENT': 'accountType.student',
+      'PROFESSOR': 'accountType.professor',
+      'TEACHER': 'accountType.teacher',
+      'LIBRARIAN': 'accountType.librarian',
+      'STAFF': 'accountType.staff',
+      'RESEARCHER': 'accountType.researcher'
+    };
+
+    // If roles is a string, split by comma or space
+    let rolesArray: string[] = [];
+    if (typeof roles === 'string') {
+      rolesArray = roles.split(/[,\s]+/).map(r => r.trim().toUpperCase()).filter(r => r.length > 0);
+    } else if (Array.isArray(roles)) {
+      rolesArray = roles.map(r => r.trim().toUpperCase());
+    }
+
+    // Map each role using translation system
+    const mappedRoles = rolesArray
+      .map(role => {
+        const translationKey = roleKeyMap[role];
+        return translationKey ? t(translationKey) : role;
+      })
+      .filter((value, index, self) => self.indexOf(value) === index); // Remove duplicates
+
+    // Join with '/'
+    return mappedRoles.length > 0 ? mappedRoles.join('/') : t('accountType.student');
+  };
+
   // Normalize user data from backend to frontend format
   const normalizeUserData = (backendUser: any) => {
     if (!backendUser) return null;
@@ -34,7 +68,7 @@ function AppContent() {
       ...backendUser,
       name: backendUser.nome || backendUser.name,
       accountType: backendUser.role || backendUser.accountType,
-      type: backendUser.role === 'admin' ? 'Administrador' : 'Estudante'
+      type: mapRoles(backendUser.role || backendUser.accountType || 'STUDENT')
     };
   };
 
@@ -122,6 +156,28 @@ function AppContent() {
     }
   }, []);
 
+  // Update user type translation when language changes
+  useEffect(() => {
+    const handleLanguageChange = () => {
+      if (user) {
+        const newType = mapRoles(user.accountType || 'STUDENT');
+        // Only update if the type actually changed to avoid unnecessary re-renders
+        if (newType !== user.type) {
+          setUser((prevUser: any) => ({
+            ...prevUser,
+            type: newType
+          }));
+        }
+      }
+    };
+
+    onLanguageChange(handleLanguageChange);
+
+    return () => {
+      offLanguageChange(handleLanguageChange);
+    };
+  }, [user?.accountType, onLanguageChange, offLanguageChange]); // Only re-register if accountType changes
+
   // Check for book parameter in URL and redirect
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
@@ -178,39 +234,39 @@ function AppContent() {
   }, [darkMode]);
 
   return (
-    <Routes>
-      <Route path="/" element={
-        <Layout
-          user={user}
-          setUser={setUser}
-          darkMode={darkMode}
-          setDarkMode={setDarkMode}
-          searchQuery={searchQuery}
-          setSearchQuery={setSearchQuery}
-          handleLogout={handleLogout}
-          fetchUserProfile={fetchUserProfile}
-        />
-      }>
-        <Route index element={<CatalogoPage />} />
-        <Route path={ROUTES.LIVRO} element={<LivroPage />} />
-        <Route path={ROUTES.PERFIL} element={<PerfilPage />} />
-        <Route path={ROUTES.ADMIN} element={<AdminPage />} />
-        <Route path={ROUTES.AREA} element={<AreaPageWrapper />} />
-        <Route path={ROUTES.BASES_DADOS} element={<BasesDadosPage />} />
-        <Route path={ROUTES.AJUDA} element={<AjudaPage />} />
-        <Route path={ROUTES.RECUPERAR_SENHA} element={<RecuperarSenhaPage />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Route>
-    </Routes>
+    <FavoritesProvider user={user}>
+      <Routes>
+        <Route path="/" element={
+          <Layout
+            user={user}
+            setUser={setUser}
+            darkMode={darkMode}
+            setDarkMode={setDarkMode}
+            searchQuery={searchQuery}
+            setSearchQuery={setSearchQuery}
+            handleLogout={handleLogout}
+            fetchUserProfile={fetchUserProfile}
+          />
+        }>
+          <Route index element={<CatalogoPage />} />
+          <Route path={ROUTES.LIVRO} element={<LivroPage />} />
+          <Route path={ROUTES.PERFIL} element={<PerfilPage />} />
+          <Route path={ROUTES.ADMIN} element={<AdminPage />} />
+          <Route path={ROUTES.AREA} element={<AreaPageWrapper />} />
+          <Route path={ROUTES.BASES_DADOS} element={<BasesDadosPage />} />
+          <Route path={ROUTES.AJUDA} element={<AjudaPage />} />
+          <Route path={ROUTES.RECUPERAR_SENHA} element={<RecuperarSenhaPage />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+      </Routes>
+    </FavoritesProvider>
   );
 }
 
 function App() {
   return (
     <BrowserRouter>
-      <FavoritesProvider>
-        <AppContent />
-      </FavoritesProvider>
+      <AppContent />
     </BrowserRouter>
   );
 }

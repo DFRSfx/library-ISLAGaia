@@ -3,6 +3,7 @@ const cors = require('cors');
 const helmet = require('helmet');
 const compression = require('compression');
 const rateLimit = require('express-rate-limit');
+const cookieParser = require('cookie-parser');
 require('dotenv').config();
 
 const authRoutes = require('./routes/auth');
@@ -16,7 +17,11 @@ const passwordResetRoutes = require('./routes/password-reset');
 const categoryRoutes = require('./routes/categories');
 const authorRoutes = require('./routes/authors');
 const favoriteRoutes = require('./routes/favorites');
+const languageRoutes = require('./routes/language');
+const courseRequirementsRoutes = require('./routes/course-requirements');
+const secretaryRoutes = require('./routes/secretary');
 const FineService = require('./services/fineService');
+const { languageMiddleware } = require('./middleware/languageMiddleware');
 
 const app = express();
 
@@ -32,11 +37,7 @@ app.use(compression());
 // CORS configurado para aceitar múltiplas origens
 const allowedOrigins = [
     'http://localhost:5173',
-    'http://localhost:5174',
     'http://localhost:3000',
-    'http://127.0.0.1:5173',
-    'http://127.0.0.1:5174',
-    'http://127.0.0.1:3000',
     'https://biblioteca-islagaia.pt',
     'http://biblioteca-islagaia.pt',
     'https://www.biblioteca-islagaia.pt',
@@ -82,6 +83,12 @@ app.use(cors({
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
 
+// Cookie parser
+app.use(cookieParser());
+
+// Language detection middleware
+app.use(languageMiddleware);
+
 // Rate limiting geral - Aumentado para desenvolvimento
 const limiter = rateLimit({
     windowMs: 15 * 60 * 1000, // 15 minutos
@@ -118,6 +125,9 @@ app.use('/api/password-reset', passwordResetRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/authors', authorRoutes);
 app.use('/api/favorites', favoriteRoutes);
+app.use('/api/language', languageRoutes);
+app.use('/api/course-requirements', courseRequirementsRoutes);
+app.use('/api/secretary', secretaryRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {

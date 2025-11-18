@@ -153,8 +153,8 @@ router.get('/users', authenticateToken, requireAdmin, [
 
         let query = `
             SELECT
-                id, email, nome, role, numero_estudante,
-                departamento_id, phonenumber, estado,
+                id, email, nome, role, numero_interno,
+                phonenumber, estado,
                 created_at, updated_at
             FROM users
             WHERE 1=1
@@ -163,7 +163,7 @@ router.get('/users', authenticateToken, requireAdmin, [
         const params = [];
 
         if (search) {
-            query += ` AND (id = ? OR nome LIKE ? OR email LIKE ? OR numero_estudante LIKE ?)`;
+            query += ` AND (id = ? OR nome LIKE ? OR email LIKE ? OR numero_interno LIKE ?)`;
             // Try to parse search as int for ID search, otherwise use 0
             const searchId = !isNaN(search) ? parseInt(search) : 0;
             params.push(searchId, `%${search}%`, `%${search}%`, `%${search}%`);
@@ -210,11 +210,10 @@ router.post('/users', authenticateToken, requireAdmin, [
     body('email').isEmail().normalizeEmail(),
     body('password').isLength({ min: 6 }),
     body('first_name').trim().notEmpty(),
-    body('account_type').isIn(['student', 'teacher', 'researcher', 'staff', 'admin']),
+    body('account_type').isIn(['student', 'teacher', 'professor', 'researcher', 'staff', 'admin']),
     body('student_number').optional().trim(),
     body('employee_number').optional().trim(),
     body('phonenumber').optional().trim(),
-    body('department').optional().trim(),
     body('course').optional().trim(),
     body('is_active').optional().isBoolean()
 ], async (req, res) => {
@@ -232,7 +231,6 @@ router.post('/users', authenticateToken, requireAdmin, [
             student_number,
             employee_number,
             phonenumber,
-            department,
             course,
             is_active = true
         } = req.body;
@@ -247,10 +245,10 @@ router.post('/users', authenticateToken, requireAdmin, [
             return res.status(400).json({ error: 'Email já está em uso' });
         }
 
-        // Verificar se numero_estudante já existe (se fornecido)
+        // Verificar se numero_interno já existe (se fornecido)
         if (student_number) {
             const [existingStudent] = await db.query(
-                'SELECT id FROM users WHERE numero_estudante = ?',
+                'SELECT id FROM users WHERE numero_interno = ?',
                 [student_number]
             );
 
@@ -269,8 +267,8 @@ router.post('/users', authenticateToken, requireAdmin, [
 
         const [result] = await db.query(
             `INSERT INTO users
-            (email, password_hash, nome, role, numero_estudante, phonenumber, departamento_id, estado, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
+            (email, password_hash, nome, role, numero_interno, phonenumber, estado, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
             [
                 email,
                 hashedPassword,
@@ -278,7 +276,6 @@ router.post('/users', authenticateToken, requireAdmin, [
                 role,
                 student_number || null,
                 phonenumber || null,
-                department || null,
                 estado
             ]
         );
@@ -294,12 +291,12 @@ router.post('/users', authenticateToken, requireAdmin, [
     }
 });
 
-// Atualizar utilizador (aceita numero_estudante ou id)
+// Atualizar utilizador (aceita numero_interno ou id)
 router.put('/users/:identifier', authenticateToken, requireAdmin, [
     body('email').optional().isEmail(),
     body('nome').optional().trim(),
     body('role').optional().isIn(['STUDENT', 'LIBRARIAN', 'ADMIN']),
-    body('numero_estudante').optional().trim(),
+    body('numero_interno').optional().trim(),
     body('phonenumber').optional(),
     body('estado').optional().isIn(['activo', 'suspenso']),
     body('isActive').optional().isBoolean()
@@ -311,19 +308,19 @@ router.put('/users/:identifier', authenticateToken, requireAdmin, [
         }
 
         const identifier = req.params.identifier;
-        const { email, nome, role, numero_estudante, phonenumber, estado, isActive } = req.body;
+        const { email, nome, role, numero_interno, phonenumber, estado, isActive } = req.body;
 
-        // Primeiro, encontrar o usuário pelo numero_estudante ou id
-        let query = 'SELECT id, email, nome, numero_estudante FROM users WHERE ';
+        // Primeiro, encontrar o usuário pelo numero_interno ou id
+        let query = 'SELECT id, email, nome, numero_interno FROM users WHERE ';
         let params = [];
 
         if (isNaN(identifier)) {
-            // É uma string com letras, procurar por numero_estudante exato
-            query += 'numero_estudante = ?';
+            // É uma string com letras, procurar por numero_interno exato
+            query += 'numero_interno = ?';
             params = [identifier];
         } else {
-            // É numérico, tentar por numero_estudante ou id
-            query += '(numero_estudante = ? OR id = ?)';
+            // É numérico, tentar por numero_interno ou id
+            query += '(numero_interno = ? OR id = ?)';
             params = [identifier, parseInt(identifier)];
         }
 
@@ -352,9 +349,9 @@ router.put('/users/:identifier', authenticateToken, requireAdmin, [
             updates.push('role = ?');
             updateParams.push(role);
         }
-        if (numero_estudante !== undefined) {
-            updates.push('numero_estudante = ?');
-            updateParams.push(numero_estudante);
+        if (numero_interno !== undefined) {
+            updates.push('numero_interno = ?');
+            updateParams.push(numero_interno);
         }
         if (phonenumber !== undefined) {
             updates.push('phonenumber = ?');
@@ -387,23 +384,23 @@ router.put('/users/:identifier', authenticateToken, requireAdmin, [
     }
 });
 
-// Enviar email de recuperação de senha (aceita numero_estudante ou id)
+// Enviar email de recuperação de senha (aceita numero_interno ou id)
 router.post('/users/:identifier/reset-password', authenticateToken, requireAdmin, async (req, res) => {
     try {
         const identifier = req.params.identifier;
         const { language = 'pt' } = req.body;
 
-        // Encontrar o usuário pelo numero_estudante ou id
+        // Encontrar o usuário pelo numero_interno ou id
         let query = 'SELECT id, email, nome FROM users WHERE ';
         let params = [];
 
         if (isNaN(identifier)) {
-            // É uma string com letras, procurar por numero_estudante exato
-            query += 'numero_estudante = ?';
+            // É uma string com letras, procurar por numero_interno exato
+            query += 'numero_interno = ?';
             params = [identifier];
         } else {
-            // É numérico, tentar por numero_estudante ou id
-            query += '(numero_estudante = ? OR id = ?)';
+            // É numérico, tentar por numero_interno ou id
+            query += '(numero_interno = ? OR id = ?)';
             params = [identifier, parseInt(identifier)];
         }
 
@@ -422,7 +419,6 @@ router.post('/users/:identifier/reset-password', authenticateToken, requireAdmin
         // Enviar email
         try {
             await emailService.sendPasswordResetEmail(user.email, token, user.nome, language);
-            console.log(`✅ Email de reset enviado para ${user.email} pelo admin`);
 
             res.json({
                 success: true,

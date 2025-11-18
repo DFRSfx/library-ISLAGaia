@@ -8,7 +8,8 @@ import {
   Star,
   Clock,
   Users,
-  TrendingUp
+  TrendingUp,
+  HelpCircle
 } from 'lucide-react';
 import { AppBreadcrumb } from './AppBreadcrumb';
 
@@ -19,6 +20,7 @@ interface DatabasesPageProps {
 export const DatabasesPage: React.FC<DatabasesPageProps> = ({ announce }) => {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [showOpenOnly, setShowOpenOnly] = useState(false);
 
   const databases = [
     {
@@ -68,7 +70,7 @@ export const DatabasesPage: React.FC<DatabasesPageProps> = ({ announce }) => {
       access: 'institutional',
       subjects: ['Turismo', 'Hotelaria', 'Gestão de Eventos'],
       contentTypes: ['Artigos', 'Estudos de Caso', 'Relatórios'],
-      url: 'https://www.ebsco.com/products/research-databases/tourism-hospitality-complete',
+      url: 'https://about.ebsco.com/products/research-databases/hospitality-tourism-complete',
       featured: false,
       usage: 'medium',
       lastUpdated: '2024-01-08'
@@ -124,6 +126,175 @@ export const DatabasesPage: React.FC<DatabasesPageProps> = ({ announce }) => {
       featured: true,
       usage: 'high',
       lastUpdated: '2024-01-16'
+    },
+    {
+      id: 9,
+      name: 'Biblioteca Virtual em Saúde Enfermagem',
+      category: 'health',
+      description: 'Esta rede promove e difunde o conhecimento científico da Enfermagem em Portugal.',
+      access: 'open',
+      subjects: ['Saúde', 'Enfermagem'],
+      contentTypes: ['Artigos', 'Revistas'],
+      url: 'https://pesquisa.bvsalud.org/enfermagem',
+      featured: false,
+      usage: 'medium',
+      lastUpdated: '2024-01-18'
+    },
+    {
+      id: 10,
+      name: 'OpenEdition',
+      category: 'social_sciences',
+      description: 'Portal de recursos digitais na área das Ciências Humanas e Sociais.',
+      access: 'open',
+      subjects: ['Ciências Sociais', 'Humanidades'],
+      contentTypes: ['Livros', 'Revistas', 'Blogs Científicos'],
+      url: 'https://www.openedition.org',
+      featured: false,
+      usage: 'medium',
+      lastUpdated: '2024-01-12'
+    },
+    {
+      id: 11,
+      name: 'Isidore Science',
+      category: 'social_sciences',
+      description: 'Plataforma de pesquisa na área das Ciências Sociais.',
+      access: 'open',
+      subjects: ['Ciências Sociais'],
+      contentTypes: ['Artigos', 'Dados', 'Recursos'],
+      url: 'https://isidore.science',
+      featured: false,
+      usage: 'medium',
+      lastUpdated: '2024-01-10'
+    },
+    {
+      id: 12,
+      name: 'BASE - Bielefeld Academic Search Engine',
+      category: 'multidisciplinary',
+      description: 'Um dos motores de busca mais completos do mundo para recursos académicos na web.',
+      access: 'open',
+      subjects: ['Multidisciplinar'],
+      contentTypes: ['Artigos', 'Teses', 'Repositórios'],
+      url: 'https://www.base-search.net',
+      featured: false,
+      usage: 'high',
+      lastUpdated: '2024-01-18'
+    },
+    {
+      id: 13,
+      name: 'Biblioteca Digital Mundial',
+      category: 'multidisciplinary',
+      description: 'Projeto da UNESCO que reúne mapas, textos, fotos, gravações e filmes.',
+      access: 'open',
+      subjects: ['História', 'Cultura', 'Multidisciplinar'],
+      contentTypes: ['Imagens', 'Mapas', 'Documentos'],
+      url: 'https://www.wdl.org',
+      featured: false,
+      usage: 'medium',
+      lastUpdated: '2024-01-09'
+    },
+    {
+      id: 14,
+      name: 'arXiv',
+      category: 'science',
+      description: 'Arquivo de acesso livre para milhões de artigos académicos em física, matemática, informática, estatística e mais.',
+      access: 'open',
+      subjects: ['Física', 'Matemática', 'Informática', 'Economia'],
+      contentTypes: ['Artigos'],
+      url: 'https://arxiv.org',
+      featured: true,
+      usage: 'high',
+      lastUpdated: '2024-01-17'
+    },
+    {
+      id: 15,
+      name: 'CECS e-Books',
+      category: 'communication',
+      description: 'E-books do Centro de Estudos de Comunicação e Sociedade da Universidade do Minho.',
+      access: 'open',
+      subjects: ['Comunicação', 'Sociologia'],
+      contentTypes: ['Livros'],
+      url: 'https://www.cecs.uminho.pt/publicacoes/',
+      featured: false,
+      usage: 'low',
+      lastUpdated: '2024-01-05'
+    },
+    {
+      id: 16,
+      name: 'CiteSeerX',
+      category: 'technology',
+      description: 'Artigos na área das Ciências da Computação e das Bibliotecas Digitais.',
+      access: 'open',
+      subjects: ['Ciência da Computação'],
+      contentTypes: ['Artigos'],
+      url: 'https://citeseerx.ist.psu.edu',
+      featured: false,
+      usage: 'medium',
+      lastUpdated: '2024-01-11'
+    },
+    {
+      id: 17,
+      name: 'dblp',
+      category: 'technology',
+      description: 'Referência bibliográfica online nas principais publicações de informática.',
+      access: 'open',
+      subjects: ['Informática'],
+      contentTypes: ['Artigos', 'Conferências'],
+      url: 'https://dblp.org',
+      featured: false,
+      usage: 'high',
+      lastUpdated: '2024-01-15'
+    },
+    {
+      id: 18,
+      name: 'DOAB - Directory of Open Access Books',
+      category: 'open',
+      description: 'Diretório global de e-books de acesso aberto.',
+      access: 'open',
+      subjects: ['Multidisciplinar'],
+      contentTypes: ['Livros'],
+      url: 'https://www.doabooks.org',
+      featured: false,
+      usage: 'medium',
+      lastUpdated: '2024-01-16'
+    },
+    {
+      id: 19,
+      name: 'IDEAS / RePEc',
+      category: 'business',
+      description: 'A maior base de dados bibliográfica dedicada à Economia.',
+      access: 'open',
+      subjects: ['Economia'],
+      contentTypes: ['Artigos', 'Relatórios', 'Working Papers'],
+      url: 'https://ideas.repec.org',
+      featured: false,
+      usage: 'high',
+      lastUpdated: '2024-01-18'
+    },
+    {
+      id: 20,
+      name: 'INTECH Open',
+      category: 'technology',
+      description: 'E-books e periódicos dedicados à investigação interdisciplinar em tecnologia.',
+      access: 'open',
+      subjects: ['Tecnologia', 'Engenharia'],
+      contentTypes: ['Livros', 'Revistas'],
+      url: 'https://www.intechopen.com',
+      featured: false,
+      usage: 'medium',
+      lastUpdated: '2024-01-13'
+    },
+    {
+      id: 21,
+      name: 'OAPEN Library',
+      category: 'open',
+      description: 'Livros de acesso aberto sobre o processo de publicação académica e investigação.',
+      access: 'open',
+      subjects: ['Multidisciplinar'],
+      contentTypes: ['Livros'],
+      url: 'https://www.oapen.org',
+      featured: false,
+      usage: 'medium',
+      lastUpdated: '2024-01-14'
     }
   ];
 
@@ -134,9 +305,13 @@ export const DatabasesPage: React.FC<DatabasesPageProps> = ({ announce }) => {
     { id: 'technology', label: 'Tecnologia', count: databases.filter(db => db.category === 'technology').length },
     { id: 'tourism', label: 'Turismo', count: databases.filter(db => db.category === 'tourism').length },
     { id: 'communication', label: 'Comunicação', count: databases.filter(db => db.category === 'communication').length },
-    { id: 'open', label: 'Acesso Aberto', count: databases.filter(db => db.category === 'open').length },
-    { id: 'institutional', label: 'Institucionais', count: databases.filter(db => db.category === 'institutional').length }
+    { id: 'science', label: 'Ciências', count: databases.filter(db => db.category === 'science').length },
+    { id: 'health', label: 'Saúde', count: databases.filter(db => db.category === 'health').length },
+    { id: 'social_sciences', label: 'Ciências Sociais e Humanas', count: databases.filter(db => db.category === 'social_sciences').length },
+    { id: 'open', label: 'Acesso Aberto', count: databases.filter(db => db.access === 'open').length },
+    { id: 'institutional', label: 'Institucionais', count: databases.filter(db => db.access === 'institutional').length }
   ];
+
 
   const filteredDatabases = databases.filter(db => {
     const matchesCategory = selectedCategory === 'all' || db.category === selectedCategory;
@@ -144,8 +319,9 @@ export const DatabasesPage: React.FC<DatabasesPageProps> = ({ announce }) => {
       db.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       db.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
       db.subjects.some(subject => subject.toLowerCase().includes(searchQuery.toLowerCase()));
+    const matchesOpenFilter = !showOpenOnly || db.access === 'open';
 
-    return matchesCategory && matchesSearch;
+    return matchesCategory && matchesSearch && matchesOpenFilter;
   });
 
   const getAccessIcon = (access: string) => {
@@ -154,10 +330,10 @@ export const DatabasesPage: React.FC<DatabasesPageProps> = ({ announce }) => {
 
   const getUsageColor = (usage: string) => {
     switch (usage) {
-      case 'high': return 'text-green-800 bg-green-50';
-      case 'medium': return 'text-yellow-800 bg-yellow-50';
-      case 'low': return 'text-gray-700 bg-gray-50';
-      default: return 'text-gray-700 bg-gray-50';
+      case 'high': return 'text-emerald-700 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-900/30 border border-emerald-300 dark:border-emerald-700';
+      case 'medium': return 'text-amber-700 dark:text-amber-400 bg-amber-100 dark:bg-amber-900/30 border border-amber-300 dark:border-amber-700';
+      case 'low': return 'text-gray-700 dark:text-gray-400 bg-gray-100 dark:bg-gray-800/30 border border-gray-300 dark:border-gray-600';
+      default: return 'text-gray-700 dark:text-gray-400 bg-gray-100 dark:bg-gray-800/30 border border-gray-300 dark:border-gray-600';
     }
   };
 
@@ -168,102 +344,119 @@ export const DatabasesPage: React.FC<DatabasesPageProps> = ({ announce }) => {
   };
 
   const handleDatabaseAccess = (database: any) => {
-    announce(`Abrindo ${database.name} em nova janela`);
-    // In a real implementation, this would open the database URL
+    announce(`Abrindo ${database.name} em nova aba`);
+    window.open(database.url, '_blank', 'noopener,noreferrer');
+  };
+
+  const handleToggleOpenOnly = () => {
+    const newValue = !showOpenOnly;
+    setShowOpenOnly(newValue);
+    announce(newValue ? 'Filtro ativado: Apenas Acesso Livre' : 'Filtro desativado: Mostrando todas as bases');
   };
 
   return (
     <div className="databases-page">
       {/* Header */}
-      <div className="bg-gradient-to-br from-isla-primary to-isla-secondary text-white py-12">
-        <div className="container mx-auto px-4">
+      <div className="bg-gradient-to-br from-isla-primary to-isla-secondary dark:from-isla-secondary dark:via-[#3d1520] dark:to-isla-secondary text-white py-8 sm:py-12 lg:py-16">
+        <div className="container mx-auto px-4 sm:px-6">
           <AppBreadcrumb currentView="databases" />
 
-          <div className="flex items-center space-x-4 mb-6">
-            <div className="w-16 h-16 bg-white/20 rounded-lg flex items-center justify-center">
-              <Database size={32} className="text-white" aria-hidden="true" />
+          <div className="flex items-center space-x-4 sm:space-x-6 mb-8">
+            <div className="w-16 h-16 sm:w-20 sm:h-20 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center shadow-lg ring-2 ring-white/30">
+              <Database size={36} className="text-white" aria-hidden="true" />
             </div>
-            <div>
-              <h1 className="text-3xl font-bold mb-2">Bases de Dados</h1>
-              <p className="text-lg text-white/90 max-w-3xl">
-                Acesso a recursos eletrónicos especializados para apoio à investigação e estudo académico.
+            <div className="flex-1">
+              <h1 className="text-3xl sm:text-4xl font-bold mb-2 tracking-tight">Bases de Dados Académicas</h1>
+              <p className="text-base sm:text-lg text-white/90 max-w-3xl leading-relaxed">
+                Recursos eletrónicos especializados para apoio à investigação científica e desenvolvimento académico.
               </p>
             </div>
           </div>
 
           {/* Quick Stats */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="bg-white/10 rounded-lg p-4 text-center">
-              <Database size={24} className="mx-auto mb-2 text-white/80" aria-hidden="true" />
-              <h3 className="font-semibold text-sm mb-1">Total de Bases</h3>
-              <p className="text-xs text-white/70">{databases.length} disponíveis</p>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+            <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4 sm:p-5 text-center hover:bg-white/15 transition-all duration-200 border border-white/20">
+              <Database size={28} className="mx-auto mb-3 text-white drop-shadow-lg" aria-hidden="true" />
+              <h3 className="font-bold text-sm sm:text-base mb-1">Total de Bases</h3>
+              <p className="text-xl sm:text-2xl font-bold text-white">{databases.length}</p>
+              <p className="text-xs text-white/70 mt-1">disponíveis</p>
             </div>
-            <div className="bg-white/10 rounded-lg p-4 text-center">
-              <Unlock size={24} className="mx-auto mb-2 text-white/80" aria-hidden="true" />
-              <h3 className="font-semibold text-sm mb-1">Acesso Aberto</h3>
-              <p className="text-xs text-white/70">{databases.filter(db => db.access === 'open').length} bases</p>
+            <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4 sm:p-5 text-center hover:bg-white/15 transition-all duration-200 border border-white/20">
+              <Unlock size={28} className="mx-auto mb-3 text-green-300 drop-shadow-lg" aria-hidden="true" />
+              <h3 className="font-bold text-sm sm:text-base mb-1">Acesso Aberto</h3>
+              <p className="text-xl sm:text-2xl font-bold text-green-300">{databases.filter(db => db.access === 'open').length}</p>
+              <p className="text-xs text-white/70 mt-1">bases</p>
             </div>
-            <div className="bg-white/10 rounded-lg p-4 text-center">
-              <Star size={24} className="mx-auto mb-2 text-white/80" aria-hidden="true" />
-              <h3 className="font-semibold text-sm mb-1">Em Destaque</h3>
-              <p className="text-xs text-white/70">{databases.filter(db => db.featured).length} bases</p>
+            <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4 sm:p-5 text-center hover:bg-white/15 transition-all duration-200 border border-white/20">
+              <Star size={28} className="mx-auto mb-3 text-isla-gold drop-shadow-lg" aria-hidden="true" />
+              <h3 className="font-bold text-sm sm:text-base mb-1">Em Destaque</h3>
+              <p className="text-xl sm:text-2xl font-bold text-isla-gold">{databases.filter(db => db.featured).length}</p>
+              <p className="text-xs text-white/70 mt-1">bases</p>
             </div>
-            <div className="bg-white/10 rounded-lg p-4 text-center">
-              <TrendingUp size={24} className="mx-auto mb-2 text-white/80" aria-hidden="true" />
-              <h3 className="font-semibold text-sm mb-1">Mais Utilizadas</h3>
-              <p className="text-xs text-white/70">{databases.filter(db => db.usage === 'high').length} bases</p>
+            <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4 sm:p-5 text-center hover:bg-white/15 transition-all duration-200 border border-white/20">
+              <TrendingUp size={28} className="mx-auto mb-3 text-blue-300 drop-shadow-lg" aria-hidden="true" />
+              <h3 className="font-bold text-sm sm:text-base mb-1">Alta Utilização</h3>
+              <p className="text-xl sm:text-2xl font-bold text-blue-300">{databases.filter(db => db.usage === 'high').length}</p>
+              <p className="text-xs text-white/70 mt-1">bases</p>
             </div>
           </div>
         </div>
       </div>
 
       {/* Main Content */}
-      <div className="container mx-auto px-4 py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+      <div className="container mx-auto px-4 py-8 sm:py-12 bg-gray-50 dark:bg-dark-bg min-h-screen">
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 lg:gap-8">
           {/* Sidebar */}
           <aside className="lg:col-span-1 space-y-6" role="complementary">
             {/* Search */}
-            <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-4">Pesquisar Bases</h2>
+            <div className="bg-white dark:bg-dark-bg-secondary rounded-xl shadow-md border-2 border-gray-100 dark:border-dark-border p-6 hover:shadow-lg transition-shadow">
+              <h2 className="text-base font-bold text-gray-900 dark:text-dark-text mb-4 flex items-center gap-2">
+                <Search size={18} className="text-isla-primary" aria-hidden="true" />
+                Pesquisar Bases
+              </h2>
               <div className="relative">
                 <label htmlFor="database-search" className="sr-only">
                   Pesquisar bases de dados
                 </label>
                 <input
                   id="database-search"
+                  name="database-search"
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Nome ou assunto..."
-                  className="w-full px-4 py-2 pl-10 border border-gray-300 dark:border-dark-border rounded-md focus:outline-none focus:ring-2 focus:ring-isla-gold focus:border-transparent bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text"
+                  className="w-full px-4 py-2.5 pl-10 border-2 border-gray-200 dark:border-dark-border rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-isla-primary bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text placeholder:text-gray-400 dark:placeholder:text-dark-text-muted transition-all"
                 />
                 <Search
                   className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-dark-text-muted"
-                  size={16}
+                  size={18}
                   aria-hidden="true"
                 />
               </div>
             </div>
 
             {/* Categories */}
-            <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-4">Categorias</h2>
+            <div className="bg-white dark:bg-dark-bg-secondary rounded-xl shadow-md border-2 border-gray-100 dark:border-dark-border p-6 hover:shadow-lg transition-shadow">
+              <h2 className="text-base font-bold text-gray-900 dark:text-dark-text mb-4 flex items-center gap-2">
+                <Database size={18} className="text-isla-primary" aria-hidden="true" />
+                Categorias
+              </h2>
               <div className="space-y-2">
                 {categories.map((category) => (
                   <button
                     key={category.id}
                     onClick={() => handleCategoryChange(category.id)}
-                    className={`w-full text-left px-3 py-2 rounded-md text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-isla-gold ${selectedCategory === category.id
-                      ? 'bg-isla-blue text-white'
-                      : 'text-gray-600 dark:text-dark-text-secondary hover:text-isla-blue dark:hover:text-isla-accent hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary'
+                    className={`w-full text-left px-4 py-3 rounded-lg text-sm font-medium transition-all focus:outline-none focus:ring-2 focus:ring-isla-primary ${selectedCategory === category.id
+                      ? 'bg-gradient-to-r from-isla-primary to-isla-primary-dark text-white shadow-md'
+                      : 'text-gray-700 dark:text-dark-text-secondary hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary hover:text-isla-primary dark:hover:text-isla-accent'
                       }`}
                     aria-pressed={selectedCategory === category.id}
                   >
                     <div className="flex justify-between items-center">
                       <span>{category.label}</span>
-                      <span className={`text-xs px-2 py-1 rounded-full ${selectedCategory === category.id
-                        ? 'bg-white/20 text-white'
-                        : 'bg-gray-100 dark:bg-dark-bg-tertiary text-gray-500 dark:text-dark-text-muted'
+                      <span className={`text-xs px-2.5 py-1 rounded-full font-bold ${selectedCategory === category.id
+                        ? 'bg-white/25 text-white'
+                        : 'bg-gray-100 dark:bg-dark-bg-tertiary text-gray-600 dark:text-dark-text-muted'
                         }`}>
                         {category.count}
                       </span>
@@ -274,20 +467,26 @@ export const DatabasesPage: React.FC<DatabasesPageProps> = ({ announce }) => {
             </div>
 
             {/* Help */}
-            <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-4">Precisa de Ajuda?</h2>
-              <div className="space-y-3 text-sm">
-                <p className="text-gray-600 dark:text-dark-text-secondary">
+            <div className="bg-gradient-to-br from-blue-50 to-cyan-50 dark:from-blue-900/20 dark:to-cyan-900/20 rounded-xl shadow-md border-2 border-blue-100 dark:border-blue-800/50 p-6 hover:shadow-lg transition-shadow">
+              <h2 className="text-base font-bold text-gray-900 dark:text-dark-text mb-3 flex items-center gap-2">
+                <HelpCircle size={18} className="text-isla-primary" aria-hidden="true" />
+                Precisa de Ajuda?
+              </h2>
+              <div className="space-y-4 text-sm">
+                <p className="text-gray-700 dark:text-dark-text-secondary leading-relaxed font-medium">
                   Para aceder às bases de dados institucionais, utilize as suas credenciais do ISLA Gaia.
                 </p>
-                <div className="space-y-2">
-                  <a href="#" className="block text-isla-blue hover:text-isla-secondary dark:text-isla-accent dark:hover:text-isla-primary">
+                <div className="space-y-2 pt-2 border-t-2 border-blue-200 dark:border-blue-700/50">
+                  <a href="#" className="flex items-center gap-2 text-isla-primary dark:text-isla-accent hover:text-isla-secondary dark:hover:text-isla-primary font-medium hover:translate-x-1 transition-all">
+                    <ExternalLink size={14} />
                     Tutorial de Pesquisa
                   </a>
-                  <a href="#" className="block text-isla-blue hover:text-isla-secondary dark:text-isla-accent dark:hover:text-isla-primary">
+                  <a href="#" className="flex items-center gap-2 text-isla-primary dark:text-isla-accent hover:text-isla-secondary dark:hover:text-isla-primary font-medium hover:translate-x-1 transition-all">
+                    <ExternalLink size={14} />
                     Guia de Citação
                   </a>
-                  <a href="#" className="block text-isla-blue hover:text-isla-secondary dark:text-isla-accent dark:hover:text-isla-primary">
+                  <a href="#" className="flex items-center gap-2 text-isla-primary dark:text-isla-accent hover:text-isla-secondary dark:hover:text-isla-primary font-medium hover:translate-x-1 transition-all">
+                    <ExternalLink size={14} />
                     Contactar Biblioteca
                   </a>
                 </div>
@@ -297,37 +496,96 @@ export const DatabasesPage: React.FC<DatabasesPageProps> = ({ announce }) => {
 
           {/* Results */}
           <div className="lg:col-span-3">
-            <div className="mb-6">
-              <h2 className="text-xl font-semibold text-gray-900 dark:text-dark-text mb-2">
-                {selectedCategory === 'all' ? 'Todas as Bases de Dados' : categories.find(cat => cat.id === selectedCategory)?.label}
-              </h2>
-              <p className="text-sm text-gray-600 dark:text-dark-text-secondary">
-                {filteredDatabases.length} bases de dados encontradas
-              </p>
+            {/* Header with Title and Filter Toggle */}
+            <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div>
+                <h2 className="text-xl font-semibold text-gray-900 dark:text-dark-text mb-2">
+                  {selectedCategory === 'all' ? 'Todas as Bases de Dados' : categories.find(cat => cat.id === selectedCategory)?.label}
+                </h2>
+                <p className="text-sm text-gray-600 dark:text-dark-text-secondary">
+                  {filteredDatabases.length} bases de dados encontradas
+                </p>
+              </div>
+
+              {/* Open Access Filter Toggle */}
+              <div className="flex items-center gap-2 sm:gap-3 bg-white dark:bg-dark-bg-secondary border-2 border-gray-200 dark:border-dark-border rounded-xl px-3 sm:px-4 py-2.5 sm:py-3 shadow-sm hover:shadow-md transition-all">
+                <Unlock
+                  size={18}
+                  className={`flex-shrink-0 transition-colors ${showOpenOnly ? 'text-green-600 dark:text-green-400' : 'text-gray-400 dark:text-dark-text-muted'}`}
+                  aria-hidden="true"
+                />
+                <label
+                  htmlFor="open-access-toggle"
+                  className="text-xs sm:text-sm font-bold text-gray-700 dark:text-dark-text-secondary cursor-pointer select-none whitespace-nowrap"
+                >
+                  Apenas Acesso Livre
+                </label>
+                <button
+                  id="open-access-toggle"
+                  role="switch"
+                  aria-checked={showOpenOnly}
+                  onClick={handleToggleOpenOnly}
+                  className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-isla-primary focus:ring-offset-2 ${
+                    showOpenOnly
+                      ? 'bg-green-600 dark:bg-green-500'
+                      : 'bg-gray-200 dark:bg-gray-600'
+                  }`}
+                >
+                  <span
+                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                      showOpenOnly ? 'translate-x-5' : 'translate-x-0'
+                    }`}
+                  />
+                </button>
+              </div>
             </div>
 
             <div className="space-y-6">
               {filteredDatabases.map((database) => {
                 const AccessIcon = getAccessIcon(database.access);
+                const isOpenAccess = database.access === 'open';
 
                 return (
                   <article
                     key={database.id}
-                    className="database-item bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6 hover:shadow-md transition-shadow"
+                    className={`database-item rounded-xl shadow-md border-2 p-6 hover:shadow-xl transition-all duration-200 relative overflow-hidden ${
+                      isOpenAccess
+                        ? 'bg-green-50 dark:bg-green-900/20 border-green-300 dark:border-green-700 hover:border-green-400 dark:hover:border-green-600'
+                        : 'bg-white dark:bg-dark-bg-secondary border-gray-200 dark:border-dark-border hover:border-gray-300 dark:hover:border-dark-border'
+                    }`}
                   >
-                    <div className="flex items-start justify-between mb-4">
+                    {/* Open Access Badge */}
+                    {isOpenAccess && (
+                      <div className="absolute top-0 right-0">
+                        <div className="bg-gradient-to-br from-green-600 to-green-700 dark:from-green-500 dark:to-green-600 text-white px-4 py-1.5 rounded-bl-xl shadow-lg">
+                          <div className="flex items-center gap-1.5">
+                            <Unlock size={14} aria-hidden="true" />
+                            <span className="text-xs font-bold uppercase tracking-wide">Acesso Livre</span>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="flex items-start justify-between mb-4 gap-4 mt-2">
                       <div className="flex items-start space-x-4 flex-1">
-                        <div className="w-12 h-12 bg-isla-light rounded-lg flex items-center justify-center flex-shrink-0">
-                          <Database size={24} className="text-white" aria-hidden="true" />
+                        <div className={`w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0 shadow-md ${
+                          isOpenAccess
+                            ? 'bg-gradient-to-br from-green-500 to-green-600 dark:from-green-600 dark:to-green-700'
+                            : 'bg-gradient-to-br from-isla-primary to-isla-primary-dark'
+                        }`}>
+                          <Database size={28} className="text-white" aria-hidden="true" />
                         </div>
 
                         <div className="flex-1 min-w-0">
-                          <div className="flex items-center space-x-2 mb-2">
-                            <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text">
+                          <div className="flex items-center gap-2 mb-2 flex-wrap">
+                            <h3 className="text-lg font-bold text-gray-900 dark:text-dark-text">
                               {database.name}
                             </h3>
                             {database.featured && (
-                              <Star size={16} className="text-isla-gold" aria-label="Base em destaque" />
+                              <span className="inline-flex items-center gap-1 px-2 py-1 bg-isla-gold/10 dark:bg-isla-gold/20 border border-isla-gold/30 rounded-full">
+                                <Star size={14} className="text-isla-gold" aria-hidden="true" />
+                                <span className="text-xs font-bold text-isla-gold">Destaque</span>
+                              </span>
                             )}
                           </div>
 
@@ -335,11 +593,15 @@ export const DatabasesPage: React.FC<DatabasesPageProps> = ({ announce }) => {
                             {database.description}
                           </p>
 
-                          <div className="flex flex-wrap gap-2 mb-3">
+                          <div className="flex flex-wrap gap-2 mb-4">
                             {database.subjects.map((subject, index) => (
                               <span
                                 key={index}
-                                className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 dark:bg-dark-bg-tertiary text-gray-800 dark:text-dark-text"
+                                className={`inline-flex items-center px-3 py-1 rounded-lg text-xs font-semibold border ${
+                                  isOpenAccess
+                                    ? 'bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300 border-green-200 dark:border-green-700'
+                                    : 'bg-gray-50 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text border-gray-200 dark:border-dark-border'
+                                }`}
                               >
                                 {subject}
                               </span>
@@ -347,13 +609,13 @@ export const DatabasesPage: React.FC<DatabasesPageProps> = ({ announce }) => {
                           </div>
 
                           <div className="flex items-center space-x-4 text-sm text-gray-500 dark:text-dark-text-muted">
-                            <div className="flex items-center space-x-1">
-                              <AccessIcon size={14} aria-hidden="true" />
+                            <div className={`flex items-center space-x-1 ${isOpenAccess ? 'text-green-700 dark:text-green-300 font-medium' : ''}`}>
+                              <AccessIcon size={14} aria-hidden="true" className={isOpenAccess ? 'text-green-700 dark:text-green-300' : ''} />
                               <span>{database.access === 'open' ? 'Acesso Aberto' : 'Acesso Institucional'}</span>
                             </div>
-                            <div className="flex items-center space-x-1">
-                              <Users size={14} aria-hidden="true" />
-                              <span className={`px-2 py-1 rounded-full text-xs ${getUsageColor(database.usage)}`}>
+                            <div className="flex items-center space-x-1.5">
+                              <Users size={14} aria-hidden="true" className="text-gray-500 dark:text-dark-text-muted" />
+                              <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${getUsageColor(database.usage)}`}>
                                 {database.usage === 'high' ? 'Alta utilização' :
                                   database.usage === 'medium' ? 'Média utilização' : 'Baixa utilização'}
                               </span>
@@ -368,7 +630,11 @@ export const DatabasesPage: React.FC<DatabasesPageProps> = ({ announce }) => {
 
                       <button
                         onClick={() => handleDatabaseAccess(database)}
-                        className="flex items-center space-x-2 px-4 py-2 bg-isla-blue text-white rounded-lg hover:bg-isla-secondary focus:outline-none focus:ring-2 focus:ring-isla-gold transition-colors"
+                        className={`flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm shadow-md hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-offset-2 transition-all hover:scale-105 active:scale-95 ${
+                          isOpenAccess
+                            ? 'bg-gradient-to-r from-green-600 to-green-700 dark:from-green-500 dark:to-green-600 text-white focus:ring-green-500'
+                            : 'bg-gradient-to-r from-isla-primary to-isla-primary-dark text-white focus:ring-isla-primary'
+                        }`}
                         aria-label={`Aceder a ${database.name}`}
                       >
                         <span>Aceder</span>
@@ -376,17 +642,26 @@ export const DatabasesPage: React.FC<DatabasesPageProps> = ({ announce }) => {
                       </button>
                     </div>
 
-                    <div className="border-t border-gray-200 dark:border-dark-border pt-4">
-                      <div className="flex items-center justify-between text-sm text-gray-500 dark:text-dark-text-muted">
-                        <div className="flex items-center space-x-4">
-                          <span>Tipos de conteúdo:</span>
-                          <div className="flex space-x-2">
-                            {database.contentTypes.map((type, index) => (
-                              <span key={index} className="text-isla-blue dark:text-isla-accent">
-                                {type}{index < database.contentTypes.length - 1 ? ',' : ''}
-                              </span>
-                            ))}
-                          </div>
+                    <div className={`border-t pt-4 mt-4 ${
+                      isOpenAccess
+                        ? 'border-green-200 dark:border-green-800'
+                        : 'border-gray-200 dark:border-dark-border'
+                    }`}>
+                      <div className="flex items-start flex-wrap gap-3 text-sm">
+                        <span className="font-semibold text-gray-700 dark:text-dark-text-secondary">Conteúdo:</span>
+                        <div className="flex flex-wrap gap-2">
+                          {database.contentTypes.map((type, index) => (
+                            <span
+                              key={index}
+                              className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-bold ${
+                                isOpenAccess
+                                  ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 border border-green-300 dark:border-green-700'
+                                  : 'bg-isla-primary/10 dark:bg-isla-primary/20 text-isla-primary dark:text-isla-accent border border-isla-primary/30 dark:border-isla-primary/40'
+                              }`}
+                            >
+                              {type}
+                            </span>
+                          ))}
                         </div>
                       </div>
                     </div>
@@ -396,12 +671,25 @@ export const DatabasesPage: React.FC<DatabasesPageProps> = ({ announce }) => {
             </div>
 
             {filteredDatabases.length === 0 && (
-              <div className="text-center py-12">
-                <Database size={48} className="mx-auto text-gray-400 dark:text-dark-text-muted mb-4" />
-                <h3 className="text-lg font-medium text-gray-900 dark:text-dark-text mb-2">Nenhuma base de dados encontrada</h3>
-                <p className="text-gray-600 dark:text-dark-text-secondary">
-                  Tente ajustar os filtros ou termo de pesquisa.
+              <div className="bg-white dark:bg-dark-bg-secondary rounded-xl border-2 border-gray-200 dark:border-dark-border shadow-sm p-12 text-center">
+                <div className="w-20 h-20 mx-auto mb-6 bg-gray-100 dark:bg-dark-bg-tertiary rounded-full flex items-center justify-center">
+                  <Database size={40} className="text-gray-400 dark:text-dark-text-muted" aria-hidden="true" />
+                </div>
+                <h3 className="text-xl font-bold text-gray-900 dark:text-dark-text mb-3">Nenhuma base de dados encontrada</h3>
+                <p className="text-gray-600 dark:text-dark-text-secondary max-w-md mx-auto leading-relaxed">
+                  Não foram encontrados resultados com os filtros aplicados. Tente ajustar os critérios de pesquisa ou limpar os filtros.
                 </p>
+                <button
+                  onClick={() => {
+                    setSearchQuery('');
+                    setSelectedCategory('all');
+                    setShowOpenOnly(false);
+                    announce('Filtros limpos');
+                  }}
+                  className="mt-6 px-6 py-3 bg-gradient-to-r from-isla-primary to-isla-primary-dark text-white font-bold rounded-xl shadow-md hover:shadow-lg hover:scale-105 transition-all focus:outline-none focus:ring-2 focus:ring-isla-primary focus:ring-offset-2"
+                >
+                  Limpar Filtros
+                </button>
               </div>
             )}
           </div>
