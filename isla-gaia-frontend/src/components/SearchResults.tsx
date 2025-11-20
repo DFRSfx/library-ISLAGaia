@@ -371,6 +371,7 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
                   </h2>
 
                   <div id={`result-meta-${item.id}`} className="text-xs text-gray-600 dark:text-dark-text-secondary space-y-1 mb-2">
+                    {(item as any).codigo && <p><strong>Código:</strong> {(item as any).codigo}</p>}
                     <p><strong>{t('common.authors')}:</strong> {item.autores.join(', ')}</p>
                     <p><strong>{t('common.year')}:</strong> {item.ano} | <strong>{t('common.area')}:</strong> {translateValue(item.area, 'area')}</p>
                   </div>
@@ -453,6 +454,7 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
                   </h2>
 
                   <div id={`result-meta-${item.id}-desktop`} className="text-sm text-gray-600 dark:text-dark-text-secondary space-y-1">
+                    {(item as any).codigo && <p><strong>Código:</strong> {(item as any).codigo}</p>}
                     <p><strong>{t('common.authors')}:</strong> {item.autores.join(', ')}</p>
                     <p><strong>{t('common.year')}:</strong> {item.ano} | <strong>{t('common.area')}:</strong> {translateValue(item.area, 'area')}</p>
                     <p><strong>{t('common.language')}:</strong> {translateValue(item.idioma, 'idioma')}</p>

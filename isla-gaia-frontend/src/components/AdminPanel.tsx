@@ -67,6 +67,7 @@ interface User {
 
 interface BookItem {
     id: number;
+    codigo?: string;
     tipo: string;
     titulo: string;
     subtitulo?: string;
@@ -894,6 +895,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                         <th className="px-3 md:px-6 py-2 md:py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
                                             {t('type.book') || 'Livro'}
                                         </th>
+                                        <th className="px-3 md:px-6 py-2 md:py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider hidden xl:table-cell">
+                                            Código
+                                        </th>
                                         <th className="px-3 md:px-6 py-2 md:py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider hidden lg:table-cell">
                                             {t('common.type') || 'Tipo'}
                                         </th>
@@ -983,7 +987,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                                         </div>
                                                     </div>
                                                     </td>
-                                                <td className="px-6 py-4 whitespace-nowrap">
+                                                <td className="px-6 py-4 whitespace-nowrap hidden xl:table-cell">
+                                                    <div className="text-sm text-gray-900 dark:text-dark-text">
+                                                        {book.codigo || '-'}
+                                                    </div>
+                                                </td>
+                                                <td className="px-6 py-4 whitespace-nowrap hidden lg:table-cell">
                                                     <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 dark:bg-dark-bg-tertiary text-gray-800 dark:text-dark-text">
                                                         {book.tipo === 'book' ? t('resourceType.book') || 'Livro' :
                                                          book.tipo === 'article' ? t('resourceType.article') || 'Artigo' :
@@ -991,12 +1000,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                                          book.tipo === 'ebook' ? t('resourceType.ebook') || 'E-book' : book.tipo}
                                                     </span>
                                                 </td>
-                                                <td className="px-6 py-4">
+                                                <td className="px-6 py-4 hidden md:table-cell">
                                                     <div className="text-sm text-gray-900 dark:text-dark-text line-clamp-2">
                                                         {book.autores || '-'}
                                                     </div>
                                                 </td>
-                                                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-dark-text-muted">
+                                                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-dark-text-muted hidden lg:table-cell">
                                                     {book.ano || '-'}
                                                 </td>
                                                 <td className="px-6 py-4 whitespace-nowrap">
@@ -1004,7 +1013,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                                         {book.stock !== undefined ? book.stock : 0}
                                                     </span>
                                                 </td>
-                                                <td className="px-6 py-4 whitespace-nowrap">
+                                                <td className="px-6 py-4 whitespace-nowrap hidden md:table-cell">
                                                     <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
                                                         book.stock && book.stock > 0
                                                             ? 'bg-green-100 dark:bg-green-900/20 text-green-800 dark:text-green-400'

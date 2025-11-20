@@ -53,6 +53,7 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
 
     const [formData, setFormData] = useState({
         tipo: 'book',
+        codigo: '',
         titulo: '',
         subtitulo: '',
         resumo: '',
@@ -134,6 +135,7 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
 
         setFormData({
             tipo: book.tipo || 'book',
+            codigo: (book as any).codigo || '',
             titulo: book.titulo || '',
             subtitulo: book.subtitulo || '',
             resumo: book.resumo || '',
@@ -326,6 +328,21 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
                             <option value="thesis">{t('resourceType.thesis') || 'Tese'}</option>
                             <option value="ebook">{t('resourceType.ebook') || 'E-book'}</option>
                         </select>
+                    </div>
+
+                    {/* Código */}
+                    <div>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-2">
+                            Código
+                        </label>
+                        <input
+                            type="text"
+                            value={formData.codigo}
+                            onChange={(e) => setFormData({ ...formData, codigo: e.target.value })}
+                            className="w-full px-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
+                            maxLength={10}
+                            placeholder="Ex: 7004"
+                        />
                     </div>
 
                     {/* Título */}

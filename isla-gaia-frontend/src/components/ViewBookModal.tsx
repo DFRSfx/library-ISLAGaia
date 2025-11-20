@@ -4,6 +4,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 
 interface BookItem {
     id: number;
+    codigo?: string;
     tipo: string;
     titulo: string;
     subtitulo?: string;
@@ -180,6 +181,7 @@ export const ViewBookModal: React.FC<ViewBookModalProps> = ({ isOpen, onClose, b
                             </div>
 
                             <div className="grid grid-cols-2 gap-4">
+                                {book.codigo && <InfoItem label="Código" value={book.codigo} />}
                                 <InfoItem
                                     label={t('common.type') || 'Tipo'}
                                     value={

@@ -117,8 +117,9 @@ export const BookDetailPage: React.FC<BookDetailPageProps> = ({ bookId, onBack, 
           palavrasChave: [],
           formatosDisponiveis: data.ficheiro_url ? ['Físico', 'PDF'] : ['Físico'],
           avaliacaoAcessibilidade: 'N/A',
-          imagens: imagens
-        };
+          imagens: imagens,
+          codigo: data.codigo
+        } as any;
 
         setBook(transformedBook);
         announce(t('bookDetail.loaded'));
@@ -573,6 +574,17 @@ export const BookDetailPage: React.FC<BookDetailPageProps> = ({ bookId, onBack, 
             </h3>
 
             <div className="grid grid-cols-2 gap-x-4 gap-y-3 md:gap-x-6 md:gap-y-4">
+              {/* Código */}
+              {(book as any).codigo && (
+                <div className="flex items-start">
+                  <FileText size={14} className="mr-1.5 md:mr-2 mt-0.5 text-gray-500 flex-shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-xs text-gray-500 dark:text-dark-text-muted">Código</p>
+                    <p className="font-medium text-sm text-gray-900 dark:text-dark-text">{(book as any).codigo}</p>
+                  </div>
+                </div>
+              )}
+
               {/* Year */}
               {book.ano && (
                 <div className="flex items-start">

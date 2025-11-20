@@ -4,7 +4,7 @@ class Book {
     // 🔹 Buscar livro por ID (inclui autores, categorias e imagens)
     static async findById(id) {
         const [rows] = await pool.execute(
-            `SELECT b.id, b.tipo, b.titulo, b.subtitulo, b.resumo, b.isbn, b.ano,
+            `SELECT b.id, b.codigo, b.tipo, b.titulo, b.subtitulo, b.resumo, b.isbn, b.ano,
              b.edicao, b.idioma, b.paginas, b.editora, b.stock,
              b.ficheiro_url, b.disponibilidade_status,
              b.created_at, b.updated_at, b.imagens,
@@ -42,6 +42,7 @@ class Book {
     // 🔹 Criar novo livro
     static async create(bookData) {
         const {
+            codigo,
             tipo,
             titulo,
             subtitulo,
@@ -58,6 +59,7 @@ class Book {
         } = bookData;
 
         const values = [
+            codigo ?? null,
             tipo,
             titulo,
             subtitulo ?? null,
@@ -75,8 +77,8 @@ class Book {
 
         const [result] = await pool.execute(
             `INSERT INTO books
-             (tipo, titulo, subtitulo, resumo, isbn, ano, edicao, idioma, paginas, editora, ficheiro_url, imagens, stock, disponibilidade_status)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'disponivel')`,
+             (codigo, tipo, titulo, subtitulo, resumo, isbn, ano, edicao, idioma, paginas, editora, ficheiro_url, imagens, stock, disponibilidade_status)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'disponivel')`,
             values
         );
 
@@ -85,7 +87,7 @@ class Book {
 
     // 🔹 Pesquisa / listagem com filtros
     static async search(filters = {}, limit = 20, offset = 0) {
-        let query = `SELECT b.id, b.tipo, b.titulo, b.subtitulo, b.resumo, b.isbn, b.ano,
+        let query = `SELECT b.id, b.codigo, b.tipo, b.titulo, b.subtitulo, b.resumo, b.isbn, b.ano,
                      b.edicao, b.idioma, b.paginas, b.editora, b.stock,
                      b.ficheiro_url, b.disponibilidade_status,
                      b.created_at, b.updated_at, b.imagens,
@@ -164,6 +166,7 @@ class Book {
     // 🔹 Atualizar livro (inclui imagens)
     static async update(id, bookData) {
         const {
+            codigo,
             tipo,
             titulo,
             subtitulo,
@@ -182,6 +185,7 @@ class Book {
         const fields = [];
         const values = [];
 
+        if (codigo !== undefined) { fields.push('codigo = ?'); values.push(codigo); }
         if (tipo !== undefined) { fields.push('tipo = ?'); values.push(tipo); }
         if (titulo !== undefined) { fields.push('titulo = ?'); values.push(titulo); }
         if (subtitulo !== undefined) { fields.push('subtitulo = ?'); values.push(subtitulo); }
