@@ -239,7 +239,9 @@ class EmailService {
     }
 
     async sendPasswordResetEmail(email, resetToken, userName, language = 'pt') {
-        const resetUrl = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/recuperar-senha?token=${resetToken}`;
+        const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
+        const resetUrl = `${frontendUrl}/recuperar-senha?token=${resetToken}`;
+        const imageBaseUrl = `${frontendUrl}/images/email`;
         const t = emailTranslations[language] || emailTranslations.pt;
         const content = t.resetPassword;
 
@@ -268,7 +270,7 @@ class EmailService {
                     <tr>
                         <td style="padding: 48px 40px 32px; text-align: center;">
                             <div style="display: inline-block; width: 80px; height: 80px; background: linear-gradient(135deg, #c7072c 0%, #a5061f 100%); border-radius: 20px; box-shadow: 0 8px 20px rgba(199, 7, 44, 0.3); margin-bottom: 24px; line-height: 80px; text-align: center;">
-                                <img src="https://biblioteca-islagaia.pt/lock-white.svg" alt="Lock" width="40" height="40" style="display: inline-block; vertical-align: middle;">
+                                <img src="${imageBaseUrl}/lock-white.webp" alt="Lock" width="40" height="40" style="display: inline-block; vertical-align: middle;">
                             </div>
                             <h1 style="margin: 0 0 12px; font-size: 28px; font-weight: 700; color: #1a1a1a; letter-spacing: -0.5px;">
                                 ${content.title}
@@ -318,7 +320,7 @@ class EmailService {
                                             <table role="presentation" cellspacing="0" cellpadding="0" border="0">
                                                 <tr>
                                                     <td style="vertical-align: middle; padding-right: 8px;">
-                                                        <img src="https://biblioteca-islagaia.pt/alert-triangle-red.svg" alt="Warning" width="18" height="18" style="display: inline-block; vertical-align: middle;">
+                                                        <img src="${imageBaseUrl}/alert-triangle-red.webp" alt="Warning" width="18" height="18" style="display: inline-block; vertical-align: middle;">
                                                     </td>
                                                     <td style="vertical-align: middle;">
                                                         <span style="font-size: 15px; font-weight: 700; color: #c7072c;">${content.importantInfo}</span>
@@ -332,7 +334,7 @@ class EmailService {
                                             <table role="presentation" cellspacing="0" cellpadding="0" border="0">
                                                 <tr>
                                                     <td style="vertical-align: middle; padding-right: 8px;">
-                                                        <img src="https://biblioteca-islagaia.pt/clock-gray.svg" alt="Clock" width="16" height="16" style="display: inline-block; vertical-align: middle;">
+                                                        <img src="${imageBaseUrl}/clock-gray.webp" alt="Clock" width="16" height="16" style="display: inline-block; vertical-align: middle;">
                                                     </td>
                                                     <td style="vertical-align: middle;">
                                                         <span style="font-size: 14px; color: #5f6368;">${content.validFor15} <strong>${content.fifteenMinutes}</strong></span>
@@ -346,7 +348,7 @@ class EmailService {
                                             <table role="presentation" cellspacing="0" cellpadding="0" border="0">
                                                 <tr>
                                                     <td style="vertical-align: middle; padding-right: 8px;">
-                                                        <img src="https://biblioteca-islagaia.pt/lock-gray.svg" alt="Lock" width="16" height="16" style="display: inline-block; vertical-align: middle;">
+                                                        <img src="${imageBaseUrl}/lock-gray.webp" alt="Lock" width="16" height="16" style="display: inline-block; vertical-align: middle;">
                                                     </td>
                                                     <td style="vertical-align: middle;">
                                                         <span style="font-size: 14px; color: #5f6368;">${content.onlyOnce} <strong>${content.once}</strong></span>
@@ -360,7 +362,7 @@ class EmailService {
                                             <table role="presentation" cellspacing="0" cellpadding="0" border="0">
                                                 <tr>
                                                     <td style="vertical-align: middle; padding-right: 8px;">
-                                                        <img src="https://biblioteca-islagaia.pt/x-gray.svg" alt="X" width="16" height="16" style="display: inline-block; vertical-align: middle;">
+                                                        <img src="${imageBaseUrl}/x-gray.webp" alt="X" width="16" height="16" style="display: inline-block; vertical-align: middle;">
                                                     </td>
                                                     <td style="vertical-align: middle;">
                                                         <span style="font-size: 14px; color: #5f6368;">${content.notYou} <strong>${content.ignoreEmail}</strong></span>
@@ -374,7 +376,7 @@ class EmailService {
                                             <table role="presentation" cellspacing="0" cellpadding="0" border="0">
                                                 <tr>
                                                     <td style="vertical-align: middle; padding-right: 8px;">
-                                                        <img src="https://biblioteca-islagaia.pt/check-circle-gray.svg" alt="Check" width="16" height="16" style="display: inline-block; vertical-align: middle;">
+                                                        <img src="${imageBaseUrl}/check-circle-gray.webp" alt="Check" width="16" height="16" style="display: inline-block; vertical-align: middle;">
                                                     </td>
                                                     <td style="vertical-align: middle;">
                                                         <span style="font-size: 14px; color: #5f6368;">${content.currentPasswordSafe} <strong>${content.safe}</strong></span>
@@ -391,7 +393,7 @@ class EmailService {
                                 <table role="presentation" cellspacing="0" cellpadding="0" border="0">
                                     <tr>
                                         <td style="vertical-align: top; padding-right: 8px;">
-                                            <img src="https://biblioteca-islagaia.pt/shield-blue.svg" alt="Shield" width="16" height="16" style="display: inline-block; vertical-align: top; margin-top: 2px;">
+                                            <img src="${imageBaseUrl}/shield-blue.webp" alt="Shield" width="16" height="16" style="display: inline-block; vertical-align: top; margin-top: 2px;">
                                         </td>
                                         <td style="vertical-align: top;">
                                             <p style="margin: 0; font-size: 13px; color: #1a5490; line-height: 1.6;">
@@ -469,6 +471,8 @@ Este é um email automático, por favor não responda.
     }
 
     async sendPasswordChangedNotification(email, userName, language = 'pt') {
+        const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
+        const imageBaseUrl = `${frontendUrl}/images/email`;
         const t = emailTranslations[language] || emailTranslations.pt;
         const content = t.passwordChanged;
 
@@ -498,7 +502,7 @@ Este é um email automático, por favor não responda.
                     <tr>
                         <td style="padding: 48px 40px 32px; text-align: center;">
                             <div style="display: inline-block; width: 80px; height: 80px; background: linear-gradient(135deg, #10b981 0%, #059669 100%); border-radius: 20px; box-shadow: 0 8px 20px rgba(16, 185, 129, 0.3); margin-bottom: 24px; line-height: 80px; text-align: center;">
-                                <img src="https://biblioteca-islagaia.pt/check-circle-white.svg" alt="Check" width="40" height="40" style="display: inline-block; vertical-align: middle;">
+                                <img src="${imageBaseUrl}/check-circle-white.webp" alt="Check" width="40" height="40" style="display: inline-block; vertical-align: middle;">
                             </div>
                             <h1 style="margin: 0 0 12px; font-size: 28px; font-weight: 700; color: #1a1a1a; letter-spacing: -0.5px;">
                                 ${content.title}
@@ -525,7 +529,7 @@ Este é um email automático, por favor não responda.
                                     <tr>
                                         <td style="padding-right: 16px; vertical-align: middle; width: 40px;">
                                             <div style="width: 40px; height: 40px; background: #10b981; border-radius: 10px; text-align: center; line-height: 40px;">
-                                                <img src="https://biblioteca-islagaia.pt/check-white.svg" alt="Check" width="24" height="24" style="display: inline-block; vertical-align: middle;">
+                                                <img src="${imageBaseUrl}/check-white.webp" alt="Check" width="24" height="24" style="display: inline-block; vertical-align: middle;">
                                             </div>
                                         </td>
                                         <td style="vertical-align: middle;">
@@ -548,7 +552,7 @@ Este é um email automático, por favor não responda.
                                 <table role="presentation" cellspacing="0" cellpadding="0" border="0">
                                     <tr>
                                         <td style="vertical-align: top; padding-right: 8px;">
-                                            <img src="https://biblioteca-islagaia.pt/shield-blue.svg" alt="Shield" width="16" height="16" style="display: inline-block; vertical-align: top; margin-top: 2px;">
+                                            <img src="${imageBaseUrl}/shield-blue.webp" alt="Shield" width="16" height="16" style="display: inline-block; vertical-align: top; margin-top: 2px;">
                                         </td>
                                         <td style="vertical-align: top;">
                                             <p style="margin: 0 0 12px; font-size: 13px; color: #1a5490; line-height: 1.6;">
@@ -567,7 +571,7 @@ Este é um email automático, por favor não responda.
                                 <table role="presentation" cellspacing="0" cellpadding="0" border="0">
                                     <tr>
                                         <td style="vertical-align: top; padding-right: 8px;">
-                                            <img src="https://biblioteca-islagaia.pt/alert-triangle-red-18.svg" alt="Warning" width="18" height="18" style="display: inline-block; vertical-align: top; margin-top: 2px;">
+                                            <img src="${imageBaseUrl}/alert-triangle-red-18.webp" alt="Warning" width="18" height="18" style="display: inline-block; vertical-align: top; margin-top: 2px;">
                                         </td>
                                         <td style="vertical-align: top;">
                                             <p style="margin: 0 0 12px; font-size: 15px; font-weight: 700; color: #c7072c;">

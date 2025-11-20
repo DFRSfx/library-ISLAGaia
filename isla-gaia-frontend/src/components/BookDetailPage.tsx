@@ -326,8 +326,15 @@ export const BookDetailPage: React.FC<BookDetailPageProps> = ({ bookId, onBack, 
       'tecnologia e multimédia': t('nav.technology'),
       'turismo e hotelaria': t('nav.tourism'),
       'comunicação': t('nav.communication'),
-      'multidisciplinar': t('area.multidisciplinary') || 'Multidisciplinar',
-      'geral': t('area.general') || 'Geral'
+      'multidisciplinar': t('category.multidisciplinar'),
+      'geral': t('category.geral'),
+      'general': t('category.geral'),
+      'direito': t('category.direito'),
+      'ficção': t('category.ficcao'),
+      'literatura portuguesa': t('category.literatura portuguesa'),
+      'poesia': t('category.poesia'),
+      'programação': t('category.programacao'),
+      'tecnologia': t('category.tecnologia')
     };
 
     return translations[areaKey] || area;

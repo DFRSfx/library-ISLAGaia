@@ -9,6 +9,7 @@ interface AccountSettingsModalProps {
   announce: (message: string) => void;
   user: any;
   onUpdateUser: (user: any) => void;
+  onOpenForgotPassword: () => void;
 }
 
 export const AccountSettingsModal: React.FC<AccountSettingsModalProps> = ({
@@ -16,7 +17,8 @@ export const AccountSettingsModal: React.FC<AccountSettingsModalProps> = ({
   onClose,
   announce,
   user,
-  onUpdateUser
+  onUpdateUser,
+  onOpenForgotPassword
 }) => {
   const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState<'profile' | 'password'>('profile');
@@ -35,9 +37,8 @@ export const AccountSettingsModal: React.FC<AccountSettingsModalProps> = ({
 
   const handleGoToPasswordReset = () => {
     handleClose();
-    // Trigger the forgot password modal/flow in the parent app
-    // This should be handled by the parent component
-    announce(t('accountSettings.useEmailResetInfo'));
+    // Open the forgot password modal
+    onOpenForgotPassword();
   };
 
   const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {

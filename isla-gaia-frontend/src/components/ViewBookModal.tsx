@@ -32,6 +32,25 @@ export const ViewBookModal: React.FC<ViewBookModalProps> = ({ isOpen, onClose, b
     const { t } = useLanguage();
     const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
+    const translateCategory = (category: string): string => {
+        const categoryKey = category.toLowerCase();
+        const translations: { [key: string]: string } = {
+            'direito': t('category.direito'),
+            'ficção': t('category.ficcao'),
+            'literatura portuguesa': t('category.literatura portuguesa'),
+            'poesia': t('category.poesia'),
+            'programação': t('category.programacao'),
+            'tecnologia': t('category.tecnologia'),
+            'geral': t('category.geral'),
+            'multidisciplinar': t('category.multidisciplinar'),
+            'gestão e economia': t('nav.management'),
+            'tecnologia e multimédia': t('nav.technology'),
+            'turismo e hotelaria': t('nav.tourism'),
+            'comunicação': t('nav.communication')
+        };
+        return translations[categoryKey] || category;
+    };
+
     // Reset image index when book changes or modal opens
     useEffect(() => {
         setCurrentImageIndex(0);
@@ -218,7 +237,7 @@ export const ViewBookModal: React.FC<ViewBookModalProps> = ({ isOpen, onClose, b
                                         {t('adminPanel.categories') || 'Categorias'}
                                     </h4>
                                     <p className="text-sm text-gray-900 dark:text-dark-text">
-                                        {book.categorias}
+                                        {translateCategory(book.categorias)}
                                     </p>
                                 </div>
                             )}

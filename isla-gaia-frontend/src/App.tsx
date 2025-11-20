@@ -15,7 +15,7 @@ import { ROUTES } from './routes';
 
 function AppContent() {
   const navigate = useNavigate();
-  const { t, onLanguageChange, offLanguageChange } = useLanguage();
+  const { t } = useLanguage();
   const [darkMode, setDarkMode] = useState(() => {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('theme');
@@ -28,16 +28,16 @@ function AppContent() {
 
   const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
-  // Map role types using translation system
+  // Map role types to translation keys (without translating)
   const mapRoles = (roles: string | string[]): string => {
     const roleKeyMap: { [key: string]: string } = {
-      'ADMIN': 'accountType.admin',
-      'STUDENT': 'accountType.student',
-      'PROFESSOR': 'accountType.professor',
-      'TEACHER': 'accountType.teacher',
-      'LIBRARIAN': 'accountType.librarian',
-      'STAFF': 'accountType.staff',
-      'RESEARCHER': 'accountType.researcher'
+      'ADMIN': 'admin',
+      'STUDENT': 'student',
+      'PROFESSOR': 'professor',
+      'TEACHER': 'teacher',
+      'LIBRARIAN': 'librarian',
+      'STAFF': 'staff',
+      'RESEARCHER': 'researcher'
     };
 
     // If roles is a string, split by comma or space
@@ -48,16 +48,16 @@ function AppContent() {
       rolesArray = roles.map(r => r.trim().toUpperCase());
     }
 
-    // Map each role using translation system
+    // Map each role to its key
     const mappedRoles = rolesArray
       .map(role => {
-        const translationKey = roleKeyMap[role];
-        return translationKey ? t(translationKey) : role;
+        const key = roleKeyMap[role];
+        return key || role.toLowerCase();
       })
       .filter((value, index, self) => self.indexOf(value) === index); // Remove duplicates
 
     // Join with '/'
-    return mappedRoles.length > 0 ? mappedRoles.join('/') : t('accountType.student');
+    return mappedRoles.length > 0 ? mappedRoles.join('/') : 'student';
   };
 
   // Normalize user data from backend to frontend format
@@ -155,28 +155,6 @@ function AppContent() {
       fetchUserProfile(token);
     }
   }, []);
-
-  // Update user type translation when language changes
-  useEffect(() => {
-    const handleLanguageChange = () => {
-      if (user) {
-        const newType = mapRoles(user.accountType || 'STUDENT');
-        // Only update if the type actually changed to avoid unnecessary re-renders
-        if (newType !== user.type) {
-          setUser((prevUser: any) => ({
-            ...prevUser,
-            type: newType
-          }));
-        }
-      }
-    };
-
-    onLanguageChange(handleLanguageChange);
-
-    return () => {
-      offLanguageChange(handleLanguageChange);
-    };
-  }, [user?.accountType, onLanguageChange, offLanguageChange]); // Only re-register if accountType changes
 
   // Check for book parameter in URL and redirect
   useEffect(() => {

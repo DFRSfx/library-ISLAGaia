@@ -24,7 +24,7 @@ router.post('/forgot-password',
     [
         body('email')
             .isEmail()
-            .normalizeEmail()
+            .normalizeEmail({ gmail_remove_dots: false })
             .withMessage('Email inválido')
     ],
     async (req, res) => {

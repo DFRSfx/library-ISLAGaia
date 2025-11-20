@@ -6,6 +6,7 @@ import { AccountSettingsModal } from './AccountSettingsModal';
 import { ProfessorRequirementsModal } from './ProfessorRequirementsModal';
 import { OverdueLoansModal } from './OverdueLoansModal';
 import { AdminRequirementsModal } from './AdminRequirementsModal';
+import { ForgotPasswordModal } from './ForgotPasswordModal';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useFavorites } from '../contexts/FavoritesContext';
 import { useToast } from '../hooks/useToast';
@@ -35,6 +36,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, setUser, announc
   const [isLoadingData, setIsLoadingData] = useState(false);
   const [isLoanHistoryOpen, setIsLoanHistoryOpen] = useState(false);
   const [isAccountSettingsOpen, setIsAccountSettingsOpen] = useState(false);
+  const [isForgotPasswordOpen, setIsForgotPasswordOpen] = useState(false);
   const [isProfessorRequirementsOpen, setIsProfessorRequirementsOpen] = useState(false);
   const [isOverdueLoansOpen, setIsOverdueLoansOpen] = useState(false);
   const [isAdminRequirementsOpen, setIsAdminRequirementsOpen] = useState(false);
@@ -265,7 +267,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, setUser, announc
             </div>
             <div>
               <h1 className="text-2xl font-bold text-gray-900 dark:text-dark-text">{user.name}</h1>
-              <p className="text-gray-600 dark:text-dark-text-secondary">{user.type}</p>
+              <p className="text-gray-600 dark:text-dark-text-secondary">{user.type ? t(`userType.${user.type}`) : ''}</p>
               <p className="text-sm text-gray-500 dark:text-dark-text-muted">{t('userProfile.memberSince')} {stats.memberSince}</p>
             </div>
           </div>
@@ -566,6 +568,12 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, setUser, announc
         announce={announce}
         user={user}
         onUpdateUser={setUser}
+        onOpenForgotPassword={() => setIsForgotPasswordOpen(true)}
+      />
+      <ForgotPasswordModal
+        isOpen={isForgotPasswordOpen}
+        onClose={() => setIsForgotPasswordOpen(false)}
+        announce={announce}
       />
       <ProfessorRequirementsModal
         isOpen={isProfessorRequirementsOpen}

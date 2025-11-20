@@ -92,12 +92,12 @@ export const Header: React.FC<HeaderProps> = ({
               aria-label="ISLA Gaia - Biblioteca Digital - Página inicial"
             >
               <img
-                src="/isla-gaia-logo.svg"
+                src="/images/isla-gaia-logo.svg"
                 alt="ISLA Gaia"
                 className="h-20 w-auto dark:hidden"
               />
               <img
-                src="/isla-gaia-logo-dark.svg"
+                src="/images/isla-gaia-logo-dark.svg"
                 alt="ISLA Gaia"
                 className="h-20 w-auto hidden dark:block"
               />
@@ -225,7 +225,7 @@ export const Header: React.FC<HeaderProps> = ({
                   </div>
                   <div className="text-right">
                     <p className="text-sm font-medium text-gray-900 dark:text-dark-text group-hover:text-isla-primary dark:group-hover:text-white transition-colors">{user.name}</p>
-                    <p className="text-xs text-gray-600 dark:text-dark-text-secondary group-hover:text-isla-primary dark:group-hover:text-gray-300 transition-colors">{user.type}</p>
+                    <p className="text-xs text-gray-600 dark:text-dark-text-secondary group-hover:text-isla-primary dark:group-hover:text-gray-300 transition-colors">{user.type ? t(`userType.${user.type}`) : ''}</p>
                   </div>
                 </Link>
 
@@ -346,15 +346,15 @@ export const Header: React.FC<HeaderProps> = ({
                 aria-label="ISLA Gaia - Biblioteca Digital - Página inicial"
               >
                 <img
-                  src="/isla-gaia-logo.svg"
+                  src="/images/isla-gaia-logo.svg"
                   alt="ISLA Gaia"
                   className="h-12 w-auto dark:hidden"
                 />
                 <img
-                  src="/isla-gaia-logo-dark.svg"
+                  src="/images/isla-gaia-logo-dark.svg"
                   alt="ISLA Gaia"
                   className="h-12 w-auto hidden dark:block"
-                />
+                />  
               </a>
               <p className="text-sm font-medium text-gray-600 dark:text-dark-text-secondary ml-1 mt-1">{t('header.title')}</p>
             </div>
@@ -442,7 +442,7 @@ export const Header: React.FC<HeaderProps> = ({
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-medium text-gray-900 dark:text-dark-text truncate">{user.name}</p>
-                          <p className="text-xs text-gray-600 dark:text-dark-text-secondary truncate">{user.type}</p>
+                          <p className="text-xs text-gray-600 dark:text-dark-text-secondary truncate">{user.type ? t(`userType.${user.type}`) : ''}</p>
                         </div>
                       </Link>
 

@@ -8,7 +8,7 @@ const router = express.Router();
 
 // Login
 router.post('/login', [
-    body('email').isEmail().normalizeEmail(),
+    body('email').isEmail().normalizeEmail({ gmail_remove_dots: false }),
     body('password').notEmpty()
 ], async (req, res) => {
     try {

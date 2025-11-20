@@ -122,12 +122,19 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
         'francês': t('language.french')
       },
       area: {
-        'general': t('area.general'),
-        'gestão e economia': t('area.management'),
-        'tecnologia e multimédia': t('area.technology'),
-        'turismo e hotelaria': t('area.tourism'),
-        'comunicação': t('area.communication'),
-        'multidisciplinar': 'Multidisciplinar'
+        'general': t('category.geral'),
+        'geral': t('category.geral'),
+        'gestão e economia': t('nav.management'),
+        'tecnologia e multimédia': t('nav.technology'),
+        'turismo e hotelaria': t('nav.tourism'),
+        'comunicação': t('nav.communication'),
+        'multidisciplinar': t('category.multidisciplinar'),
+        'direito': t('category.direito'),
+        'ficção': t('category.ficcao'),
+        'literatura portuguesa': t('category.literatura portuguesa'),
+        'poesia': t('category.poesia'),
+        'programação': t('category.programacao'),
+        'tecnologia': t('category.tecnologia')
       },
       localizacao: {
         'library': t('common.library'),

@@ -207,7 +207,7 @@ router.get('/users', authenticateToken, requireAdmin, [
 
 // Criar novo utilizador
 router.post('/users', authenticateToken, requireAdmin, [
-    body('email').isEmail().normalizeEmail(),
+    body('email').isEmail().normalizeEmail({ gmail_remove_dots: false }),
     body('password').isLength({ min: 6 }),
     body('first_name').trim().notEmpty(),
     body('account_type').isIn(['student', 'teacher', 'professor', 'researcher', 'staff', 'admin']),

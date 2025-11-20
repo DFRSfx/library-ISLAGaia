@@ -100,17 +100,17 @@ export const AdminRequirementsView: React.FC = () => {
         const badges = {
             pending: {
                 icon: Clock,
-                text: t('admin.statusPending') || 'Pendente',
+                text: t('status.pending') || 'Pendente',
                 className: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400'
             },
             approved: {
                 icon: CheckCircle,
-                text: t('admin.statusApproved') || 'Aprovado',
+                text: t('status.approved') || 'Aprovado',
                 className: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400'
             },
             rejected: {
                 icon: XCircle,
-                text: t('admin.statusRejected') || 'Rejeitado',
+                text: t('status.rejected') || 'Rejeitado',
                 className: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400'
             }
         };
@@ -177,7 +177,7 @@ export const AdminRequirementsView: React.FC = () => {
                                 : 'bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text hover:bg-gray-200 dark:hover:bg-dark-bg'
                         }`}
                     >
-                        {t(`admin.filter${status.charAt(0).toUpperCase() + status.slice(1)}`) || status}
+                        {t(`filter.${status}`) || status}
                     </button>
                 ))}
             </div>
@@ -197,23 +197,23 @@ export const AdminRequirementsView: React.FC = () => {
                             <thead>
                                 <tr className="bg-gray-50 dark:bg-dark-bg-tertiary border-b border-gray-200 dark:border-dark-border">
                                     <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 dark:text-dark-text-secondary uppercase tracking-wider">
-                                        {t('admin.book') || 'Livro'}
+                                        {t('type.book') || 'Livro'}
                                     </th>
                                     <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 dark:text-dark-text-secondary uppercase tracking-wider">
-                                        {t('admin.professor') || 'Professor'}
+                                        {t('userType.professor') || 'Professor'}
                                     </th>
                                     <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 dark:text-dark-text-secondary uppercase tracking-wider">
-                                        {t('admin.course') || 'Disciplina'}
+                                        {t('professor.course') || 'Disciplina'}
                                     </th>
                                     <th className="px-3 py-2 text-center text-xs font-semibold text-gray-700 dark:text-dark-text-secondary uppercase tracking-wider">
-                                        {t('admin.stock') || 'Stock'}
+                                        {t('adminPanel.stock') || 'Stock'}
                                     </th>
                                     <th className="px-3 py-2 text-center text-xs font-semibold text-gray-700 dark:text-dark-text-secondary uppercase tracking-wider">
-                                        {t('admin.status') || 'Estado'}
+                                        {t('common.status') || 'Estado'}
                                     </th>
                                     {statusFilter === 'pending' && (
                                         <th className="px-3 py-2 text-center text-xs font-semibold text-gray-700 dark:text-dark-text-secondary uppercase tracking-wider">
-                                            {t('admin.actions') || 'Ações'}
+                                            {t('adminPanel.actions') || 'Ações'}
                                         </th>
                                     )}
                                 </tr>
@@ -295,8 +295,8 @@ export const AdminRequirementsView: React.FC = () => {
                                                                 : 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400'
                                                         }`}>
                                                             {requirement.is_mandatory
-                                                                ? t('admin.mandatory') || 'Obrigatório'
-                                                                : t('admin.recommended') || 'Recomendado'}
+                                                                ? t('common.mandatory') || 'Obrigatório'
+                                                                : t('common.recommended') || 'Recomendado'}
                                                         </span>
                                                     </div>
                                                     {requirement.notes && (
