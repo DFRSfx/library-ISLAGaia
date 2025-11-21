@@ -39,3 +39,4 @@ isla-gaia-backend/.env
 .claude/settings.local.json
 .claude/settings.local.json
 /.claude
+/books

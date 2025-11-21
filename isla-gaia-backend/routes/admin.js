@@ -276,8 +276,9 @@ router.get('/users', authenticateToken, requireAdmin, [
 
         let query = `
             SELECT
-                id, email, nome, role, numero_interno,
-                phonenumber, estado,
+                id, email, nome, role, 
+                numero_interno as numero_estudante,
+                phonenumber, estado, profile_img,
                 created_at, updated_at
             FROM users
             WHERE 1=1

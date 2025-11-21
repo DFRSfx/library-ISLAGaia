@@ -14,7 +14,8 @@ import {
     RefreshCw,
     Plus,
     Mail,
-    FileText
+    FileText,
+    ChevronDown
 } from 'lucide-react';
 import { AppBreadcrumb } from './AppBreadcrumb';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -95,6 +96,7 @@ interface User {
     departamento_id?: number;
     phonenumber?: string;
     estado: string;
+    profile_img?: string;
     created_at: string;
     updated_at: string;
 }
@@ -177,6 +179,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
     const [filterStatus, setFilterStatus] = useState('');
     const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
     const [showLoading, setShowLoading] = useState(false);
+    const [expandedUserIds, setExpandedUserIds] = useState<Set<number>>(new Set());
 
     const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
@@ -659,8 +662,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
         { id: 'users', label: t('adminPanel.users'), icon: Users },
         { id: 'books', label: t('adminPanel.books') || 'Livros', icon: Book },
         { id: 'loans', label: t('adminPanel.loans'), icon: BookOpen },
-        { id: 'logs', label: t('adminPanel.auditLogs') || 'Logs de Auditoria', icon: FileText },
-        { id: 'settings', label: t('adminPanel.settings'), icon: Settings }
+        { id: 'logs', label: t('adminPanel.auditLogs') || 'Logs de Auditoria', icon: FileText }
     ];
 
     return (
@@ -818,53 +820,53 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                 Livros Mais Requisitados
                             </h3>
                             <div className="overflow-x-auto">
-                                <table className="w-full text-sm">
-                                    <thead className="bg-gray-50 dark:bg-dark-bg-tertiary">
-                                        <tr>
-                                            <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase">Livro</th>
-                                            <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase">Autores</th>
-                                            <th className="px-4 py-2 text-center text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase">Reservas</th>
-                                            <th className="px-4 py-2 text-center text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase">Empréstimos</th>
-                                            <th className="px-4 py-2 text-center text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase">Total</th>
-                                            <th className="px-4 py-2 text-center text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase">Stock</th>
+                                <table className="w-full">
+                                    <thead>
+                                        <tr className="border-y border-gray-200 dark:border-dark-border bg-gray-50/50 dark:bg-dark-bg-tertiary/50">
+                                            <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 dark:text-dark-text-muted uppercase tracking-wider">Livro</th>
+                                            <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 dark:text-dark-text-muted uppercase tracking-wider">Autores</th>
+                                            <th className="px-6 py-4 text-center text-xs font-semibold text-gray-700 dark:text-dark-text-muted uppercase tracking-wider">Reservas</th>
+                                            <th className="px-6 py-4 text-center text-xs font-semibold text-gray-700 dark:text-dark-text-muted uppercase tracking-wider">Empréstimos</th>
+                                            <th className="px-6 py-4 text-center text-xs font-semibold text-gray-700 dark:text-dark-text-muted uppercase tracking-wider">Total</th>
+                                            <th className="px-6 py-4 text-center text-xs font-semibold text-gray-700 dark:text-dark-text-muted uppercase tracking-wider">Stock</th>
                                         </tr>
                                     </thead>
-                                    <tbody className="divide-y divide-gray-200 dark:divide-dark-border">
+                                    <tbody className="bg-white dark:bg-dark-bg-secondary divide-y divide-gray-100 dark:divide-dark-border/50">
                                         {bookStats.topRequested.map((book, index) => (
-                                            <tr key={book.id} className="hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary">
-                                                <td className="px-4 py-3">
+                                            <tr key={book.id} className="hover:bg-gray-50/80 dark:hover:bg-dark-bg-tertiary/30 transition-colors duration-150">
+                                                <td className="px-6 py-4">
                                                     <div className="flex items-center space-x-3">
-                                                        <div className="flex-shrink-0 w-8 h-8 bg-isla-primary/10 rounded flex items-center justify-center">
-                                                            <span className="text-xs font-bold text-isla-primary">#{index + 1}</span>
+                                                        <div className="flex-shrink-0 w-9 h-9 bg-gradient-to-br from-isla-primary to-isla-primary-dark rounded-lg flex items-center justify-center shadow-sm">
+                                                            <span className="text-xs font-bold text-white">#{index + 1}</span>
                                                         </div>
-                                                        <div>
-                                                            <div className="font-medium text-gray-900 dark:text-dark-text line-clamp-1">{book.titulo}</div>
-                                                            <div className="text-xs text-gray-500 dark:text-dark-text-muted">{book.codigo}</div>
+                                                        <div className="min-w-0 flex-1">
+                                                            <div className="font-semibold text-sm text-gray-900 dark:text-dark-text line-clamp-2 leading-tight">{book.titulo}</div>
+                                                            <div className="text-xs text-gray-500 dark:text-dark-text-muted mt-0.5 font-mono">{book.codigo}</div>
                                                         </div>
                                                     </div>
                                                 </td>
-                                                <td className="px-4 py-3">
-                                                    <div className="text-gray-600 dark:text-dark-text-secondary line-clamp-1">
+                                                <td className="px-6 py-4">
+                                                    <div className="text-sm text-gray-700 dark:text-dark-text-secondary line-clamp-2 leading-relaxed">
                                                         {Array.isArray(book.authors) ? book.authors.join(', ') : book.authors}
                                                     </div>
                                                 </td>
-                                                <td className="px-4 py-3 text-center">
-                                                    <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 dark:bg-blue-900/20 text-blue-800 dark:text-blue-400">
+                                                <td className="px-6 py-4 text-center">
+                                                    <span className="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
                                                         {book.reservation_count}
                                                     </span>
                                                 </td>
-                                                <td className="px-4 py-3 text-center">
-                                                    <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-purple-100 dark:bg-purple-900/20 text-purple-800 dark:text-purple-400">
+                                                <td className="px-6 py-4 text-center">
+                                                    <span className="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-semibold bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
                                                         {book.loan_count}
                                                     </span>
                                                 </td>
-                                                <td className="px-4 py-3 text-center">
-                                                    <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-isla-primary/10 text-isla-primary font-bold">
+                                                <td className="px-6 py-4 text-center">
+                                                    <span className="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-bold bg-isla-primary/15 text-isla-primary dark:text-isla-accent border border-isla-primary/30">
                                                         {book.total_requests}
                                                     </span>
                                                 </td>
-                                                <td className="px-4 py-3 text-center">
-                                                    <span className={`text-sm font-medium ${book.stock > 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
+                                                <td className="px-6 py-4 text-center">
+                                                    <span className={`inline-flex items-center px-3 py-1.5 rounded-lg text-sm font-bold ${book.stock > 0 ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 border border-green-200 dark:border-green-800' : 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800'}`}>
                                                         {book.stock}
                                                     </span>
                                                 </td>
@@ -1028,160 +1030,214 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                         </div>
                     </div>
 
-                    {/* Users Table */}
-                    <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border overflow-hidden">
-                        <div className="px-6 py-4 border-b border-gray-200 dark:border-dark-border">
-                            <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text">
-                                {t('adminPanel.users')}
-                            </h3>
-                        </div>
+                    {/* Users Grid View */}
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+                        {users.map((user) => {
+                            const isDropdownOpen = expandedUserIds.has(user.id);
+                            const studentType = getUserTypeFromNumero(user.numero_estudante);
+                            const roleType = getAccountTypeLabel(user.role);
+                            const isAdmin = user.role?.toUpperCase() === 'ADMIN';
+                            const displayType = studentType && isAdmin ? `${roleType} / ${studentType}` : studentType || roleType;
+                            
+                            // Generate avatar initials
+                            const getInitials = (name: string) => {
+                                return name
+                                    .split(' ')
+                                    .map(n => n[0])
+                                    .join('')
+                                    .toUpperCase()
+                                    .slice(0, 2);
+                            };
 
-                        <div className="overflow-x-auto -mx-px">
-                            <div className="inline-block min-w-full align-middle">
-                                <table className="min-w-full text-sm">
-                                <thead className="bg-gray-50 dark:bg-dark-bg-tertiary">
-                                    <tr>
-                                        <th className="px-3 md:px-6 py-2 md:py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
-                                            ID
-                                        </th>
-                                        <th className="px-3 md:px-6 py-2 md:py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
-                                            {t('adminPanel.user')}
-                                        </th>
-                                        <th className="px-3 md:px-6 py-2 md:py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider hidden md:table-cell">
-                                            {t('common.type')}
-                                        </th>
-                                        <th className="px-3 md:px-6 py-2 md:py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
-                                            {t('common.status')}
-                                        </th>
-                                        <th className="px-3 md:px-6 py-2 md:py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider hidden lg:table-cell">
-                                            {t('adminPanel.lastLogin')}
-                                        </th>
-                                        <th className="px-3 md:px-6 py-2 md:py-3 text-right text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
-                                            {t('adminPanel.actions')}
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-gray-200 dark:divide-dark-border">
-                                    {users.map((user) => (
-                                        <tr key={user.id} className="hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary">
-                                            <td className="px-3 md:px-6 py-2 md:py-4 whitespace-nowrap">
-                                                <div className="text-xs md:text-sm font-medium text-gray-900 dark:text-dark-text">
-                                                    {user.numero_estudante || `#${user.id}`}
-                                                </div>
-                                            </td>
-                                            <td className="px-3 md:px-6 py-2 md:py-4 whitespace-nowrap">
-                                                <div className="flex items-center">
-                                                    <div className="w-8 h-8 md:w-10 md:h-10 bg-isla-primary rounded-full flex items-center justify-center flex-shrink-0">
-                                                        <Users size={14} className="text-white md:hidden" />
-                                                        <Users size={16} className="text-white hidden md:block" />
-                                                    </div>
-                                                    <div className="ml-2 md:ml-4 min-w-0">
-                                                        <div className="text-xs md:text-sm font-medium text-gray-900 dark:text-dark-text truncate">
-                                                            {user.nome}
-                                                        </div>
-                                                        <div className="text-xs md:text-sm text-gray-500 dark:text-dark-text-muted truncate">
-                                                            {user.email}
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td className="px-3 md:px-6 py-2 md:py-4 whitespace-nowrap hidden md:table-cell">
-                                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 dark:bg-dark-bg-tertiary text-gray-800 dark:text-dark-text">
-                                                    {(() => {
-                                                        const studentType = getUserTypeFromNumero(user.numero_estudante);
-                                                        const roleType = getAccountTypeLabel(user.role);
-                                                        const isAdmin = user.role?.toUpperCase() === 'ADMIN';
+                            // Generate color based on user ID
+                            const avatarColors = [
+                                'bg-blue-500',
+                                'bg-purple-500',
+                                'bg-pink-500',
+                                'bg-green-500',
+                                'bg-yellow-500',
+                                'bg-red-500',
+                                'bg-indigo-500',
+                                'bg-teal-500'
+                            ];
+                            const avatarColor = avatarColors[user.id % avatarColors.length];
 
-                                                        // If user has a student/professor type and is also an admin, show both
-                                                        if (studentType && isAdmin) {
-                                                            return `${roleType} / ${studentType}`;
+                            // Get user profile image from backend
+                            const userImageUrl = user.profile_img;
+
+                            const toggleDropdown = () => {
+                                setExpandedUserIds(prev => {
+                                    const newSet = new Set(prev);
+                                    if (newSet.has(user.id)) {
+                                        newSet.delete(user.id);
+                                    } else {
+                                        newSet.add(user.id);
+                                    }
+                                    return newSet;
+                                });
+                            };
+
+                            return (
+                                <div
+                                    key={user.id}
+                                    className="bg-white dark:bg-dark-bg-secondary rounded-xl shadow-sm border border-gray-200 dark:border-dark-border hover:shadow-lg transition-all duration-200 overflow-hidden"
+                                >
+                                    {/* Card Content */}
+                                    <div className="p-4 flex flex-col items-center text-center">
+                                        {/* Avatar */}
+                                        <div className={`w-16 h-16 ${avatarColor} rounded-full flex items-center justify-center shadow-lg mb-3 overflow-hidden relative`}>
+                                            {userImageUrl ? (
+                                                <img 
+                                                    src={userImageUrl} 
+                                                    alt={user.nome}
+                                                    className="w-full h-full object-cover"
+                                                    onError={(e) => {
+                                                        e.currentTarget.style.display = 'none';
+                                                        const parent = e.currentTarget.parentElement;
+                                                        if (parent) {
+                                                            const span = parent.querySelector('span');
+                                                            if (span) span.classList.remove('hidden');
                                                         }
+                                                    }}
+                                                />
+                                            ) : null}
+                                            <span className={`text-white font-bold text-lg absolute inset-0 flex items-center justify-center ${userImageUrl ? 'hidden' : ''}`}>
+                                                {getInitials(user.nome)}
+                                            </span>
+                                        </div>
 
-                                                        // Otherwise, show student/professor type if available, or role
-                                                        return studentType || roleType;
-                                                    })()}
-                                                </span>
-                                            </td>
-                                            <td className="px-3 md:px-6 py-2 md:py-4 whitespace-nowrap">
-                                                <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${user.estado === 'activo'
-                                                    ? 'bg-green-100 dark:bg-green-900/20 text-green-800 dark:text-green-400'
-                                                    : 'bg-red-100 dark:bg-red-900/20 text-red-800 dark:text-red-400'
-                                                    }`}>
-                                                    <span className="hidden md:inline">{user.estado === 'activo' ? t('adminPanel.active') : t('adminPanel.inactive')}</span>
-                                                    <span className="md:hidden">{user.estado === 'activo' ? '✓' : '✗'}</span>
-                                                </span>
-                                            </td>
-                                            <td className="px-3 md:px-6 py-2 md:py-4 whitespace-nowrap text-xs md:text-sm text-gray-500 dark:text-dark-text-muted hidden lg:table-cell">
-                                                {user.updated_at ? formatDateTime(user.updated_at) : '-'}
-                                            </td>
-                                            <td className="px-3 md:px-6 py-2 md:py-4 whitespace-nowrap text-right text-xs md:text-sm font-medium">
-                                                <div className="flex justify-end md:justify-center space-x-1 md:space-x-2">
-                                                    <button
-                                                        onClick={() => {
-                                                            setSelectedUser(user);
-                                                            setShowEditUserModal(true);
-                                                        }}
-                                                        className="inline-flex items-center justify-center px-2 md:px-3 py-1 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text hover:bg-gray-200 dark:hover:bg-dark-bg rounded-md text-xs font-medium transition-colors"
-                                                        title={t('common.edit') || 'Editar'}
-                                                    >
-                                                        <Edit size={12} className="md:mr-1" />
-                                                        <span className="hidden md:inline">{t('common.edit')}</span>
-                                                    </button>
-                                                    <button
-                                                        onClick={() => sendPasswordRecovery(user.numero_estudante || user.id, user.email)}
-                                                        className="inline-flex items-center justify-center px-2 md:px-3 py-1 bg-blue-100 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 hover:bg-blue-200 dark:hover:bg-blue-900/30 rounded-md text-xs font-medium transition-colors"
-                                                        title={t('adminPanel.sendPasswordRecovery') || 'Enviar recuperação de senha'}
-                                                    >
-                                                        <Mail size={12} className="md:mr-1" />
-                                                        <span className="hidden md:inline">{t('adminPanel.resetPassword') || 'Reset'}</span>
-                                                    </button>
-                                                    <button
-                                                        onClick={() => toggleUserStatus(user.numero_estudante || user.id, user.estado)}
-                                                        className={`inline-flex items-center justify-center px-2 md:px-3 py-1 rounded-md text-xs font-medium ${user.estado === 'activo'
-                                                            ? 'bg-red-100 dark:bg-red-900/20 text-red-700 dark:text-red-400 hover:bg-red-200'
-                                                            : 'bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-400 hover:bg-green-200'
-                                                            } transition-colors`}
-                                                        title={user.estado === 'activo' ? t('adminPanel.suspend') || 'Suspender' : t('adminPanel.activate')}
-                                                    >
-                                                        <span className="hidden sm:inline">{user.estado === 'activo' ? t('adminPanel.suspend') || 'Suspender' : t('adminPanel.activate')}</span>
-                                                        <span className="sm:hidden">{user.estado === 'activo' ? '✗' : '✓'}</span>
-                                                    </button>
+                                        {/* User Info */}
+                                        <h3 className="text-sm font-semibold text-gray-900 dark:text-dark-text mb-1 line-clamp-2 leading-tight">
+                                            {user.nome}
+                                        </h3>
+                                        <p className="text-xs text-gray-600 dark:text-dark-text-secondary mb-2 line-clamp-1">
+                                            {user.numero_estudante || `#${user.id}`}
+                                        </p>
+
+                                        {/* Status Badge */}
+                                        <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium mb-3 ${user.estado === 'activo'
+                                            ? 'bg-green-100 dark:bg-green-900/20 text-green-800 dark:text-green-400'
+                                            : 'bg-red-100 dark:bg-red-900/20 text-red-800 dark:text-red-400'
+                                        }`}>
+                                            {user.estado === 'activo' ? 'Ativo ✓' : 'Suspenso ✗'}
+                                        </span>
+
+                                        {/* Expand Button */}
+                                        <button
+                                            onClick={toggleDropdown}
+                                            className="w-full flex items-center justify-center space-x-1 px-3 py-2 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text hover:bg-gray-200 dark:hover:bg-dark-bg rounded-lg transition-all text-xs font-medium"
+                                        >
+                                            <span>Ver mais</span>
+                                            <ChevronDown 
+                                                size={16} 
+                                                className={`transition-transform duration-200 ${isDropdownOpen ? 'rotate-180' : ''}`}
+                                            />
+                                        </button>
+                                    </div>
+
+                                    {/* Expanded Content */}
+                                    {isDropdownOpen && (
+                                        <div className="border-t border-gray-200 dark:border-dark-border bg-gray-50 dark:bg-dark-bg-tertiary/50 p-4 space-y-3">
+                                            {/* Additional Info */}
+                                            <div className="space-y-2 text-left text-xs">
+                                                <div className="flex items-start justify-between gap-2">
+                                                    <span className="text-gray-600 dark:text-dark-text-secondary font-medium min-w-[60px]">Email:</span>
+                                                    <span className="text-gray-900 dark:text-dark-text font-medium text-right break-all">{user.email}</span>
                                                 </div>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                            </div>
-                        </div>
+                                                <div className="flex items-start justify-between gap-2">
+                                                    <span className="text-gray-600 dark:text-dark-text-secondary font-medium min-w-[60px]">Tipo:</span>
+                                                    <span className="text-gray-900 dark:text-dark-text font-medium text-right">{displayType}</span>
+                                                </div>
+                                                <div className="flex items-start justify-between gap-2">
+                                                    <span className="text-gray-600 dark:text-dark-text-secondary font-medium min-w-[60px]">Telefone:</span>
+                                                    <span className="text-gray-900 dark:text-dark-text font-medium text-right">{user.phonenumber || 'N/A'}</span>
+                                                </div>
+                                                <div className="flex items-start justify-between gap-2">
+                                                    <span className="text-gray-600 dark:text-dark-text-secondary font-medium min-w-[60px]">Registo:</span>
+                                                    <span className="text-gray-900 dark:text-dark-text font-medium text-right">{new Date(user.created_at).toLocaleDateString('pt-PT')}</span>
+                                                </div>
+                                            </div>
 
-                        {/* Pagination */}
-                        {totalPages > 1 && (
-                            <div className="px-6 py-4 border-t border-gray-200 dark:border-dark-border">
-                                <div className="flex items-center justify-between">
-                                    <div className="text-sm text-gray-500 dark:text-dark-text-muted">
-                                        {t('adminPanel.page')} {currentPage} {t('adminPanel.of')} {totalPages}
-                                    </div>
-                                    <div className="flex space-x-2">
-                                        <button
-                                            onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-                                            disabled={currentPage === 1}
-                                            className="px-3 py-1 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-200 dark:hover:bg-dark-bg transition-colors"
-                                        >
-                                            {t('adminPanel.previous')}
-                                        </button>
-                                        <button
-                                            onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-                                            disabled={currentPage === totalPages}
-                                            className="px-3 py-1 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-200 dark:hover:bg-dark-bg transition-colors"
-                                        >
-                                            {t('adminPanel.next')}
-                                        </button>
-                                    </div>
+                                            {/* Action Buttons */}
+                                            <div className="space-y-2 pt-3 border-t border-gray-200 dark:border-dark-border">
+                                                <button
+                                                    onClick={() => {
+                                                        setSelectedUser(user);
+                                                        setShowEditUserModal(true);
+                                                    }}
+                                                    className="w-full flex items-center justify-center space-x-2 px-3 py-2.5 bg-white dark:bg-dark-bg-secondary text-gray-700 dark:text-dark-text border border-gray-300 dark:border-dark-border hover:bg-gray-50 dark:hover:bg-dark-bg rounded-lg transition-colors text-xs font-medium shadow-sm"
+                                                >
+                                                    <Edit size={14} />
+                                                    <span>Editar Perfil</span>
+                                                </button>
+                                                <button
+                                                    onClick={() => {
+                                                        sendPasswordRecovery(user.numero_estudante || user.id, user.email);
+                                                    }}
+                                                    className="w-full flex items-center justify-center space-x-2 px-3 py-2.5 bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/30 rounded-lg transition-colors text-xs font-medium"
+                                                >
+                                                    <Mail size={14} />
+                                                    <span>Reset Password</span>
+                                                </button>
+                                                <button
+                                                    onClick={() => {
+                                                        toggleUserStatus(user.numero_estudante || user.id, user.estado);
+                                                    }}
+                                                    className={`w-full flex items-center justify-center space-x-2 px-3 py-2.5 rounded-lg transition-colors text-xs font-medium ${
+                                                        user.estado === 'activo'
+                                                            ? 'bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/30'
+                                                            : 'bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400 hover:bg-green-100 dark:hover:bg-green-900/30'
+                                                    }`}
+                                                >
+                                                    <AlertTriangle size={14} />
+                                                    <span>{user.estado === 'activo' ? 'Suspender Conta' : 'Ativar Conta'}</span>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    )}
                                 </div>
+                            );
+                        })}
+
+                        {users.length === 0 && (
+                            <div className="col-span-full bg-white dark:bg-dark-bg-secondary rounded-xl shadow-sm border border-gray-200 dark:border-dark-border p-12 text-center">
+                                <Users size={48} className="mx-auto text-gray-400 mb-4" />
+                                <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-2">
+                                    Nenhum utilizador encontrado
+                                </h3>
+                                <p className="text-gray-600 dark:text-dark-text-secondary">
+                                    Tente ajustar os filtros de pesquisa
+                                </p>
                             </div>
                         )}
                     </div>
+
+                    {/* Pagination */}
+                    {totalPages > 1 && (
+                        <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6 mt-6">
+                            <div className="flex items-center justify-between">
+                                <div className="text-sm text-gray-500 dark:text-dark-text-muted">
+                                    {t('adminPanel.page')} {currentPage} {t('adminPanel.of')} {totalPages}
+                                </div>
+                                <div className="flex space-x-2">
+                                    <button
+                                        onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                                        disabled={currentPage === 1}
+                                        className="px-3 py-1 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-200 dark:hover:bg-dark-bg transition-colors"
+                                    >
+                                        {t('adminPanel.previous')}
+                                    </button>
+                                    <button
+                                        onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                                        disabled={currentPage === totalPages}
+                                        className="px-3 py-1 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-200 dark:hover:bg-dark-bg transition-colors"
+                                    >
+                                        {t('adminPanel.next')}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
                 </div>
             )}
 
@@ -1501,65 +1557,73 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
 
                         <div className="overflow-x-auto">
                             <table className="w-full">
-                                <thead className="bg-gray-50 dark:bg-dark-bg-tertiary">
-                                    <tr>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
+                                <thead>
+                                    <tr className="border-y border-gray-200 dark:border-dark-border bg-gray-50/50 dark:bg-dark-bg-tertiary/50">
+                                        <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 dark:text-dark-text-muted uppercase tracking-wider">
                                             {t('adminPanel.user')}
                                         </th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
+                                        <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 dark:text-dark-text-muted uppercase tracking-wider">
                                             {t('adminPanel.resource')}
                                         </th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
+                                        <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 dark:text-dark-text-muted uppercase tracking-wider">
                                             {t('adminPanel.dates')}
                                         </th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
+                                        <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 dark:text-dark-text-muted uppercase tracking-wider">
                                             {t('common.status')}
                                         </th>
-                                        <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
+                                        <th className="px-6 py-4 text-right text-xs font-semibold text-gray-700 dark:text-dark-text-muted uppercase tracking-wider">
                                             {t('adminPanel.actions')}
                                         </th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-gray-200 dark:divide-dark-border">
+                                <tbody className="bg-white dark:bg-dark-bg-secondary divide-y divide-gray-100 dark:divide-dark-border/50">
                                     {loans.map((loan) => (
-                                        <tr key={loan.id} className="hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary">
-                                            <td className="px-6 py-4 whitespace-nowrap">
-                                                <div className="text-sm font-medium text-gray-900 dark:text-dark-text">
+                                        <tr key={loan.id} className="hover:bg-gray-50/80 dark:hover:bg-dark-bg-tertiary/30 transition-colors duration-150">
+                                            <td className="px-6 py-4">
+                                                <div className="text-sm font-semibold text-gray-900 dark:text-dark-text">
                                                     {loan.first_name} {loan.last_name}
                                                 </div>
-                                                <div className="text-sm text-gray-500 dark:text-dark-text-muted">
+                                                <div className="text-xs text-gray-600 dark:text-dark-text-muted mt-0.5">
                                                     {loan.email}
                                                 </div>
                                             </td>
                                             <td className="px-6 py-4">
-                                                <div className="text-sm font-medium text-gray-900 dark:text-dark-text line-clamp-2">
+                                                <div className="text-sm font-semibold text-gray-900 dark:text-dark-text line-clamp-2 leading-tight">
                                                     {loan.title}
                                                 </div>
-                                                <div className="text-sm text-gray-500 dark:text-dark-text-muted">
+                                                <div className="text-xs text-gray-600 dark:text-dark-text-muted mt-1 line-clamp-1">
                                                     {Array.isArray(loan.authors) ? loan.authors.join(', ') : loan.authors}
                                                 </div>
                                             </td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-dark-text-muted">
-                                                <div>{t('adminPanel.loanDate')} {formatDate(loan.loan_date)}</div>
-                                                <div>{t('adminPanel.dueDate')} {formatDate(loan.due_date)}</div>
-                                                {loan.return_date && (
-                                                    <div>{t('adminPanel.returnDate')} {formatDate(loan.return_date)}</div>
-                                                )}
+                                            <td className="px-6 py-4 text-sm">
+                                                <div className="space-y-1">
+                                                    <div className="text-gray-700 dark:text-dark-text-secondary">
+                                                        <span className="font-medium">{t('adminPanel.loanDate')}</span> {formatDate(loan.loan_date)}
+                                                    </div>
+                                                    <div className="text-gray-700 dark:text-dark-text-secondary">
+                                                        <span className="font-medium">{t('adminPanel.dueDate')}</span> {formatDate(loan.due_date)}
+                                                    </div>
+                                                    {loan.return_date && (
+                                                        <div className="text-gray-700 dark:text-dark-text-secondary">
+                                                            <span className="font-medium">{t('adminPanel.returnDate')}</span> {formatDate(loan.return_date)}
+                                                        </div>
+                                                    )}
+                                                </div>
                                             </td>
-                                            <td className="px-6 py-4 whitespace-nowrap">
-                                                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(loan.status)}`}>
+                                            <td className="px-6 py-4">
+                                                <span className={`inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-semibold border ${getStatusColor(loan.status)}`}>
                                                     {loan.status === 'active' ? t('adminPanel.active') :
                                                         loan.status === 'overdue' ? t('adminPanel.overdueStatus') :
                                                             loan.status === 'returned' ? t('adminPanel.returned') : loan.status}
                                                 </span>
                                             </td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                            <td className="px-6 py-4 text-right">
                                                 {loan.status === 'active' && (
                                                     <button
                                                         onClick={() => handleReturnLoan(loan.id)}
-                                                        className="inline-flex items-center px-3 py-1 bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-400 hover:bg-green-200 rounded-md text-xs font-medium transition-colors"
+                                                        className="inline-flex items-center gap-1.5 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-xs font-semibold transition-colors duration-150 shadow-sm hover:shadow"
                                                     >
-                                                        <CheckCircle size={12} className="mr-1" />
+                                                        <CheckCircle size={14} />
                                                         {t('adminPanel.return')}
                                                     </button>
                                                 )}
@@ -1662,82 +1726,90 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                         </div>
 
                         <div className="overflow-x-auto">
-                            <table className="w-full text-sm">
-                                <thead className="bg-gray-50 dark:bg-dark-bg-tertiary">
-                                    <tr>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
+                            <table className="w-full">
+                                <thead>
+                                    <tr className="border-y border-gray-200 dark:border-dark-border bg-gray-50/50 dark:bg-dark-bg-tertiary/50">
+                                        <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 dark:text-dark-text-muted uppercase tracking-wider">
                                             {t('adminPanel.logDateTime')}
                                         </th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
+                                        <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 dark:text-dark-text-muted uppercase tracking-wider">
                                             {t('adminPanel.logUser')}
                                         </th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
+                                        <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 dark:text-dark-text-muted uppercase tracking-wider">
                                             {t('adminPanel.logAction')}
                                         </th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
+                                        <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 dark:text-dark-text-muted uppercase tracking-wider">
                                             {t('adminPanel.logType')}
                                         </th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
+                                        <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 dark:text-dark-text-muted uppercase tracking-wider">
                                             {t('adminPanel.logTargetId')}
                                         </th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
+                                        <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 dark:text-dark-text-muted uppercase tracking-wider">
                                             {t('adminPanel.logDetails')}
                                         </th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-gray-200 dark:divide-dark-border">
+                                <tbody className="bg-white dark:bg-dark-bg-secondary divide-y divide-gray-100 dark:divide-dark-border/50">
                                     {auditLogs.length === 0 ? (
                                         <tr>
-                                            <td colSpan={6} className="px-6 py-12 text-center text-gray-500 dark:text-dark-text-muted">
-                                                {isLoading ? (t('common.loading') || 'A carregar...') : t('adminPanel.logNoLogs')}
+                                            <td colSpan={6} className="px-6 py-16 text-center">
+                                                <div className="text-gray-500 dark:text-dark-text-muted font-medium">
+                                                    {isLoading ? (t('common.loading') || 'A carregar...') : t('adminPanel.logNoLogs')}
+                                                </div>
                                             </td>
                                         </tr>
                                     ) : (
                                         auditLogs.map((log) => (
-                                            <tr key={log.id} className="hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary">
-                                                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-dark-text-muted">
-                                                    {formatDateTime(log.created_at)}
-                                                </td>
+                                            <tr key={log.id} className="hover:bg-gray-50/80 dark:hover:bg-dark-bg-tertiary/30 transition-colors duration-150">
                                                 <td className="px-6 py-4 whitespace-nowrap">
-                                                    <div className="text-sm font-medium text-gray-900 dark:text-dark-text">
+                                                    <div className="text-sm font-medium text-gray-900 dark:text-dark-text font-mono">
+                                                        {formatDateTime(log.created_at)}
+                                                    </div>
+                                                </td>
+                                                <td className="px-6 py-4">
+                                                    <div className="text-sm font-semibold text-gray-900 dark:text-dark-text">
                                                         {log.user_name || 'Sistema'}
                                                     </div>
                                                     {log.user_email && (
-                                                        <div className="text-sm text-gray-500 dark:text-dark-text-muted">
+                                                        <div className="text-xs text-gray-600 dark:text-dark-text-muted mt-0.5">
                                                             {log.user_email}
                                                         </div>
                                                     )}
                                                 </td>
-                                                <td className="px-6 py-4 whitespace-nowrap">
-                                                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                                                        log.action.includes('CREATE') ? 'bg-green-100 dark:bg-green-900/20 text-green-800 dark:text-green-400' :
-                                                        log.action.includes('UPDATE') || log.action.includes('SUSPEND') ? 'bg-blue-100 dark:bg-blue-900/20 text-blue-800 dark:text-blue-400' :
-                                                        log.action.includes('DELETE') ? 'bg-red-100 dark:bg-red-900/20 text-red-800 dark:text-red-400' :
-                                                        log.action.includes('LOGIN') ? 'bg-purple-100 dark:bg-purple-900/20 text-purple-800 dark:text-purple-400' :
-                                                        log.action.includes('RETURN') ? 'bg-yellow-100 dark:bg-yellow-900/20 text-yellow-800 dark:text-yellow-400' :
-                                                        log.action.includes('RESET') ? 'bg-orange-100 dark:bg-orange-900/20 text-orange-800 dark:text-orange-400' :
-                                                        'bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-300'
+                                                <td className="px-6 py-4">
+                                                    <span className={`inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-semibold border ${
+                                                        log.action.includes('CREATE') ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 border-green-200 dark:border-green-800' :
+                                                        log.action.includes('UPDATE') || log.action.includes('SUSPEND') ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800' :
+                                                        log.action.includes('DELETE') ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 border-red-200 dark:border-red-800' :
+                                                        log.action.includes('LOGIN') ? 'bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800' :
+                                                        log.action.includes('RETURN') ? 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-300 border-yellow-200 dark:border-yellow-800' :
+                                                        log.action.includes('RESET') ? 'bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-300 border-orange-200 dark:border-orange-800' :
+                                                        'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700'
                                                     }`}>
                                                         {getActionLabel(log.action)}
                                                     </span>
                                                 </td>
-                                                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-dark-text">
-                                                    {getTargetTypeLabel(log.target_type)}
+                                                <td className="px-6 py-4">
+                                                    <div className="text-sm font-medium text-gray-900 dark:text-dark-text">
+                                                        {getTargetTypeLabel(log.target_type)}
+                                                    </div>
                                                 </td>
-                                                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-dark-text-muted">
-                                                    {log.target_id || '-'}
+                                                <td className="px-6 py-4">
+                                                    <div className="text-sm font-mono text-gray-700 dark:text-dark-text-secondary">
+                                                        {log.target_id ? `#${log.target_id}` : '-'}
+                                                    </div>
                                                 </td>
-                                                <td className="px-6 py-4 text-sm text-gray-700 dark:text-dark-text-secondary">
+                                                <td className="px-6 py-4">
                                                     {(() => {
                                                         const formattedDetails = formatLogDetails(log);
                                                         if (!formattedDetails || formattedDetails.length === 0) {
-                                                            return '-';
+                                                            return <span className="text-sm text-gray-500 dark:text-dark-text-muted">-</span>;
                                                         }
 
                                                         return (
-                                                            <div className="space-y-1 max-w-md">
+                                                            <div className="space-y-1.5 max-w-md">
                                                                 {formattedDetails.map((detail, idx) => (
-                                                                    <div key={idx} className="text-xs leading-relaxed">
+                                                                    <div key={idx} className="text-xs text-gray-700 dark:text-dark-text-secondary leading-relaxed bg-gray-50/50 dark:bg-dark-bg-tertiary/30 px-2.5 py-1.5 rounded">
                                                                         {detail}
                                                                     </div>
                                                                 ))}
@@ -1779,18 +1851,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                             </div>
                         )}
                     </div>
-                </div>
-            )}
-
-            {/* Settings Tab */}
-            {activeTab === 'settings' && (
-                <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
-                    <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-4">
-                        {t('adminPanel.systemSettings')}
-                    </h3>
-                    <p className="text-gray-600 dark:text-dark-text-secondary">
-                        {t('adminPanel.settingsUnderDevelopment')}
-                    </p>
                 </div>
             )}
 
