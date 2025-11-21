@@ -14,7 +14,7 @@ import {
     RefreshCw,
     Plus,
     Mail,
-    Send
+    FileText
 } from 'lucide-react';
 import { AppBreadcrumb } from './AppBreadcrumb';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -139,6 +139,18 @@ interface Loan {
     created_by_name: string;
 }
 
+interface AuditLog {
+    id: number;
+    user_id: number | null;
+    user_name: string | null;
+    user_email: string | null;
+    action: string;
+    target_type: string | null;
+    target_id: number | null;
+    meta: any;
+    created_at: string;
+}
+
 export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
     const { t } = useLanguage();
     const [activeTab, setActiveTab] = useState('dashboard');
@@ -148,8 +160,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
     const [users, setUsers] = useState<User[]>([]);
     const [books, setBooks] = useState<BookItem[]>([]);
     const [loans, setLoans] = useState<Loan[]>([]);
+    const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
     const [searchTerm, setSearchTerm] = useState('');
     const [filterType, setFilterType] = useState('');
+    const [filterAction, setFilterAction] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
     const [showAddBookModal, setShowAddBookModal] = useState(false);
@@ -384,6 +398,46 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
         }
     };
 
+    const fetchAuditLogs = async (page = 1, action = '', targetType = '') => {
+        try {
+            setIsLoading(true);
+
+            const loadingTimer = setTimeout(() => {
+                if (isLoading) {
+                    setShowLoading(true);
+                }
+            }, 500);
+
+            const params = new URLSearchParams({
+                page: page.toString(),
+                limit: '50'
+            });
+
+            if (action) params.append('action', action);
+            if (targetType) params.append('targetType', targetType);
+
+            const response = await fetch(`${API_BASE_URL}/admin/audit-logs?${params}`, {
+                headers: getAuthHeaders()
+            });
+
+            clearTimeout(loadingTimer);
+
+            if (!response.ok) {
+                throw new Error('Failed to fetch audit logs');
+            }
+
+            const data = await response.json();
+            setAuditLogs(data.data);
+            setTotalPages(data.pagination.totalPages);
+        } catch (error) {
+            console.error('Audit logs fetch error:', error);
+            announce(t('adminPanel.errorLoadingLogs') || 'Erro ao carregar logs');
+        } finally {
+            setIsLoading(false);
+            setShowLoading(false);
+        }
+    };
+
     const handleReturnLoan = async (loanId: number) => {
         try {
             const response = await fetch(`${API_BASE_URL}/admin/loans/${loanId}/return`, {
@@ -445,8 +499,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
             fetchBooks(currentPage, debouncedSearchTerm, filterType);
         } else if (activeTab === 'loans') {
             fetchLoans(currentPage, filterType);
+        } else if (activeTab === 'logs') {
+            fetchAuditLogs(currentPage, filterAction, filterType);
         }
-    }, [activeTab, currentPage, debouncedSearchTerm, filterType, filterStatus]);
+    }, [activeTab, currentPage, debouncedSearchTerm, filterType, filterStatus, filterAction]);
 
     const formatDate = (dateString: string) => {
         return new Date(dateString).toLocaleDateString('pt-PT');
@@ -475,6 +531,118 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
         }
     };
 
+    const getActionLabel = (action: string) => {
+        const actionMap: { [key: string]: string } = {
+            'CREATE_BOOK': t('adminPanel.actionCreateBook'),
+            'UPDATE_BOOK': t('adminPanel.actionUpdateBook'),
+            'DELETE_BOOK': t('adminPanel.actionDeleteBook'),
+            'CREATE_LOAN': t('adminPanel.actionCreateLoan'),
+            'RETURN_LOAN': t('adminPanel.actionReturnLoan'),
+            'CREATE_USER': t('adminPanel.actionCreateUser'),
+            'UPDATE_USER': t('adminPanel.actionUpdateUser'),
+            'SUSPEND_USER': t('adminPanel.actionSuspendUser'),
+            'RESET_PASSWORD_REQUEST': t('adminPanel.actionResetPassword'),
+            'LOGIN': t('adminPanel.actionLogin'),
+            'LOGOUT': t('adminPanel.actionLogout')
+        };
+        return actionMap[action] || action;
+    };
+
+    const getTargetTypeLabel = (targetType: string | null) => {
+        if (!targetType) return '-';
+        const typeMap: { [key: string]: string } = {
+            'USER': t('adminPanel.targetTypeUser'),
+            'BOOK': t('adminPanel.targetTypeBook'),
+            'LOAN': t('adminPanel.targetTypeLoan'),
+            'RESERVATION': t('adminPanel.targetTypeReservation')
+        };
+        return typeMap[targetType] || targetType;
+    };
+
+    const formatLogDetails = (log: AuditLog) => {
+        if (!log.meta) return null;
+
+        const meta = log.meta;
+        const details: string[] = [];
+
+        // Formatação específica por tipo de ação
+        switch (log.action) {
+            case 'CREATE_BOOK':
+                if (meta.titulo) details.push(`${t('adminPanel.logTitle')}: "${meta.titulo}"`);
+                if (meta.tipo) details.push(`${t('adminPanel.logType')}: ${meta.tipo}`);
+                break;
+
+            case 'UPDATE_BOOK':
+                if (meta.titulo) details.push(`${t('adminPanel.logBook')}: "${meta.titulo}"`);
+                if (meta.changes) {
+                    Object.keys(meta.changes).forEach(key => {
+                        const change = meta.changes[key];
+                        if (key === 'codigo') {
+                            details.push(`• ${t('adminPanel.logCodeChanged')} "${change.from}" ${t('adminPanel.logTo')} "${change.to}"`);
+                        } else if (key === 'titulo') {
+                            details.push(`• ${t('adminPanel.logTitleChanged')} "${change.from}" ${t('adminPanel.logTo')} "${change.to}"`);
+                        } else if (key === 'ano') {
+                            details.push(`• ${t('adminPanel.logYearChanged')} ${change.from} ${t('adminPanel.logTo')} ${change.to}`);
+                        } else if (key === 'stock') {
+                            details.push(`• ${t('adminPanel.logStockChanged')} ${change.from} ${t('adminPanel.logTo')} ${change.to}`);
+                        } else if (key === 'authors' && change.updated) {
+                            details.push(`• ${t('adminPanel.logAuthorsUpdated')}`);
+                        } else if (key === 'categories' && change.updated) {
+                            details.push(`• ${t('adminPanel.logCategoriesUpdated')}`);
+                        } else if (change.from !== undefined && change.to !== undefined) {
+                            details.push(`• ${key}: "${change.from}" → "${change.to}"`);
+                        }
+                    });
+                }
+                break;
+
+            case 'CREATE_LOAN':
+                if (meta.user_name) details.push(`${t('adminPanel.logUser')}: ${meta.user_name}`);
+                if (meta.book_title) details.push(`${t('adminPanel.logBook')}: "${meta.book_title}"`);
+                if (meta.due_date) details.push(`${t('adminPanel.logDueDate')}: ${new Date(meta.due_date).toLocaleDateString('pt-PT')}`);
+                break;
+
+            case 'RETURN_LOAN':
+                if (meta.book_title) details.push(`${t('adminPanel.logBook')}: "${meta.book_title}"`);
+                if (meta.return_date) details.push(`${t('adminPanel.logReturnedOn')}: ${new Date(meta.return_date).toLocaleDateString('pt-PT')}`);
+                break;
+
+            case 'CREATE_USER':
+                if (meta.name) details.push(`${t('adminPanel.logName')}: ${meta.name}`);
+                if (meta.email) details.push(`${t('adminPanel.logEmail')}: ${meta.email}`);
+                if (meta.role) details.push(`${t('adminPanel.logRole')}: ${meta.role}`);
+                if (meta.student_number) details.push(`${t('adminPanel.logNumber')}: ${meta.student_number}`);
+                break;
+
+            case 'UPDATE_USER':
+            case 'SUSPEND_USER':
+                if (meta.user_name) details.push(`${t('adminPanel.logUser')}: ${meta.user_name}`);
+                if (meta.changes) {
+                    Object.keys(meta.changes).forEach(key => {
+                        const change = meta.changes[key];
+                        if (key === 'estado') {
+                            details.push(`• ${t('adminPanel.logStateChanged')}: ${change.to}`);
+                        } else if (key === 'email' && change.from) {
+                            details.push(`• ${t('adminPanel.logEmailChanged')} "${change.from}" ${t('adminPanel.logTo')} "${change.to}"`);
+                        } else if (key === 'nome' && change.from) {
+                            details.push(`• ${t('adminPanel.logNameChanged')} "${change.from}" ${t('adminPanel.logTo')} "${change.to}"`);
+                        } else if (change.to !== undefined) {
+                            details.push(`• ${key}: ${change.to}`);
+                        }
+                    });
+                }
+                break;
+
+            case 'RESET_PASSWORD_REQUEST':
+                if (meta.user_name) details.push(`${t('adminPanel.logUser')}: ${meta.user_name}`);
+                if (meta.user_email) details.push(`${t('adminPanel.logEmail')}: ${meta.user_email}`);
+                if (meta.requested_by_admin) details.push(t('adminPanel.logRequestedByAdmin'));
+                break;
+        }
+
+        return details;
+    };
+
     const getUserTypeFromNumero = (numeroEstudante: string | undefined) => {
         if (!numeroEstudante) return null;
         const firstChar = numeroEstudante.charAt(0).toLowerCase();
@@ -491,6 +659,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
         { id: 'users', label: t('adminPanel.users'), icon: Users },
         { id: 'books', label: t('adminPanel.books') || 'Livros', icon: Book },
         { id: 'loans', label: t('adminPanel.loans'), icon: BookOpen },
+        { id: 'logs', label: t('adminPanel.auditLogs') || 'Logs de Auditoria', icon: FileText },
         { id: 'settings', label: t('adminPanel.settings'), icon: Settings }
     ];
 
@@ -1397,6 +1566,188 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                             </td>
                                         </tr>
                                     ))}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        {/* Pagination */}
+                        {totalPages > 1 && (
+                            <div className="px-6 py-4 border-t border-gray-200 dark:border-dark-border">
+                                <div className="flex items-center justify-between">
+                                    <div className="text-sm text-gray-500 dark:text-dark-text-muted">
+                                        {t('adminPanel.page')} {currentPage} {t('adminPanel.of')} {totalPages}
+                                    </div>
+                                    <div className="flex space-x-2">
+                                        <button
+                                            onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                                            disabled={currentPage === 1}
+                                            className="px-3 py-1 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-200 dark:hover:bg-dark-bg transition-colors"
+                                        >
+                                            {t('adminPanel.previous')}
+                                        </button>
+                                        <button
+                                            onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                                            disabled={currentPage === totalPages}
+                                            className="px-3 py-1 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-200 dark:hover:bg-dark-bg transition-colors"
+                                        >
+                                            {t('adminPanel.next')}
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            )}
+
+            {/* Logs Tab */}
+            {activeTab === 'logs' && (
+                <div className="space-y-6">
+                    {/* Filters */}
+                    <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
+                        <div className="flex flex-wrap items-center justify-between gap-4">
+                            <div className="flex flex-wrap items-center gap-3">
+                                <select
+                                    value={filterAction}
+                                    onChange={(e) => {
+                                        setFilterAction(e.target.value);
+                                        setCurrentPage(1);
+                                    }}
+                                    className="px-3 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary text-sm"
+                                >
+                                    <option value="">{t('adminPanel.allActions')}</option>
+                                    <option value="CREATE_BOOK">{t('adminPanel.actionCreateBook')}</option>
+                                    <option value="UPDATE_BOOK">{t('adminPanel.actionUpdateBook')}</option>
+                                    <option value="CREATE_LOAN">{t('adminPanel.actionCreateLoan')}</option>
+                                    <option value="RETURN_LOAN">{t('adminPanel.actionReturnLoan')}</option>
+                                    <option value="CREATE_USER">{t('adminPanel.actionCreateUser')}</option>
+                                    <option value="UPDATE_USER">{t('adminPanel.actionUpdateUser')}</option>
+                                    <option value="SUSPEND_USER">{t('adminPanel.actionSuspendUser')}</option>
+                                    <option value="RESET_PASSWORD_REQUEST">{t('adminPanel.actionResetPassword')}</option>
+                                </select>
+
+                                <select
+                                    value={filterType}
+                                    onChange={(e) => {
+                                        setFilterType(e.target.value);
+                                        setCurrentPage(1);
+                                    }}
+                                    className="px-3 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary text-sm"
+                                >
+                                    <option value="">{t('adminPanel.allTypes')}</option>
+                                    <option value="USER">{t('adminPanel.targetTypeUser')}</option>
+                                    <option value="BOOK">{t('adminPanel.targetTypeBook')}</option>
+                                    <option value="LOAN">{t('adminPanel.targetTypeLoan')}</option>
+                                    <option value="RESERVATION">{t('adminPanel.targetTypeReservation')}</option>
+                                </select>
+
+                                <button
+                                    onClick={() => fetchAuditLogs(currentPage, filterAction, filterType)}
+                                    disabled={isLoading}
+                                    className="p-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark disabled:opacity-50 transition-colors flex-shrink-0"
+                                    aria-label="Refresh"
+                                >
+                                    <RefreshCw size={16} className={isLoading ? 'animate-spin' : ''} />
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Logs Table */}
+                    <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border overflow-hidden">
+                        <div className="px-6 py-4 border-b border-gray-200 dark:border-dark-border">
+                            <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text">
+                                {t('adminPanel.auditLogs')}
+                            </h3>
+                        </div>
+
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-sm">
+                                <thead className="bg-gray-50 dark:bg-dark-bg-tertiary">
+                                    <tr>
+                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
+                                            {t('adminPanel.logDateTime')}
+                                        </th>
+                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
+                                            {t('adminPanel.logUser')}
+                                        </th>
+                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
+                                            {t('adminPanel.logAction')}
+                                        </th>
+                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
+                                            {t('adminPanel.logType')}
+                                        </th>
+                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
+                                            {t('adminPanel.logTargetId')}
+                                        </th>
+                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
+                                            {t('adminPanel.logDetails')}
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-gray-200 dark:divide-dark-border">
+                                    {auditLogs.length === 0 ? (
+                                        <tr>
+                                            <td colSpan={6} className="px-6 py-12 text-center text-gray-500 dark:text-dark-text-muted">
+                                                {isLoading ? (t('common.loading') || 'A carregar...') : t('adminPanel.logNoLogs')}
+                                            </td>
+                                        </tr>
+                                    ) : (
+                                        auditLogs.map((log) => (
+                                            <tr key={log.id} className="hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary">
+                                                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-dark-text-muted">
+                                                    {formatDateTime(log.created_at)}
+                                                </td>
+                                                <td className="px-6 py-4 whitespace-nowrap">
+                                                    <div className="text-sm font-medium text-gray-900 dark:text-dark-text">
+                                                        {log.user_name || 'Sistema'}
+                                                    </div>
+                                                    {log.user_email && (
+                                                        <div className="text-sm text-gray-500 dark:text-dark-text-muted">
+                                                            {log.user_email}
+                                                        </div>
+                                                    )}
+                                                </td>
+                                                <td className="px-6 py-4 whitespace-nowrap">
+                                                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                                                        log.action.includes('CREATE') ? 'bg-green-100 dark:bg-green-900/20 text-green-800 dark:text-green-400' :
+                                                        log.action.includes('UPDATE') || log.action.includes('SUSPEND') ? 'bg-blue-100 dark:bg-blue-900/20 text-blue-800 dark:text-blue-400' :
+                                                        log.action.includes('DELETE') ? 'bg-red-100 dark:bg-red-900/20 text-red-800 dark:text-red-400' :
+                                                        log.action.includes('LOGIN') ? 'bg-purple-100 dark:bg-purple-900/20 text-purple-800 dark:text-purple-400' :
+                                                        log.action.includes('RETURN') ? 'bg-yellow-100 dark:bg-yellow-900/20 text-yellow-800 dark:text-yellow-400' :
+                                                        log.action.includes('RESET') ? 'bg-orange-100 dark:bg-orange-900/20 text-orange-800 dark:text-orange-400' :
+                                                        'bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-300'
+                                                    }`}>
+                                                        {getActionLabel(log.action)}
+                                                    </span>
+                                                </td>
+                                                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-dark-text">
+                                                    {getTargetTypeLabel(log.target_type)}
+                                                </td>
+                                                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-dark-text-muted">
+                                                    {log.target_id || '-'}
+                                                </td>
+                                                <td className="px-6 py-4 text-sm text-gray-700 dark:text-dark-text-secondary">
+                                                    {(() => {
+                                                        const formattedDetails = formatLogDetails(log);
+                                                        if (!formattedDetails || formattedDetails.length === 0) {
+                                                            return '-';
+                                                        }
+
+                                                        return (
+                                                            <div className="space-y-1 max-w-md">
+                                                                {formattedDetails.map((detail, idx) => (
+                                                                    <div key={idx} className="text-xs leading-relaxed">
+                                                                        {detail}
+                                                                    </div>
+                                                                ))}
+                                                            </div>
+                                                        );
+                                                    })()}
+                                                </td>
+                                            </tr>
+                                        ))
+                                    )}
                                 </tbody>
                             </table>
                         </div>

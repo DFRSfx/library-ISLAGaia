@@ -7,6 +7,7 @@ const Loan = require('../models/Loan');
 const PasswordReset = require('../models/PasswordReset');
 const emailService = require('../services/emailService');
 const db = require('../config/database');
+const { logAudit } = require('../utils/auditLog');
 const router = express.Router();
 
 // Middleware para verificar se é admin
@@ -402,6 +403,15 @@ router.post('/users', authenticateToken, requireAdmin, [
             ]
         );
 
+        // Log de auditoria
+        await logAudit(req.user.id, 'CREATE_USER', 'USER', result.insertId, {
+            email: email,
+            name: first_name,
+            role: role,
+            student_number: student_number,
+            estado: estado
+        });
+
         res.status(201).json({
             message: 'Utilizador criado com sucesso',
             userId: result.insertId
@@ -454,46 +464,64 @@ router.put('/users/:identifier', authenticateToken, requireAdmin, [
         }
 
         const userId = existingUser[0].id;
+        const previousUser = existingUser[0];
 
-        // Construir query de atualização dinamicamente
+        // Construir query de atualização dinamicamente e preparar log de mudanças
         const updates = [];
         const updateParams = [];
+        const changes = {};
 
-        if (email !== undefined) {
+        if (email !== undefined && email !== previousUser.email) {
             updates.push('email = ?');
             updateParams.push(email);
+            changes.email = { from: previousUser.email, to: email };
         }
-        if (nome !== undefined) {
+        if (nome !== undefined && nome !== previousUser.nome) {
             updates.push('nome = ?');
             updateParams.push(nome);
+            changes.nome = { from: previousUser.nome, to: nome };
         }
         if (role !== undefined) {
             updates.push('role = ?');
             updateParams.push(role);
+            changes.role = { to: role };
         }
-        if (numero_interno !== undefined) {
+        if (numero_interno !== undefined && numero_interno !== previousUser.numero_interno) {
             updates.push('numero_interno = ?');
             updateParams.push(numero_interno);
+            changes.numero_interno = { from: previousUser.numero_interno, to: numero_interno };
         }
         if (phonenumber !== undefined) {
             updates.push('phonenumber = ?');
             updateParams.push(phonenumber);
+            changes.phonenumber = { to: phonenumber };
         }
         if (estado !== undefined) {
             updates.push('estado = ?');
             updateParams.push(estado);
+            changes.estado = { to: estado };
         }
         if (isActive !== undefined) {
+            const newEstado = isActive ? 'activo' : 'suspenso';
             updates.push('estado = ?');
-            updateParams.push(isActive ? 'activo' : 'suspenso');
+            updateParams.push(newEstado);
+            changes.estado = { to: newEstado };
         }
 
         if (updates.length > 0) {
             updates.push('updated_at = NOW()');
             updateParams.push(userId);
             const updateQuery = `UPDATE users SET ${updates.join(', ')} WHERE id = ?`;
-            
+
             await db.query(updateQuery, updateParams);
+
+            // Log de auditoria
+            const action = changes.estado ? 'SUSPEND_USER' : 'UPDATE_USER';
+            await logAudit(req.user.id, action, 'USER', userId, {
+                user_email: previousUser.email,
+                user_name: previousUser.nome,
+                changes: changes
+            });
         }
 
         res.json({ message: 'Utilizador atualizado com sucesso' });
@@ -541,6 +569,13 @@ router.post('/users/:identifier/reset-password', authenticateToken, requireAdmin
         // Enviar email
         try {
             await emailService.sendPasswordResetEmail(user.email, token, user.nome, language);
+
+            // Log de auditoria
+            await logAudit(req.user.id, 'RESET_PASSWORD_REQUEST', 'USER', user.id, {
+                user_email: user.email,
+                user_name: user.nome,
+                requested_by_admin: true
+            });
 
             res.json({
                 success: true,
@@ -761,6 +796,17 @@ router.post('/loans', authenticateToken, requireAdminOrLibrarian, [
             [resource_id]
         );
 
+        // Log de auditoria
+        await logAudit(req.user.id, 'CREATE_LOAN', 'LOAN', loanResult.insertId, {
+            user_id: user_id,
+            user_name: userResult[0].nome,
+            book_id: resource_id,
+            book_title: book.titulo,
+            copy_id: copyId,
+            due_date: dueDateValue,
+            notes: notes
+        });
+
         res.status(201).json({
             message: 'Empréstimo criado com sucesso',
             loanId: loanResult.insertId,
@@ -826,9 +872,116 @@ router.post('/loans/:id/return', authenticateToken, requireAdminOrLibrarian, [
             WHERE id = ?
         `, [loan.book_id]);
 
+        // Log de auditoria
+        await logAudit(req.user.id, 'RETURN_LOAN', 'LOAN', loanId, {
+            user_id: loan.user_id,
+            book_id: loan.book_id,
+            book_title: loan.titulo,
+            loan_date: loan.data_inicio,
+            return_date: new Date().toISOString()
+        });
+
         res.json({ message: 'Empréstimo devolvido com sucesso' });
     } catch (error) {
         console.error('Erro ao devolver empréstimo:', error);
+        res.status(500).json({ error: 'Erro interno do servidor' });
+    }
+});
+
+// GET /api/admin/audit-logs - Buscar logs de auditoria
+router.get('/audit-logs', authenticateToken, requireAdminOrLibrarian, async (req, res) => {
+    try {
+        const { page = 1, limit = 50, action, userId, targetType, startDate, endDate } = req.query;
+        const offset = (page - 1) * limit;
+
+        // Construir query base
+        let whereConditions = [];
+        let queryParams = [];
+
+        if (action) {
+            whereConditions.push('action LIKE ?');
+            queryParams.push(`%${action}%`);
+        }
+
+        if (userId) {
+            whereConditions.push('user_id = ?');
+            queryParams.push(userId);
+        }
+
+        if (targetType) {
+            whereConditions.push('target_type = ?');
+            queryParams.push(targetType);
+        }
+
+        if (startDate) {
+            whereConditions.push('created_at >= ?');
+            queryParams.push(startDate);
+        }
+
+        if (endDate) {
+            whereConditions.push('created_at <= ?');
+            queryParams.push(endDate);
+        }
+
+        const whereClause = whereConditions.length > 0 ? `WHERE ${whereConditions.join(' AND ')}` : '';
+
+        // Buscar logs com informações do utilizador
+        const [logs] = await db.query(`
+            SELECT
+                al.id,
+                al.user_id,
+                u.nome as user_name,
+                u.email as user_email,
+                al.action,
+                al.target_type,
+                al.target_id,
+                al.meta,
+                al.created_at
+            FROM audit_log al
+            LEFT JOIN users u ON al.user_id = u.id
+            ${whereClause}
+            ORDER BY al.created_at DESC
+            LIMIT ? OFFSET ?
+        `, [...queryParams, parseInt(limit), parseInt(offset)]);
+
+        // Contar total de logs para paginação
+        const [countResult] = await db.query(`
+            SELECT COUNT(*) as total
+            FROM audit_log al
+            ${whereClause}
+        `, queryParams);
+
+        const total = countResult[0].total;
+        const totalPages = Math.ceil(total / limit);
+
+        // Processar meta (JSON) para cada log
+        const processedLogs = logs.map(log => {
+            let parsedMeta = null;
+            if (log.meta) {
+                try {
+                    parsedMeta = JSON.parse(log.meta);
+                } catch (e) {
+                    parsedMeta = log.meta;
+                }
+            }
+
+            return {
+                ...log,
+                meta: parsedMeta
+            };
+        });
+
+        res.json({
+            data: processedLogs,
+            pagination: {
+                page: parseInt(page),
+                limit: parseInt(limit),
+                total,
+                totalPages
+            }
+        });
+    } catch (error) {
+        console.error('Erro ao buscar audit logs:', error);
         res.status(500).json({ error: 'Erro interno do servidor' });
     }
 });

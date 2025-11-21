@@ -3,6 +3,7 @@ const { body, query, param, validationResult } = require('express-validator');
 const Book = require('../models/Book');
 const { authenticateToken, requireLibrarian } = require('../middleware/auth');
 const translationService = require('../services/translationService');
+const { logAudit } = require('../utils/auditLog');
 const router = express.Router();
 
 // Listagem de livros com filtros e pesquisa (PÚBLICO com rate limiting)
@@ -201,6 +202,14 @@ router.post('/', authenticateToken, requireLibrarian, [
             }
         }
 
+        // Log de auditoria
+        await logAudit(req.user.id, 'CREATE_BOOK', 'BOOK', bookId, {
+            titulo: bookData.titulo,
+            tipo: bookData.tipo,
+            authors: authors,
+            categories: categories
+        });
+
         res.status(201).json({
             message: 'Livro criado com sucesso',
             id: bookId
@@ -238,32 +247,81 @@ router.put('/:id', authenticateToken, requireLibrarian, [
         const bookId = parseInt(req.params.id);
         const { authors, categories, ...bookData } = req.body;
 
+        // Buscar estado anterior do livro para log (incluindo autores e categorias)
+        const previousBook = await Book.findById(bookId);
+        if (!previousBook) {
+            return res.status(404).json({ error: 'Livro não encontrado' });
+        }
+
+        // Buscar autores e categorias atuais
+        const db = require('../config/database');
+        const [previousAuthors] = await db.query(
+            'SELECT author_id FROM book_author WHERE book_id = ? ORDER BY author_id',
+            [bookId]
+        );
+        const previousAuthorIds = previousAuthors.map(a => a.author_id).sort((a, b) => a - b);
+
+        const [previousCategories] = await db.query(
+            'SELECT category_id FROM book_category WHERE book_id = ? ORDER BY category_id',
+            [bookId]
+        );
+        const previousCategoryIds = previousCategories.map(c => c.category_id).sort((a, b) => a - b);
+
+        // Preparar objeto de mudanças para o log
+        const changes = {};
+        Object.keys(bookData).forEach(key => {
+            if (bookData[key] !== previousBook[key]) {
+                changes[key] = {
+                    from: previousBook[key],
+                    to: bookData[key]
+                };
+            }
+        });
+
         // Update book data
         await Book.update(bookId, bookData);
 
-        // Update authors if provided
+        // Update authors if provided and changed
         if (authors !== undefined) {
-            // Remove existing authors
-            await Book.removeAuthors(bookId);
-            // Add new authors
-            if (authors.length > 0) {
-                for (const authorId of authors) {
-                    await Book.addAuthor(bookId, authorId);
+            const newAuthorIds = authors.sort((a, b) => a - b);
+            const authorsChanged = JSON.stringify(previousAuthorIds) !== JSON.stringify(newAuthorIds);
+
+            if (authorsChanged) {
+                // Remove existing authors
+                await Book.removeAuthors(bookId);
+                // Add new authors
+                if (authors.length > 0) {
+                    for (const authorId of authors) {
+                        await Book.addAuthor(bookId, authorId);
+                    }
                 }
+                changes.authors = { updated: true, newAuthors: authors, previousAuthors: previousAuthorIds };
             }
         }
 
-        // Update categories if provided
+        // Update categories if provided and changed
         if (categories !== undefined) {
-            // Remove existing categories
-            await Book.removeCategories(bookId);
-            // Add new categories
-            if (categories.length > 0) {
-                for (const categoryId of categories) {
-                    await Book.addCategory(bookId, categoryId);
+            const newCategoryIds = categories.sort((a, b) => a - b);
+            const categoriesChanged = JSON.stringify(previousCategoryIds) !== JSON.stringify(newCategoryIds);
+
+            if (categoriesChanged) {
+                // Remove existing categories
+                await Book.removeCategories(bookId);
+                // Add new categories
+                if (categories.length > 0) {
+                    for (const categoryId of categories) {
+                        await Book.addCategory(bookId, categoryId);
+                    }
                 }
+                changes.categories = { updated: true, newCategories: categories, previousCategories: previousCategoryIds };
             }
         }
+
+        // Log de auditoria
+        await logAudit(req.user.id, 'UPDATE_BOOK', 'BOOK', bookId, {
+            titulo: previousBook.titulo,
+            changes: changes
+        });
 
         res.json({
             message: 'Livro atualizado com sucesso',

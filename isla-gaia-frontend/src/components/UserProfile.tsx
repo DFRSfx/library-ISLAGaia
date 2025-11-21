@@ -441,13 +441,13 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, setUser, announc
                   onClick={() => {
                     if (onNavigateToHelp) {
                       onNavigateToHelp();
-                      // Scroll to contact section after navigation
+                      // Scroll to "Precisa de Mais Ajuda?" section after navigation
                       setTimeout(() => {
                         const contactSection = document.getElementById('contact-section');
                         if (contactSection) {
                           contactSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
                         }
-                      }, 100);
+                      }, 200);
                     }
                   }}
                   className="w-full text-left px-3 py-2 text-sm text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-isla-primary"
