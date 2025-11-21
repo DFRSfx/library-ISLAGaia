@@ -130,6 +130,128 @@ router.get('/dashboard', authenticateToken, requireAdmin, async (req, res) => {
     }
 });
 
+// Estatísticas de livros mais requisitados
+router.get('/statistics/top-requested-books', authenticateToken, requireAdminOrLibrarian, [
+    query('limit').optional().isInt({ min: 1, max: 50 })
+], async (req, res) => {
+    try {
+        const errors = validationResult(req);
+        if (!errors.isEmpty()) {
+            return res.status(400).json({ errors: errors.array() });
+        }
+
+        const limit = parseInt(req.query.limit) || 10;
+
+        // Get most requested books (by reservations + loans)
+        const [topRequestedRows] = await db.query(`
+            SELECT
+                b.id,
+                b.codigo,
+                b.titulo,
+                b.tipo,
+                b.stock,
+                b.disponibilidade_status,
+                b.imagens,
+                GROUP_CONCAT(DISTINCT a.nome SEPARATOR ', ') as authors,
+                COALESCE(reservation_count, 0) as reservation_count,
+                COALESCE(loan_count, 0) as loan_count,
+                COALESCE(reservation_count, 0) + COALESCE(loan_count, 0) as total_requests,
+                COALESCE(pending_reservations, 0) as pending_reservations
+            FROM books b
+            LEFT JOIN book_author ba ON b.id = ba.book_id
+            LEFT JOIN authors a ON ba.author_id = a.id
+            LEFT JOIN (
+                SELECT book_id, COUNT(*) as reservation_count
+                FROM reservation
+                GROUP BY book_id
+            ) r ON b.id = r.book_id
+            LEFT JOIN (
+                SELECT b2.id as book_id, COUNT(*) as loan_count
+                FROM books b2
+                JOIN copy c ON b2.id = c.book_id
+                JOIN loan l ON c.id = l.copy_id
+                GROUP BY b2.id
+            ) l ON b.id = l.book_id
+            LEFT JOIN (
+                SELECT book_id, COUNT(*) as pending_reservations
+                FROM reservation
+                WHERE estado = 'pendente'
+                GROUP BY book_id
+            ) pr ON b.id = pr.book_id
+            GROUP BY b.id, b.codigo, b.titulo, b.tipo, b.stock, b.disponibilidade_status,
+                     b.imagens, reservation_count, loan_count, pending_reservations
+            HAVING total_requests > 0
+            ORDER BY total_requests DESC, pending_reservations DESC
+            LIMIT ?
+        `, [limit]);
+
+        // Get books with high demand and low stock (warnings)
+        const [highDemandLowStockRows] = await db.query(`
+            SELECT
+                b.id,
+                b.codigo,
+                b.titulo,
+                b.tipo,
+                b.stock,
+                b.disponibilidade_status,
+                b.imagens,
+                GROUP_CONCAT(DISTINCT a.nome SEPARATOR ', ') as authors,
+                COALESCE(pr.pending_reservations, 0) as pending_reservations,
+                COALESCE(out_of_stock_count, 0) as out_of_stock_count
+            FROM books b
+            LEFT JOIN book_author ba ON b.id = ba.book_id
+            LEFT JOIN authors a ON ba.author_id = a.id
+            LEFT JOIN (
+                SELECT book_id, COUNT(*) as pending_reservations
+                FROM reservation
+                WHERE estado = 'pendente'
+                GROUP BY book_id
+            ) pr ON b.id = pr.book_id
+            LEFT JOIN (
+                SELECT book_id, COUNT(*) as out_of_stock_count
+                FROM reservation
+                WHERE estado IN ('pendente', 'disponivel')
+                  AND DATE(data_reserva) > DATE_SUB(CURDATE(), INTERVAL 90 DAY)
+                GROUP BY book_id
+            ) oos ON b.id = oos.book_id
+            GROUP BY b.id, b.codigo, b.titulo, b.tipo, b.stock, b.disponibilidade_status,
+                     b.imagens, pending_reservations, out_of_stock_count
+            HAVING (pending_reservations > stock OR (stock = 0 AND out_of_stock_count > 3))
+            ORDER BY pending_reservations DESC, out_of_stock_count DESC
+            LIMIT 20
+        `);
+
+        // Process results to parse images
+        const topRequested = topRequestedRows.map(book => ({
+            ...book,
+            authors: book.authors ? book.authors.split(', ') : [],
+            imagens: book.imagens ? (typeof book.imagens === 'string' ? JSON.parse(book.imagens) : book.imagens) : [],
+            reservation_count: parseInt(book.reservation_count),
+            loan_count: parseInt(book.loan_count),
+            total_requests: parseInt(book.total_requests),
+            pending_reservations: parseInt(book.pending_reservations)
+        }));
+
+        const highDemandLowStock = highDemandLowStockRows.map(book => ({
+            ...book,
+            authors: book.authors ? book.authors.split(', ') : [],
+            imagens: book.imagens ? (typeof book.imagens === 'string' ? JSON.parse(book.imagens) : book.imagens) : [],
+            pending_reservations: parseInt(book.pending_reservations),
+            out_of_stock_count: parseInt(book.out_of_stock_count),
+            warning_level: book.pending_reservations > book.stock * 2 ? 'high' :
+                          book.pending_reservations > book.stock ? 'medium' : 'low'
+        }));
+
+        res.json({
+            topRequested,
+            highDemandLowStock
+        });
+    } catch (error) {
+        console.error('Erro ao buscar estatísticas de livros:', error);
+        res.status(500).json({ error: 'Erro interno do servidor' });
+    }
+});
+
 // Listar utilizadores com paginação e filtros
 router.get('/users', authenticateToken, requireAdmin, [
     query('page').optional().isInt({ min: 1 }),

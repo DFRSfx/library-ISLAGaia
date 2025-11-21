@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Book, ChevronLeft, ChevronRight } from 'lucide-react';
+import { X, Book, ChevronLeft, ChevronRight, BookOpen, FileText, GraduationCap, Monitor, Calendar, Globe, FileEdit, Package, User, Tag, Info } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 
 interface BookItem {
@@ -100,77 +100,110 @@ export const ViewBookModal: React.FC<ViewBookModalProps> = ({ isOpen, onClose, b
         setCurrentImageIndex((prev) => (prev - 1 + images.length) % images.length);
     };
 
+    // Get the correct icon based on type
+    const getTypeIcon = () => {
+        switch (book.tipo) {
+            case 'book':
+                return <Book size={24} className="text-white" />;
+            case 'article':
+                return <FileText size={24} className="text-white" />;
+            case 'thesis':
+                return <GraduationCap size={24} className="text-white" />;
+            case 'ebook':
+                return <Monitor size={24} className="text-white" />;
+            default:
+                return <BookOpen size={24} className="text-white" />;
+        }
+    };
+
     return (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
-                <div className="sticky top-0 bg-white dark:bg-dark-bg-secondary border-b border-gray-200 dark:border-dark-border px-6 py-4 flex justify-between items-center">
-                    <h2 className="text-2xl font-bold text-gray-900 dark:text-dark-text">
-                        {t('adminPanel.view') || 'Ver'} {t('type.book') || 'Livro'}
-                    </h2>
+        <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
+            <div className="bg-white dark:bg-dark-bg-secondary rounded-2xl shadow-2xl max-w-5xl w-full max-h-[90vh] overflow-hidden flex flex-col">
+                {/* Header */}
+                <div className="relative px-6 pt-6 pb-6 border-b border-gray-100 dark:border-dark-border">
                     <button
                         onClick={onClose}
-                        className="text-gray-400 hover:text-gray-600 dark:hover:text-dark-text"
+                        className="absolute top-4 right-4 p-2 text-gray-400 dark:text-dark-text-muted hover:text-gray-600 dark:hover:text-dark-text hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary/50 transition-colors"
+                        aria-label="Fechar"
                     >
-                        <X size={24} />
+                        <X size={20} />
                     </button>
+
+                    <div className="flex items-start gap-4">
+                        <div className="w-12 h-12 bg-gradient-to-br from-isla-primary to-isla-primary-dark rounded-xl flex items-center justify-center shadow-lg flex-shrink-0">
+                            {getTypeIcon()}
+                        </div>
+                        <div className="flex-1 pt-1">
+                            <h2 className="text-xl font-bold text-gray-900 dark:text-dark-text mb-1">
+                                Detalhes do Recurso
+                            </h2>
+                            <p className="text-sm text-gray-500 dark:text-dark-text-secondary">
+                                Informações completas sobre o recurso bibliográfico
+                            </p>
+                        </div>
+                    </div>
                 </div>
 
-                <div className="p-6">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div className="flex-1 overflow-y-auto p-6">
+                    <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
                         {/* Images Section */}
-                        <div>
-                            {images.length > 0 ? (
-                                <div>
-                                    <div className="relative">
-                                        <img
-                                            src={images[currentImageIndex]}
-                                            alt={`${book.titulo} - Image ${currentImageIndex + 1}`}
-                                            className="w-full h-96 object-contain rounded-lg border border-gray-300 dark:border-dark-border"
-                                        />
+                        <div className="lg:col-span-2">
+                            <div className="sticky top-0">
+                                {images.length > 0 ? (
+                                    <div className="bg-gray-50 dark:bg-dark-bg-tertiary rounded-2xl p-4 border border-gray-200 dark:border-dark-border">
+                                        <div className="relative aspect-[3/4] rounded-xl overflow-hidden bg-white dark:bg-dark-bg">
+                                            <img
+                                                src={images[currentImageIndex]}
+                                                alt={`${book.titulo} - Image ${currentImageIndex + 1}`}
+                                                className="w-full h-full object-contain"
+                                            />
+                                            {images.length > 1 && (
+                                                <>
+                                                    <button
+                                                        onClick={prevImage}
+                                                        className="absolute left-2 top-1/2 -translate-y-1/2 bg-isla-primary hover:bg-isla-primary-dark text-white rounded-full p-2 shadow-lg transition-all hover:scale-110"
+                                                    >
+                                                        <ChevronLeft size={20} />
+                                                    </button>
+                                                    <button
+                                                        onClick={nextImage}
+                                                        className="absolute right-2 top-1/2 -translate-y-1/2 bg-isla-primary hover:bg-isla-primary-dark text-white rounded-full p-2 shadow-lg transition-all hover:scale-110"
+                                                    >
+                                                        <ChevronRight size={20} />
+                                                    </button>
+                                                </>
+                                            )}
+                                        </div>
                                         {images.length > 1 && (
-                                            <>
-                                                <button
-                                                    onClick={prevImage}
-                                                    className="absolute left-2 top-1/2 -translate-y-[10%] bg-black bg-opacity-50 hover:bg-opacity-70 text-white rounded-full p-2"
-                                                >
-                                                    <ChevronLeft size={24} />
-                                                </button>
-                                                <button
-                                                    onClick={nextImage}
-                                                    className="absolute right-2 top-1/2 -translate-y-[10%] bg-black bg-opacity-50 hover:bg-opacity-70 text-white rounded-full p-2"
-                                                >
-                                                    <ChevronRight size={24} />
-                                                </button>
-                                            </>
+                                            <div className="flex justify-center items-center mt-4 space-x-2">
+                                                {images.map((_, index) => (
+                                                    <button
+                                                        key={index}
+                                                        onClick={() => setCurrentImageIndex(index)}
+                                                        className={`h-2 rounded-full transition-all ${
+                                                            index === currentImageIndex
+                                                                ? 'w-8 bg-isla-primary'
+                                                                : 'w-2 bg-gray-300 dark:bg-dark-border hover:bg-gray-400'
+                                                        }`}
+                                                    />
+                                                ))}
+                                            </div>
                                         )}
                                     </div>
-                                    {images.length > 1 && (
-                                        <div className="flex justify-center items-center mt-4 space-x-2">
-                                            {images.map((_, index) => (
-                                                <button
-                                                    key={index}
-                                                    onClick={() => setCurrentImageIndex(index)}
-                                                    className={`w-3 h-3 rounded-full transition-colors ${
-                                                        index === currentImageIndex
-                                                            ? 'bg-isla-primary'
-                                                            : 'bg-gray-300 dark:bg-dark-bg-tertiary'
-                                                    }`}
-                                                />
-                                            ))}
-                                        </div>
-                                    )}
-                                </div>
-                            ) : (
-                                <div className="w-full h-96 bg-gray-200 dark:bg-dark-bg-tertiary rounded-lg flex items-center justify-center">
-                                    <Book size={64} className="text-gray-400" />
-                                </div>
-                            )}
+                                ) : (
+                                    <div className="aspect-[3/4] bg-gray-100 dark:bg-dark-bg-tertiary rounded-2xl flex flex-col items-center justify-center border-2 border-dashed border-gray-300 dark:border-dark-border">
+                                        <Book size={64} className="text-gray-400 mb-4" />
+                                        <p className="text-sm text-gray-500 dark:text-dark-text-muted">Sem imagem disponível</p>
+                                    </div>
+                                )}
+                            </div>
                         </div>
 
                         {/* Details Section */}
-                        <div className="space-y-4">
-                            <div>
-                                <h3 className="text-2xl font-bold text-gray-900 dark:text-dark-text mb-1">
+                        <div className="lg:col-span-3 space-y-6">
+                            {/* Title Card */}
+                            <div className="bg-gradient-to-br from-isla-primary/5 to-isla-primary-dark/5 dark:from-isla-primary/10 dark:to-isla-primary-dark/10 rounded-2xl p-6 border border-isla-primary/20 dark:border-isla-primary/30">
+                                <h3 className="text-2xl font-bold text-gray-900 dark:text-dark-text mb-2">
                                     {book.titulo}
                                 </h3>
                                 {book.subtitulo && (
@@ -178,111 +211,147 @@ export const ViewBookModal: React.FC<ViewBookModalProps> = ({ isOpen, onClose, b
                                         {book.subtitulo}
                                     </p>
                                 )}
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-4">
-                                {book.codigo && <InfoItem label="Código" value={book.codigo} />}
-                                <InfoItem
-                                    label={t('common.type') || 'Tipo'}
-                                    value={
-                                        book.tipo === 'book' ? t('resourceType.book') || 'Livro' :
-                                        book.tipo === 'article' ? t('resourceType.article') || 'Artigo' :
-                                        book.tipo === 'thesis' ? t('resourceType.thesis') || 'Tese' :
-                                        book.tipo === 'ebook' ? t('resourceType.ebook') || 'E-book' : book.tipo
-                                    }
-                                />
-                                <InfoItem
-                                    label={t('common.status') || 'Estado'}
-                                    value={
+                                <div className="flex flex-wrap gap-2 mt-4">
+                                    <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${
                                         book.stock && book.stock > 0
-                                            ? `${t('common.available') || 'Disponível'} (${book.stock})`
-                                            : (t('common.unavailable') || 'Indisponível')
-                                    }
-                                />
-                                {book.stock !== undefined && (
-                                    <InfoItem 
-                                        label={t('adminPanel.stock') || 'Stock'} 
-                                        value={book.stock.toString()} 
-                                    />
-                                )}
-                                {book.isbn && <InfoItem label="ISBN" value={book.isbn} />}
-                                {book.ano && <InfoItem label={t('common.year') || 'Ano'} value={book.ano.toString()} />}
-                                {book.edicao && <InfoItem label={t('adminPanel.edition') || 'Edição'} value={book.edicao} />}
-                                {book.idioma && <InfoItem
-                                    label={t('common.language') || 'Idioma'}
-                                    value={
-                                        book.idioma === 'portuguese' ? 'Português' :
-                                        book.idioma === 'english' ? 'English' :
-                                        book.idioma === 'spanish' ? 'Español' :
-                                        book.idioma === 'french' ? 'Français' :
-                                        book.idioma
-                                    }
-                                />}
-                                {book.paginas && <InfoItem label={t('adminPanel.pages') || 'Páginas'} value={book.paginas.toString()} />}
-                                {book.editora && <InfoItem label={t('adminPanel.publisher') || 'Editora'} value={book.editora} />}
+                                            ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300'
+                                            : 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300'
+                                    }`}>
+                                        <Package size={14} className="mr-1" />
+                                        {book.stock && book.stock > 0
+                                            ? `Disponível (${book.stock})`
+                                            : 'Indisponível'}
+                                    </span>
+                                    {book.codigo && (
+                                        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-800 dark:bg-dark-bg-tertiary dark:text-dark-text">
+                                            #{book.codigo}
+                                        </span>
+                                    )}
+                                </div>
                             </div>
 
+                            {/* Info Cards */}
+                            <div className="grid grid-cols-2 gap-4">
+                                {book.isbn && (
+                                    <div className="bg-gray-50 dark:bg-dark-bg-tertiary rounded-xl p-4 border border-gray-200 dark:border-dark-border">
+                                        <div className="flex items-center mb-2">
+                                            <Book size={16} className="text-isla-primary mr-2" />
+                                            <span className="text-xs font-semibold text-gray-500 dark:text-dark-text-muted uppercase">ISBN</span>
+                                        </div>
+                                        <p className="text-sm font-medium text-gray-900 dark:text-dark-text">{book.isbn}</p>
+                                    </div>
+                                )}
+                                {book.ano && (
+                                    <div className="bg-gray-50 dark:bg-dark-bg-tertiary rounded-xl p-4 border border-gray-200 dark:border-dark-border">
+                                        <div className="flex items-center mb-2">
+                                            <Calendar size={16} className="text-isla-primary mr-2" />
+                                            <span className="text-xs font-semibold text-gray-500 dark:text-dark-text-muted uppercase">Ano</span>
+                                        </div>
+                                        <p className="text-sm font-medium text-gray-900 dark:text-dark-text">{book.ano}</p>
+                                    </div>
+                                )}
+                                {book.edicao && (
+                                    <div className="bg-gray-50 dark:bg-dark-bg-tertiary rounded-xl p-4 border border-gray-200 dark:border-dark-border">
+                                        <div className="flex items-center mb-2">
+                                            <FileEdit size={16} className="text-isla-primary mr-2" />
+                                            <span className="text-xs font-semibold text-gray-500 dark:text-dark-text-muted uppercase">Edição</span>
+                                        </div>
+                                        <p className="text-sm font-medium text-gray-900 dark:text-dark-text">{book.edicao}</p>
+                                    </div>
+                                )}
+                                {book.idioma && (
+                                    <div className="bg-gray-50 dark:bg-dark-bg-tertiary rounded-xl p-4 border border-gray-200 dark:border-dark-border">
+                                        <div className="flex items-center mb-2">
+                                            <Globe size={16} className="text-isla-primary mr-2" />
+                                            <span className="text-xs font-semibold text-gray-500 dark:text-dark-text-muted uppercase">Idioma</span>
+                                        </div>
+                                        <p className="text-sm font-medium text-gray-900 dark:text-dark-text">
+                                            {book.idioma === 'portuguese' ? 'Português' :
+                                            book.idioma === 'english' ? 'English' :
+                                            book.idioma === 'spanish' ? 'Español' :
+                                            book.idioma === 'french' ? 'Français' : book.idioma}
+                                        </p>
+                                    </div>
+                                )}
+                                {book.paginas && (
+                                    <div className="bg-gray-50 dark:bg-dark-bg-tertiary rounded-xl p-4 border border-gray-200 dark:border-dark-border">
+                                        <div className="flex items-center mb-2">
+                                            <FileText size={16} className="text-isla-primary mr-2" />
+                                            <span className="text-xs font-semibold text-gray-500 dark:text-dark-text-muted uppercase">Páginas</span>
+                                        </div>
+                                        <p className="text-sm font-medium text-gray-900 dark:text-dark-text">{book.paginas}</p>
+                                    </div>
+                                )}
+                                {book.editora && (
+                                    <div className="bg-gray-50 dark:bg-dark-bg-tertiary rounded-xl p-4 border border-gray-200 dark:border-dark-border">
+                                        <div className="flex items-center mb-2">
+                                            <Info size={16} className="text-isla-primary mr-2" />
+                                            <span className="text-xs font-semibold text-gray-500 dark:text-dark-text-muted uppercase">Editora</span>
+                                        </div>
+                                        <p className="text-sm font-medium text-gray-900 dark:text-dark-text">{book.editora}</p>
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Authors */}
                             {book.autores && (
-                                <div>
-                                    <h4 className="text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider mb-1">
-                                        {t('common.authors') || 'Autores'}
-                                    </h4>
-                                    <p className="text-sm text-gray-900 dark:text-dark-text">
-                                        {book.autores}
-                                    </p>
+                                <div className="bg-gray-50 dark:bg-dark-bg-tertiary rounded-xl p-5 border border-gray-200 dark:border-dark-border">
+                                    <div className="flex items-center mb-3">
+                                        <User size={18} className="text-isla-primary mr-2" />
+                                        <h4 className="text-sm font-bold text-gray-900 dark:text-dark-text uppercase tracking-wide">
+                                            Autores
+                                        </h4>
+                                    </div>
+                                    <div className="flex flex-wrap gap-2">
+                                        {book.autores.split(',').map((author, index) => (
+                                            <span
+                                                key={index}
+                                                className="inline-flex items-center px-3 py-1.5 rounded-lg text-sm font-medium bg-isla-primary/10 text-isla-primary dark:bg-isla-primary/20 dark:text-isla-primary-light border border-isla-primary/20"
+                                            >
+                                                {author.trim()}
+                                            </span>
+                                        ))}
+                                    </div>
                                 </div>
                             )}
 
+                            {/* Categories */}
                             {book.categorias && (
-                                <div>
-                                    <h4 className="text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider mb-1">
-                                        {t('adminPanel.categories') || 'Categorias'}
-                                    </h4>
-                                    <p className="text-sm text-gray-900 dark:text-dark-text">
-                                        {translateCategory(book.categorias)}
-                                    </p>
+                                <div className="bg-gray-50 dark:bg-dark-bg-tertiary rounded-xl p-5 border border-gray-200 dark:border-dark-border">
+                                    <div className="flex items-center mb-3">
+                                        <Tag size={18} className="text-isla-primary mr-2" />
+                                        <h4 className="text-sm font-bold text-gray-900 dark:text-dark-text uppercase tracking-wide">
+                                            Categorias
+                                        </h4>
+                                    </div>
+                                    <div className="flex flex-wrap gap-2">
+                                        {book.categorias.split(',').map((category, index) => (
+                                            <span
+                                                key={index}
+                                                className="inline-flex items-center px-3 py-1.5 rounded-lg text-sm font-medium bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300 border border-purple-200 dark:border-purple-800"
+                                            >
+                                                {translateCategory(category.trim())}
+                                            </span>
+                                        ))}
+                                    </div>
                                 </div>
                             )}
 
+                            {/* Summary */}
                             {book.resumo && (
-                                <div>
-                                    <h4 className="text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider mb-1">
-                                        {t('adminPanel.summary') || 'Resumo'}
+                                <div className="bg-gray-50 dark:bg-dark-bg-tertiary rounded-xl p-5 border border-gray-200 dark:border-dark-border">
+                                    <h4 className="text-sm font-bold text-gray-900 dark:text-dark-text uppercase tracking-wide mb-3">
+                                        Resumo
                                     </h4>
-                                    <p className="text-sm text-gray-900 dark:text-dark-text">
+                                    <p className="text-sm text-gray-700 dark:text-dark-text-secondary leading-relaxed">
                                         {book.resumo}
                                     </p>
                                 </div>
                             )}
                         </div>
                     </div>
-
-                    <div className="flex justify-end mt-6">
-                        <button
-                            onClick={onClose}
-                            className="px-6 py-2 bg-gray-200 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded-lg hover:bg-gray-300 dark:hover:bg-dark-bg transition-colors"
-                        >
-                            {t('common.close') || 'Fechar'}
-                        </button>
-                    </div>
                 </div>
             </div>
         </div>
     );
 };
-
-interface InfoItemProps {
-    label: string;
-    value: string;
-}
-
-const InfoItem: React.FC<InfoItemProps> = ({ label, value }) => (
-    <div>
-        <h4 className="text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider mb-1">
-            {label}
-        </h4>
-        <p className="text-sm text-gray-900 dark:text-dark-text">
-            {value}
-        </p>
-    </div>
-);

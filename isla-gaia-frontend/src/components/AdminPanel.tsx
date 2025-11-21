@@ -52,6 +52,40 @@ interface DashboardStats {
     recentActivity: Array<{ date: string; count: number }>;
 }
 
+interface TopRequestedBook {
+    id: number;
+    codigo: string;
+    titulo: string;
+    tipo: string;
+    stock: number;
+    disponibilidade_status: string;
+    imagens: any[];
+    authors: string[];
+    reservation_count: number;
+    loan_count: number;
+    total_requests: number;
+    pending_reservations: number;
+}
+
+interface HighDemandBook {
+    id: number;
+    codigo: string;
+    titulo: string;
+    tipo: string;
+    stock: number;
+    disponibilidade_status: string;
+    imagens: any[];
+    authors: string[];
+    pending_reservations: number;
+    out_of_stock_count: number;
+    warning_level: 'high' | 'medium' | 'low';
+}
+
+interface BookStatistics {
+    topRequested: TopRequestedBook[];
+    highDemandLowStock: HighDemandBook[];
+}
+
 interface User {
     id: number;
     email: string;
@@ -110,6 +144,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
     const [activeTab, setActiveTab] = useState('dashboard');
     const [isLoading, setIsLoading] = useState(false);
     const [stats, setStats] = useState<DashboardStats | null>(null);
+    const [bookStats, setBookStats] = useState<BookStatistics | null>(null);
     const [users, setUsers] = useState<User[]>([]);
     const [books, setBooks] = useState<BookItem[]>([]);
     const [loans, setLoans] = useState<Loan[]>([]);
@@ -183,6 +218,23 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
         } finally {
             setIsLoading(false);
             setShowLoading(false);
+        }
+    };
+
+    const fetchBookStatistics = async () => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/admin/statistics/top-requested-books?limit=10`, {
+                headers: getAuthHeaders()
+            });
+
+            if (!response.ok) {
+                throw new Error('Failed to fetch book statistics');
+            }
+
+            const data = await response.json();
+            setBookStats(data);
+        } catch (error) {
+            console.error('Book statistics error:', error);
         }
     };
 
@@ -386,6 +438,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
     useEffect(() => {
         if (activeTab === 'dashboard') {
             fetchDashboardStats();
+            fetchBookStatistics();
         } else if (activeTab === 'users') {
             fetchUsers(currentPage, debouncedSearchTerm, filterType, filterStatus);
         } else if (activeTab === 'books') {
@@ -584,6 +637,149 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                         </div>
                                     ))}
                                 </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Book Statistics - Top Requested Books */}
+                    {bookStats && bookStats.topRequested && bookStats.topRequested.length > 0 && (
+                        <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
+                            <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-4 flex items-center">
+                                <BarChart3 size={20} className="mr-2 text-isla-primary" />
+                                Livros Mais Requisitados
+                            </h3>
+                            <div className="overflow-x-auto">
+                                <table className="w-full text-sm">
+                                    <thead className="bg-gray-50 dark:bg-dark-bg-tertiary">
+                                        <tr>
+                                            <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase">Livro</th>
+                                            <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase">Autores</th>
+                                            <th className="px-4 py-2 text-center text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase">Reservas</th>
+                                            <th className="px-4 py-2 text-center text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase">Empréstimos</th>
+                                            <th className="px-4 py-2 text-center text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase">Total</th>
+                                            <th className="px-4 py-2 text-center text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase">Stock</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-gray-200 dark:divide-dark-border">
+                                        {bookStats.topRequested.map((book, index) => (
+                                            <tr key={book.id} className="hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary">
+                                                <td className="px-4 py-3">
+                                                    <div className="flex items-center space-x-3">
+                                                        <div className="flex-shrink-0 w-8 h-8 bg-isla-primary/10 rounded flex items-center justify-center">
+                                                            <span className="text-xs font-bold text-isla-primary">#{index + 1}</span>
+                                                        </div>
+                                                        <div>
+                                                            <div className="font-medium text-gray-900 dark:text-dark-text line-clamp-1">{book.titulo}</div>
+                                                            <div className="text-xs text-gray-500 dark:text-dark-text-muted">{book.codigo}</div>
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                                <td className="px-4 py-3">
+                                                    <div className="text-gray-600 dark:text-dark-text-secondary line-clamp-1">
+                                                        {Array.isArray(book.authors) ? book.authors.join(', ') : book.authors}
+                                                    </div>
+                                                </td>
+                                                <td className="px-4 py-3 text-center">
+                                                    <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 dark:bg-blue-900/20 text-blue-800 dark:text-blue-400">
+                                                        {book.reservation_count}
+                                                    </span>
+                                                </td>
+                                                <td className="px-4 py-3 text-center">
+                                                    <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-purple-100 dark:bg-purple-900/20 text-purple-800 dark:text-purple-400">
+                                                        {book.loan_count}
+                                                    </span>
+                                                </td>
+                                                <td className="px-4 py-3 text-center">
+                                                    <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-isla-primary/10 text-isla-primary font-bold">
+                                                        {book.total_requests}
+                                                    </span>
+                                                </td>
+                                                <td className="px-4 py-3 text-center">
+                                                    <span className={`text-sm font-medium ${book.stock > 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
+                                                        {book.stock}
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* High Demand / Low Stock Warnings */}
+                    {bookStats && bookStats.highDemandLowStock && bookStats.highDemandLowStock.length > 0 && (
+                        <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-yellow-200 dark:border-yellow-900/50 p-6">
+                            <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-4 flex items-center">
+                                <AlertTriangle size={20} className="mr-2 text-yellow-600" />
+                                Avisos: Livros com Alta Procura e Baixo Stock
+                            </h3>
+                            <div className="space-y-3">
+                                {bookStats.highDemandLowStock.map((book) => (
+                                    <div
+                                        key={book.id}
+                                        className={`p-4 rounded-lg border ${
+                                            book.warning_level === 'high'
+                                                ? 'bg-red-50 dark:bg-red-900/10 border-red-200 dark:border-red-900/30'
+                                                : book.warning_level === 'medium'
+                                                ? 'bg-yellow-50 dark:bg-yellow-900/10 border-yellow-200 dark:border-yellow-900/30'
+                                                : 'bg-orange-50 dark:bg-orange-900/10 border-orange-200 dark:border-orange-900/30'
+                                        }`}
+                                    >
+                                        <div className="flex items-start justify-between">
+                                            <div className="flex-1">
+                                                <div className="flex items-center space-x-2 mb-2">
+                                                    <AlertTriangle
+                                                        size={16}
+                                                        className={
+                                                            book.warning_level === 'high'
+                                                                ? 'text-red-600 dark:text-red-400'
+                                                                : book.warning_level === 'medium'
+                                                                ? 'text-yellow-600 dark:text-yellow-400'
+                                                                : 'text-orange-600 dark:text-orange-400'
+                                                        }
+                                                    />
+                                                    <h4 className="font-semibold text-gray-900 dark:text-dark-text">{book.titulo}</h4>
+                                                </div>
+                                                <p className="text-sm text-gray-600 dark:text-dark-text-secondary mb-2">
+                                                    {Array.isArray(book.authors) ? book.authors.join(', ') : book.authors}
+                                                </p>
+                                                <div className="flex flex-wrap gap-2 text-xs">
+                                                    <span className="inline-flex items-center px-2 py-1 rounded-full bg-white dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text">
+                                                        Código: {book.codigo}
+                                                    </span>
+                                                    <span className="inline-flex items-center px-2 py-1 rounded-full bg-blue-100 dark:bg-blue-900/20 text-blue-800 dark:text-blue-400">
+                                                        {book.pending_reservations} reservas pendentes
+                                                    </span>
+                                                    <span className={`inline-flex items-center px-2 py-1 rounded-full ${
+                                                        book.stock > 0
+                                                            ? 'bg-green-100 dark:bg-green-900/20 text-green-800 dark:text-green-400'
+                                                            : 'bg-red-100 dark:bg-red-900/20 text-red-800 dark:text-red-400'
+                                                    }`}>
+                                                        Stock: {book.stock}
+                                                    </span>
+                                                    {book.out_of_stock_count > 0 && (
+                                                        <span className="inline-flex items-center px-2 py-1 rounded-full bg-orange-100 dark:bg-orange-900/20 text-orange-800 dark:text-orange-400">
+                                                            {book.out_of_stock_count} vezes sem stock (90 dias)
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            </div>
+                                            <div className="ml-4">
+                                                <span className={`inline-flex items-center px-3 py-1.5 rounded-full text-xs font-bold ${
+                                                    book.warning_level === 'high'
+                                                        ? 'bg-red-600 text-white'
+                                                        : book.warning_level === 'medium'
+                                                        ? 'bg-yellow-600 text-white'
+                                                        : 'bg-orange-600 text-white'
+                                                }`}>
+                                                    {book.warning_level === 'high' ? 'CRÍTICO' :
+                                                     book.warning_level === 'medium' ? 'MÉDIO' : 'BAIXO'}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))}
                             </div>
                         </div>
                     )}

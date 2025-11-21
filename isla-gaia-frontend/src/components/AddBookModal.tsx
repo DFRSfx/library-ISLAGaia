@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { X, Plus } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { X, Plus, Upload, Image as ImageIcon, Search, Check, Tag, User, BookOpen, Book, FileText, GraduationCap, Monitor, ChevronDown } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 
 interface Category {
@@ -29,6 +29,11 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
     const [authors, setAuthors] = useState<Author[]>([]);
     const [showNewCategoryModal, setShowNewCategoryModal] = useState(false);
     const [showNewAuthorModal, setShowNewAuthorModal] = useState(false);
+    const [authorSearch, setAuthorSearch] = useState('');
+    const [categorySearch, setCategorySearch] = useState('');
+    const [dragActive, setDragActive] = useState(false);
+    const [isTypeSelectOpen, setIsTypeSelectOpen] = useState(false);
+    const fileInputRef = useRef<HTMLInputElement>(null);
 
     const [formData, setFormData] = useState({
         tipo: 'book',
@@ -94,51 +99,86 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
         }
     };
 
-    const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>, index: number) => {
-        const file = e.target.files?.[0];
-        if (file) {
-            // Validate file type
-            if (!file.type.startsWith('image/')) {
-                announce(t('adminPanel.invalidImageFile') || 'Por favor selecione um arquivo de imagem válido');
-                return;
-            }
-            // Validate file size (max 5MB)
-            if (file.size > 5 * 1024 * 1024) {
-                announce(t('adminPanel.imageTooLarge') || 'A imagem deve ter no máximo 5MB');
-                return;
-            }
-
-            // Create preview
-            const reader = new FileReader();
-            reader.onloadend = () => {
-                const base64String = reader.result as string;
-
-                setImagePreviews(prev => {
-                    const newPreviews = [...prev];
-                    newPreviews[index] = base64String;
-                    return newPreviews;
-                });
-
-                // Update the images array in formData
-                setFormData(prev => {
-                    const newImages = [...prev.images];
-                    newImages[index] = base64String;
-                    return { ...prev, images: newImages };
-                });
-            };
-            reader.readAsDataURL(file);
+    const handleDrag = (e: React.DragEvent) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.type === "dragenter" || e.type === "dragover") {
+            setDragActive(true);
+        } else if (e.type === "dragleave") {
+            setDragActive(false);
         }
+    };
+
+    const handleDrop = (e: React.DragEvent) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setDragActive(false);
+
+        const files = Array.from(e.dataTransfer.files);
+        files.forEach((file, index) => {
+            if (formData.images.length + index < 3 && file.type.startsWith('image/')) {
+                processImageFile(file, formData.images.length + index);
+            }
+        });
+    };
+
+    const processImageFile = (file: File, index: number) => {
+        // Validate file type
+        if (!file.type.startsWith('image/')) {
+            announce(t('adminPanel.invalidImageFile') || 'Por favor selecione um arquivo de imagem válido');
+            return;
+        }
+        // Validate file size (max 5MB)
+        if (file.size > 5 * 1024 * 1024) {
+            announce(t('adminPanel.imageTooLarge') || 'A imagem deve ter no máximo 5MB');
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onloadend = () => {
+            const base64String = reader.result as string;
+
+            setImagePreviews(prev => {
+                const newPreviews = [...prev];
+                newPreviews[index] = base64String;
+                return newPreviews;
+            });
+
+            setFormData(prev => {
+                const newImages = [...prev.images];
+                newImages[index] = base64String;
+                return { ...prev, images: newImages };
+            });
+        };
+        reader.readAsDataURL(file);
+    };
+
+    const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const files = Array.from(e.target.files || []);
+        files.forEach((file, index) => {
+            if (formData.images.length + index < 3) {
+                processImageFile(file, formData.images.length + index);
+            }
+        });
     };
 
     const handleRemoveImage = (index: number) => {
         setImagePreviews(prev => prev.filter((_, i) => i !== index));
-        
-        // Remove the image from formData.images array
         setFormData(prev => ({
             ...prev,
             images: prev.images.filter((_, i) => i !== index)
         }));
     };
+
+    // Filter authors based on search
+    const filteredAuthors = authors.filter(author =>
+        author.nome.toLowerCase().includes(authorSearch.toLowerCase())
+    );
+
+    // Filter categories based on search
+    const filteredCategories = categories.filter(category =>
+        category.nome.toLowerCase().includes(categorySearch.toLowerCase())
+    );
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -150,10 +190,9 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                 ano: formData.ano ? parseInt(formData.ano) : undefined,
                 paginas: formData.paginas ? parseInt(formData.paginas) : undefined,
                 stock: formData.stock ? parseInt(formData.stock) : 0,
-                imagens: JSON.stringify(formData.images) // Convert images array to JSON string
+                imagens: JSON.stringify(formData.images)
             };
 
-            // Remove the images field as we're using imagens
             delete (bookData as any).images;
 
             const response = await fetch(`${API_BASE_URL}/books`, {
@@ -197,6 +236,8 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
             images: []
         });
         setImagePreviews([]);
+        setAuthorSearch('');
+        setCategorySearch('');
         onClose();
     };
 
@@ -218,400 +259,538 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
         }));
     };
 
-    const handleNewCategoryCreated = () => {
+    const handleNewCategoryCreated = (newCategoryId?: number) => {
         fetchCategories();
         setShowNewCategoryModal(false);
+        if (newCategoryId && !formData.categories.includes(newCategoryId)) {
+            setFormData(prev => ({
+                ...prev,
+                categories: [...prev.categories, newCategoryId]
+            }));
+        }
     };
 
-    const handleNewAuthorCreated = () => {
+    const handleNewAuthorCreated = (newAuthorId?: number) => {
         fetchAuthors();
         setShowNewAuthorModal(false);
+        if (newAuthorId && !formData.authors.includes(newAuthorId)) {
+            setFormData(prev => ({
+                ...prev,
+                authors: [...prev.authors, newAuthorId]
+            }));
+        }
     };
 
     if (!isOpen) return null;
 
     return (
         <>
-            <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-                <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
-                    <div className="sticky top-0 bg-white dark:bg-dark-bg-secondary border-b border-gray-200 dark:border-dark-border px-6 py-4 flex justify-between items-center">
-                        <h2 className="text-2xl font-bold text-gray-900 dark:text-dark-text">
-                            {t('adminPanel.addBook') || 'Adicionar Livro'}
-                        </h2>
+            <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
+                <div className="bg-white dark:bg-dark-bg-secondary rounded-2xl shadow-2xl max-w-6xl w-full max-h-[90vh] overflow-hidden flex flex-col">
+                    {/* Header */}
+                    <div className="relative px-6 pt-6 pb-6 border-b border-gray-100 dark:border-dark-border">
                         <button
                             onClick={handleClose}
-                            className="text-gray-400 hover:text-gray-600 dark:hover:text-dark-text"
+                            className="absolute top-4 right-4 p-2 text-gray-400 dark:text-dark-text-muted hover:text-gray-600 dark:hover:text-dark-text hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary/50 transition-colors"
+                            aria-label="Fechar"
                         >
-                            <X size={24} />
+                            <X size={20} />
                         </button>
+
+                        <div className="flex items-start gap-4">
+                            <div className="w-12 h-12 bg-gradient-to-br from-isla-primary to-isla-primary-dark rounded-xl flex items-center justify-center shadow-lg flex-shrink-0">
+                                <BookOpen size={24} className="text-white" />
+                            </div>
+                            <div className="flex-1 pt-1">
+                                <h2 className="text-xl font-bold text-gray-900 dark:text-dark-text mb-1">
+                                    {t('adminPanel.addBook') || 'Adicionar Novo Recurso'}
+                                </h2>
+                                <p className="text-sm text-gray-500 dark:text-dark-text-secondary">
+                                    Preencha os detalhes do recurso bibliográfico
+                                </p>
+                            </div>
+                        </div>
                     </div>
 
-                    <form onSubmit={handleSubmit} className="p-6 space-y-6">
-                        {/* Tipo */}
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-2">
-                                {t('common.type') || 'Tipo'} *
-                            </label>
-                            <select
-                                value={formData.tipo}
-                                onChange={(e) => setFormData({ ...formData, tipo: e.target.value })}
-                                className="w-full px-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
-                                required
-                            >
-                                <option value="book">{t('resourceType.book') || 'Livro'}</option>
-                                <option value="article">{t('resourceType.article') || 'Artigo'}</option>
-                                <option value="thesis">{t('resourceType.thesis') || 'Tese'}</option>
-                                <option value="ebook">{t('resourceType.ebook') || 'E-book'}</option>
-                            </select>
-                        </div>
+                    <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto">
+                        <div className="p-8 space-y-8">
+                            {/* Section 1: Basic Information */}
+                            <div className="bg-gray-50 dark:bg-dark-bg-tertiary rounded-xl p-6 border border-gray-200 dark:border-dark-border">
+                                <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-4 flex items-center">
+                                    <div className="w-8 h-8 bg-isla-primary text-white rounded-full flex items-center justify-center mr-3 text-sm font-bold">1</div>
+                                    Informações Básicas
+                                </h3>
 
-                        {/* Código */}
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-2">
-                                Código
-                            </label>
-                            <input
-                                type="text"
-                                value={formData.codigo}
-                                onChange={(e) => setFormData({ ...formData, codigo: e.target.value })}
-                                className="w-full px-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
-                                maxLength={10}
-                                placeholder="Ex: 7004"
-                            />
-                        </div>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div>
+                                        <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
+                                            Tipo de Recurso *
+                                        </label>
+                                        <div className="relative">
+                                            <select
+                                                value={formData.tipo}
+                                                onChange={(e) => setFormData({ ...formData, tipo: e.target.value })}
+                                                onFocus={() => setIsTypeSelectOpen(true)}
+                                                onBlur={() => setIsTypeSelectOpen(false)}
+                                                className="w-full pl-11 pr-10 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all appearance-none cursor-pointer"
+                                                required
+                                            >
+                                                <option value="book">Livro</option>
+                                                <option value="article">Artigo</option>
+                                                <option value="thesis">Tese</option>
+                                                <option value="ebook">E-book</option>
+                                            </select>
+                                            <div className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                                                {formData.tipo === 'book' && <Book size={20} className="text-isla-primary" />}
+                                                {formData.tipo === 'article' && <FileText size={20} className="text-isla-primary" />}
+                                                {formData.tipo === 'thesis' && <GraduationCap size={20} className="text-isla-primary" />}
+                                                {formData.tipo === 'ebook' && <Monitor size={20} className="text-isla-primary" />}
+                                            </div>
+                                            <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                                                <ChevronDown
+                                                    size={20}
+                                                    className={`text-gray-400 transition-transform duration-200 ${isTypeSelectOpen ? 'rotate-180' : ''}`}
+                                                />
+                                            </div>
+                                        </div>
+                                    </div>
 
-                        {/* Título */}
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-2">
-                                {t('common.title') || 'Título'} *
-                            </label>
-                            <input
-                                type="text"
-                                value={formData.titulo}
-                                onChange={(e) => setFormData({ ...formData, titulo: e.target.value })}
-                                className="w-full px-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
-                                required
-                            />
-                        </div>
-
-                        {/* Subtítulo */}
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-2">
-                                {t('common.subtitle') || 'Subtítulo'}
-                            </label>
-                            <input
-                                type="text"
-                                value={formData.subtitulo}
-                                onChange={(e) => setFormData({ ...formData, subtitulo: e.target.value })}
-                                className="w-full px-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
-                            />
-                        </div>
-
-                        {/* Resumo */}
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-2">
-                                {t('adminPanel.summary') || 'Resumo'}
-                            </label>
-                            <textarea
-                                value={formData.resumo}
-                                onChange={(e) => setFormData({ ...formData, resumo: e.target.value })}
-                                rows={4}
-                                className="w-full px-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
-                            />
-                        </div>
-
-                        {/* Imagens do Livro */}
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-2">
-                                {t('adminPanel.bookImages') || 'Imagens do Livro'}
-                            </label>
-                            <p className="text-xs text-gray-500 dark:text-dark-text-muted mb-3">
-                                {t('adminPanel.imageRequirements') || 'PNG, JPG, JPEG até 5MB. Primeira imagem será a capa.'}
-                            </p>
-
-                            <div className="space-y-3">
-                                {/* Imagem 1 (Capa) */}
-                                <div className="flex items-start space-x-4">
-                                    <div className="flex-1">
-                                        <label className="block text-xs text-gray-600 dark:text-dark-text-muted mb-1">
-                                            Imagem 1 (Capa)
+                                    <div>
+                                        <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
+                                            Código do Recurso
                                         </label>
                                         <input
-                                            type="file"
-                                            accept="image/*"
-                                            onChange={(e) => handleImageChange(e, 0)}
-                                            className="w-full px-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-isla-primary file:text-white hover:file:bg-isla-primary-dark"
+                                            type="text"
+                                            value={formData.codigo}
+                                            onChange={(e) => setFormData({ ...formData, codigo: e.target.value })}
+                                            className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
+                                            placeholder="Ex: LIV-2024-001"
+                                            maxLength={20}
                                         />
                                     </div>
-                                    {imagePreviews[0] && (
-                                        <div className="flex-shrink-0 relative">
-                                            <img
-                                                src={imagePreviews[0]}
-                                                alt="Preview imagem 1"
-                                                className="w-20 h-28 object-cover rounded-lg border border-gray-300 dark:border-dark-border"
-                                            />
-                                            <button
-                                                type="button"
-                                                onClick={() => handleRemoveImage(0)}
-                                                className="absolute -top-2 -right-2 bg-red-500 hover:bg-red-600 text-white rounded-full p-1"
-                                            >
-                                                <X size={14} />
-                                            </button>
-                                        </div>
-                                    )}
                                 </div>
 
-                                {/* Imagem 2 */}
-                                <div className="flex items-start space-x-4">
-                                    <div className="flex-1">
-                                        <label className="block text-xs text-gray-600 dark:text-dark-text-muted mb-1">
-                                            Imagem 2
+                                <div className="mt-6">
+                                    <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
+                                        Título *
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={formData.titulo}
+                                        onChange={(e) => setFormData({ ...formData, titulo: e.target.value })}
+                                        className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
+                                        placeholder="Digite o título do recurso"
+                                        required
+                                    />
+                                </div>
+
+                                <div className="mt-6">
+                                    <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
+                                        Subtítulo
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={formData.subtitulo}
+                                        onChange={(e) => setFormData({ ...formData, subtitulo: e.target.value })}
+                                        className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
+                                        placeholder="Subtítulo (opcional)"
+                                    />
+                                </div>
+
+                                <div className="mt-6">
+                                    <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
+                                        Resumo / Descrição
+                                    </label>
+                                    <textarea
+                                        value={formData.resumo}
+                                        onChange={(e) => setFormData({ ...formData, resumo: e.target.value })}
+                                        rows={4}
+                                        className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all resize-none"
+                                        placeholder="Descreva brevemente o conteúdo do recurso..."
+                                    />
+                                </div>
+
+                                <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mt-6">
+                                    <div>
+                                        <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
+                                            ISBN
                                         </label>
                                         <input
-                                            type="file"
-                                            accept="image/*"
-                                            onChange={(e) => handleImageChange(e, 1)}
-                                            className="w-full px-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-isla-primary file:text-white hover:file:bg-isla-primary-dark"
+                                            type="text"
+                                            value={formData.isbn}
+                                            onChange={(e) => setFormData({ ...formData, isbn: e.target.value })}
+                                            className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
+                                            placeholder="978-X-XXX-XXXXX-X"
                                         />
                                     </div>
-                                    {imagePreviews[1] && (
-                                        <div className="flex-shrink-0 relative">
-                                            <img
-                                                src={imagePreviews[1]}
-                                                alt="Preview imagem 2"
-                                                className="w-20 h-28 object-cover rounded-lg border border-gray-300 dark:border-dark-border"
-                                            />
-                                            <button
-                                                type="button"
-                                                onClick={() => handleRemoveImage(1)}
-                                                className="absolute -top-2 -right-2 bg-red-500 hover:bg-red-600 text-white rounded-full p-1"
-                                            >
-                                                <X size={14} />
-                                            </button>
-                                        </div>
-                                    )}
-                                </div>
 
-                                {/* Imagem 3 */}
-                                <div className="flex items-start space-x-4">
-                                    <div className="flex-1">
-                                        <label className="block text-xs text-gray-600 dark:text-dark-text-muted mb-1">
-                                            Imagem 3
+                                    <div>
+                                        <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
+                                            Ano
                                         </label>
                                         <input
-                                            type="file"
-                                            accept="image/*"
-                                            onChange={(e) => handleImageChange(e, 2)}
-                                            className="w-full px-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-isla-primary file:text-white hover:file:bg-isla-primary-dark"
+                                            type="number"
+                                            value={formData.ano}
+                                            onChange={(e) => setFormData({ ...formData, ano: e.target.value })}
+                                            className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
+                                            placeholder="2024"
                                         />
                                     </div>
-                                    {imagePreviews[2] && (
-                                        <div className="flex-shrink-0 relative">
-                                            <img
-                                                src={imagePreviews[2]}
-                                                alt="Preview imagem 3"
-                                                className="w-20 h-28 object-cover rounded-lg border border-gray-300 dark:border-dark-border"
-                                            />
-                                            <button
-                                                type="button"
-                                                onClick={() => handleRemoveImage(2)}
-                                                className="absolute -top-2 -right-2 bg-red-500 hover:bg-red-600 text-white rounded-full p-1"
-                                            >
-                                                <X size={14} />
-                                            </button>
-                                        </div>
-                                    )}
+
+                                    <div>
+                                        <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
+                                            Edição
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={formData.edicao}
+                                            onChange={(e) => setFormData({ ...formData, edicao: e.target.value })}
+                                            className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
+                                            placeholder="1ª"
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
+                                            Páginas
+                                        </label>
+                                        <input
+                                            type="number"
+                                            value={formData.paginas}
+                                            onChange={(e) => setFormData({ ...formData, paginas: e.target.value })}
+                                            className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
+                                            placeholder="0"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6">
+                                    <div>
+                                        <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
+                                            Idioma
+                                        </label>
+                                        <select
+                                            value={formData.idioma}
+                                            onChange={(e) => setFormData({ ...formData, idioma: e.target.value })}
+                                            className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
+                                        >
+                                            <option value="portuguese">🇵🇹 Português</option>
+                                            <option value="english">🇬🇧 English</option>
+                                            <option value="spanish">🇪🇸 Español</option>
+                                            <option value="french">🇫🇷 Français</option>
+                                        </select>
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
+                                            Editora
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={formData.editora}
+                                            onChange={(e) => setFormData({ ...formData, editora: e.target.value })}
+                                            className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
+                                            placeholder="Nome da editora"
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
+                                            Stock Disponível *
+                                        </label>
+                                        <input
+                                            type="number"
+                                            min="0"
+                                            value={formData.stock}
+                                            onChange={(e) => setFormData({ ...formData, stock: e.target.value })}
+                                            className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
+                                            placeholder="0"
+                                            required
+                                        />
+                                    </div>
                                 </div>
                             </div>
-                        </div>
 
-                        {/* Grid de campos */}
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            {/* ISBN */}
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-2">
-                                    ISBN
-                                </label>
-                                <input
-                                    type="text"
-                                    value={formData.isbn}
-                                    onChange={(e) => setFormData({ ...formData, isbn: e.target.value })}
-                                    className="w-full px-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
-                                />
-                            </div>
+                            {/* Section 2: Images */}
+                            <div className="bg-gray-50 dark:bg-dark-bg-tertiary rounded-xl p-6 border border-gray-200 dark:border-dark-border">
+                                <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-4 flex items-center">
+                                    <div className="w-8 h-8 bg-isla-primary text-white rounded-full flex items-center justify-center mr-3 text-sm font-bold">2</div>
+                                    Imagens do Recurso
+                                </h3>
+                                <p className="text-sm text-gray-600 dark:text-dark-text-muted mb-6">
+                                    Adicione até 3 imagens. A primeira será utilizada como capa principal.
+                                </p>
 
-                            {/* Ano */}
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-2">
-                                    {t('common.year') || 'Ano'}
-                                </label>
-                                <input
-                                    type="number"
-                                    value={formData.ano}
-                                    onChange={(e) => setFormData({ ...formData, ano: e.target.value })}
-                                    className="w-full px-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
-                                />
-                            </div>
-
-                            {/* Edição */}
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-2">
-                                    {t('adminPanel.edition') || 'Edição'}
-                                </label>
-                                <input
-                                    type="text"
-                                    value={formData.edicao}
-                                    onChange={(e) => setFormData({ ...formData, edicao: e.target.value })}
-                                    className="w-full px-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
-                                />
-                            </div>
-
-                            {/* Idioma */}
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-2">
-                                    {t('common.language') || 'Idioma'}
-                                </label>
-                                <select
-                                    value={formData.idioma}
-                                    onChange={(e) => setFormData({ ...formData, idioma: e.target.value })}
-                                    className="w-full px-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
+                                {/* Drag and Drop Zone */}
+                                <div
+                                    onDragEnter={handleDrag}
+                                    onDragLeave={handleDrag}
+                                    onDragOver={handleDrag}
+                                    onDrop={handleDrop}
+                                    onClick={() => fileInputRef.current?.click()}
+                                    className={`relative border-3 border-dashed rounded-2xl p-12 text-center cursor-pointer transition-all duration-300 ${
+                                        dragActive
+                                            ? 'border-isla-primary bg-isla-primary/5 scale-[1.02]'
+                                            : 'border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary hover:border-isla-primary hover:bg-isla-primary/5'
+                                    }`}
                                 >
-                                    <option value="portuguese">Português</option>
-                                    <option value="english">English</option>
-                                    <option value="spanish">Español</option>
-                                    <option value="french">Français</option>
-                                </select>
-                            </div>
-
-                            {/* Páginas */}
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-2">
-                                    {t('adminPanel.pages') || 'Páginas'}
-                                </label>
-                                <input
-                                    type="number"
-                                    value={formData.paginas}
-                                    onChange={(e) => setFormData({ ...formData, paginas: e.target.value })}
-                                    className="w-full px-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
-                                />
-                            </div>
-
-                            {/* Editora */}
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-2">
-                                    {t('adminPanel.publisher') || 'Editora'}
-                                </label>
-                                <input
-                                    type="text"
-                                    value={formData.editora}
-                                    onChange={(e) => setFormData({ ...formData, editora: e.target.value })}
-                                    className="w-full px-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
-                                />
-                            </div>
-
-                            {/* Stock */}
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-2">
-                                    {t('adminPanel.stock') || 'Stock'} *
-                                </label>
-                                <input
-                                    type="number"
-                                    min="0"
-                                    value={formData.stock}
-                                    onChange={(e) => setFormData({ ...formData, stock: e.target.value })}
-                                    className="w-full px-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
-                                    required
-                                />
-                            </div>
-                        </div>
-
-                        {/* Autores */}
-                        <div>
-                            <div className="flex justify-between items-center mb-2">
-                                <label className="block text-sm font-medium text-gray-700 dark:text-dark-text">
-                                    {t('common.authors') || 'Autores'}
-                                </label>
-                                <button
-                                    type="button"
-                                    onClick={() => setShowNewAuthorModal(true)}
-                                    className="text-sm text-isla-primary hover:text-isla-primary-dark flex items-center space-x-1"
-                                >
-                                    <Plus size={16} />
-                                    <span>{t('adminPanel.newAuthor') || 'Novo Autor'}</span>
-                                </button>
-                            </div>
-                            <div className="max-h-40 overflow-y-auto border border-gray-300 dark:border-dark-border rounded-lg p-2">
-                                {authors.length === 0 ? (
-                                    <p className="text-sm text-gray-500 dark:text-dark-text-muted p-2">
-                                        {t('adminPanel.noAuthors') || 'Nenhum autor disponível'}
+                                    <input
+                                        ref={fileInputRef}
+                                        type="file"
+                                        multiple
+                                        accept="image/*"
+                                        onChange={handleFileInput}
+                                        className="hidden"
+                                    />
+                                    <Upload className={`mx-auto mb-4 ${dragActive ? 'text-isla-primary' : 'text-gray-400'}`} size={48} />
+                                    <p className="text-lg font-semibold text-gray-700 dark:text-dark-text mb-2">
+                                        {dragActive ? 'Solte as imagens aqui!' : 'Arraste imagens ou clique para selecionar'}
                                     </p>
-                                ) : (
-                                    authors.map(author => (
-                                        <label key={author.id} className="flex items-center space-x-2 p-2 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary rounded cursor-pointer">
-                                            <input
-                                                type="checkbox"
-                                                checked={formData.authors.includes(author.id)}
-                                                onChange={() => handleAuthorToggle(author.id)}
-                                                className="rounded border-gray-300 text-isla-primary focus:ring-isla-primary"
-                                            />
-                                            <span className="text-sm text-gray-900 dark:text-dark-text">{author.nome}</span>
-                                        </label>
-                                    ))
+                                    <p className="text-sm text-gray-500 dark:text-dark-text-muted">
+                                        PNG, JPG, JPEG até 5MB cada • Máximo 3 imagens
+                                    </p>
+                                </div>
+
+                                {/* Image Previews */}
+                                {imagePreviews.length > 0 && (
+                                    <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
+                                        {imagePreviews.map((preview, index) => (
+                                            <div key={index} className="relative group">
+                                                <div className="aspect-[3/4] rounded-xl overflow-hidden border-2 border-gray-200 dark:border-dark-border bg-gray-100 dark:bg-dark-bg">
+                                                    <img
+                                                        src={preview}
+                                                        alt={`Imagem ${index + 1}`}
+                                                        className="w-full h-full object-cover"
+                                                    />
+                                                </div>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleRemoveImage(index)}
+                                                    className="absolute -top-2 -right-2 bg-red-500 hover:bg-red-600 text-white rounded-full p-2 shadow-lg opacity-0 group-hover:opacity-100 transition-opacity"
+                                                >
+                                                    <X size={16} />
+                                                </button>
+                                                {index === 0 && (
+                                                    <div className="absolute top-2 left-2 bg-isla-primary text-white text-xs font-bold px-3 py-1 rounded-full">
+                                                        CAPA
+                                                    </div>
+                                                )}
+                                            </div>
+                                        ))}
+                                    </div>
                                 )}
                             </div>
-                        </div>
 
-                        {/* Categorias */}
-                        <div>
-                            <div className="flex justify-between items-center mb-2">
-                                <label className="block text-sm font-medium text-gray-700 dark:text-dark-text">
-                                    {t('adminPanel.categories') || 'Categorias'}
-                                </label>
-                                <button
-                                    type="button"
-                                    onClick={() => setShowNewCategoryModal(true)}
-                                    className="text-sm text-isla-primary hover:text-isla-primary-dark flex items-center space-x-1"
-                                >
-                                    <Plus size={16} />
-                                    <span>{t('adminPanel.newCategory') || 'Nova Categoria'}</span>
-                                </button>
-                            </div>
-                            <div className="max-h-40 overflow-y-auto border border-gray-300 dark:border-dark-border rounded-lg p-2">
-                                {categories.length === 0 ? (
-                                    <p className="text-sm text-gray-500 dark:text-dark-text-muted p-2">
-                                        {t('adminPanel.noCategories') || 'Nenhuma categoria disponível'}
-                                    </p>
-                                ) : (
-                                    categories.map(category => (
-                                        <label key={category.id} className="flex items-center space-x-2 p-2 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary rounded cursor-pointer">
+                            {/* Section 3: Authors & Categories */}
+                            <div className="bg-gray-50 dark:bg-dark-bg-tertiary rounded-xl p-6 border border-gray-200 dark:border-dark-border">
+                                <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-6 flex items-center">
+                                    <div className="w-8 h-8 bg-isla-primary text-white rounded-full flex items-center justify-center mr-3 text-sm font-bold">3</div>
+                                    Autores e Categorias
+                                </h3>
+
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    {/* Authors */}
+                                    <div>
+                                        <div className="flex justify-between items-center mb-3">
+                                            <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text flex items-center">
+                                                <User size={16} className="mr-2 text-isla-primary" />
+                                                Autores
+                                            </label>
+                                            <button
+                                                type="button"
+                                                onClick={() => setShowNewAuthorModal(true)}
+                                                className="text-sm text-isla-primary hover:text-isla-primary-dark flex items-center space-x-1 font-medium"
+                                            >
+                                                <Plus size={16} />
+                                                <span>Novo Autor</span>
+                                            </button>
+                                        </div>
+
+                                        {/* Search */}
+                                        <div className="relative mb-3">
+                                            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
                                             <input
-                                                type="checkbox"
-                                                checked={formData.categories.includes(category.id)}
-                                                onChange={() => handleCategoryToggle(category.id)}
-                                                className="rounded border-gray-300 text-isla-primary focus:ring-isla-primary"
+                                                type="text"
+                                                placeholder="Pesquisar autores..."
+                                                value={authorSearch}
+                                                onChange={(e) => setAuthorSearch(e.target.value)}
+                                                className="w-full pl-10 pr-4 py-2 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
                                             />
-                                            <span className="text-sm text-gray-900 dark:text-dark-text">{category.nome}</span>
-                                        </label>
-                                    ))
-                                )}
+                                        </div>
+
+                                        {/* Selected Authors Tags */}
+                                        {formData.authors.length > 0 && (
+                                            <div className="flex flex-wrap gap-2 mb-3 p-3 bg-isla-primary/5 rounded-lg border border-isla-primary/20">
+                                                {formData.authors.map(authorId => {
+                                                    const author = authors.find(a => a.id === authorId);
+                                                    return author ? (
+                                                        <span
+                                                            key={authorId}
+                                                            className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-isla-primary text-white"
+                                                        >
+                                                            {author.nome}
+                                                            <X
+                                                                size={14}
+                                                                className="ml-2 cursor-pointer hover:bg-white/20 rounded-full"
+                                                                onClick={() => handleAuthorToggle(authorId)}
+                                                            />
+                                                        </span>
+                                                    ) : null;
+                                                })}
+                                            </div>
+                                        )}
+
+                                        {/* Authors List */}
+                                        <div className="max-h-64 overflow-y-auto border-2 border-gray-300 dark:border-dark-border rounded-lg bg-white dark:bg-dark-bg-secondary">
+                                            {filteredAuthors.length === 0 ? (
+                                                <p className="text-sm text-gray-500 dark:text-dark-text-muted p-4 text-center">
+                                                    {authorSearch ? 'Nenhum autor encontrado' : 'Nenhum autor disponível'}
+                                                </p>
+                                            ) : (
+                                                filteredAuthors.map(author => (
+                                                    <label
+                                                        key={author.id}
+                                                        className="flex items-center space-x-3 p-3 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary cursor-pointer border-b border-gray-100 dark:border-dark-border last:border-0 transition-colors"
+                                                    >
+                                                        <div className="relative flex items-center justify-center">
+                                                            <input
+                                                                type="checkbox"
+                                                                checked={formData.authors.includes(author.id)}
+                                                                onChange={() => handleAuthorToggle(author.id)}
+                                                                className="w-5 h-5 rounded border-2 border-gray-300 text-isla-primary focus:ring-isla-primary focus:ring-2"
+                                                            />
+                                                        </div>
+                                                        <div className="flex-1">
+                                                            <span className="text-sm font-medium text-gray-900 dark:text-dark-text">
+                                                                {author.nome}
+                                                            </span>
+                                                            {author.bio && (
+                                                                <p className="text-xs text-gray-500 dark:text-dark-text-muted truncate">
+                                                                    {author.bio}
+                                                                </p>
+                                                            )}
+                                                        </div>
+                                                    </label>
+                                                ))
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    {/* Categories */}
+                                    <div>
+                                        <div className="flex justify-between items-center mb-3">
+                                            <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text flex items-center">
+                                                <Tag size={16} className="mr-2 text-isla-primary" />
+                                                Categorias
+                                            </label>
+                                            <button
+                                                type="button"
+                                                onClick={() => setShowNewCategoryModal(true)}
+                                                className="text-sm text-isla-primary hover:text-isla-primary-dark flex items-center space-x-1 font-medium"
+                                            >
+                                                <Plus size={16} />
+                                                <span>Nova Categoria</span>
+                                            </button>
+                                        </div>
+
+                                        {/* Search */}
+                                        <div className="relative mb-3">
+                                            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
+                                            <input
+                                                type="text"
+                                                placeholder="Pesquisar categorias..."
+                                                value={categorySearch}
+                                                onChange={(e) => setCategorySearch(e.target.value)}
+                                                className="w-full pl-10 pr-4 py-2 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
+                                            />
+                                        </div>
+
+                                        {/* Selected Categories Tags */}
+                                        {formData.categories.length > 0 && (
+                                            <div className="flex flex-wrap gap-2 mb-3 p-3 bg-isla-primary/5 rounded-lg border border-isla-primary/20">
+                                                {formData.categories.map(categoryId => {
+                                                    const category = categories.find(c => c.id === categoryId);
+                                                    return category ? (
+                                                        <span
+                                                            key={categoryId}
+                                                            className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-isla-primary text-white"
+                                                        >
+                                                            {category.nome}
+                                                            <X
+                                                                size={14}
+                                                                className="ml-2 cursor-pointer hover:bg-white/20 rounded-full"
+                                                                onClick={() => handleCategoryToggle(categoryId)}
+                                                            />
+                                                        </span>
+                                                    ) : null;
+                                                })}
+                                            </div>
+                                        )}
+
+                                        {/* Categories List */}
+                                        <div className="max-h-64 overflow-y-auto border-2 border-gray-300 dark:border-dark-border rounded-lg bg-white dark:bg-dark-bg-secondary">
+                                            {filteredCategories.length === 0 ? (
+                                                <p className="text-sm text-gray-500 dark:text-dark-text-muted p-4 text-center">
+                                                    {categorySearch ? 'Nenhuma categoria encontrada' : 'Nenhuma categoria disponível'}
+                                                </p>
+                                            ) : (
+                                                filteredCategories.map(category => (
+                                                    <label
+                                                        key={category.id}
+                                                        className="flex items-center space-x-3 p-3 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary cursor-pointer border-b border-gray-100 dark:border-dark-border last:border-0 transition-colors"
+                                                    >
+                                                        <div className="relative flex items-center justify-center">
+                                                            <input
+                                                                type="checkbox"
+                                                                checked={formData.categories.includes(category.id)}
+                                                                onChange={() => handleCategoryToggle(category.id)}
+                                                                className="w-5 h-5 rounded border-2 border-gray-300 text-isla-primary focus:ring-isla-primary focus:ring-2"
+                                                            />
+                                                        </div>
+                                                        <div className="flex-1">
+                                                            <span className="text-sm font-medium text-gray-900 dark:text-dark-text">
+                                                                {category.nome}
+                                                            </span>
+                                                            {category.descricao && (
+                                                                <p className="text-xs text-gray-500 dark:text-dark-text-muted truncate">
+                                                                    {category.descricao}
+                                                                </p>
+                                                            )}
+                                                        </div>
+                                                    </label>
+                                                ))
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
 
-                        {/* Botões */}
-                        <div className="flex justify-end space-x-3 pt-4">
+                        {/* Footer Actions */}
+                        <div className="sticky bottom-0 bg-white dark:bg-dark-bg-secondary border-t border-gray-200 dark:border-dark-border px-8 py-6 flex justify-end space-x-4">
                             <button
                                 type="button"
                                 onClick={handleClose}
-                                className="px-6 py-2 bg-gray-200 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded-lg hover:bg-gray-300 dark:hover:bg-dark-bg transition-colors"
+                                className="px-6 py-3 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded-xl hover:bg-gray-200 dark:hover:bg-dark-bg font-medium transition-colors"
                             >
-                                {t('common.cancel') || 'Cancelar'}
+                                Cancelar
                             </button>
                             <button
                                 type="submit"
                                 disabled={isSubmitting}
-                                className="px-6 py-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark disabled:opacity-50 transition-colors"
+                                className="px-8 py-3 bg-isla-primary dark:bg-isla-primary text-white dark:text-white rounded-xl hover:bg-isla-primary-dark dark:hover:bg-isla-primary-dark hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed font-semibold transition-all flex items-center space-x-2"
                             >
-                                {isSubmitting ? (t('adminPanel.creating') || 'Criando...') : (t('adminPanel.create') || 'Criar')}
+                                {isSubmitting ? (
+                                    <>
+                                        <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                                        <span>A Criar...</span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <Check size={20} />
+                                        <span>Criar Recurso</span>
+                                    </>
+                                )}
                             </button>
                         </div>
                     </form>
@@ -642,7 +821,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
 // Modal para criar nova categoria
 interface NewCategoryModalProps {
     onClose: () => void;
-    onSuccess: () => void;
+    onSuccess: (newCategoryId?: number) => void;
     announce: (message: string) => void;
 }
 
@@ -679,8 +858,9 @@ const NewCategoryModal: React.FC<NewCategoryModalProps> = ({ onClose, onSuccess,
                 throw new Error('Erro ao criar categoria');
             }
 
+            const result = await response.json();
             announce(t('adminPanel.categoryCreated') || 'Categoria criada com sucesso!');
-            onSuccess();
+            onSuccess(result.categoryId || result.id);
         } catch (error) {
             console.error('Erro ao criar categoria:', error);
             announce('Erro ao criar categoria');
@@ -690,57 +870,74 @@ const NewCategoryModal: React.FC<NewCategoryModalProps> = ({ onClose, onSuccess,
     };
 
     return (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[60]">
-            <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-xl max-w-md w-full mx-4">
-                <div className="border-b border-gray-200 dark:border-dark-border px-6 py-4 flex justify-between items-center">
-                    <h3 className="text-xl font-bold text-gray-900 dark:text-dark-text">
-                        {t('adminPanel.newCategory') || 'Nova Categoria'}
-                    </h3>
-                    <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
+        <div className="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-[60]">
+            <div className="bg-white dark:bg-dark-bg-secondary rounded-2xl shadow-2xl max-w-md w-full mx-4">
+                <div className="relative px-6 pt-6 pb-6 border-b border-gray-100 dark:border-dark-border">
+                    <button
+                        onClick={onClose}
+                        className="absolute top-4 right-4 p-2 text-gray-400 dark:text-dark-text-muted hover:text-gray-600 dark:hover:text-dark-text hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary/50 transition-colors"
+                        aria-label="Fechar"
+                    >
                         <X size={20} />
                     </button>
+
+                    <div className="flex items-start gap-4">
+                        <div className="w-12 h-12 bg-gradient-to-br from-isla-primary to-isla-primary-dark rounded-xl flex items-center justify-center shadow-lg flex-shrink-0">
+                            <Tag size={24} className="text-white" />
+                        </div>
+                        <div className="flex-1 pt-1">
+                            <h3 className="text-xl font-bold text-gray-900 dark:text-dark-text mb-1">
+                                Nova Categoria
+                            </h3>
+                            <p className="text-sm text-gray-500 dark:text-dark-text-secondary">
+                                Adicione uma nova categoria ao sistema
+                            </p>
+                        </div>
+                    </div>
                 </div>
 
                 <form onSubmit={handleSubmit} className="p-6 space-y-4">
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-2">
-                            {t('adminPanel.categoryName') || 'Nome'} *
+                        <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
+                            Nome da Categoria *
                         </label>
                         <input
                             type="text"
                             value={formData.nome}
                             onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
-                            className="w-full px-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
+                            className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
+                            placeholder="Ex: Ficção Científica"
                             required
                         />
                     </div>
 
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-2">
-                            {t('adminPanel.categoryDescription') || 'Descrição'}
+                        <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
+                            Descrição
                         </label>
                         <textarea
                             value={formData.descricao}
                             onChange={(e) => setFormData({ ...formData, descricao: e.target.value })}
                             rows={3}
-                            className="w-full px-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
+                            className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all resize-none"
+                            placeholder="Breve descrição da categoria (opcional)"
                         />
                     </div>
 
-                    <div className="flex justify-end space-x-3">
+                    <div className="flex justify-end space-x-3 pt-4">
                         <button
                             type="button"
                             onClick={onClose}
-                            className="px-4 py-2 bg-gray-200 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded-lg hover:bg-gray-300"
+                            className="px-6 py-3 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded-xl hover:bg-gray-200 dark:hover:bg-dark-bg font-medium transition-colors"
                         >
-                            {t('common.cancel') || 'Cancelar'}
+                            Cancelar
                         </button>
                         <button
                             type="submit"
                             disabled={isSubmitting}
-                            className="px-4 py-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark disabled:opacity-50"
+                            className="px-6 py-3 bg-isla-primary dark:bg-isla-primary text-white dark:text-white rounded-xl hover:bg-isla-primary-dark dark:hover:bg-isla-primary-dark hover:shadow-lg disabled:opacity-50 font-semibold transition-all"
                         >
-                            {isSubmitting ? (t('adminPanel.creating') || 'Criando...') : (t('adminPanel.create') || 'Criar')}
+                            {isSubmitting ? 'A Criar...' : 'Criar Categoria'}
                         </button>
                     </div>
                 </form>
@@ -752,7 +949,7 @@ const NewCategoryModal: React.FC<NewCategoryModalProps> = ({ onClose, onSuccess,
 // Modal para criar novo autor
 interface NewAuthorModalProps {
     onClose: () => void;
-    onSuccess: () => void;
+    onSuccess: (newAuthorId?: number) => void;
     announce: (message: string) => void;
 }
 
@@ -789,8 +986,9 @@ const NewAuthorModal: React.FC<NewAuthorModalProps> = ({ onClose, onSuccess, ann
                 throw new Error('Erro ao criar autor');
             }
 
+            const result = await response.json();
             announce(t('adminPanel.authorCreated') || 'Autor criado com sucesso!');
-            onSuccess();
+            onSuccess(result.authorId || result.id);
         } catch (error) {
             console.error('Erro ao criar autor:', error);
             announce('Erro ao criar autor');
@@ -800,57 +998,74 @@ const NewAuthorModal: React.FC<NewAuthorModalProps> = ({ onClose, onSuccess, ann
     };
 
     return (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[60]">
-            <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-xl max-w-md w-full mx-4">
-                <div className="border-b border-gray-200 dark:border-dark-border px-6 py-4 flex justify-between items-center">
-                    <h3 className="text-xl font-bold text-gray-900 dark:text-dark-text">
-                        {t('adminPanel.newAuthor') || 'Novo Autor'}
-                    </h3>
-                    <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
+        <div className="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-[60]">
+            <div className="bg-white dark:bg-dark-bg-secondary rounded-2xl shadow-2xl max-w-md w-full mx-4">
+                <div className="relative px-6 pt-6 pb-6 border-b border-gray-100 dark:border-dark-border">
+                    <button
+                        onClick={onClose}
+                        className="absolute top-4 right-4 p-2 text-gray-400 dark:text-dark-text-muted hover:text-gray-600 dark:hover:text-dark-text hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary/50 transition-colors"
+                        aria-label="Fechar"
+                    >
                         <X size={20} />
                     </button>
+
+                    <div className="flex items-start gap-4">
+                        <div className="w-12 h-12 bg-gradient-to-br from-isla-primary to-isla-primary-dark rounded-xl flex items-center justify-center shadow-lg flex-shrink-0">
+                            <User size={24} className="text-white" />
+                        </div>
+                        <div className="flex-1 pt-1">
+                            <h3 className="text-xl font-bold text-gray-900 dark:text-dark-text mb-1">
+                                Novo Autor
+                            </h3>
+                            <p className="text-sm text-gray-500 dark:text-dark-text-secondary">
+                                Adicione um novo autor ao sistema
+                            </p>
+                        </div>
+                    </div>
                 </div>
 
                 <form onSubmit={handleSubmit} className="p-6 space-y-4">
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-2">
-                            {t('adminPanel.authorName') || 'Nome'} *
+                        <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
+                            Nome do Autor *
                         </label>
                         <input
                             type="text"
                             value={formData.nome}
                             onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
-                            className="w-full px-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
+                            className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
+                            placeholder="Ex: Isaac Asimov"
                             required
                         />
                     </div>
 
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-2">
-                            {t('adminPanel.authorBio') || 'Biografia'}
+                        <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
+                            Biografia
                         </label>
                         <textarea
                             value={formData.bio}
                             onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
                             rows={3}
-                            className="w-full px-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
+                            className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all resize-none"
+                            placeholder="Breve biografia do autor (opcional)"
                         />
                     </div>
 
-                    <div className="flex justify-end space-x-3">
+                    <div className="flex justify-end space-x-3 pt-4">
                         <button
                             type="button"
                             onClick={onClose}
-                            className="px-4 py-2 bg-gray-200 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded-lg hover:bg-gray-300"
+                            className="px-6 py-3 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded-xl hover:bg-gray-200 dark:hover:bg-dark-bg font-medium transition-colors"
                         >
-                            {t('common.cancel') || 'Cancelar'}
+                            Cancelar
                         </button>
                         <button
                             type="submit"
                             disabled={isSubmitting}
-                            className="px-4 py-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark disabled:opacity-50"
+                            className="px-6 py-3 bg-isla-primary dark:bg-isla-primary text-white dark:text-white rounded-xl hover:bg-isla-primary-dark dark:hover:bg-isla-primary-dark hover:shadow-lg disabled:opacity-50 font-semibold transition-all"
                         >
-                            {isSubmitting ? (t('adminPanel.creating') || 'Criando...') : (t('adminPanel.create') || 'Criar')}
+                            {isSubmitting ? 'A Criar...' : 'Criar Autor'}
                         </button>
                     </div>
                 </form>

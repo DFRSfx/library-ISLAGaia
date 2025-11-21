@@ -36,3 +36,6 @@ isla-gaia-backend/uploads/capas/*
 *.sw?
 
 isla-gaia-backend/.env
+.claude/settings.local.json
+.claude/settings.local.json
+/.claude

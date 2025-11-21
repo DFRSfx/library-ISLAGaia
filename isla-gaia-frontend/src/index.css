@@ -460,16 +460,16 @@ input[type="radio"]:focus {
 }
 
 /* Button hover effects */
-button:hover:not(:disabled):not(.text-isla-primary):not(.text-isla-accent):not(.breadcrumb button) {
+button:hover:not(:disabled):not(.text-isla-primary):not(.text-isla-accent):not(.breadcrumb button):not(.bg-isla-primary) {
   transform: translateY(-1px);
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
 }
 
-.dark button:hover:not(:disabled):not(.text-isla-primary):not(.text-isla-accent):not(.breadcrumb button) {
+.dark button:hover:not(:disabled):not(.text-isla-primary):not(.text-isla-accent):not(.breadcrumb button):not(.bg-isla-primary) {
   box-shadow: 0 4px 8px var(--shadow-color);
 }
 
-button:active:not(:disabled):not(.text-isla-primary):not(.text-isla-accent):not(.breadcrumb button) {
+button:active:not(:disabled):not(.text-isla-primary):not(.text-isla-accent):not(.breadcrumb button):not(.bg-isla-primary) {
   transform: translateY(0);
 }
 
