@@ -235,7 +235,7 @@ export const HelpPage: React.FC = () => {
         </div>
 
         {/* FAQ Section - More institutional */}
-        <div className="bg-white dark:bg-dark-bg-secondary rounded-xl shadow-lg dark:shadow-isla-primary/10 border border-gray-200 dark:border-dark-border overflow-hidden mb-6 sm:mb-8">
+        <div id="faq" className="bg-white dark:bg-dark-bg-secondary rounded-xl shadow-lg dark:shadow-isla-primary/10 border border-gray-200 dark:border-dark-border overflow-hidden mb-6 sm:mb-8 scroll-mt-20">
           <div className="bg-gradient-to-r from-gray-50 to-gray-100 dark:from-dark-bg dark:to-dark-bg-tertiary border-b-2 border-gray-200 dark:border-isla-primary/20 px-6 sm:px-8 py-5 sm:py-6">
             <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-900 dark:text-dark-text flex items-center gap-3">
               <div className="flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 bg-isla-primary/10 dark:bg-isla-primary/20 rounded-lg flex items-center justify-center shadow-sm dark:shadow-md dark:shadow-isla-primary/30">
@@ -291,7 +291,7 @@ export const HelpPage: React.FC = () => {
         </div>
 
         {/* Contact Section - More institutional and detailed */}
-        <div id="contact-section" className="bg-gradient-to-br from-isla-primary/10 via-isla-accent/5 to-isla-primary/10 dark:from-isla-primary/20 dark:via-isla-accent/10 dark:to-isla-primary/20 rounded-xl sm:rounded-2xl border-2 border-isla-primary/30 dark:border-isla-primary/40 overflow-hidden shadow-xl dark:shadow-isla-primary/20">
+        <div id="contacto" className="bg-gradient-to-br from-isla-primary/10 via-isla-accent/5 to-isla-primary/10 dark:from-isla-primary/20 dark:via-isla-accent/10 dark:to-isla-primary/20 rounded-xl sm:rounded-2xl border-2 border-isla-primary/30 dark:border-isla-primary/40 overflow-hidden shadow-xl dark:shadow-isla-primary/20 scroll-mt-20">
           <div className="bg-gradient-to-r from-isla-primary/5 to-isla-accent/5 dark:from-isla-primary/15 dark:to-isla-accent/15 border-b-2 border-isla-primary/20 dark:border-isla-primary/30 px-6 sm:px-8 py-5 sm:py-6">
             <h3 className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-900 dark:text-dark-text flex items-center gap-3">
               <div className="flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 bg-isla-primary/20 dark:bg-isla-primary/30 rounded-lg flex items-center justify-center shadow-sm dark:shadow-md dark:shadow-isla-primary/30">

@@ -96,9 +96,23 @@ export const Footer: React.FC = () => {
             </h3>
             <nav aria-label="Informações de suporte">
               <ul className="space-y-2.5 text-sm mb-6">
-                <li><a href="#" className="text-white/90 hover:text-isla-accent hover:underline transition-all inline-block">Ajuda e FAQ</a></li>
+                <li>
+                  <Link
+                    to="/ajuda#faq"
+                    className="text-white/90 hover:text-isla-accent hover:underline transition-all inline-block"
+                  >
+                    Ajuda e FAQ
+                  </Link>
+                </li>
                 <li><a href="#" className="text-white/90 hover:text-isla-accent hover:underline transition-all inline-block">Declaração de Acessibilidade</a></li>
-                <li><a href="#" className="text-white/90 hover:text-isla-accent hover:underline transition-all inline-block">Contactos</a></li>
+                <li>
+                  <Link
+                    to="/ajuda#contacto"
+                    className="text-white/90 hover:text-isla-accent hover:underline transition-all inline-block"
+                  >
+                    Contactos
+                  </Link>
+                </li>
               </ul>
             </nav>
 
