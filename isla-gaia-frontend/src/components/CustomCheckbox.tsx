@@ -3,6 +3,7 @@ import { Check } from 'lucide-react';
 
 interface CustomCheckboxProps {
     id?: string;
+    name?: string;
     checked: boolean;
     onChange: (checked: boolean) => void;
     label?: string;
@@ -13,6 +14,7 @@ interface CustomCheckboxProps {
 
 export const CustomCheckbox: React.FC<CustomCheckboxProps> = ({
     id,
+    name,
     checked,
     onChange,
     label,
@@ -35,6 +37,7 @@ export const CustomCheckbox: React.FC<CustomCheckboxProps> = ({
                 <input
                     type="checkbox"
                     id={id}
+                    name={name || id}
                     checked={checked}
                     onChange={(e) => onChange(e.target.checked)}
                     disabled={disabled}

@@ -27,7 +27,7 @@ const requireAdminOrLibrarian = (req, res, next) => {
 };
 
 // Dashboard - Estatísticas gerais
-router.get('/dashboard', authenticateToken, requireAdmin, async (req, res) => {
+router.get('/dashboard', authenticateToken, requireAdminOrLibrarian, async (req, res) => {
     try {
         // Contar utilizadores por tipo
         const [userStatsRows] = await db.query(`
@@ -39,9 +39,8 @@ router.get('/dashboard', authenticateToken, requireAdmin, async (req, res) => {
 
         const users = {
             student: 0,
-            teacher: 0,
-            researcher: 0,
-            staff: 0,
+            professor: 0,
+            librarian: 0,
             admin: 0
         };
 
@@ -65,9 +64,7 @@ router.get('/dashboard', authenticateToken, requireAdmin, async (req, res) => {
             book: 0,
             article: 0,
             thesis: 0,
-            ebook: 0,
-            multimedia: 0,
-            document: 0
+            ebook: 0
         };
 
         resourceStatsRows.forEach(row => {
@@ -254,7 +251,7 @@ router.get('/statistics/top-requested-books', authenticateToken, requireAdminOrL
 });
 
 // Listar utilizadores com paginação e filtros
-router.get('/users', authenticateToken, requireAdmin, [
+router.get('/users', authenticateToken, requireAdminOrLibrarian, [
     query('page').optional().isInt({ min: 1 }),
     query('limit').optional().isInt({ min: 1, max: 100 }),
     query('search').optional().trim(),
@@ -330,7 +327,7 @@ router.get('/users', authenticateToken, requireAdmin, [
 });
 
 // Criar novo utilizador
-router.post('/users', authenticateToken, requireAdmin, [
+router.post('/users', authenticateToken, requireAdminOrLibrarian, [
     body('email').isEmail().normalizeEmail({ gmail_remove_dots: false }),
     body('password').isLength({ min: 6 }),
     body('first_name').trim().notEmpty(),
@@ -425,7 +422,7 @@ router.post('/users', authenticateToken, requireAdmin, [
 });
 
 // Atualizar utilizador (aceita numero_interno ou id)
-router.put('/users/:identifier', authenticateToken, requireAdmin, [
+router.put('/users/:identifier', authenticateToken, requireAdminOrLibrarian, [
     body('email').optional().isEmail(),
     body('nome').optional().trim(),
     body('role').optional().isIn(['STUDENT', 'LIBRARIAN', 'ADMIN']),
@@ -536,7 +533,7 @@ router.put('/users/:identifier', authenticateToken, requireAdmin, [
 });
 
 // Enviar email de recuperação de senha (aceita numero_interno ou id)
-router.post('/users/:identifier/reset-password', authenticateToken, requireAdmin, async (req, res) => {
+router.post('/users/:identifier/reset-password', authenticateToken, requireAdminOrLibrarian, async (req, res) => {
     try {
         const identifier = req.params.identifier;
         const { language = 'pt' } = req.body;

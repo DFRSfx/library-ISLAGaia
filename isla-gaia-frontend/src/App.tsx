@@ -9,6 +9,10 @@ import { AreaPageWrapper } from './pages/AreaPageWrapper';
 import { BasesDadosPage } from './pages/BasesDadosPage';
 import { AjudaPage } from './pages/AjudaPage';
 import { RecuperarSenhaPage } from './pages/RecuperarSenhaPage';
+import { TermosCondicoesPage } from './pages/TermosCondicoesPage';
+import { PoliticaPrivacidadePage } from './pages/PoliticaPrivacidadePage';
+import { PoliticaCookiesPage } from './pages/PoliticaCookiesPage';
+import { MapaSitePage } from './pages/MapaSitePage';
 import { FavoritesProvider } from './contexts/FavoritesContext';
 import { useLanguage } from './contexts/LanguageContext';
 import { ROUTES } from './routes';
@@ -234,6 +238,10 @@ function AppContent() {
           <Route path={ROUTES.BASES_DADOS} element={<BasesDadosPage />} />
           <Route path={ROUTES.AJUDA} element={<AjudaPage />} />
           <Route path={ROUTES.RECUPERAR_SENHA} element={<RecuperarSenhaPage />} />
+          <Route path={ROUTES.TERMOS_CONDICOES} element={<TermosCondicoesPage />} />
+          <Route path={ROUTES.POLITICA_PRIVACIDADE} element={<PoliticaPrivacidadePage />} />
+          <Route path={ROUTES.POLITICA_COOKIES} element={<PoliticaCookiesPage />} />
+          <Route path={ROUTES.MAPA_SITE} element={<MapaSitePage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

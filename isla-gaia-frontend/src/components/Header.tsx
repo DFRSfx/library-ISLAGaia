@@ -209,10 +209,10 @@ export const Header: React.FC<HeaderProps> = ({
                 <Link
                   to="/perfil"
                   onClick={() => announce('Navegando para perfil do utilizador')}
-                  className="flex items-center space-x-3 px-3 py-2 hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary transition-colors group"
+                  className="flex items-center space-x-3 px-3 py-2 hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary transition-all duration-300 group border-2 border-gray-200 dark:border-dark-bg-tertiary hover:border-isla-primary dark:hover:border-isla-accent shadow-sm hover:shadow-md"
                   aria-label={t('header.profile')}
                 >
-                  <div className="w-8 h-8 rounded-full overflow-hidden bg-isla-primary flex items-center justify-center flex-shrink-0">
+                  <div className="w-8 h-8 rounded-full overflow-hidden bg-isla-primary flex items-center justify-center flex-shrink-0 ring-2 ring-white dark:ring-dark-bg-secondary group-hover:ring-isla-primary dark:group-hover:ring-isla-accent transition-all duration-300">
                     {user.profile_img ? (
                       <img
                         src={user.profile_img}
@@ -229,15 +229,18 @@ export const Header: React.FC<HeaderProps> = ({
                   </div>
                 </Link>
 
-                {/* Admin Panel Button - Only visible for admins */}
-                {user.accountType === 'ADMIN' && (
+                {/* Admin Panel Button - Only visible for admins and librarians */}
+                {(user.role?.toUpperCase() === 'ADMIN' || user.role?.toUpperCase() === 'LIBRARIAN') && (
                   <Link
                     to="/admin"
                     onClick={() => announce('Navegando para painel de administração')}
-                    className="p-3 text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary transition-colors"
+                    className="relative flex items-center space-x-2 px-4 py-2 text-gray-600 dark:text-dark-text-secondary hover:text-white hover:bg-isla-primary dark:hover:bg-isla-accent rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary dark:focus:ring-isla-accent transition-all duration-300 group shadow-sm hover:shadow-lg border-2 border-gray-200 dark:border-dark-bg-tertiary hover:border-isla-primary dark:hover:border-isla-accent"
                     aria-label={t('header.admin')}
+                    title="Painel de Administração"
                   >
-                    <Shield size={20} />
+                    <Shield size={20} className="relative z-10 group-hover:animate-pulse flex-shrink-0" />
+                    <span className="text-sm font-medium relative z-10 whitespace-nowrap">{t('header.admin') || 'Painel Admin'}</span>
+                    <span className="absolute inset-0 bg-gradient-to-r from-isla-primary/10 to-isla-accent/10 dark:from-isla-accent/10 dark:to-isla-primary/10 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-300"></span>
                   </Link>
                 )}
 
@@ -500,17 +503,20 @@ export const Header: React.FC<HeaderProps> = ({
                         </div>
 
                         {/* Admin Panel Button */}
-                        {user.accountType === 'ADMIN' && (
+                        {(user.role?.toUpperCase() === 'ADMIN' || user.role?.toUpperCase() === 'LIBRARIAN') && (
                           <Link
                             to="/admin"
                             onClick={() => {
                               setIsMobileMenuOpen(false);
                               announce('Navegando para painel de administração');
                             }}
-                            className="w-full flex items-center space-x-3 p-3 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary rounded-lg transition-colors text-gray-700 dark:text-dark-text"
+                            className="w-full flex items-center space-x-3 p-4 hover:bg-isla-primary/10 dark:hover:bg-isla-accent/10 rounded-lg transition-all duration-300 text-isla-primary dark:text-isla-accent font-medium border-2 border-isla-primary/20 dark:border-isla-accent/20 hover:border-isla-primary dark:hover:border-isla-accent group"
                           >
-                            <Shield size={18} />
-                            <span className="text-sm font-medium">{t('header.admin') || 'Painel Admin'}</span>
+                            <Shield size={20} className="group-hover:scale-110 transition-transform duration-300" />
+                            <span className="text-sm">{t('header.admin') || 'Painel Admin'}</span>
+                            <span className="ml-auto text-xs bg-isla-primary/10 dark:bg-isla-accent/10 px-2 py-1 rounded-full">
+                              {user.role?.toUpperCase() === 'ADMIN' ? 'Admin' : 'Bibliotecário'}
+                            </span>
                           </Link>
                         )}
 

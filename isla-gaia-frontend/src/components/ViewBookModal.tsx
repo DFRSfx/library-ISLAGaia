@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Book, ChevronLeft, ChevronRight, BookOpen, FileText, GraduationCap, Monitor, Calendar, Globe, FileEdit, Package, User, Tag, Info } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 
 interface BookItem {
     id: number;
@@ -31,6 +32,7 @@ interface ViewBookModalProps {
 
 export const ViewBookModal: React.FC<ViewBookModalProps> = ({ isOpen, onClose, book }) => {
     const { t } = useLanguage();
+    useLockBodyScroll(isOpen);
     const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
     const translateCategory = (category: string): string => {

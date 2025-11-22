@@ -133,7 +133,7 @@ export const Layout: React.FC<LayoutProps> = ({
       />
 
       <main className="flex-grow bg-gray-50 dark:bg-dark-bg" role="main">
-        <Outlet context={{ user, announce }} />
+        <Outlet context={{ user, setUser, announce }} />
       </main>
 
       <Footer />

@@ -35,17 +35,15 @@ interface AdminPanelProps {
 interface DashboardStats {
     users: {
         student: number;
-        teacher: number;
-        researcher: number;
-        staff: number;
+        professor: number;
+        librarian: number;
         admin: number;
     };
     resources: {
         book: number;
         article: number;
         thesis: number;
-        multimedia: number;
-        document: number;
+        ebook: number;
     };
     activeLoans: number;
     overdueLoans: number;
@@ -191,8 +189,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
         };
     };
 
-    // Check if user is admin
-    if (user?.accountType !== 'ADMIN' && user?.role !== 'ADMIN') {
+    // Check if user is admin or librarian
+    const isAdminOrLibrarian =
+        user?.accountType?.toUpperCase() === 'ADMIN' ||
+        user?.accountType?.toUpperCase() === 'LIBRARIAN' ||
+        user?.role?.toUpperCase() === 'ADMIN' ||
+        user?.role?.toUpperCase() === 'LIBRARIAN';
+
+    if (!isAdminOrLibrarian) {
         return (
             <div className="container mx-auto px-4 py-8">
                 <div className="text-center bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-12">
@@ -527,9 +531,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
     const getAccountTypeLabel = (type: string) => {
         const upperType = type?.toUpperCase();
         switch (upperType) {
-            case 'STUDENT': return t('accountType.student');
-            case 'LIBRARIAN': return t('accountType.librarian') || 'Bibliotecário';
-            case 'ADMIN': return t('accountType.admin');
+            case 'STUDENT': return t('accountType.student') || 'Estudante';
+            case 'PROFESSOR':
+            case 'TEACHER': return t('accountType.professor') || 'Professor';
+            case 'LIBRARIAN':
+            case 'STAFF': return t('accountType.librarian') || 'Bibliotecário';
+            case 'ADMIN': return t('accountType.admin') || 'Administrador';
             default: return type;
         }
     };
@@ -775,16 +782,18 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                     {t('adminPanel.usersByType')}
                                 </h3>
                                 <div className="space-y-3">
-                                    {Object.entries(stats.users).map(([type, count]) => (
-                                        <div key={type} className="flex justify-between items-center">
-                                            <span className="text-sm text-gray-600 dark:text-dark-text-secondary">
-                                                {getAccountTypeLabel(type)}
-                                            </span>
-                                            <span className="text-sm font-medium text-gray-900 dark:text-dark-text">
-                                                {count}
-                                            </span>
-                                        </div>
-                                    ))}
+                                    {Object.entries(stats.users)
+                                        .filter(([type, count]) => count > 0)
+                                        .map(([type, count]) => (
+                                            <div key={type} className="flex justify-between items-center">
+                                                <span className="text-sm text-gray-600 dark:text-dark-text-secondary">
+                                                    {getAccountTypeLabel(type)}
+                                                </span>
+                                                <span className="text-sm font-medium text-gray-900 dark:text-dark-text">
+                                                    {count}
+                                                </span>
+                                            </div>
+                                        ))}
                                 </div>
                             </div>
 
@@ -793,20 +802,22 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                     {t('adminPanel.resourcesByType')}
                                 </h3>
                                 <div className="space-y-3">
-                                    {Object.entries(stats.resources).map(([type, count]) => (
-                                        <div key={type} className="flex justify-between items-center">
-                                            <span className="text-sm text-gray-600 dark:text-dark-text-secondary">
-                                                {type === 'book' ? t('adminPanel.books') :
-                                                    type === 'article' ? t('adminPanel.articles') :
-                                                        type === 'thesis' ? t('adminPanel.theses') :
-                                                            type === 'multimedia' ? t('adminPanel.multimedia') :
-                                                                t('adminPanel.documents')}
-                                            </span>
-                                            <span className="text-sm font-medium text-gray-900 dark:text-dark-text">
-                                                {count}
-                                            </span>
-                                        </div>
-                                    ))}
+                                    {Object.entries(stats.resources)
+                                        .filter(([type, count]) => count > 0)
+                                        .map(([type, count]) => (
+                                            <div key={type} className="flex justify-between items-center">
+                                                <span className="text-sm text-gray-600 dark:text-dark-text-secondary">
+                                                    {type.toLowerCase() === 'book' ? 'Livros' :
+                                                        type.toLowerCase() === 'article' ? 'Artigos' :
+                                                            type.toLowerCase() === 'thesis' ? 'Teses' :
+                                                                type.toLowerCase() === 'ebook' ? 'E-books' :
+                                                                    type}
+                                                </span>
+                                                <span className="text-sm font-medium text-gray-900 dark:text-dark-text">
+                                                    {count}
+                                                </span>
+                                            </div>
+                                        ))}
                                 </div>
                             </div>
                         </div>
@@ -1031,7 +1042,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                     </div>
 
                     {/* Users Grid View */}
-                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 items-start">
                         {users.map((user) => {
                             const isDropdownOpen = expandedUserIds.has(user.id);
                             const studentType = getUserTypeFromNumero(user.numero_estudante);

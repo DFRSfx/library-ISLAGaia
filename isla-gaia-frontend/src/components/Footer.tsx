@@ -1,6 +1,8 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { Mail, Phone, MapPin, Facebook, Instagram, Linkedin, Building2, GraduationCap, Award } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
+import { ROUTES } from '../routes';
 
 function getDate() {
   const today = new Date();
@@ -10,7 +12,7 @@ export const Footer: React.FC = () => {
   const { t } = useLanguage();
 
   return (
-    <footer className="footer bg-gradient-to-br from-isla-primary via-isla-primary to-isla-secondary text-white mt-16" role="contentinfo">
+    <footer className="footer bg-gradient-to-br from-isla-primary to-isla-secondary dark:from-isla-secondary dark:via-[#3d1520] dark:to-isla-secondary text-white mt-16" role="contentinfo">
       <div className="container mx-auto px-4 py-12">
         {/* Main Footer Content */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 mb-8">
@@ -52,7 +54,15 @@ export const Footer: React.FC = () => {
             </h3>
             <nav aria-label="Serviços da biblioteca">
               <ul className="space-y-2.5 text-sm">
-                <li><a href="#" className="text-white/90 hover:text-isla-accent hover:underline transition-all inline-block">Catálogo Digital</a></li>
+                <li>
+                  <Link
+                    to={ROUTES.CATALOGO}
+                    onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                    className="text-white/90 hover:text-isla-accent hover:underline transition-all inline-block"
+                  >
+                    Catálogo Digital
+                  </Link>
+                </li>
                 <li><a href="#" className="text-white/90 hover:text-isla-accent hover:underline transition-all inline-block">Empréstimo Domiciliário</a></li>
                 <li><a href="#" className="text-white/90 hover:text-isla-accent hover:underline transition-all inline-block">Recursos Eletrónicos</a></li>
                 <li><a href="#" className="text-white/90 hover:text-isla-accent hover:underline transition-all inline-block">Apoio à Investigação</a></li>
@@ -127,15 +137,39 @@ export const Footer: React.FC = () => {
         <div className="space-y-4">
           {/* Legal Links */}
           <div className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm">
-            <a href="#" className="text-white/80 hover:text-isla-accent hover:underline transition-colors">{t('footer.privacy')}</a>
+            <Link
+              to={ROUTES.POLITICA_PRIVACIDADE}
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              className="text-white/80 hover:text-isla-accent hover:underline transition-colors"
+            >
+              {t('footer.privacy')}
+            </Link>
             <span className="text-white/40 hidden sm:inline">|</span>
-            <a href="#" className="text-white/80 hover:text-isla-accent hover:underline transition-colors">{t('footer.terms')}</a>
+            <Link
+              to={ROUTES.TERMOS_CONDICOES}
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              className="text-white/80 hover:text-isla-accent hover:underline transition-colors"
+            >
+              {t('footer.terms')}
+            </Link>
             <span className="text-white/40 hidden sm:inline">|</span>
-            <a href="#" className="text-white/80 hover:text-isla-accent hover:underline transition-colors">{t('footer.cookies')}</a>
+            <Link
+              to={ROUTES.POLITICA_COOKIES}
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              className="text-white/80 hover:text-isla-accent hover:underline transition-colors"
+            >
+              {t('footer.cookies')}
+            </Link>
             <span className="text-white/40 hidden sm:inline">|</span>
             <a href="https://www.livroreclamacoes.pt/Inicio/" target="_blank" rel="noopener noreferrer" className="text-white/80 hover:text-isla-accent hover:underline transition-colors">{t('footer.complaintsBook')}</a>
             <span className="text-white/40 hidden sm:inline">|</span>
-            <a href="#" className="text-white/80 hover:text-isla-accent hover:underline transition-colors">{t('footer.sitemap')}</a>
+            <Link
+              to={ROUTES.MAPA_SITE}
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              className="text-white/80 hover:text-isla-accent hover:underline transition-colors"
+            >
+              {t('footer.sitemap')}
+            </Link>
           </div>
 
           {/* Copyright */}

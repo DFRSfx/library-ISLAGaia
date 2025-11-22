@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, User, Mail, Phone, GraduationCap } from 'lucide-react';
+import { X, User, Mail, Phone, GraduationCap, Check, UserCog } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import toast from 'react-hot-toast';
 
@@ -99,189 +99,213 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, onClose, o
     if (!isOpen || !user) return null;
 
     return (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
+            <div className="bg-white dark:bg-dark-bg-secondary rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-hidden flex flex-col">
                 {/* Header */}
-                <div className="flex items-center justify-between p-6 border-b border-gray-200 dark:border-dark-border sticky top-0 bg-white dark:bg-dark-bg-secondary z-10">
-                    <h2 className="text-2xl font-bold text-gray-900 dark:text-dark-text">
-                        {t('adminPanel.editUser') || 'Editar Utilizador'}
-                    </h2>
+                <div className="relative px-6 pt-6 pb-6 border-b border-gray-100 dark:border-dark-border">
                     <button
                         onClick={onClose}
-                        className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
-                        aria-label={t('common.close')}
+                        className="absolute top-4 right-4 p-2 text-gray-400 dark:text-dark-text-muted hover:text-gray-600 dark:hover:text-dark-text hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary/50 transition-colors"
+                        aria-label="Fechar"
                     >
-                        <X size={24} />
+                        <X size={20} />
                     </button>
+
+                    <div className="flex items-start gap-4">
+                        <div className="w-12 h-12 bg-gradient-to-br from-isla-primary to-isla-primary-dark rounded-xl flex items-center justify-center shadow-lg flex-shrink-0">
+                            <UserCog size={24} className="text-white" />
+                        </div>
+                        <div className="flex-1 pt-1">
+                            <h2 className="text-xl font-bold text-gray-900 dark:text-dark-text mb-1">
+                                {t('adminPanel.editUser') || 'Editar Utilizador'}
+                            </h2>
+                            <p className="text-sm text-gray-500 dark:text-dark-text-secondary">
+                                Atualize os dados do utilizador
+                            </p>
+                        </div>
+                    </div>
                 </div>
 
                 {/* Form */}
-                <form onSubmit={handleSubmit} className="p-6 space-y-6">
-                    {/* User ID Badge */}
-                    <div className="bg-gray-50 dark:bg-dark-bg-tertiary rounded-lg p-3">
-                        <span className="text-sm text-gray-600 dark:text-dark-text-secondary">
-                            {t('adminPanel.userId') || 'ID'}: <strong className="text-gray-900 dark:text-dark-text">{user.numero_estudante || `#${user.id}`}</strong>
-                        </span>
-                    </div>
-
-                    {/* Basic Information */}
-                    <div className="space-y-4">
-                        <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text">
-                            {t('adminPanel.basicInformation') || 'Informações Básicas'}
-                        </h3>
-
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-2">
-                                {t('login.firstName') || 'Nome'} *
-                            </label>
-                            <div className="relative">
-                                <User className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
-                                <input
-                                    type="text"
-                                    required
-                                    value={formData.nome}
-                                    onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
-                                    className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
-                                />
-                            </div>
+                <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto">
+                    <div className="p-8 space-y-8">
+                        {/* User ID Badge */}
+                        <div className="bg-gradient-to-r from-isla-primary/10 to-isla-primary-dark/10 dark:from-isla-primary/20 dark:to-isla-primary-dark/20 rounded-xl p-4 border border-isla-primary/20 dark:border-isla-primary/30">
+                            <span className="text-sm text-gray-700 dark:text-dark-text-secondary">
+                                {t('adminPanel.userId') || 'ID do Utilizador'}: <strong className="text-isla-primary dark:text-isla-primary-light font-bold text-base">{user.numero_estudante || `#${user.id}`}</strong>
+                            </span>
                         </div>
 
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-2">
-                                {t('login.email') || 'Email'} *
-                            </label>
-                            <div className="relative">
-                                <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
-                                <input
-                                    type="email"
-                                    required
-                                    value={formData.email}
-                                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                                    className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
-                                />
-                            </div>
-                        </div>
+                        {/* Section 1: Basic Information */}
+                        <div className="bg-gray-50 dark:bg-dark-bg-tertiary rounded-xl p-6 border border-gray-200 dark:border-dark-border">
+                            <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-4 flex items-center">
+                                <div className="w-8 h-8 bg-isla-primary text-white rounded-full flex items-center justify-center mr-3 text-sm font-bold">1</div>
+                                {t('adminPanel.basicInformation') || 'Informações Básicas'}
+                            </h3>
 
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-2">
-                                {t('adminPanel.accountType') || 'Tipo de Conta'} *
-                            </label>
-                            <select
-                                value={formData.role}
-                                onChange={(e) => {
-                                    const newRole = e.target.value;
-                                    const prefix = newRole === 'PROFESSOR' ? 'p' : newRole === 'STUDENT' ? 'a' : '';
-                                    // Update student number with new prefix if there's an existing number
-                                    const currentNumber = formData.numero_estudante.substring(1); // Remove old prefix
-                                    setFormData({
-                                        ...formData,
-                                        role: newRole,
-                                        numero_estudante: currentNumber && prefix ? prefix + currentNumber : formData.numero_estudante
-                                    });
-                                }}
-                                className="w-full px-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
-                            >
-                                <option value="STUDENT">{t('accountType.student') || 'Estudante'}</option>
-                                <option value="PROFESSOR">{t('accountType.professor') || 'Professor'}</option>
-                                <option value="LIBRARIAN">{t('accountType.librarian') || 'Bibliotecário'}</option>
-                                <option value="ADMIN">{t('accountType.admin') || 'Administrador'}</option>
-                            </select>
-                        </div>
-
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-2">
-                                {t('common.status') || 'Estado'} *
-                            </label>
-                            <select
-                                value={formData.estado}
-                                onChange={(e) => setFormData({ ...formData, estado: e.target.value })}
-                                className="w-full px-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
-                            >
-                                <option value="activo">{t('adminPanel.active') || 'Ativo'}</option>
-                                <option value="suspenso">{t('adminPanel.suspended') || 'Suspenso'}</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    {/* Additional Information */}
-                    <div className="space-y-4 border-t border-gray-200 dark:border-dark-border pt-4">
-                        <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text">
-                            {t('adminPanel.additionalInformation') || 'Informações Adicionais'}
-                        </h3>
-
-                        {/* Student/Professor Number */}
-                        {(formData.role === 'STUDENT' || formData.role === 'PROFESSOR') && (
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-2">
-                                    {formData.role === 'PROFESSOR'
-                                        ? (t('adminPanel.professorNumber') || 'Número de Professor')
-                                        : (t('adminPanel.studentNumber') || 'Número de Estudante')
-                                    }
-                                </label>
-                                <div className="relative">
-                                    <GraduationCap className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
-                                    <div className="absolute left-10 top-1/2 transform -translate-y-1/2 text-gray-500 font-medium">
-                                        {formData.role === 'PROFESSOR' ? 'p' : 'a'}
+                            <div className="space-y-6">
+                                <div>
+                                    <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
+                                        {t('login.firstName') || 'Nome'} *
+                                    </label>
+                                    <div className="relative">
+                                        <User className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
+                                        <input
+                                            type="text"
+                                            required
+                                            value={formData.nome}
+                                            onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
+                                            className="w-full pl-11 pr-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
+                                            placeholder="Nome do utilizador"
+                                        />
                                     </div>
-                                    <input
-                                        type="text"
-                                        value={formData.numero_estudante.substring(1)}
-                                        onChange={(e) => {
-                                            const prefix = formData.role === 'PROFESSOR' ? 'p' : 'a';
-                                            const value = e.target.value.replace(/[^0-9]/g, ''); // Only numbers
-                                            setFormData({ ...formData, numero_estudante: prefix + value });
-                                        }}
-                                        placeholder="123456"
-                                        className="w-full pl-14 pr-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
-                                    />
                                 </div>
-                                <p className="mt-1 text-xs text-gray-500 dark:text-dark-text-muted">
-                                    {formData.role === 'PROFESSOR'
-                                        ? (t('adminPanel.professorNumberHint') || 'Começa com "p" para professor')
-                                        : (t('adminPanel.studentNumberHint') || 'Começa com "a" para aluno')
-                                    }
-                                </p>
-                            </div>
-                        )}
 
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-2">
-                                {t('adminPanel.phone') || 'Telefone'}
-                            </label>
-                            <div className="relative">
-                                <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
-                                <input
-                                    type="tel"
-                                    value={formData.phonenumber}
-                                    onChange={(e) => setFormData({ ...formData, phonenumber: e.target.value })}
-                                    className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
-                                />
+                                <div>
+                                    <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
+                                        {t('login.email') || 'Email'} *
+                                    </label>
+                                    <div className="relative">
+                                        <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
+                                        <input
+                                            type="email"
+                                            required
+                                            value={formData.email}
+                                            onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                                            className="w-full pl-11 pr-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
+                                            placeholder="email@example.com"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
+                                        {t('adminPanel.accountType') || 'Tipo de Conta'} *
+                                    </label>
+                                    <select
+                                        value={formData.role}
+                                        onChange={(e) => {
+                                            const newRole = e.target.value;
+                                            const prefix = newRole === 'PROFESSOR' ? 'p' : newRole === 'STUDENT' ? 'a' : '';
+                                            const currentNumber = formData.numero_estudante.substring(1);
+                                            setFormData({
+                                                ...formData,
+                                                role: newRole,
+                                                numero_estudante: currentNumber && prefix ? prefix + currentNumber : formData.numero_estudante
+                                            });
+                                        }}
+                                        className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
+                                    >
+                                        <option value="STUDENT">{t('accountType.student') || 'Estudante'}</option>
+                                        <option value="PROFESSOR">{t('accountType.professor') || 'Professor'}</option>
+                                        <option value="LIBRARIAN">{t('accountType.librarian') || 'Bibliotecário'}</option>
+                                        <option value="ADMIN">{t('accountType.admin') || 'Administrador'}</option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
+                                        {t('common.status') || 'Estado'} *
+                                    </label>
+                                    <select
+                                        value={formData.estado}
+                                        onChange={(e) => setFormData({ ...formData, estado: e.target.value })}
+                                        className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
+                                    >
+                                        <option value="activo">{t('adminPanel.active') || 'Ativo'}</option>
+                                        <option value="suspenso">{t('adminPanel.suspended') || 'Suspenso'}</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Section 2: Additional Information */}
+                        <div className="bg-gray-50 dark:bg-dark-bg-tertiary rounded-xl p-6 border border-gray-200 dark:border-dark-border">
+                            <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-4 flex items-center">
+                                <div className="w-8 h-8 bg-isla-primary text-white rounded-full flex items-center justify-center mr-3 text-sm font-bold">2</div>
+                                {t('adminPanel.additionalInformation') || 'Informações Adicionais'}
+                            </h3>
+
+                            <div className="space-y-6">
+                                {/* Student/Professor Number */}
+                                {(formData.role === 'STUDENT' || formData.role === 'PROFESSOR') && (
+                                    <div>
+                                        <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
+                                            {formData.role === 'PROFESSOR'
+                                                ? (t('adminPanel.professorNumber') || 'Número de Professor')
+                                                : (t('adminPanel.studentNumber') || 'Número de Estudante')
+                                            }
+                                        </label>
+                                        <div className="relative">
+                                            <GraduationCap className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
+                                            <div className="absolute left-11 top-1/2 transform -translate-y-1/2 text-gray-500 font-medium">
+                                                {formData.role === 'PROFESSOR' ? 'p' : 'a'}
+                                            </div>
+                                            <input
+                                                type="text"
+                                                value={formData.numero_estudante.substring(1)}
+                                                onChange={(e) => {
+                                                    const prefix = formData.role === 'PROFESSOR' ? 'p' : 'a';
+                                                    const value = e.target.value.replace(/[^0-9]/g, '');
+                                                    setFormData({ ...formData, numero_estudante: prefix + value });
+                                                }}
+                                                placeholder="123456"
+                                                className="w-full pl-16 pr-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
+                                            />
+                                        </div>
+                                        <p className="mt-2 text-xs text-gray-500 dark:text-dark-text-muted">
+                                            {formData.role === 'PROFESSOR'
+                                                ? (t('adminPanel.professorNumberHint') || 'Começa com "p" para professor')
+                                                : (t('adminPanel.studentNumberHint') || 'Começa com "a" para aluno')
+                                            }
+                                        </p>
+                                    </div>
+                                )}
+
+                                <div>
+                                    <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
+                                        {t('adminPanel.phone') || 'Telefone'}
+                                    </label>
+                                    <div className="relative">
+                                        <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
+                                        <input
+                                            type="tel"
+                                            value={formData.phonenumber}
+                                            onChange={(e) => setFormData({ ...formData, phonenumber: e.target.value })}
+                                            className="w-full pl-11 pr-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
+                                            placeholder="+351 912 345 678"
+                                        />
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
 
-                    {/* Actions */}
-                    <div className="flex justify-end space-x-3 border-t border-gray-200 dark:border-dark-border pt-4">
+                    {/* Footer Actions */}
+                    <div className="sticky bottom-0 bg-white dark:bg-dark-bg-secondary border-t border-gray-200 dark:border-dark-border px-8 py-6 flex justify-end space-x-4">
                         <button
                             type="button"
                             onClick={onClose}
-                            className="px-4 py-2 text-gray-700 dark:text-dark-text bg-gray-100 dark:bg-dark-bg-tertiary rounded-lg hover:bg-gray-200 dark:hover:bg-dark-bg transition-colors"
+                            className="px-6 py-3 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded-xl hover:bg-gray-200 dark:hover:bg-dark-bg font-medium transition-colors"
                             disabled={isSubmitting}
                         >
-                            {t('common.cancel') || 'Cancelar'}
+                            Cancelar
                         </button>
                         <button
                             type="submit"
                             disabled={isSubmitting}
-                            className="px-4 py-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2"
+                            className="px-8 py-3 bg-isla-primary dark:bg-isla-primary text-white dark:text-white rounded-xl hover:bg-isla-primary-dark dark:hover:bg-isla-primary-dark hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed font-semibold transition-all flex items-center space-x-2"
                         >
                             {isSubmitting ? (
                                 <>
-                                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                                    <span>{t('common.saving') || 'A guardar...'}</span>
+                                    <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                                    <span>A Guardar...</span>
                                 </>
                             ) : (
-                                <span>{t('adminPanel.update') || 'Guardar'}</span>
+                                <>
+                                    <Check size={20} />
+                                    <span>{t('adminPanel.update') || 'Guardar Alterações'}</span>
+                                </>
                             )}
                         </button>
                     </div>

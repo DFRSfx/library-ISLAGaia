@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { X, Plus, Upload, Image as ImageIcon, Search, Check, Tag, User, BookOpen, Book, FileText, GraduationCap, Monitor, ChevronDown } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 
 interface Category {
     id: number;
@@ -24,6 +25,7 @@ interface AddBookModalProps {
 
 export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onSuccess, announce }) => {
     const { t } = useLanguage();
+    useLockBodyScroll(isOpen);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [categories, setCategories] = useState<Category[]>([]);
     const [authors, setAuthors] = useState<Author[]>([]);
@@ -361,6 +363,8 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                                         </label>
                                         <input
                                             type="text"
+                                            id="book-codigo"
+                                            name="codigo"
                                             value={formData.codigo}
                                             onChange={(e) => setFormData({ ...formData, codigo: e.target.value })}
                                             className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
@@ -376,6 +380,8 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                                     </label>
                                     <input
                                         type="text"
+                                        id="book-titulo"
+                                        name="titulo"
                                         value={formData.titulo}
                                         onChange={(e) => setFormData({ ...formData, titulo: e.target.value })}
                                         className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
@@ -390,6 +396,8 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                                     </label>
                                     <input
                                         type="text"
+                                        id="book-subtitulo"
+                                        name="subtitulo"
                                         value={formData.subtitulo}
                                         onChange={(e) => setFormData({ ...formData, subtitulo: e.target.value })}
                                         className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
@@ -417,6 +425,8 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                                         </label>
                                         <input
                                             type="text"
+                                            id="book-isbn"
+                                            name="isbn"
                                             value={formData.isbn}
                                             onChange={(e) => setFormData({ ...formData, isbn: e.target.value })}
                                             className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
@@ -430,6 +440,8 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                                         </label>
                                         <input
                                             type="number"
+                                            id="book-ano"
+                                            name="ano"
                                             value={formData.ano}
                                             onChange={(e) => setFormData({ ...formData, ano: e.target.value })}
                                             className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
@@ -443,6 +455,8 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                                         </label>
                                         <input
                                             type="text"
+                                            id="book-edicao"
+                                            name="edicao"
                                             value={formData.edicao}
                                             onChange={(e) => setFormData({ ...formData, edicao: e.target.value })}
                                             className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
@@ -456,6 +470,8 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                                         </label>
                                         <input
                                             type="number"
+                                            id="book-paginas"
+                                            name="paginas"
                                             value={formData.paginas}
                                             onChange={(e) => setFormData({ ...formData, paginas: e.target.value })}
                                             className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
@@ -487,6 +503,8 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                                         </label>
                                         <input
                                             type="text"
+                                            id="book-editora"
+                                            name="editora"
                                             value={formData.editora}
                                             onChange={(e) => setFormData({ ...formData, editora: e.target.value })}
                                             className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
@@ -500,6 +518,8 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                                         </label>
                                         <input
                                             type="number"
+                                            id="book-stock"
+                                            name="stock"
                                             min="0"
                                             value={formData.stock}
                                             onChange={(e) => setFormData({ ...formData, stock: e.target.value })}

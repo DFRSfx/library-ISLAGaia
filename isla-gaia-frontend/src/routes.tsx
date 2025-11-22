@@ -21,6 +21,10 @@ export const ROUTES = {
   BASES_DADOS: '/bases-de-dados',
   AJUDA: '/ajuda',
   RECUPERAR_SENHA: '/recuperar-senha',
+  TERMOS_CONDICOES: '/termos-e-condicoes',
+  POLITICA_PRIVACIDADE: '/politica-de-privacidade',
+  POLITICA_COOKIES: '/politica-de-cookies',
+  MAPA_SITE: '/mapa-do-site',
 } as const;
 
 // Helper functions para gerar URLs

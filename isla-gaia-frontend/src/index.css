@@ -324,7 +324,7 @@ button.bg-isla-blue:hover {
 }
 
 .dark .footer {
-  background: linear-gradient(135deg, var(--isla-primary-dark) 0%, var(--isla-secondary) 100%);
+  background: linear-gradient(135deg, #3d1520 0%, #2d0f18 50%, #3d1520 100%);
 }
 
 .footer a:hover {
@@ -518,6 +518,15 @@ button.text-isla-accent:hover {
 .breadcrumb a:hover {
   color: var(--isla-accent);
   text-decoration: underline;
+}
+
+.breadcrumb span[aria-current="page"] {
+  color: #374151 !important;
+  font-weight: 500;
+}
+
+.dark .breadcrumb span[aria-current="page"] {
+  color: #e5e7eb !important;
 }
 
 /* Ensure proper contrast ratios */

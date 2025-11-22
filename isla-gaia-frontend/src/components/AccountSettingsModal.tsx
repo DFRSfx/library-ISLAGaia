@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { X, Lock, User, Camera, Info, Upload, Trash2 } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 import toast from 'react-hot-toast';
 
 interface AccountSettingsModalProps {
@@ -21,14 +22,29 @@ export const AccountSettingsModal: React.FC<AccountSettingsModalProps> = ({
   onOpenForgotPassword
 }) => {
   const { t } = useLanguage();
+  useLockBodyScroll(isOpen);
   const [activeTab, setActiveTab] = useState<'profile' | 'password'>('profile');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
+  // Validate onUpdateUser prop
+  React.useEffect(() => {
+    if (typeof onUpdateUser !== 'function') {
+      console.warn('AccountSettingsModal: onUpdateUser is not a function');
+    }
+  }, [onUpdateUser]);
+
   // Profile state
   const [profileImage, setProfileImage] = useState<string | null>(user?.profile_img || null);
   const [isUploading, setIsUploading] = useState(false);
+
+  // Sync profileImage with user.profile_img when it changes
+  React.useEffect(() => {
+    if (user?.profile_img !== undefined) {
+      setProfileImage(user.profile_img);
+    }
+  }, [user?.profile_img]);
 
   const handleClose = () => {
     setActiveTab('profile');
@@ -85,7 +101,9 @@ export const AccountSettingsModal: React.FC<AccountSettingsModalProps> = ({
 
           const data = await response.json();
           setProfileImage(data.profile_img);
-          onUpdateUser({ ...user, profile_img: data.profile_img });
+          if (typeof onUpdateUser === 'function') {
+            onUpdateUser({ ...user, profile_img: data.profile_img });
+          }
           toast.success(t('accountSettings.photoUploadSuccess'));
           announce(t('accountSettings.photoUploadSuccess'));
         } catch (error) {
@@ -128,7 +146,9 @@ export const AccountSettingsModal: React.FC<AccountSettingsModalProps> = ({
       }
 
       setProfileImage(null);
-      onUpdateUser({ ...user, profile_img: null });
+      if (typeof onUpdateUser === 'function') {
+        onUpdateUser({ ...user, profile_img: null });
+      }
       toast.success(t('accountSettings.photoRemoveSuccess'));
       announce(t('accountSettings.photoRemoveSuccess'));
     } catch (error) {
@@ -246,6 +266,8 @@ export const AccountSettingsModal: React.FC<AccountSettingsModalProps> = ({
                   <input
                     ref={fileInputRef}
                     type="file"
+                    id="profile-photo-upload"
+                    name="profile-photo"
                     accept="image/*"
                     onChange={handleImageUpload}
                     className="hidden"

@@ -4,6 +4,7 @@ import { X, LogIn, Eye, EyeOff, AlertCircle } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { ForgotPasswordModal } from './ForgotPasswordModal';
 import { useFocusTrap } from '../hooks/useFocusTrap';
+import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 
 interface LoginModalProps {
     isOpen: boolean;
@@ -25,6 +26,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
 }) => {
     const { t } = useLanguage();
     const modalRef = useFocusTrap(isOpen);
+    useLockBodyScroll(isOpen);
     const [showPassword, setShowPassword] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState('');

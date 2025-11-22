@@ -211,6 +211,8 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
             {areas.map((areaOption) => (
               <CustomCheckbox
                 key={areaOption.id}
+                id={`filter-area-${areaOption.id}`}
+                name={`area-${areaOption.id}`}
                 checked={selectedFilters.area === areaOption.label}
                 onChange={() => handleFilterChange('area', areaOption.label, areaOption.label)}
                 label={areaOption.label}
@@ -227,6 +229,8 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
             {types.map((type) => (
               <CustomCheckbox
                 key={type}
+                id={`filter-type-${type.toLowerCase().replace(/\s+/g, '-')}`}
+                name={`type-${type.toLowerCase().replace(/\s+/g, '-')}`}
                 checked={selectedFilters.type === type}
                 onChange={() => handleFilterChange('type', type)}
                 label={type}
@@ -243,6 +247,8 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
             {availabilities.map((availability) => (
               <CustomCheckbox
                 key={availability}
+                id={`filter-availability-${availability.toLowerCase().replace(/\s+/g, '-')}`}
+                name={`availability-${availability.toLowerCase().replace(/\s+/g, '-')}`}
                 checked={selectedFilters.availability === availability}
                 onChange={() => handleFilterChange('availability', availability)}
                 label={availability}

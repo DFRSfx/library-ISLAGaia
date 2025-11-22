@@ -83,10 +83,10 @@ export const Navigation: React.FC<NavigationProps> = ({
     ...baseNavItems,
     ...(user ? [
       {
-        id: user.accountType === 'admin' ? 'admin' : 'profile',
-        label: user.accountType === 'admin' ? t('adminPanel.title') : t('userProfile.title'),
-        shortLabel: user.accountType === 'admin' ? 'Admin' : t('header.profile').split(' ')[0],
-        icon: user.accountType === 'admin' ? Settings : User
+        id: 'profile',
+        label: t('userProfile.title'),
+        shortLabel: t('header.profile').split(' ')[0],
+        icon: User
       }
     ] : []),
     { id: 'help', label: t('help.title'), shortLabel: t('nav.help'), icon: HelpCircle }
@@ -165,8 +165,13 @@ export const Navigation: React.FC<NavigationProps> = ({
 
   const handleNavigation = (item: any, label: string) => {
     // Check if user has permission for admin area
-    if (item.id === 'admin' && (!user || user.accountType !== 'ADMIN')) {
-      announce('Acesso negado - apenas administradores podem aceder a esta área');
+    const isAdminOrLibrarian = user && (
+      user.accountType?.toUpperCase() === 'ADMIN' ||
+      user.accountType?.toUpperCase() === 'LIBRARIAN'
+    );
+
+    if (item.id === 'admin' && !isAdminOrLibrarian) {
+      announce('Acesso negado - apenas administradores e bibliotecários podem aceder a esta área');
       return;
     }
 

@@ -10,8 +10,13 @@ interface AdminContext {
 export const AdminPage: React.FC = () => {
   const { user, announce } = useOutletContext<AdminContext>();
 
-  // Redirect to home if not admin
-  if (!user || user.accountType !== 'ADMIN') {
+  // Redirect to home if not admin or librarian
+  const isAdminOrLibrarian = user && (
+    user.accountType?.toUpperCase() === 'ADMIN' ||
+    user.accountType?.toUpperCase() === 'LIBRARIAN'
+  );
+
+  if (!isAdminOrLibrarian) {
     return <Navigate to="/" replace />;
   }
 

@@ -4,6 +4,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 
 interface BreadcrumbItem {
     label: string;
+    path?: string;
     href?: string;
     onClick?: () => void;
     current?: boolean;
@@ -18,27 +19,34 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({ items, className = '' })
     return (
         <nav aria-label="Breadcrumb" className={`breadcrumb ${className}`}>
             <ol className="flex items-center text-sm">
-                {items.map((item, index) => (
-                    <li key={index} className="breadcrumb-item">
-                        {item.current ? (
-                            <span
-                                aria-current="page"
-                            >
-                                {item.label}
-                            </span>
-                        ) : (
-                            <Link
-                                to={item.href || '/'}
-                                className="hover:underline transition-colors"
-                            >
-                                {item.label}
-                            </Link>
-                        )}
-                        {index < items.length - 1 && (
-                            <span className="breadcrumb-separator mx-2" aria-hidden="true">/</span>
-                        )}
-                    </li>
-                ))}
+                {items.map((item, index) => {
+                    const isLast = index === items.length - 1;
+                    const itemHref = item.path || item.href;
+                    const shouldBeLink = !isLast && !item.current && itemHref;
+                    
+                    return (
+                        <li key={index} className="breadcrumb-item">
+                            {shouldBeLink ? (
+                                <Link
+                                    to={itemHref}
+                                    className="text-isla-primary dark:text-isla-accent hover:underline transition-colors"
+                                >
+                                    {item.label}
+                                </Link>
+                            ) : (
+                                <span
+                                    aria-current={isLast || item.current ? "page" : undefined}
+                                    className={isLast || item.current ? "" : "text-isla-primary dark:text-isla-accent hover:underline transition-colors"}
+                                >
+                                    {item.label}
+                                </span>
+                            )}
+                            {index < items.length - 1 && (
+                                <span className="breadcrumb-separator mx-2 text-gray-400" aria-hidden="true">/</span>
+                            )}
+                        </li>
+                    );
+                })}
             </ol>
         </nav>
     );
@@ -46,17 +54,24 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({ items, className = '' })
 
 // Usage example component to replace inline breadcrumbs
 export const AppBreadcrumb: React.FC<{
-    currentView: string;
+    items?: BreadcrumbItem[];
+    currentView?: string;
     area?: string;
     bookTitle?: string;
     onNavigate?: (view: string) => void;
 }> = ({
+    items: customItems,
     currentView,
     area,
     bookTitle,
     onNavigate
 }) => {
     const { t } = useLanguage();
+
+    // If custom items are provided, use them directly
+    if (customItems) {
+        return <Breadcrumb items={customItems} className="mb-6" />;
+    }
 
     const getBreadcrumbItems = (): BreadcrumbItem[] => {
         const items: BreadcrumbItem[] = [
