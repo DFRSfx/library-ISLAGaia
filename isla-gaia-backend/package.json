@@ -1,7 +1,7 @@
 {
   "name": "isla-gaia-library-backend",
   "version": "1.0.0",
-  "description": "ISLA Gaia Digital Library Backend API",
+  "description": "ISLA Gaia Library Backend API",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

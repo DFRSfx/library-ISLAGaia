@@ -50,6 +50,10 @@ export const BookDetailPage: React.FC<BookDetailPageProps> = ({ bookId, onBack, 
   const [citationModalOpen, setCitationModalOpen] = useState(false);
   const [hasReservation, setHasReservation] = useState(false);
   const [isCreatingReservation, setIsCreatingReservation] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+  const [dragOffset, setDragOffset] = useState(0);
+  const [touchStart, setTouchStart] = useState(0);
+  const [touchEnd, setTouchEnd] = useState(0);
 
   const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
@@ -224,6 +228,74 @@ export const BookDetailPage: React.FC<BookDetailPageProps> = ({ bookId, onBack, 
     if (!book?.imagens || !Array.isArray(book.imagens)) return;
     setCurrentImageIndex((prev) => (prev === book.imagens!.length - 1 ? 0 : prev + 1));
   };
+
+  const canGoToNext = book?.imagens && currentImageIndex < book.imagens.length - 1;
+  const canGoToPrevious = currentImageIndex > 0;
+
+  // Touch/drag handlers for Instagram-style swipe
+  const handleTouchStart = (e: React.TouchEvent) => {
+    setTouchStart(e.targetTouches[0].clientX);
+    setIsDragging(true);
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    if (!isDragging || !touchStart) return;
+
+    const currentTouch = e.targetTouches[0].clientX;
+    const diff = currentTouch - touchStart;
+
+    // Prevent dragging beyond limits
+    if ((currentImageIndex === 0 && diff > 0) ||
+        (book && book.imagens && currentImageIndex === book.imagens.length - 1 && diff < 0)) {
+      // Add resistance at boundaries
+      setDragOffset(diff * 0.2);
+    } else {
+      setDragOffset(diff);
+    }
+
+    setTouchEnd(currentTouch);
+  };
+
+  const handleTouchEnd = () => {
+    setIsDragging(false);
+
+    if (!touchStart || touchEnd === 0) {
+      setDragOffset(0);
+      return;
+    }
+
+    const distance = touchStart - touchEnd;
+    const threshold = 50; // Minimum swipe distance
+
+    // Swipe left (next image)
+    if (distance > threshold && canGoToNext) {
+      handleNextImage();
+    }
+    // Swipe right (previous image)
+    else if (distance < -threshold && canGoToPrevious) {
+      handlePreviousImage();
+    }
+
+    // Reset
+    setDragOffset(0);
+    setTouchStart(0);
+    setTouchEnd(0);
+  };
+
+
+  // Keyboard navigation
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowLeft') {
+        handlePreviousImage();
+      } else if (e.key === 'ArrowRight') {
+        handleNextImage();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [currentImageIndex, book]);
 
   const handleCopyLink = async () => {
     if (!book) return;
@@ -401,38 +473,57 @@ export const BookDetailPage: React.FC<BookDetailPageProps> = ({ bookId, onBack, 
         <div className="lg:col-span-1">
           <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border overflow-hidden lg:sticky lg:top-4">
             {hasImages ? (
-              <div className="relative">
+              <div className="relative group">
                 {/* Main Image */}
-                <div className="aspect-[4/3] md:aspect-[3/4] bg-gray-100 dark:bg-dark-bg-tertiary">
-                  <img
-                    src={book.imagens![currentImageIndex]}
-                    alt={`${book.titulo} - Imagem ${currentImageIndex + 1}`}
-                    className="w-full h-full object-contain"
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="200" height="300"%3E%3Crect fill="%23ddd" width="200" height="300"/%3E%3Ctext fill="%23999" x="50%25" y="50%25" text-anchor="middle" dy=".3em"%3ESem Imagem%3C/text%3E%3C/svg%3E';
+                <div
+                  className="aspect-[4/3] md:aspect-[3/4] bg-gray-100 dark:bg-dark-bg-tertiary overflow-hidden select-none"
+                  onTouchStart={handleTouchStart}
+                  onTouchMove={handleTouchMove}
+                  onTouchEnd={handleTouchEnd}
+                >
+                  {/* Image Container with Transform - All images side by side */}
+                  <div
+                    className="w-full h-full flex"
+                    style={{
+                      transform: `translateX(calc(${-currentImageIndex * 100}% + ${dragOffset}px))`,
+                      transition: isDragging ? 'none' : 'transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
                     }}
-                  />
+                  >
+                    {book.imagens!.map((image, index) => (
+                      <img
+                        key={index}
+                        src={image}
+                        alt={`${book.titulo} - Imagem ${index + 1}`}
+                        className="w-full h-full object-contain flex-shrink-0"
+                        draggable={false}
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="200" height="300"%3E%3Crect fill="%23ddd" width="200" height="300"/%3E%3Ctext fill="%23999" x="50%25" y="50%25" text-anchor="middle" dy=".3em"%3ESem Imagem%3C/text%3E%3C/svg%3E';
+                        }}
+                      />
+                    ))}
+                  </div>
                 </div>
 
-                {/* Navigation Arrows */}
+                {/* Navigation Arrows - Desktop only */}
                 {book.imagens!.length > 1 && (
                   <>
                     <button
                       onClick={handlePreviousImage}
-                      className="absolute left-2 top-1/2 -translate-y-[10%] p-2 bg-black/50 hover:bg-black/70 text-white rounded-full transition-colors"
+                      className="hidden md:flex absolute left-2 top-1/2 -translate-y-[10%] p-2 bg-black/50 hover:bg-black/70 text-white rounded-full transition-colors items-center justify-center"
                       aria-label={t('bookDetail.previousImage')}
                     >
-                      <ChevronLeft size={20} />
+                      <ChevronLeft className="w-5 h-5" />
                     </button>
                     <button
                       onClick={handleNextImage}
-                      className="absolute right-2 top-1/2 -translate-y-[10%] p-2 bg-black/50 hover:bg-black/70 text-white rounded-full transition-colors"
+                      className="hidden md:flex absolute right-2 top-1/2 -translate-y-[10%] p-2 bg-black/50 hover:bg-black/70 text-white rounded-full transition-colors items-center justify-center"
                       aria-label={t('bookDetail.nextImage')}
                     >
-                      <ChevronRight size={20} />
+                      <ChevronRight className="w-5 h-5" />
                     </button>
                   </>
                 )}
+
 
                 {/* Image Counter */}
                 {book.imagens!.length > 1 && (
