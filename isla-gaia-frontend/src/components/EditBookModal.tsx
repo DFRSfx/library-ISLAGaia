@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { X, Plus, Upload, Search, Check, Tag, User, BookOpen, Book, FileText, GraduationCap, Monitor, ChevronDown } from 'lucide-react';
+import { X, Plus, Upload, Search, Check, Tag, User, BookOpen, Book, FileText, GraduationCap, Monitor, ChevronDown, GripVertical } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 
@@ -56,6 +56,7 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
     const [categorySearch, setCategorySearch] = useState('');
     const [dragActive, setDragActive] = useState(false);
     const [isTypeSelectOpen, setIsTypeSelectOpen] = useState(false);
+    const [draggedImageIndex, setDraggedImageIndex] = useState<number | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     const [formData, setFormData] = useState({
@@ -258,6 +259,40 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
             ...prev,
             images: prev.images.filter((_, i) => i !== index)
         }));
+    };
+
+    // Drag and drop functions for reordering images
+    const handleImageDragStart = (index: number) => {
+        setDraggedImageIndex(index);
+    };
+
+    const handleImageDragOver = (e: React.DragEvent, index: number) => {
+        e.preventDefault();
+        if (draggedImageIndex === null || draggedImageIndex === index) return;
+
+        const newPreviews = [...imagePreviews];
+        const newImages = [...formData.images];
+
+        // Remove dragged item
+        const draggedPreview = newPreviews[draggedImageIndex];
+        const draggedImage = newImages[draggedImageIndex];
+        newPreviews.splice(draggedImageIndex, 1);
+        newImages.splice(draggedImageIndex, 1);
+
+        // Insert at new position
+        newPreviews.splice(index, 0, draggedPreview);
+        newImages.splice(index, 0, draggedImage);
+
+        setImagePreviews(newPreviews);
+        setFormData(prev => ({
+            ...prev,
+            images: newImages
+        }));
+        setDraggedImageIndex(index);
+    };
+
+    const handleImageDragEnd = () => {
+        setDraggedImageIndex(null);
     };
 
     // Filter authors based on search
@@ -628,30 +663,59 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
 
                                 {/* Image Previews */}
                                 {imagePreviews.length > 0 && (
-                                    <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
-                                        {imagePreviews.map((preview, index) => (
-                                            <div key={index} className="relative group">
-                                                <div className="aspect-[3/4] rounded-xl overflow-hidden border-2 border-gray-200 dark:border-dark-border bg-gray-100 dark:bg-dark-bg">
-                                                    <img
-                                                        src={preview}
-                                                        alt={`Imagem ${index + 1}`}
-                                                        className="w-full h-full object-cover"
-                                                    />
-                                                </div>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleRemoveImage(index)}
-                                                    className="absolute -top-2 -right-2 bg-red-500 hover:bg-red-600 text-white rounded-full p-2 shadow-lg opacity-0 group-hover:opacity-100 transition-opacity"
+                                    <div className="mt-6">
+                                        <p className="text-sm text-gray-600 dark:text-dark-text-muted mb-3 flex items-center">
+                                            <GripVertical size={16} className="mr-1" />
+                                            Arraste para reorganizar a ordem das imagens
+                                        </p>
+                                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                            {imagePreviews.map((preview, index) => (
+                                                <div
+                                                    key={index}
+                                                    draggable
+                                                    onDragStart={() => handleImageDragStart(index)}
+                                                    onDragOver={(e) => handleImageDragOver(e, index)}
+                                                    onDragEnd={handleImageDragEnd}
+                                                    className={`relative group cursor-move ${
+                                                        draggedImageIndex === index ? 'opacity-50 scale-95' : ''
+                                                    } transition-all duration-200`}
                                                 >
-                                                    <X size={16} />
-                                                </button>
-                                                {index === 0 && (
-                                                    <div className="absolute top-2 left-2 bg-isla-primary text-white text-xs font-bold px-3 py-1 rounded-full">
-                                                        CAPA
+                                                    <div className="aspect-[3/4] rounded-xl overflow-hidden border-2 border-gray-200 dark:border-dark-border bg-gray-100 dark:bg-dark-bg">
+                                                        <img
+                                                            src={preview}
+                                                            alt={`Imagem ${index + 1}`}
+                                                            className="w-full h-full object-cover pointer-events-none"
+                                                        />
                                                     </div>
-                                                )}
-                                            </div>
-                                        ))}
+
+                                                    {/* Drag Handle */}
+                                                    <div className="absolute top-2 right-2 bg-gray-900/70 text-white rounded-lg p-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                                                        <GripVertical size={18} />
+                                                    </div>
+
+                                                    {/* Remove Button */}
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleRemoveImage(index)}
+                                                        className="absolute -top-2 -right-2 bg-red-500 hover:bg-red-600 text-white rounded-full p-2 shadow-lg opacity-0 group-hover:opacity-100 transition-opacity z-10"
+                                                    >
+                                                        <X size={16} />
+                                                    </button>
+
+                                                    {/* Cover Badge */}
+                                                    {index === 0 && (
+                                                        <div className="absolute top-2 left-2 bg-isla-primary text-white text-xs font-bold px-3 py-1 rounded-full shadow-lg">
+                                                            CAPA
+                                                        </div>
+                                                    )}
+
+                                                    {/* Image Number */}
+                                                    <div className="absolute bottom-2 left-2 bg-gray-900/70 text-white text-xs font-semibold px-2 py-1 rounded-full">
+                                                        {index + 1}
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
                                     </div>
                                 )}
                             </div>

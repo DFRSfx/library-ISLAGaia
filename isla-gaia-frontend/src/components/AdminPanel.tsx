@@ -1042,13 +1042,19 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                     </div>
 
                     {/* Users Grid View */}
-                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 items-start">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 items-start">
                         {users.map((user) => {
                             const isDropdownOpen = expandedUserIds.has(user.id);
                             const studentType = getUserTypeFromNumero(user.numero_estudante);
                             const roleType = getAccountTypeLabel(user.role);
-                            const isAdmin = user.role?.toUpperCase() === 'ADMIN';
-                            const displayType = studentType && isAdmin ? `${roleType} / ${studentType}` : studentType || roleType;
+
+                            // Build display type: show both role and student type if both exist and are different
+                            let displayType = '';
+                            if (roleType && studentType && roleType !== studentType) {
+                                displayType = `${roleType} / ${studentType}`;
+                            } else {
+                                displayType = studentType || roleType;
+                            }
                             
                             // Generate avatar initials
                             const getInitials = (name: string) => {
