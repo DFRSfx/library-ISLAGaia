@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Book, CheckCircle, XCircle, Clock, BookOpen, AlertCircle } from 'lucide-react';
-import { useLanguage } from '../contexts/LanguageContext';
+import { useLanguage } from '../../contexts/LanguageContext';
 import toast from 'react-hot-toast';
 
 interface CourseRequirement {

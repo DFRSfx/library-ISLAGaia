@@ -16,10 +16,10 @@ import {
     FileText,
     ChevronDown
 } from 'lucide-react';
-import { AppBreadcrumb } from './AppBreadcrumb';
-import { useLanguage } from '../contexts/LanguageContext';
+import { AppBreadcrumb } from '../AppBreadcrumb';
+import { useLanguage } from '../../contexts/LanguageContext';
 import { AddBookModal } from './AddBookModal';
-import { ViewBookModal } from './ViewBookModal';
+import { ViewBookModal } from '../ViewBookModal';
 import { EditBookModal } from './EditBookModal';
 import { AddUserModal } from './AddUserModal';
 import { EditUserModal } from './EditUserModal';

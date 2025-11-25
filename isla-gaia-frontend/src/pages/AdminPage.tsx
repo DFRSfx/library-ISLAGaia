@@ -1,6 +1,6 @@
 import React from 'react';
 import { useOutletContext, Navigate } from 'react-router-dom';
-import { AdminPanel } from '../components/AdminPanel';
+import { AdminPanel } from '../components/admin/AdminPanel';
 
 interface AdminContext {
   user: any;
