@@ -38,7 +38,6 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
   ], [t]);
 
   const [areas, setAreas] = useState<CategoryOption[]>(fallbackAreas);
-  const [hasFetchedCategories, setHasFetchedCategories] = useState(false);
 
   // Função para buscar categorias (será chamada no mount e quando idioma mudar)
   const fetchCategories = useCallback(async () => {
@@ -72,7 +71,6 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
 
       if (uniqueCategories.length) {
         setAreas(uniqueCategories);
-        setHasFetchedCategories(true);
         return;
       }
     } catch (error) {
@@ -81,7 +79,6 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
 
     // Fallback se não conseguir buscar
     setAreas(fallbackAreas);
-    setHasFetchedCategories(false);
   }, []); // fallbackAreas is in scope, no need as dependency
 
   // ✅ Refetch automático quando idioma mudar
@@ -160,7 +157,7 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
     announce(isFiltersOpen ? t('filters.collapsed') : t('filters.expanded'));
   };
 
-  const handleHeaderClick = (e: React.MouseEvent) => {
+  const handleHeaderClick = () => {
     // Only toggle on mobile (screen width < 768px)
     if (window.innerWidth < 768) {
       toggleFilters();

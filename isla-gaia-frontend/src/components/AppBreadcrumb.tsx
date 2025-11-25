@@ -58,13 +58,11 @@ export const AppBreadcrumb: React.FC<{
     currentView?: string;
     area?: string;
     bookTitle?: string;
-    onNavigate?: (view: string) => void;
 }> = ({
     items: customItems,
     currentView,
     area,
-    bookTitle,
-    onNavigate
+    bookTitle
 }) => {
     const { t } = useLanguage();
 

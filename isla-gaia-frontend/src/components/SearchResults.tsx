@@ -7,7 +7,6 @@ import {
   File,
   Download,
   Heart,
-  Share2,
   Quote,
   ChevronLeft,
   ChevronRight,
@@ -162,27 +161,6 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
       return Monitor;
     }
     return File;
-  };
-
-  const getAvailabilityColor = (availability: string) => {
-    // Normaliza o texto para comparação (remove acentos e converte para lowercase)
-    const normalize = (str: string) => str.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    const normalizedAvailability = normalize(availability);
-
-    // Verifica por palavras-chave ao invés de strings exatas
-    if (normalizedAvailability.includes('disponivel') || normalizedAvailability.includes('available')) {
-      return 'text-green-800 bg-green-50 dark:text-green-300 dark:bg-green-900/30';
-    }
-    if (normalizedAvailability.includes('emprestado') || normalizedAvailability.includes('borrowed')) {
-      return 'text-red-800 bg-red-50 dark:text-red-300 dark:bg-red-900/30';
-    }
-    if (normalizedAvailability.includes('digital')) {
-      return 'text-blue-800 bg-blue-50 dark:text-blue-300 dark:bg-blue-900/30';
-    }
-    if (normalizedAvailability.includes('reservado') || normalizedAvailability.includes('reserved')) {
-      return 'text-yellow-800 bg-yellow-50 dark:text-yellow-300 dark:bg-yellow-900/30';
-    }
-    return 'text-gray-700 bg-gray-50 dark:text-gray-300 dark:bg-gray-800';
   };
 
   const handlePageChange = (page: number) => {

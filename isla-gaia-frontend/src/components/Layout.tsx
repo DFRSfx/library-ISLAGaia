@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState } from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { Header } from './Header';
 import { Navigation } from './Navigation';
@@ -101,7 +101,7 @@ export const Layout: React.FC<LayoutProps> = ({
 
   return (
     <div className={`app min-h-screen flex flex-col ${darkMode ? 'dark' : ''}`}>
-      <ToastConfig />
+      <ToastConfig darkMode={darkMode} />
 
       <div
         role="status"
@@ -127,7 +127,6 @@ export const Layout: React.FC<LayoutProps> = ({
 
       <Navigation
         currentView={getCurrentView()}
-        setCurrentView={setCurrentView}
         user={user}
         announce={announce}
       />
@@ -144,7 +143,7 @@ export const Layout: React.FC<LayoutProps> = ({
         announce={announce}
       />
 
-      <ScrollToTop />
+      <ScrollToTop announce={announce} />
 
       <LoginModal
         isOpen={isLoginModalOpen}

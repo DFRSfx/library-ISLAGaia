@@ -5,7 +5,6 @@ import {
   Database,
   User,
   HelpCircle,
-  Settings,
   ChevronLeft,
   ChevronRight,
   FolderOpen
@@ -13,11 +12,9 @@ import {
 import { useLanguage } from '../contexts/LanguageContext';
 import { useLanguageRefetch } from '../hooks/useLanguageRefetch';
 import api from '../services/api';
-import { generatePath } from '../routes';
 
 interface NavigationProps {
   currentView: string;
-  setCurrentView: (view: string) => void;
   announce: (message: string) => void;
   user?: any;
 }
@@ -25,11 +22,11 @@ interface NavigationProps {
 interface Category {
   id: number;
   name: string;
+  originalName: string;
 }
 
 export const Navigation: React.FC<NavigationProps> = ({
   currentView,
-  setCurrentView,
   announce,
   user
 }) => {

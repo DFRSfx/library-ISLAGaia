@@ -1,13 +1,3 @@
-import { RouteObject } from 'react-router-dom';
-import { SearchResults } from './components/SearchResults';
-import { BookDetailPage } from './components/BookDetailPage';
-import { UserProfile } from './components/UserProfile';
-import { AdminPanel } from './components/AdminPanel';
-import { AreaPage } from './components/AreaPage';
-import { DatabasesPage } from './components/DatabasesPage';
-import { HelpPage } from './components/HelpPage';
-import { ResetPasswordPage } from './components/ResetPasswordPage';
-
 // Rotas em Português
 export const ROUTES = {
   CATALOGO: '/',

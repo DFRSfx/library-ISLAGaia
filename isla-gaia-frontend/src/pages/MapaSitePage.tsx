@@ -1,12 +1,26 @@
 import React from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
-import { Map, Home, BookOpen, GraduationCap, Database, HelpCircle, User, Shield, Lock, Cookie, FileText, Settings } from 'lucide-react';
+import { Map, Home, BookOpen, HelpCircle, User, Shield, Settings } from 'lucide-react';
 import { AppBreadcrumb } from '../components/AppBreadcrumb';
 import { useLanguage } from '../contexts/LanguageContext';
 import { ROUTES } from '../routes';
 
 interface OutletContext {
   user: any;
+}
+
+interface SiteLink {
+  label: string;
+  path: string;
+  description: string;
+  params?: string;
+}
+
+interface SiteSection {
+  title: string;
+  icon: any;
+  color: string;
+  links: SiteLink[];
 }
 
 export const MapaSitePage: React.FC = () => {
@@ -19,7 +33,7 @@ export const MapaSitePage: React.FC = () => {
     user.accountType?.toUpperCase() === 'LIBRARIAN'
   );
 
-  const siteStructure = [
+  const siteStructure: SiteSection[] = [
     {
       title: 'Páginas Principais',
       icon: Home,
@@ -148,7 +162,7 @@ export const MapaSitePage: React.FC = () => {
                             <div className="flex-1">
                               <div className="font-semibold text-gray-900 dark:text-dark-text group-hover:text-isla-primary dark:group-hover:text-isla-primary-light transition-colors mb-1">
                                 {link.label}
-                                {link.params && (
+                                {link.params !== undefined && (
                                   <span className="text-xs text-gray-500 dark:text-dark-text-muted ml-2 font-mono">
                                     {link.params}
                                   </span>

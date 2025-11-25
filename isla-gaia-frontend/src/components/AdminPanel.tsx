@@ -3,7 +3,6 @@ import {
     Users,
     BookOpen,
     Calendar,
-    Settings,
     BarChart3,
     Book,
     AlertTriangle,
@@ -783,7 +782,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                 </h3>
                                 <div className="space-y-3">
                                     {Object.entries(stats.users)
-                                        .filter(([type, count]) => count > 0)
+                                        .filter(([_, count]) => count > 0)
                                         .map(([type, count]) => (
                                             <div key={type} className="flex justify-between items-center">
                                                 <span className="text-sm text-gray-600 dark:text-dark-text-secondary">
@@ -803,7 +802,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                 </h3>
                                 <div className="space-y-3">
                                     {Object.entries(stats.resources)
-                                        .filter(([type, count]) => count > 0)
+                                        .filter(([_, count]) => count > 0)
                                         .map(([type, count]) => (
                                             <div key={type} className="flex justify-between items-center">
                                                 <span className="text-sm text-gray-600 dark:text-dark-text-secondary">

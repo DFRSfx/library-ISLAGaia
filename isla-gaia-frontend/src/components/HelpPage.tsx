@@ -14,7 +14,7 @@ interface FAQItem {
 }
 
 export const HelpPage: React.FC = () => {
-  const { t, language } = useLanguage();
+  const { t } = useLanguage();
   const [openFAQ, setOpenFAQ] = useState<number | null>(null);
 
   const tutorialSteps: TutorialStep[] = [

@@ -14,12 +14,10 @@ import { PoliticaPrivacidadePage } from './pages/PoliticaPrivacidadePage';
 import { PoliticaCookiesPage } from './pages/PoliticaCookiesPage';
 import { MapaSitePage } from './pages/MapaSitePage';
 import { FavoritesProvider } from './contexts/FavoritesContext';
-import { useLanguage } from './contexts/LanguageContext';
 import { ROUTES } from './routes';
 
 function AppContent() {
   const navigate = useNavigate();
-  const { t } = useLanguage();
   const [darkMode, setDarkMode] = useState(() => {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('theme');

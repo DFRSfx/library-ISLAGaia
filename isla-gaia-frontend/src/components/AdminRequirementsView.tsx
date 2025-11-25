@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Book, CheckCircle, XCircle, Clock, User, Calendar, BookOpen, AlertCircle } from 'lucide-react';
+import { Book, CheckCircle, XCircle, Clock, BookOpen, AlertCircle } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import toast from 'react-hot-toast';
 
@@ -31,7 +31,6 @@ export const AdminRequirementsView: React.FC = () => {
     const [requirements, setRequirements] = useState<CourseRequirement[]>([]);
     const [loading, setLoading] = useState(true);
     const [statusFilter, setStatusFilter] = useState<string>('pending');
-    const [expandedRequirement, setExpandedRequirement] = useState<number | null>(null);
     const [processingId, setProcessingId] = useState<number | null>(null);
 
     const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';

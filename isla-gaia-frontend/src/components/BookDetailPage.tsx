@@ -456,7 +456,6 @@ export const BookDetailPage: React.FC<BookDetailPageProps> = ({ bookId, onBack, 
       <AppBreadcrumb
         currentView="book-detail"
         bookTitle={book.titulo}
-        onNavigate={() => onBack()}
       />
 
       {/* Back Button */}
