@@ -1,3 +1,20 @@
+/**
+ * Application Configuration Module
+ * 
+ * Main Express application configuration for the ISLA GAIA Library Management System
+ * Configures middleware, security, CORS, rate limiting, routes, and scheduled tasks
+ * 
+ * Features:
+ * - Security headers with Helmet
+ * - CORS with multi-origin support
+ * - Rate limiting for general API and catalog endpoints
+ * - Request body parsing with size limits
+ * - Internationalization support
+ * - Scheduled tasks for overdue loans and reminders
+ * 
+ * @module app
+ */
+
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
@@ -23,18 +40,40 @@ const secretaryRoutes = require('./routes/secretary');
 const FineService = require('./services/fineService');
 const { languageMiddleware } = require('./middleware/languageMiddleware');
 
+/**
+ * Express application instance
+ * @type {express.Application}
+ */
 const app = express();
 
-// Trust proxy for rate limiting (when behind Apache/Nginx)
+/**
+ * Trust proxy configuration
+ * Enables proper client IP detection when behind reverse proxy (Apache/Nginx)
+ * Required for accurate rate limiting and logging
+ */
 app.set('trust proxy', 1);
 
-// Middleware de segurança
+/**
+ * Security middleware configuration
+ * Helmet adds various HTTP headers to protect against common vulnerabilities
+ * crossOriginResourcePolicy allows cross-origin resource sharing for images/files
+ */
 app.use(helmet({
     crossOriginResourcePolicy: { policy: "cross-origin" }
 }));
+
+/**
+ * Response compression middleware
+ * Compresses response bodies for all requests to reduce bandwidth usage
+ */
 app.use(compression());
 
-// CORS configurado para aceitar múltiplas origens
+/**
+ * List of allowed origins for CORS
+ * Includes localhost for development and production domains
+ * Environment variable FRONTEND_URL can be used to add additional origins
+ * @type {string[]}
+ */
 const allowedOrigins = [
     'http://localhost:5173',
     'http://localhost:3000',
@@ -45,7 +84,23 @@ const allowedOrigins = [
     process.env.FRONTEND_URL
 ].filter(Boolean);
 
+/**
+ * CORS (Cross-Origin Resource Sharing) configuration
+ * Implements environment-aware origin validation:
+ * - Development: Allows all origins with warnings for non-configured ones
+ * - Production: Strict whitelist enforcement, blocks unauthorized origins
+ * 
+ * Configuration:
+ * - credentials: true - Allows cookies and authentication headers
+ * - methods: GET, POST, PUT, PATCH, DELETE, OPTIONS
+ * - allowedHeaders: Content-Type, Authorization
+ */
 app.use(cors({
+    /**
+     * Dynamic origin validation function
+     * @param {string} origin - The origin of the incoming request
+     * @param {Function} callback - Callback function(error, allow)
+     */
     origin: function (origin, callback) {
         const isProduction = process.env.NODE_ENV === 'production';
 
@@ -79,17 +134,36 @@ app.use(cors({
     allowedHeaders: ['Content-Type', 'Authorization']
 }));
 
-// Parser de body
+/**
+ * Request body parser middleware
+ * Parses JSON and URL-encoded bodies with 10MB size limit for file uploads
+ */
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
 
-// Cookie parser
+/**
+ * Cookie parser middleware
+ * Enables reading and writing cookies (used for language preferences)
+ */
 app.use(cookieParser());
 
-// Language detection middleware
+/**
+ * Language detection and internationalization middleware
+ * Detects user's preferred language from cookies or Accept-Language header
+ * Attaches validated language to req.userLanguage for use in controllers
+ */
 app.use(languageMiddleware);
 
-// Rate limiting geral - Aumentado para desenvolvimento
+/**
+ * General rate limiter for all API endpoints
+ * Prevents abuse and DDoS attacks with per-IP request limiting
+ * 
+ * Limits:
+ * - Development: 1000 requests per 15 minutes
+ * - Production: 100 requests per 15 minutes
+ * 
+ * @type {Function}
+ */
 const limiter = rateLimit({
     windowMs: 15 * 60 * 1000, // 15 minutos
     max: process.env.NODE_ENV === 'production' ? 100 : 1000, // 1000 em dev, 100 em prod
@@ -99,13 +173,29 @@ const limiter = rateLimit({
 });
 app.use(limiter);
 
-// Rate limiting mais restrito para catálogo (proteção anti-scraping)
+/**
+ * Catalog-specific rate limiter
+ * More restrictive limits to prevent web scraping and catalog abuse
+ * Authenticated users (with valid Bearer token) bypass these limits
+ * 
+ * Limits:
+ * - Development: 500 requests per 15 minutes
+ * - Production: 50 requests per 15 minutes
+ * - Authenticated users: No limit (skip function returns true)
+ * 
+ * @type {Function}
+ */
 const catalogLimiter = rateLimit({
     windowMs: 15 * 60 * 1000, // 15 minutos
     max: process.env.NODE_ENV === 'production' ? 50 : 500, // 500 em dev, 50 em prod
     message: 'Demasiados pedidos ao catálogo. Tente novamente mais tarde.',
     standardHeaders: true,
     legacyHeaders: false,
+    /**
+     * Skip rate limiting for authenticated requests
+     * @param {Object} req - Express request object
+     * @returns {boolean} True if request should skip rate limiting
+     */
     skip: (req) => {
         // Permitir mais requests para utilizadores autenticados
         return req.headers.authorization && req.headers.authorization.startsWith('Bearer ');
@@ -113,7 +203,10 @@ const catalogLimiter = rateLimit({
 });
 app.use('/api/books', catalogLimiter);
 
-// Rotas
+/**
+ * API Routes Registration
+ * All application routes are mounted under /api prefix
+ */
 app.use('/api/auth', authRoutes);
 app.use('/api/books', bookRoutes);
 app.use('/api/loans', loanRoutes);
@@ -129,7 +222,17 @@ app.use('/api/language', languageRoutes);
 app.use('/api/course-requirements', courseRequirementsRoutes);
 app.use('/api/secretary', secretaryRoutes);
 
-// Health check
+/**
+ * Health check endpoint
+ * Provides application status, timestamp, and uptime information
+ * Used for monitoring and load balancer health checks
+ * 
+ * @route GET /api/health
+ * @returns {Object} Health status object
+ * @returns {string} returns.status - Application status (always "OK" if responding)
+ * @returns {string} returns.timestamp - Current ISO timestamp
+ * @returns {number} returns.uptime - Process uptime in seconds
+ */
 app.get('/api/health', (req, res) => {
     res.json({
         status: 'OK',
@@ -138,12 +241,32 @@ app.get('/api/health', (req, res) => {
     });
 });
 
-// 404 handler
+/**
+ * 404 Not Found handler
+ * Catches all unmatched routes and returns a 404 error
+ * Should be registered after all valid routes
+ * 
+ * @param {Object} req - Express request object
+ * @param {Object} res - Express response object
+ * @returns {Object} JSON error response with 404 status
+ */
 app.use('*', (req, res) => {
     res.status(404).json({ error: 'Endpoint não encontrado' });
 });
 
-// Error handler
+/**
+ * Global error handler middleware
+ * Catches and handles all errors thrown in the application
+ * Logs errors to console and returns appropriate error response
+ * 
+ * @param {Error} error - The error object
+ * @param {number} [error.status] - HTTP status code (default: 500)
+ * @param {string} [error.message] - Error message (default: "Erro interno do servidor")
+ * @param {Object} req - Express request object
+ * @param {Object} res - Express response object
+ * @param {Function} next - Express next middleware function
+ * @returns {Object} JSON error response
+ */
 app.use((error, req, res, next) => {
     console.error('Erro:', error);
     res.status(error.status || 500).json({
@@ -151,13 +274,33 @@ app.use((error, req, res, next) => {
     });
 });
 
-// Tarefas agendadas
+/**
+ * Scheduled task: Process overdue loans and generate fines
+ * Runs daily (every 24 hours) to check for overdue loans
+ * Creates fine records for users with books returned after due date
+ * 
+ * @see {@link FineService.processOverdueLoans}
+ */
 setInterval(() => {
     FineService.processOverdueLoans();
 }, 24 * 60 * 60 * 1000); // Executar diariamente
 
+/**
+ * Scheduled task: Send due date reminder notifications
+ * Runs twice daily (every 12 hours) to notify users of upcoming due dates
+ * Helps users avoid late returns and fines
+ * 
+ * @see {@link FineService.sendDueReminders}
+ */
 setInterval(() => {
     FineService.sendDueReminders();
 }, 12 * 60 * 60 * 1000); // Executar de 12 em 12 horas
 
+/**
+ * Exported Express application
+ * Import this module in server.js to start the HTTP server
+ * 
+ * @module app
+ * @type {express.Application}
+ */
 module.exports = app;
