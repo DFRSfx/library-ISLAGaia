@@ -1739,10 +1739,8 @@ VITE_API_URL=http://localhost:3000/api
 This technical manual provides the foundation for contributing to the ISLA GAIA Library System. As you become more familiar with the codebase, remember to:
 
 - Follow established patterns and conventions
-- Write clean, documented code
 - Ask questions when uncertain
 - Contribute to improving this documentation
-- Help onboard new team members
 
 Welcome to the team! Happy coding! 🚀
 
