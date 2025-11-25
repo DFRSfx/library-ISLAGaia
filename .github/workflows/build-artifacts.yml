@@ -1,0 +1,209 @@
+name: Build and Store Artifacts
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+      - 'feature/**'
+  pull_request:
+    branches:
+      - main
+      - develop
+
+env:
+  ARTIFACT_RETENTION_DEV: 30
+  ARTIFACT_RETENTION_STAGING: 90
+  ARTIFACT_RETENTION_PROD: 365
+
+jobs:
+  build-backend:
+    name: Build Backend
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+          cache-dependency-path: isla-gaia-backend/package-lock.json
+          
+      - name: Install dependencies
+        working-directory: ./isla-gaia-backend
+        run: npm ci
+        
+      - name: Create artifact metadata
+        id: metadata
+        run: |
+          echo "build_number=${{ github.run_number }}" >> $GITHUB_OUTPUT
+          echo "commit_sha=${{ github.sha }}" >> $GITHUB_OUTPUT
+          echo "build_timestamp=$(date -u +"%Y-%m-%dT%H:%M:%SZ")" >> $GITHUB_OUTPUT
+          echo "builder=${{ github.actor }}" >> $GITHUB_OUTPUT
+          echo "branch=${{ github.ref_name }}" >> $GITHUB_OUTPUT
+          
+      - name: Generate artifact metadata file
+        working-directory: ./isla-gaia-backend
+        run: |
+          cat > artifact-metadata.json << EOF
+          {
+            "artifact_type": "backend",
+            "build_number": "${{ steps.metadata.outputs.build_number }}",
+            "commit_sha": "${{ steps.metadata.outputs.commit_sha }}",
+            "commit_short_sha": "${GITHUB_SHA::7}",
+            "build_timestamp": "${{ steps.metadata.outputs.build_timestamp }}",
+            "builder_identity": "${{ steps.metadata.outputs.builder }}",
+            "branch": "${{ steps.metadata.outputs.branch }}",
+            "repository": "${{ github.repository }}",
+            "workflow": "${{ github.workflow }}",
+            "run_id": "${{ github.run_id }}"
+          }
+          EOF
+          
+      - name: Package backend artifact
+        working-directory: ./isla-gaia-backend
+        run: |
+          mkdir -p ../artifacts/backend
+          tar -czf ../artifacts/backend/isla-gaia-backend-${{ github.run_number }}.tar.gz \
+            --exclude=node_modules \
+            --exclude=uploads/pdfs/* \
+            --exclude=uploads/capas/* \
+            --exclude=.env \
+            .
+          cp artifact-metadata.json ../artifacts/backend/
+          
+      - name: Determine retention days
+        id: retention
+        run: |
+          if [[ "${{ github.ref_name }}" == "main" ]]; then
+            echo "days=${{ env.ARTIFACT_RETENTION_PROD }}" >> $GITHUB_OUTPUT
+            echo "environment=production" >> $GITHUB_OUTPUT
+          elif [[ "${{ github.ref_name }}" == "develop" ]]; then
+            echo "days=${{ env.ARTIFACT_RETENTION_STAGING }}" >> $GITHUB_OUTPUT
+            echo "environment=staging" >> $GITHUB_OUTPUT
+          else
+            echo "days=${{ env.ARTIFACT_RETENTION_DEV }}" >> $GITHUB_OUTPUT
+            echo "environment=development" >> $GITHUB_OUTPUT
+          fi
+          
+      - name: Upload backend artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: isla-gaia-backend-${{ github.run_number }}-${{ github.sha }}
+          path: artifacts/backend/
+          retention-days: ${{ steps.retention.outputs.days }}
+          
+      - name: Add artifact summary
+        run: |
+          echo "## Backend Artifact Created" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "- **Build Number:** ${{ github.run_number }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Commit SHA:** ${{ github.sha }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Branch:** ${{ github.ref_name }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Environment:** ${{ steps.retention.outputs.environment }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Retention:** ${{ steps.retention.outputs.days }} days" >> $GITHUB_STEP_SUMMARY
+          echo "- **Builder:** ${{ github.actor }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Timestamp:** ${{ steps.metadata.outputs.build_timestamp }}" >> $GITHUB_STEP_SUMMARY
+
+  build-frontend:
+    name: Build Frontend
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+          cache-dependency-path: isla-gaia-frontend/package-lock.json
+          
+      - name: Install dependencies
+        working-directory: ./isla-gaia-frontend
+        run: npm ci
+        
+      - name: Build frontend
+        working-directory: ./isla-gaia-frontend
+        run: npm run build
+        
+      - name: Create artifact metadata
+        id: metadata
+        run: |
+          echo "build_number=${{ github.run_number }}" >> $GITHUB_OUTPUT
+          echo "commit_sha=${{ github.sha }}" >> $GITHUB_OUTPUT
+          echo "build_timestamp=$(date -u +"%Y-%m-%dT%H:%M:%SZ")" >> $GITHUB_OUTPUT
+          echo "builder=${{ github.actor }}" >> $GITHUB_OUTPUT
+          echo "branch=${{ github.ref_name }}" >> $GITHUB_OUTPUT
+          
+      - name: Generate artifact metadata file
+        working-directory: ./isla-gaia-frontend
+        run: |
+          cat > dist/artifact-metadata.json << EOF
+          {
+            "artifact_type": "frontend",
+            "build_number": "${{ steps.metadata.outputs.build_number }}",
+            "commit_sha": "${{ steps.metadata.outputs.commit_sha }}",
+            "commit_short_sha": "${GITHUB_SHA::7}",
+            "build_timestamp": "${{ steps.metadata.outputs.build_timestamp }}",
+            "builder_identity": "${{ steps.metadata.outputs.builder }}",
+            "branch": "${{ steps.metadata.outputs.branch }}",
+            "repository": "${{ github.repository }}",
+            "workflow": "${{ github.workflow }}",
+            "run_id": "${{ github.run_id }}"
+          }
+          EOF
+          
+      - name: Determine retention days
+        id: retention
+        run: |
+          if [[ "${{ github.ref_name }}" == "main" ]]; then
+            echo "days=${{ env.ARTIFACT_RETENTION_PROD }}" >> $GITHUB_OUTPUT
+            echo "environment=production" >> $GITHUB_OUTPUT
+          elif [[ "${{ github.ref_name }}" == "develop" ]]; then
+            echo "days=${{ env.ARTIFACT_RETENTION_STAGING }}" >> $GITHUB_OUTPUT
+            echo "environment=staging" >> $GITHUB_OUTPUT
+          else
+            echo "days=${{ env.ARTIFACT_RETENTION_DEV }}" >> $GITHUB_OUTPUT
+            echo "environment=development" >> $GITHUB_OUTPUT
+          fi
+          
+      - name: Upload frontend artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: isla-gaia-frontend-${{ github.run_number }}-${{ github.sha }}
+          path: isla-gaia-frontend/dist/
+          retention-days: ${{ steps.retention.outputs.days }}
+          
+      - name: Add artifact summary
+        run: |
+          echo "## Frontend Artifact Created" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "- **Build Number:** ${{ github.run_number }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Commit SHA:** ${{ github.sha }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Branch:** ${{ github.ref_name }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Environment:** ${{ steps.retention.outputs.environment }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Retention:** ${{ steps.retention.outputs.days }} days" >> $GITHUB_STEP_SUMMARY
+          echo "- **Builder:** ${{ github.actor }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Timestamp:** ${{ steps.metadata.outputs.build_timestamp }}" >> $GITHUB_STEP_SUMMARY
+
+  test-summary:
+    name: Test Summary
+    runs-on: ubuntu-latest
+    needs: [build-backend, build-frontend]
+    
+    steps:
+      - name: Create test summary
+        run: |
+          echo "## Build Artifact Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "All artifacts have been created and uploaded successfully." >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Retention Policy" >> $GITHUB_STEP_SUMMARY
+          echo "- **Development branches:** 30 days" >> $GITHUB_STEP_SUMMARY
+          echo "- **Staging (develop):** 90 days" >> $GITHUB_STEP_SUMMARY
+          echo "- **Production (main):** 365 days" >> $GITHUB_STEP_SUMMARY
