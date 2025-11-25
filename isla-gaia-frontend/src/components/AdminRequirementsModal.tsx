@@ -8,6 +8,23 @@ interface AdminRequirementsModalProps {
     onClose: () => void;
 }
 
+/**
+ * Modal wrapper component for managing course book requirements.
+ * Provides a fullscreen modal that displays the AdminRequirementsView component.
+ * Allows administrators to view and manage book requirements submitted by professors.
+ * 
+ * Features:
+ * - Fullscreen modal with backdrop blur effect
+ * - Click outside to close functionality
+ * - Scrollable content area
+ * - Responsive design with dark mode support
+ * 
+ * @param {AdminRequirementsModalProps} props - Component props
+ * @param {boolean} props.isOpen - Controls modal visibility
+ * @param {Function} props.onClose - Callback to close the modal
+ * 
+ * @returns {JSX.Element | null} Modal component or null if not open
+ */
 export const AdminRequirementsModal: React.FC<AdminRequirementsModalProps> = ({ isOpen, onClose }) => {
     const { t } = useLanguage();
 

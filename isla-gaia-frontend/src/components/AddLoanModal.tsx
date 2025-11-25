@@ -24,6 +24,25 @@ interface Book {
     tipo: string;
 }
 
+/**
+ * Modal component for creating new book loans by administrators.
+ * Provides a form to search for users and books, then create a loan with a due date.
+ * 
+ * Features:
+ * - Real-time search for users (min 2 characters) with 300ms debounce
+ * - Real-time search for books (min 2 characters) with 300ms debounce
+ * - Auto-sets due date to 15 days from now
+ * - Validates required fields before submission
+ * - Toast notifications for success/error states
+ * 
+ * @param {AddLoanModalProps} props - Component props
+ * @param {boolean} props.isOpen - Controls modal visibility
+ * @param {Function} props.onClose - Callback to close the modal
+ * @param {Function} props.onSuccess - Callback executed on successful loan creation
+ * @param {Function} props.announce - Function to announce messages to screen readers
+ * 
+ * @returns {JSX.Element | null} Modal for creating loans or null if not open
+ */
 export const AddLoanModal: React.FC<AddLoanModalProps> = ({ isOpen, onClose, onSuccess, announce }) => {
     const { t } = useLanguage();
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -40,6 +59,12 @@ export const AddLoanModal: React.FC<AddLoanModalProps> = ({ isOpen, onClose, onS
 
     const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
+    /**
+     * Generates authentication headers for API requests.
+     * Retrieves the JWT token from localStorage and constructs authorization headers.
+     * 
+     * @returns {Object} HTTP headers object with Authorization Bearer token and Content-Type
+     */
     const getAuthHeaders = () => {
         const token = localStorage.getItem('authToken');
         return {
@@ -88,6 +113,26 @@ export const AddLoanModal: React.FC<AddLoanModalProps> = ({ isOpen, onClose, onS
         }
     }, [bookSearch, isOpen]);
 
+    /**
+     * Handles form submission to create a new loan.
+     * Validates that both user and resource are selected before submitting.
+     * 
+     * Logic:
+     * - Validates userId and resourceId are present
+     * - Converts string IDs to integers for API
+     * - Includes optional notes in request
+     * - Shows toast notifications for success/error
+     * 
+     * Side effects:
+     * - Sets isSubmitting to true during API call
+     * - Calls onSuccess callback on successful creation
+     * - Calls resetForm to clear the form
+     * - Calls announce function with status messages
+     * - Resets isSubmitting state in finally block
+     * 
+     * @param {React.FormEvent} e - Form submission event
+     * @returns {Promise<void>} Promise that resolves when submission completes
+     */
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
 
@@ -129,6 +174,17 @@ export const AddLoanModal: React.FC<AddLoanModalProps> = ({ isOpen, onClose, onS
         }
     };
 
+    /**
+     * Resets all form fields and search states to initial values.
+     * Clears user/book selections, search terms, and result lists.
+     * 
+     * Side effects:
+     * - Resets formData to empty values
+     * - Clears userSearch and bookSearch strings
+     * - Empties users and books result arrays
+     * 
+     * @returns {void}
+     */
     const resetForm = () => {
         setFormData({
             userId: '',
@@ -142,6 +198,16 @@ export const AddLoanModal: React.FC<AddLoanModalProps> = ({ isOpen, onClose, onS
         setBooks([]);
     };
 
+    /**
+     * Closes the modal and resets the form.
+     * Combines form reset with modal closure callback.
+     * 
+     * Side effects:
+     * - Calls resetForm to clear all fields
+     * - Calls onClose callback to hide modal
+     * 
+     * @returns {void}
+     */
     const handleClose = () => {
         resetForm();
         onClose();

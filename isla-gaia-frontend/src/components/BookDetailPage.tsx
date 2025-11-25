@@ -232,12 +232,22 @@ export const BookDetailPage: React.FC<BookDetailPageProps> = ({ bookId, onBack, 
   const canGoToNext = book?.imagens && currentImageIndex < book.imagens.length - 1;
   const canGoToPrevious = currentImageIndex > 0;
 
-  // Touch/drag handlers for Instagram-style swipe
+  /**
+   * Handles touch start event for Instagram-style image swipe on mobile.
+   * Records initial touch position to calculate swipe distance.
+   * @param e - React touch event
+   */
   const handleTouchStart = (e: React.TouchEvent) => {
     setTouchStart(e.targetTouches[0].clientX);
     setIsDragging(true);
   };
 
+  /**
+   * Handles touch move event for real-time swipe feedback.
+   * Translates images horizontally as user swipes.
+   * Applies resistance (20%) at first/last image boundaries.
+   * @param e - React touch event
+   */
   const handleTouchMove = (e: React.TouchEvent) => {
     if (!isDragging || !touchStart) return;
 
@@ -256,6 +266,12 @@ export const BookDetailPage: React.FC<BookDetailPageProps> = ({ bookId, onBack, 
     setTouchEnd(currentTouch);
   };
 
+  /**
+   * Handles touch end event to complete swipe gesture.
+   * Changes image if swipe distance exceeds 50px threshold.
+   * Swipe left: next image | Swipe right: previous image
+   * Resets all drag-related state after processing.
+   */
   const handleTouchEnd = () => {
     setIsDragging(false);
 
@@ -282,8 +298,11 @@ export const BookDetailPage: React.FC<BookDetailPageProps> = ({ bookId, onBack, 
     setTouchEnd(0);
   };
 
-
-  // Keyboard navigation
+  /**
+   * Enables keyboard navigation for image gallery.
+   * Left arrow: previous image | Right arrow: next image
+   * Re-registers event listener when image index or book changes.
+   */
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'ArrowLeft') {

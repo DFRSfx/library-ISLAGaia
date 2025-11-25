@@ -10,6 +10,26 @@ interface AddUserModalProps {
     announce: (message: string) => void;
 }
 
+/**
+ * Modal component for creating new user accounts by administrators.
+ * Provides a comprehensive form for creating students, professors, librarians, and admins.
+ * 
+ * Features:
+ * - Two-section form: Basic Information and Additional Information
+ * - Dynamic fields based on account type (student/professor numbers, employee numbers)
+ * - Automatic prefix handling for student (a) and professor (p) numbers
+ * - Password field with minimum 6 characters validation
+ * - Active/inactive account toggle
+ * - Dark mode support with responsive design
+ * 
+ * @param {AddUserModalProps} props - Component props
+ * @param {boolean} props.isOpen - Controls modal visibility
+ * @param {Function} props.onClose - Callback to close the modal
+ * @param {Function} props.onSuccess - Callback executed on successful user creation
+ * @param {Function} props.announce - Function to announce messages to screen readers
+ * 
+ * @returns {JSX.Element | null} Modal for creating users or null if not open
+ */
 export const AddUserModal: React.FC<AddUserModalProps> = ({ isOpen, onClose, onSuccess, announce }) => {
     const { t } = useLanguage();
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -27,6 +47,12 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({ isOpen, onClose, onS
 
     const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
+    /**
+     * Generates authentication headers for API requests.
+     * Retrieves the JWT token from localStorage and constructs authorization headers.
+     * 
+     * @returns {Object} HTTP headers object with Authorization Bearer token and Content-Type
+     */
     const getAuthHeaders = () => {
         const token = localStorage.getItem('authToken');
         return {
@@ -35,6 +61,26 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({ isOpen, onClose, onS
         };
     };
 
+    /**
+     * Handles form submission to create a new user account.
+     * Transforms form data to match API requirements and submits.
+     * 
+     * Logic:
+     * - Maps form field names to API expected names (camelCase to snake_case)
+     * - Sends only defined optional fields to avoid null values
+     * - Shows toast notifications for success/error states
+     * 
+     * Side effects:
+     * - Sets isSubmitting to true during API call
+     * - Calls onSuccess callback on successful creation
+     * - Calls resetForm to clear the form
+     * - Shows toast messages for user feedback
+     * - Calls announce function for screen readers
+     * - Resets isSubmitting state in finally block
+     * 
+     * @param {React.FormEvent} e - Form submission event
+     * @returns {Promise<void>} Promise that resolves when submission completes
+     */
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setIsSubmitting(true);
@@ -75,6 +121,18 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({ isOpen, onClose, onS
         }
     };
 
+    /**
+     * Resets all form fields to their initial default values.
+     * Clears all user input and restores default account type and active status.
+     * 
+     * Side effects:
+     * - Resets formData to initial state
+     * - Sets accountType to 'student' (default)
+     * - Sets isActive to true (default)
+     * - Clears all text fields
+     * 
+     * @returns {void}
+     */
     const resetForm = () => {
         setFormData({
             email: '',
@@ -89,6 +147,16 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({ isOpen, onClose, onS
         });
     };
 
+    /**
+     * Closes the modal and resets the form.
+     * Combines form reset with modal closure callback.
+     * 
+     * Side effects:
+     * - Calls resetForm to clear all fields
+     * - Calls onClose callback to hide modal
+     * 
+     * @returns {void}
+     */
     const handleClose = () => {
         resetForm();
         onClose();

@@ -26,6 +26,22 @@ interface CourseRequirement {
     updated_at: string;
 }
 
+/**
+ * Component for managing course book requirements submitted by professors.
+ * Displays a table of book requirements with filtering, status management, and stock analysis.
+ * 
+ * Features:
+ * - Status filtering (pending, approved, rejected, all)
+ * - Approve/reject actions for pending requirements
+ * - Stock status indicators (sufficient, insufficient, unavailable)
+ * - Detailed book, professor, and course information
+ * - Mandatory/recommended badges
+ * - Real-time status updates with toast notifications
+ * 
+ * Context: Used by administrators to review and manage book requirements for courses
+ * 
+ * @returns {JSX.Element} Requirements management interface
+ */
 export const AdminRequirementsView: React.FC = () => {
     const { t } = useLanguage();
     const [requirements, setRequirements] = useState<CourseRequirement[]>([]);
@@ -35,6 +51,12 @@ export const AdminRequirementsView: React.FC = () => {
 
     const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
+    /**
+     * Generates authentication headers for API requests.
+     * Retrieves the JWT token from localStorage and constructs authorization headers.
+     * 
+     * @returns {Object} HTTP headers object with Authorization Bearer token and Content-Type
+     */
     const getAuthHeaders = () => {
         const token = localStorage.getItem('authToken');
         return {
@@ -47,6 +69,18 @@ export const AdminRequirementsView: React.FC = () => {
         fetchRequirements();
     }, [statusFilter]);
 
+    /**
+     * Fetches course requirements from the API based on current filter.
+     * Retrieves all requirements or filters by status (pending, approved, rejected).
+     * 
+     * Side effects:
+     * - Sets loading to true during fetch
+     * - Updates requirements state with fetched data
+     * - Shows toast error message on failure
+     * - Sets loading to false in finally block
+     * 
+     * @returns {Promise<void>} Promise that resolves when fetch completes
+     */
     const fetchRequirements = async () => {
         try {
             const params = statusFilter !== 'all' ? `?status=${statusFilter}` : '';
@@ -66,6 +100,21 @@ export const AdminRequirementsView: React.FC = () => {
         }
     };
 
+    /**
+     * Handles approval or rejection of a course requirement.
+     * Updates the requirement status via API and refreshes the list.
+     * 
+     * Side effects:
+     * - Sets processingId to track which requirement is being processed
+     * - Makes PATCH request to update requirement status
+     * - Shows toast notification for success/error
+     * - Calls fetchRequirements to refresh the list
+     * - Resets processingId in finally block
+     * 
+     * @param {number} requirementId - ID of the requirement to update
+     * @param {'approved' | 'rejected'} newStatus - New status to set
+     * @returns {Promise<void>} Promise that resolves when update completes
+     */
     const handleStatusChange = async (requirementId: number, newStatus: 'approved' | 'rejected') => {
         setProcessingId(requirementId);
 
@@ -95,6 +144,13 @@ export const AdminRequirementsView: React.FC = () => {
         }
     };
 
+    /**
+     * Generates a status badge component with icon and styling.
+     * Returns different badges for pending, approved, and rejected statuses.
+     * 
+     * @param {string} status - Status string (pending, approved, rejected)
+     * @returns {JSX.Element} Badge component with icon and colored styling
+     */
     const getStatusBadge = (status: string) => {
         const badges = {
             pending: {
@@ -125,6 +181,19 @@ export const AdminRequirementsView: React.FC = () => {
         );
     };
 
+    /**
+     * Analyzes stock availability against required copies and returns status information.
+     * Determines if stock is sufficient, insufficient, or unavailable.
+     * 
+     * Logic:
+     * - Sufficient: available >= required (green)
+     * - Insufficient: 0 < available < required (orange)
+     * - Unavailable: available = 0 (red)
+     * 
+     * @param {number} required - Number of copies required
+     * @param {number} available - Number of copies currently in stock
+     * @returns {Object} Object with text, className, and icon for stock status
+     */
     const getStockStatus = (required: number, available: number) => {
         if (available >= required) {
             return {

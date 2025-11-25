@@ -150,6 +150,29 @@ interface AuditLog {
     created_at: string;
 }
 
+/**
+ * Comprehensive administration panel for managing library system.
+ * Provides tabs for dashboard analytics, user management, book management, loans, and audit logs.
+ * 
+ * Features:
+ * - Dashboard with statistics, charts, and book demand analytics
+ * - User management with search, filtering, and profile editing
+ * - Book catalog management with CRUD operations
+ * - Loan tracking and management with return functionality
+ * - Audit log viewer with action and entity filtering
+ * - Real-time search with debouncing (500ms delay)
+ * - Pagination for large datasets
+ * - Loading overlays (shown after 500ms delay)
+ * - Role-based access control (admin and librarian only)
+ * 
+ * Context: Primary interface for administrators and librarians
+ * 
+ * @param {AdminPanelProps} props - Component props
+ * @param {Object} props.user - Current logged-in user object with role information
+ * @param {Function} props.announce - Function to announce messages to screen readers
+ * 
+ * @returns {JSX.Element} Complete admin panel interface with tabbed navigation
+ */
 export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
     const { t } = useLanguage();
     const [activeTab, setActiveTab] = useState('dashboard');
@@ -180,6 +203,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
 
     const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
+    /**
+     * Generates authentication headers for API requests.
+     * Retrieves the JWT token from localStorage and constructs authorization headers.
+     * 
+     * @returns {Object} HTTP headers object with Authorization Bearer token and Content-Type
+     */
     const getAuthHeaders = () => {
         const token = localStorage.getItem('authToken');
         return {
@@ -209,6 +238,19 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
         );
     }
 
+    /**
+     * Fetches dashboard statistics including user counts, resource counts, and loan metrics.
+     * Implements delayed loading overlay (shown only if request takes > 500ms).
+     * 
+     * Side effects:
+     * - Sets isLoading to true during fetch
+     * - Shows loading overlay after 500ms delay
+     * - Updates stats state with fetched data
+     * - Calls announce function on error
+     * - Clears loading timer and resets states in finally block
+     * 
+     * @returns {Promise<void>} Promise that resolves when fetch completes
+     */
     const fetchDashboardStats = async () => {
         try {
             setIsLoading(true);
@@ -241,6 +283,16 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
         }
     };
 
+    /**
+     * Fetches book statistics including top requested books and high demand/low stock alerts.
+     * Retrieves analytics data for dashboard display.
+     * 
+     * Side effects:
+     * - Updates bookStats state with fetched data
+     * - Logs error to console on failure (no user notification)
+     * 
+     * @returns {Promise<void>} Promise that resolves when fetch completes
+     */
     const fetchBookStatistics = async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/admin/statistics/top-requested-books?limit=10`, {
@@ -258,6 +310,26 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
         }
     };
 
+    /**
+     * Fetches paginated list of users with optional filtering.
+     * Supports search by name/email, account type filtering, and status filtering.
+     * Implements delayed loading overlay (shown only if request takes > 500ms).
+     * 
+     * @param {number} [page=1] - Page number to fetch
+     * @param {string} [search=''] - Search term for filtering users
+     * @param {string} [accountType=''] - Account type filter (STUDENT, PROFESSOR, etc.)
+     * @param {string} [status=''] - Status filter (activo, suspenso)
+     * 
+     * Side effects:
+     * - Sets isLoading to true during fetch
+     * - Shows loading overlay after 500ms delay
+     * - Updates users state with fetched data
+     * - Updates totalPages for pagination
+     * - Calls announce function on error
+     * - Clears loading timer and resets states in finally block
+     * 
+     * @returns {Promise<void>} Promise that resolves when fetch completes
+     */
     const fetchUsers = async (page = 1, search = '', accountType = '', status = '') => {
         try {
             setIsLoading(true);
@@ -300,6 +372,20 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
         }
     };
 
+    /**
+     * Sends password recovery email to a user.
+     * Triggers password reset flow via admin interface.
+     * 
+     * @param {string | number} userIdentifier - User ID or student number
+     * @param {string} email - User's email address for confirmation message
+     * 
+     * Side effects:
+     * - Makes POST request to reset-password endpoint
+     * - Shows toast notification for success/error
+     * - Calls announce function with status message
+     * 
+     * @returns {Promise<void>} Promise that resolves when request completes
+     */
     const sendPasswordRecovery = async (userIdentifier: string | number, email: string) => {
         try {
             const response = await fetch(`${API_BASE_URL}/admin/users/${userIdentifier}/reset-password`, {
@@ -322,6 +408,25 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
         }
     };
 
+    /**
+     * Fetches paginated list of books with optional filtering.
+     * Supports search by title/author and type filtering.
+     * Implements delayed loading overlay (shown only if request takes > 500ms).
+     * 
+     * @param {number} [page=1] - Page number to fetch
+     * @param {string} [search=''] - Search term for filtering books
+     * @param {string} [type=''] - Resource type filter (book, article, thesis, ebook)
+     * 
+     * Side effects:
+     * - Sets isLoading to true during fetch
+     * - Shows loading overlay after 500ms delay
+     * - Updates books state with fetched data
+     * - Calculates and updates totalPages for pagination
+     * - Calls announce function on error
+     * - Clears loading timer and resets states in finally block
+     * 
+     * @returns {Promise<void>} Promise that resolves when fetch completes
+     */
     const fetchBooks = async (page = 1, search = '', type = '') => {
         try {
             setIsLoading(true);
@@ -363,6 +468,25 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
         }
     };
 
+    /**
+     * Fetches paginated list of loans with optional filtering.
+     * Supports filtering by loan status and user ID.
+     * Implements delayed loading overlay (shown only if request takes > 500ms).
+     * 
+     * @param {number} [page=1] - Page number to fetch
+     * @param {string} [status=''] - Loan status filter (active, overdue, returned)
+     * @param {string} [userId=''] - User ID to filter loans by specific user
+     * 
+     * Side effects:
+     * - Sets isLoading to true during fetch
+     * - Shows loading overlay after 500ms delay
+     * - Updates loans state with fetched data
+     * - Updates totalPages for pagination
+     * - Calls announce function on error
+     * - Clears loading timer and resets states in finally block
+     * 
+     * @returns {Promise<void>} Promise that resolves when fetch completes
+     */
     const fetchLoans = async (page = 1, status = '', userId = '') => {
         try {
             setIsLoading(true);
@@ -404,6 +528,25 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
         }
     };
 
+    /**
+     * Fetches paginated audit logs with optional filtering.
+     * Retrieves system activity logs for monitoring and compliance.
+     * Implements delayed loading overlay (shown only if request takes > 500ms).
+     * 
+     * @param {number} [page=1] - Page number to fetch
+     * @param {string} [action=''] - Action type filter (CREATE_BOOK, UPDATE_USER, etc.)
+     * @param {string} [targetType=''] - Target entity type filter (USER, BOOK, LOAN, etc.)
+     * 
+     * Side effects:
+     * - Sets isLoading to true during fetch
+     * - Shows loading overlay after 500ms delay
+     * - Updates auditLogs state with fetched data (50 items per page)
+     * - Updates totalPages for pagination
+     * - Calls announce function on error
+     * - Clears loading timer and resets states in finally block
+     * 
+     * @returns {Promise<void>} Promise that resolves when fetch completes
+     */
     const fetchAuditLogs = async (page = 1, action = '', targetType = '') => {
         try {
             setIsLoading(true);
@@ -444,6 +587,20 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
         }
     };
 
+    /**
+     * Marks a loan as returned via admin panel.
+     * Updates loan status and refreshes the loans list.
+     * 
+     * @param {number} loanId - ID of the loan to return
+     * 
+     * Side effects:
+     * - Makes POST request to return loan endpoint
+     * - Calls announce function with success message
+     * - Calls fetchLoans to refresh the list
+     * - Logs error and announces failure on error
+     * 
+     * @returns {Promise<void>} Promise that resolves when return completes
+     */
     const handleReturnLoan = async (loanId: number) => {
         try {
             const response = await fetch(`${API_BASE_URL}/admin/loans/${loanId}/return`, {
@@ -464,6 +621,21 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
         }
     };
 
+    /**
+     * Toggles user account status between active and suspended.
+     * Updates user status via API and refreshes the users list.
+     * 
+     * @param {string | number} userIdentifier - User ID or student number
+     * @param {string} currentStatus - Current status ('activo' or 'suspenso')
+     * 
+     * Side effects:
+     * - Makes PUT request to update user status
+     * - Calls announce function with success message
+     * - Calls fetchUsers to refresh the list
+     * - Shows toast error message on failure
+     * 
+     * @returns {Promise<void>} Promise that resolves when update completes
+     */
     const toggleUserStatus = async (userIdentifier: string | number, currentStatus: string) => {
         try {
             const newStatus = currentStatus === 'activo' ? 'suspenso' : 'activo';
@@ -510,14 +682,33 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
         }
     }, [activeTab, currentPage, debouncedSearchTerm, filterType, filterStatus, filterAction]);
 
+    /**
+     * Formats a date string to Portuguese locale format (DD/MM/YYYY).
+     * 
+     * @param {string} dateString - ISO date string to format
+     * @returns {string} Formatted date string in pt-PT locale
+     */
     const formatDate = (dateString: string) => {
         return new Date(dateString).toLocaleDateString('pt-PT');
     };
 
+    /**
+     * Formats a date-time string to Portuguese locale format with time (DD/MM/YYYY, HH:MM:SS).
+     * 
+     * @param {string} dateString - ISO date-time string to format
+     * @returns {string} Formatted date-time string in pt-PT locale
+     */
     const formatDateTime = (dateString: string) => {
         return new Date(dateString).toLocaleString('pt-PT');
     };
 
+    /**
+     * Returns appropriate CSS classes for loan status badges.
+     * Provides color-coded styling for active, overdue, and returned statuses.
+     * 
+     * @param {string} status - Loan status (active, overdue, returned)
+     * @returns {string} Tailwind CSS classes for status badge
+     */
     const getStatusColor = (status: string) => {
         switch (status) {
             case 'active': return 'text-green-800 bg-green-50 dark:text-green-300 dark:bg-green-900/30';
@@ -527,6 +718,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
         }
     };
 
+    /**
+     * Translates account type codes to localized labels.
+     * Handles various account type variations (STUDENT, PROFESSOR, TEACHER, etc.).
+     * 
+     * @param {string} type - Account type code
+     * @returns {string} Translated account type label
+     */
     const getAccountTypeLabel = (type: string) => {
         const upperType = type?.toUpperCase();
         switch (upperType) {
@@ -540,6 +738,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
         }
     };
 
+    /**
+     * Translates audit log action codes to localized labels.
+     * Maps system action codes to human-readable descriptions.
+     * 
+     * @param {string} action - Action code (CREATE_BOOK, UPDATE_USER, etc.)
+     * @returns {string} Translated action label or original code if not mapped
+     */
     const getActionLabel = (action: string) => {
         const actionMap: { [key: string]: string } = {
             'CREATE_BOOK': t('adminPanel.actionCreateBook'),
@@ -557,6 +762,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
         return actionMap[action] || action;
     };
 
+    /**
+     * Translates audit log target type codes to localized labels.
+     * Maps entity type codes to human-readable descriptions.
+     * 
+     * @param {string | null} targetType - Target type code (USER, BOOK, LOAN, RESERVATION)
+     * @returns {string} Translated target type label or '-' if null
+     */
     const getTargetTypeLabel = (targetType: string | null) => {
         if (!targetType) return '-';
         const typeMap: { [key: string]: string } = {
@@ -568,6 +780,19 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
         return typeMap[targetType] || targetType;
     };
 
+    /**
+     * Formats audit log metadata into human-readable details.
+     * Extracts and formats relevant information based on action type.
+     * 
+     * Logic:
+     * - Parses metadata JSON for each action type
+     * - Formats specific fields like dates, changes, and entity names
+     * - Handles CREATE, UPDATE, DELETE, and other action types
+     * - Generates array of formatted detail strings
+     * 
+     * @param {AuditLog} log - Audit log entry with action and metadata
+     * @returns {string[] | null} Array of formatted detail strings or null if no metadata
+     */
     const formatLogDetails = (log: AuditLog) => {
         if (!log.meta) return null;
 
@@ -652,6 +877,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
         return details;
     };
 
+    /**
+     * Determines user type from student number prefix.
+     * Identifies if user is a professor (p) or student (a) based on number prefix.
+     * 
+     * @param {string | undefined} numeroEstudante - Student/professor number
+     * @returns {string | null} Translated user type or null if not applicable
+     */
     const getUserTypeFromNumero = (numeroEstudante: string | undefined) => {
         if (!numeroEstudante) return null;
         const firstChar = numeroEstudante.charAt(0).toLowerCase();

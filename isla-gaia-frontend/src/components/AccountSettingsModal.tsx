@@ -13,6 +13,27 @@ interface AccountSettingsModalProps {
   onOpenForgotPassword: () => void;
 }
 
+/**
+ * Modal for managing user account settings.
+ * Provides two tabs: Profile Photo and Password Change.
+ *
+ * Features:
+ * - Upload/remove profile photo with validation (type and 5MB size limit)
+ * - Navigate to password reset flow via forgot password modal
+ * - Responsive design with dark mode support
+ * - Accessibility features (ARIA labels, keyboard navigation, screen reader announcements)
+ * - Real-time sync with user profile data
+ *
+ * @param props - Component props
+ * @param props.isOpen - Controls modal visibility
+ * @param props.onClose - Callback when modal is closed
+ * @param props.announce - Function to announce messages to screen readers
+ * @param props.user - Current user object containing profile data
+ * @param props.onUpdateUser - Callback to update user data in parent component
+ * @param props.onOpenForgotPassword - Callback to open forgot password modal
+ *
+ * @returns Modal component with tabbed interface for account settings
+ */
 export const AccountSettingsModal: React.FC<AccountSettingsModalProps> = ({
   isOpen,
   onClose,
@@ -28,7 +49,11 @@ export const AccountSettingsModal: React.FC<AccountSettingsModalProps> = ({
 
   const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
-  // Validate onUpdateUser prop
+  /**
+   * Validates that onUpdateUser prop is a function.
+   * Logs warning to console if validation fails.
+   * Helps catch integration errors during development.
+   */
   React.useEffect(() => {
     if (typeof onUpdateUser !== 'function') {
       console.warn('AccountSettingsModal: onUpdateUser is not a function');
@@ -39,24 +64,52 @@ export const AccountSettingsModal: React.FC<AccountSettingsModalProps> = ({
   const [profileImage, setProfileImage] = useState<string | null>(user?.profile_img || null);
   const [isUploading, setIsUploading] = useState(false);
 
-  // Sync profileImage with user.profile_img when it changes
+  /**
+   * Synchronizes local profileImage state with user prop changes.
+   * Ensures UI updates when parent component updates user data.
+   * Runs whenever user.profile_img changes.
+   */
   React.useEffect(() => {
     if (user?.profile_img !== undefined) {
       setProfileImage(user.profile_img);
     }
   }, [user?.profile_img]);
 
+  /**
+   * Closes the account settings modal and resets to profile tab.
+   * Ensures modal always opens on profile tab for consistent UX.
+   */
   const handleClose = () => {
     setActiveTab('profile');
     onClose();
   };
 
+  /**
+   * Navigates user to password reset flow.
+   * Closes current modal and triggers forgot password modal.
+   * Used when user wants to change their password via email link.
+   */
   const handleGoToPasswordReset = () => {
     handleClose();
     // Open the forgot password modal
     onOpenForgotPassword();
   };
 
+  /**
+   * Handles profile photo upload with validation and conversion.
+   * Validates file type (must be image) and size (max 5MB).
+   * Converts image to base64 and uploads to backend API.
+   * Updates local state and parent user object on success.
+   *
+   * @param event - React change event from file input
+   *
+   * Side effects:
+   * - Makes POST request to /users/profile-image
+   * - Updates profileImage state
+   * - Calls onUpdateUser with updated user object
+   * - Shows toast notifications for success/error
+   * - Announces result to screen readers
+   */
   const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -127,6 +180,19 @@ export const AccountSettingsModal: React.FC<AccountSettingsModalProps> = ({
     }
   };
 
+  /**
+   * Removes the user's profile photo from their account.
+   * Makes DELETE request to backend and updates UI on success.
+   * Does nothing if no profile image exists.
+   *
+   * Side effects:
+   * - Makes DELETE request to /users/profile-image
+   * - Sets profileImage state to null
+   * - Calls onUpdateUser with user object containing null profile_img
+   * - Shows toast notifications for success/error
+   * - Announces result to screen readers
+   * - Sets uploading state during API call
+   */
   const handleRemoveImage = async () => {
     if (!profileImage) return;
 

@@ -190,6 +190,11 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
         }
     };
 
+    /**
+     * Handles drag events for file upload area.
+     * Sets visual feedback when files are dragged over the drop zone.
+     * @param e - React drag event
+     */
     const handleDrag = (e: React.DragEvent) => {
         e.preventDefault();
         e.stopPropagation();
@@ -200,6 +205,12 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
         }
     };
 
+    /**
+     * Handles file drop event for image upload.
+     * Processes up to 3 image files when user drops them on the upload area.
+     * Only accepts valid image file types.
+     * @param e - React drag event containing dropped files
+     */
     const handleDrop = (e: React.DragEvent) => {
         e.preventDefault();
         e.stopPropagation();
@@ -213,6 +224,13 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
         });
     };
 
+    /**
+     * Processes and validates an image file for upload.
+     * Converts image to base64 string and updates form data.
+     * Validates file type (must be image) and size (max 5MB).
+     * @param file - Image file to process
+     * @param index - Position in the images array (0-2)
+     */
     const processImageFile = (file: File, index: number) => {
         // Validate file type
         if (!file.type.startsWith('image/')) {
@@ -253,6 +271,11 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
         });
     };
 
+    /**
+     * Removes an image from the book's image collection.
+     * Updates both preview state and form data.
+     * @param index - Index of image to remove (0-2)
+     */
     const handleRemoveImage = (index: number) => {
         setImagePreviews(prev => prev.filter((_, i) => i !== index));
         setFormData(prev => ({
@@ -261,11 +284,22 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
         }));
     };
 
-    // Drag and drop functions for reordering images
+    /**
+     * Initiates drag operation for reordering images.
+     * Stores the index of the image being dragged.
+     * @param index - Index of image being dragged
+     */
     const handleImageDragStart = (index: number) => {
         setDraggedImageIndex(index);
     };
 
+    /**
+     * Handles drag-over event for image reordering.
+     * Reorders images in real-time as user drags over other images.
+     * The first image is always used as the book cover.
+     * @param e - React drag event
+     * @param index - Index of image being hovered over
+     */
     const handleImageDragOver = (e: React.DragEvent, index: number) => {
         e.preventDefault();
         if (draggedImageIndex === null || draggedImageIndex === index) return;
