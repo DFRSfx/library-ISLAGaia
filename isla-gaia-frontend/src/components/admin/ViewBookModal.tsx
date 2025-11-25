@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Book, ChevronLeft, ChevronRight, BookOpen, FileText, GraduationCap, Monitor, Calendar, Globe, FileEdit, Package, User, Tag, Info } from 'lucide-react';
-import { useLanguage } from '../contexts/LanguageContext';
-import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
+import { useLanguage } from '../../contexts/LanguageContext';
+import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
 
 interface BookItem {
     id: number;
@@ -137,10 +137,10 @@ export const ViewBookModal: React.FC<ViewBookModalProps> = ({ isOpen, onClose, b
                         </div>
                         <div className="flex-1 pt-1">
                             <h2 className="text-xl font-bold text-gray-900 dark:text-dark-text mb-1">
-                                Detalhes do Recurso
+                                {t('viewBook.title')}
                             </h2>
                             <p className="text-sm text-gray-500 dark:text-dark-text-secondary">
-                                Informações completas sobre o recurso bibliográfico
+                                {t('viewBook.subtitle')}
                             </p>
                         </div>
                     </div>
@@ -195,7 +195,7 @@ export const ViewBookModal: React.FC<ViewBookModalProps> = ({ isOpen, onClose, b
                                 ) : (
                                     <div className="aspect-[3/4] bg-gray-100 dark:bg-dark-bg-tertiary rounded-2xl flex flex-col items-center justify-center border-2 border-dashed border-gray-300 dark:border-dark-border">
                                         <Book size={64} className="text-gray-400 mb-4" />
-                                        <p className="text-sm text-gray-500 dark:text-dark-text-muted">Sem imagem disponível</p>
+                                        <p className="text-sm text-gray-500 dark:text-dark-text-muted">{t('viewBook.noImage')}</p>
                                     </div>
                                 )}
                             </div>
@@ -221,8 +221,8 @@ export const ViewBookModal: React.FC<ViewBookModalProps> = ({ isOpen, onClose, b
                                     }`}>
                                         <Package size={14} className="mr-1" />
                                         {book.stock && book.stock > 0
-                                            ? `Disponível (${book.stock})`
-                                            : 'Indisponível'}
+                                            ? `${t('viewBook.available')} (${book.stock})`
+                                            : t('viewBook.unavailable')}
                                     </span>
                                     {book.codigo && (
                                         <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-800 dark:bg-dark-bg-tertiary dark:text-dark-text">
@@ -247,7 +247,7 @@ export const ViewBookModal: React.FC<ViewBookModalProps> = ({ isOpen, onClose, b
                                     <div className="bg-gray-50 dark:bg-dark-bg-tertiary rounded-xl p-4 border border-gray-200 dark:border-dark-border">
                                         <div className="flex items-center mb-2">
                                             <Calendar size={16} className="text-isla-primary mr-2" />
-                                            <span className="text-xs font-semibold text-gray-500 dark:text-dark-text-muted uppercase">Ano</span>
+                                            <span className="text-xs font-semibold text-gray-500 dark:text-dark-text-muted uppercase">{t('viewBook.year')}</span>
                                         </div>
                                         <p className="text-sm font-medium text-gray-900 dark:text-dark-text">{book.ano}</p>
                                     </div>
@@ -256,7 +256,7 @@ export const ViewBookModal: React.FC<ViewBookModalProps> = ({ isOpen, onClose, b
                                     <div className="bg-gray-50 dark:bg-dark-bg-tertiary rounded-xl p-4 border border-gray-200 dark:border-dark-border">
                                         <div className="flex items-center mb-2">
                                             <FileEdit size={16} className="text-isla-primary mr-2" />
-                                            <span className="text-xs font-semibold text-gray-500 dark:text-dark-text-muted uppercase">Edição</span>
+                                            <span className="text-xs font-semibold text-gray-500 dark:text-dark-text-muted uppercase">{t('viewBook.edition')}</span>
                                         </div>
                                         <p className="text-sm font-medium text-gray-900 dark:text-dark-text">{book.edicao}</p>
                                     </div>
@@ -265,13 +265,13 @@ export const ViewBookModal: React.FC<ViewBookModalProps> = ({ isOpen, onClose, b
                                     <div className="bg-gray-50 dark:bg-dark-bg-tertiary rounded-xl p-4 border border-gray-200 dark:border-dark-border">
                                         <div className="flex items-center mb-2">
                                             <Globe size={16} className="text-isla-primary mr-2" />
-                                            <span className="text-xs font-semibold text-gray-500 dark:text-dark-text-muted uppercase">Idioma</span>
+                                            <span className="text-xs font-semibold text-gray-500 dark:text-dark-text-muted uppercase">{t('viewBook.language')}</span>
                                         </div>
                                         <p className="text-sm font-medium text-gray-900 dark:text-dark-text">
-                                            {book.idioma === 'portuguese' ? 'Português' :
-                                            book.idioma === 'english' ? 'English' :
-                                            book.idioma === 'spanish' ? 'Español' :
-                                            book.idioma === 'french' ? 'Français' : book.idioma}
+                                            {book.idioma === 'portuguese' ? t('language.portuguese') :
+                                            book.idioma === 'english' ? t('language.english') :
+                                            book.idioma === 'spanish' ? t('language.spanish') :
+                                            book.idioma === 'french' ? t('language.french') : book.idioma}
                                         </p>
                                     </div>
                                 )}
@@ -279,7 +279,7 @@ export const ViewBookModal: React.FC<ViewBookModalProps> = ({ isOpen, onClose, b
                                     <div className="bg-gray-50 dark:bg-dark-bg-tertiary rounded-xl p-4 border border-gray-200 dark:border-dark-border">
                                         <div className="flex items-center mb-2">
                                             <FileText size={16} className="text-isla-primary mr-2" />
-                                            <span className="text-xs font-semibold text-gray-500 dark:text-dark-text-muted uppercase">Páginas</span>
+                                            <span className="text-xs font-semibold text-gray-500 dark:text-dark-text-muted uppercase">{t('viewBook.pages')}</span>
                                         </div>
                                         <p className="text-sm font-medium text-gray-900 dark:text-dark-text">{book.paginas}</p>
                                     </div>
@@ -288,7 +288,7 @@ export const ViewBookModal: React.FC<ViewBookModalProps> = ({ isOpen, onClose, b
                                     <div className="bg-gray-50 dark:bg-dark-bg-tertiary rounded-xl p-4 border border-gray-200 dark:border-dark-border">
                                         <div className="flex items-center mb-2">
                                             <Info size={16} className="text-isla-primary mr-2" />
-                                            <span className="text-xs font-semibold text-gray-500 dark:text-dark-text-muted uppercase">Editora</span>
+                                            <span className="text-xs font-semibold text-gray-500 dark:text-dark-text-muted uppercase">{t('viewBook.publisher')}</span>
                                         </div>
                                         <p className="text-sm font-medium text-gray-900 dark:text-dark-text">{book.editora}</p>
                                     </div>
@@ -301,7 +301,7 @@ export const ViewBookModal: React.FC<ViewBookModalProps> = ({ isOpen, onClose, b
                                     <div className="flex items-center mb-3">
                                         <User size={18} className="text-isla-primary mr-2" />
                                         <h4 className="text-sm font-bold text-gray-900 dark:text-dark-text uppercase tracking-wide">
-                                            Autores
+                                            {t('viewBook.authors')}
                                         </h4>
                                     </div>
                                     <div className="flex flex-wrap gap-2">
@@ -323,7 +323,7 @@ export const ViewBookModal: React.FC<ViewBookModalProps> = ({ isOpen, onClose, b
                                     <div className="flex items-center mb-3">
                                         <Tag size={18} className="text-isla-primary mr-2" />
                                         <h4 className="text-sm font-bold text-gray-900 dark:text-dark-text uppercase tracking-wide">
-                                            Categorias
+                                            {t('viewBook.categories')}
                                         </h4>
                                     </div>
                                     <div className="flex flex-wrap gap-2">
@@ -343,7 +343,7 @@ export const ViewBookModal: React.FC<ViewBookModalProps> = ({ isOpen, onClose, b
                             {book.resumo && (
                                 <div className="bg-gray-50 dark:bg-dark-bg-tertiary rounded-xl p-5 border border-gray-200 dark:border-dark-border">
                                     <h4 className="text-sm font-bold text-gray-900 dark:text-dark-text uppercase tracking-wide mb-3">
-                                        Resumo
+                                        {t('viewBook.summary')}
                                     </h4>
                                     <p className="text-sm text-gray-700 dark:text-dark-text-secondary leading-relaxed">
                                         {book.resumo}

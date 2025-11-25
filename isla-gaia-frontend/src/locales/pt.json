@@ -681,5 +681,22 @@
   "admin.reject": "Rejeitar",
   "admin.submittedOn": "Submetido em",
   "admin.actions": "Ações",
-  "action.linkCopied": "Link copiado com sucesso"
+  "action.linkCopied": "Link copiado com sucesso",
+  "viewBook.title": "Detalhes do Recurso",
+  "viewBook.subtitle": "Informações completas sobre o recurso bibliográfico",
+  "viewBook.noImage": "Sem imagem disponível",
+  "viewBook.available": "Disponível",
+  "viewBook.unavailable": "Indisponível",
+  "viewBook.year": "Ano",
+  "viewBook.edition": "Edição",
+  "viewBook.language": "Idioma",
+  "viewBook.pages": "Páginas",
+  "viewBook.publisher": "Editora",
+  "viewBook.authors": "Autores",
+  "viewBook.categories": "Categorias",
+  "viewBook.summary": "Resumo",
+  "language.portuguese": "Português",
+  "language.english": "Inglês",
+  "language.spanish": "Espanhol",
+  "language.french": "Francês"
 }

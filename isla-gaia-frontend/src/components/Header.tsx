@@ -434,7 +434,7 @@ export const Header: React.FC<HeaderProps> = ({
                           setIsMobileMenuOpen(false);
                           announce('Navegando para perfil do utilizador');
                         }}
-                        className="flex items-center space-x-3 p-3 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary rounded-lg transition-colors"
+                        className="flex items-center space-x-3 p-3 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary rounded-lg transition-colors border-2 border-gray-200 dark:border-dark-border hover:border-isla-primary dark:hover:border-isla-accent"
                       >
                         <div className="w-12 h-12 rounded-full overflow-hidden bg-isla-primary flex items-center justify-center flex-shrink-0">
                           {user.profile_img ? (
@@ -449,14 +449,14 @@ export const Header: React.FC<HeaderProps> = ({
                         </div>
                       </Link>
 
-                      <div className="border-t border-gray-200 dark:border-dark-border pt-4 space-y-2">
-                        {/* Dark Mode Toggle */}
-                        {darkMode !== undefined && setDarkMode && (
+                      {/* Dark Mode Toggle with separator */}
+                      {darkMode !== undefined && setDarkMode && (
+                        <div className="border-t border-gray-200 dark:border-dark-border pt-4 mt-4">
                           <button
                             onClick={() => {
                               toggleDarkMode();
                             }}
-                            className="w-full flex items-center justify-between p-3 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary rounded-lg transition-colors text-left"
+                            className="w-full flex items-center justify-between p-3 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary rounded-lg transition-colors text-left border-2 border-gray-200 dark:border-dark-border hover:border-isla-primary dark:hover:border-isla-accent"
                           >
                             <span className="text-sm font-medium text-gray-700 dark:text-dark-text">
                               {darkMode ? (t('accessibility.lightMode') || 'Modo Claro') : (t('accessibility.darkMode') || 'Modo Escuro')}
@@ -465,42 +465,53 @@ export const Header: React.FC<HeaderProps> = ({
                               {darkMode ? <Sun size={18} className="text-gray-600 dark:text-dark-text-secondary" /> : <Moon size={18} className="text-gray-600 dark:text-dark-text-secondary" />}
                             </div>
                           </button>
-                        )}
-
-                        {/* Language Selector */}
-                        <div className="space-y-1">
-                          <p className="text-xs font-semibold text-gray-500 dark:text-dark-text-muted px-3 py-1">{t('common.language') || 'Idioma'}</p>
-                          <button
-                            onClick={() => {
-                              handleLanguageChange('pt');
-                              setIsMobileMenuOpen(false);
-                            }}
-                            className={`w-full flex items-center space-x-3 p-3 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary rounded-lg transition-colors ${language === 'pt' ? 'bg-isla-primary/10 text-isla-primary dark:bg-isla-primary/20' : 'text-gray-700 dark:text-dark-text'}`}
-                          >
-                            <img src="https://cdn.jsdelivr.net/gh/twitter/twemoji@latest/assets/svg/1f1f5-1f1f9.svg" alt="Português" className="w-6 h-6" />
-                            <span className="text-sm font-medium">Português</span>
-                          </button>
-                          <button
-                            onClick={() => {
-                              handleLanguageChange('en');
-                              setIsMobileMenuOpen(false);
-                            }}
-                            className={`w-full flex items-center space-x-3 p-3 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary rounded-lg transition-colors ${language === 'en' ? 'bg-isla-primary/10 text-isla-primary dark:bg-isla-primary/20' : 'text-gray-700 dark:text-dark-text'}`}
-                          >
-                            <img src="https://cdn.jsdelivr.net/gh/twitter/twemoji@latest/assets/svg/1f1ec-1f1e7.svg" alt="English" className="w-6 h-6" />
-                            <span className="text-sm font-medium">English</span>
-                          </button>
-                          <button
-                            onClick={() => {
-                              handleLanguageChange('fr');
-                              setIsMobileMenuOpen(false);
-                            }}
-                            className={`w-full flex items-center space-x-3 p-3 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary rounded-lg transition-colors ${language === 'fr' ? 'bg-isla-primary/10 text-isla-primary dark:bg-isla-primary/20' : 'text-gray-700 dark:text-dark-text'}`}
-                          >
-                            <img src="https://cdn.jsdelivr.net/gh/twitter/twemoji@latest/assets/svg/1f1eb-1f1f7.svg" alt="Français" className="w-6 h-6" />
-                            <span className="text-sm font-medium">Français</span>
-                          </button>
                         </div>
+                      )}
+
+                      {/* Language Selector with separator */}
+                      <div className="border-t border-gray-200 dark:border-dark-border pt-4 mt-4 space-y-1">
+                        <p className="text-xs font-semibold text-gray-500 dark:text-dark-text-muted px-3 py-1">{t('common.language') || 'Idioma'}</p>
+                        <button
+                          onClick={() => {
+                            handleLanguageChange('pt');
+                            setIsMobileMenuOpen(false);
+                          }}
+                          className={`w-full flex items-center space-x-3 p-3 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary rounded-lg transition-colors ${language === 'pt' ? 'bg-isla-primary/10 text-isla-primary dark:bg-isla-primary/20' : 'text-gray-700 dark:text-dark-text'}`}
+                        >
+                          <img src="https://cdn.jsdelivr.net/gh/twitter/twemoji@latest/assets/svg/1f1f5-1f1f9.svg" alt="Português" className="w-6 h-6" />
+                          <span className="text-sm font-medium">Português</span>
+                        </button>
+                        <button
+                          onClick={() => {
+                            handleLanguageChange('en');
+                            setIsMobileMenuOpen(false);
+                          }}
+                          className={`w-full flex items-center space-x-3 p-3 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary rounded-lg transition-colors ${language === 'en' ? 'bg-isla-primary/10 text-isla-primary dark:bg-isla-primary/20' : 'text-gray-700 dark:text-dark-text'}`}
+                        >
+                          <img src="https://cdn.jsdelivr.net/gh/twitter/twemoji@latest/assets/svg/1f1ec-1f1e7.svg" alt="English" className="w-6 h-6" />
+                          <span className="text-sm font-medium">English</span>
+                        </button>
+                        <button
+                          onClick={() => {
+                            handleLanguageChange('fr');
+                            setIsMobileMenuOpen(false);
+                          }}
+                          className={`w-full flex items-center space-x-3 p-3 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary rounded-lg transition-colors ${language === 'fr' ? 'bg-isla-primary/10 text-isla-primary dark:bg-isla-primary/20' : 'text-gray-700 dark:text-dark-text'}`}
+                        >
+                          <img src="https://cdn.jsdelivr.net/gh/twitter/twemoji@latest/assets/svg/1f1eb-1f1f7.svg" alt="Français" className="w-6 h-6" />
+                          <span className="text-sm font-medium">Français</span>
+                        </button>
+                        <button
+                          onClick={() => {
+                            handleLanguageChange('es');
+                            setIsMobileMenuOpen(false);
+                          }}
+                          className={`w-full flex items-center space-x-3 p-3 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary rounded-lg transition-colors ${language === 'es' ? 'bg-isla-primary/10 text-isla-primary dark:bg-isla-primary/20' : 'text-gray-700 dark:text-dark-text'}`}
+                        >
+                          <img src="https://cdn.jsdelivr.net/gh/twitter/twemoji@latest/assets/svg/1f1ea-1f1f8.svg" alt="Español" className="w-6 h-6" />
+                          <span className="text-sm font-medium">Español</span>
+                        </button>
+                      </div>
 
                         {/* Admin Panel Button */}
                         {(user.role?.toUpperCase() === 'ADMIN' || user.role?.toUpperCase() === 'LIBRARIAN') && (
@@ -531,7 +542,6 @@ export const Header: React.FC<HeaderProps> = ({
                           <LogOut size={18} />
                           <span className="text-sm font-medium">{t('header.logout') || 'Sair'}</span>
                         </button>
-                      </div>
                     </>
                   ) : (
                     <>
@@ -543,7 +553,7 @@ export const Header: React.FC<HeaderProps> = ({
                             onClick={() => {
                               toggleDarkMode();
                             }}
-                            className="w-full flex items-center justify-between p-3 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary rounded-lg transition-colors text-left"
+                            className="w-full flex items-center justify-between p-3 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary rounded-lg transition-colors text-left border-2 border-gray-200 dark:border-dark-border hover:border-isla-primary dark:hover:border-isla-accent"
                           >
                             <span className="text-sm font-medium text-gray-700 dark:text-dark-text">
                               {darkMode ? (t('accessibility.lightMode') || 'Modo Claro') : (t('accessibility.darkMode') || 'Modo Escuro')}

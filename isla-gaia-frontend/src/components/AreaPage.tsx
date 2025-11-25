@@ -1,5 +1,4 @@
 import React from 'react';
-import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BookOpen } from 'lucide-react';
 import { SearchFilters } from './SearchFilters';
@@ -66,7 +65,7 @@ export const AreaPage: React.FC<AreaPageProps> = ({
       {/* Area Header */}
       <div className={`${areaInfo.gradient} text-white py-12`}>
         <div className="container mx-auto px-4">
-          <AppBreadcrumb currentView={currentView} area={area} />
+          <AppBreadcrumb currentView="catalog" area={area} />
 
           <div className="flex items-center space-x-4 mb-6">
             <div className="w-16 h-16 bg-white/20 rounded-lg flex items-center justify-center backdrop-blur-sm">

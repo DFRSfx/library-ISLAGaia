@@ -101,11 +101,13 @@ router.get('/', [
         const targetLang = req.userLanguage;
 
         // Translate books if language is not Portuguese (default)
+        // Only translate: title, subtitle, description, categories
+        // Keep original: publisher (editora), authors (autores)
         let translatedBooks = books;
         if (targetLang !== 'pt') {
             translatedBooks = await translationService.translateObjects(
                 books,
-                ['titulo', 'subtitulo', 'resumo', 'editora'],
+                ['titulo', 'subtitulo', 'resumo', 'categorias'],
                 targetLang,
                 'pt'
             );
@@ -145,10 +147,12 @@ router.get('/:id', [
         const targetLang = req.userLanguage;
 
         // Translate book if language is not Portuguese (default)
+        // Only translate: title, subtitle, description, categories
+        // Keep original: publisher (editora), authors (autores)
         if (targetLang !== 'pt') {
             const translatedBook = await translationService.translateObject(
                 book,
-                ['titulo', 'subtitulo', 'resumo', 'editora'],
+                ['titulo', 'subtitulo', 'resumo', 'categorias'],
                 targetLang,
                 'pt'
             );

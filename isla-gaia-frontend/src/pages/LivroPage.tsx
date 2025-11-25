@@ -55,7 +55,7 @@ export const LivroPage: React.FC = () => {
 
   const bookId = id;
   const onBack = handleBack;
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { addFavorite, removeFavorite, isFavorite } = useFavorites();
   const toast = useToast();
   const [book, setBook] = useState<BookDetails | null>(null);
@@ -75,13 +75,19 @@ export const LivroPage: React.FC = () => {
   useEffect(() => {
     fetchBookDetails();
     checkUserReservation();
-  }, [bookId]);
+  }, [bookId, language]); // Re-fetch when language changes
 
   const fetchBookDetails = async () => {
     setIsLoading(true);
     setError(null);
     try {
-      const response = await fetch(`${API_BASE_URL}/books/${bookId}`);
+      const response = await fetch(`${API_BASE_URL}/books/${bookId}`, {
+        headers: {
+          'Accept-Language': language,
+          'Content-Type': 'application/json'
+        },
+        credentials: 'include'
+      });
 
       if (response.ok) {
         const data = await response.json();
@@ -425,28 +431,6 @@ export const LivroPage: React.FC = () => {
     return translations[languageKey] || language;
   };
 
-  const translateArea = (area: string): string => {
-    const areaKey = area.toLowerCase();
-
-    const translations: { [key: string]: string } = {
-      'gestão e economia': t('nav.management'),
-      'tecnologia e multimédia': t('nav.technology'),
-      'turismo e hotelaria': t('nav.tourism'),
-      'comunicação': t('nav.communication'),
-      'multidisciplinar': t('category.multidisciplinar'),
-      'geral': t('category.geral'),
-      'general': t('category.geral'),
-      'direito': t('category.direito'),
-      'ficção': t('category.ficcao'),
-      'literatura portuguesa': t('category.literatura portuguesa'),
-      'poesia': t('category.poesia'),
-      'programação': t('category.programacao'),
-      'tecnologia': t('category.tecnologia')
-    };
-
-    return translations[areaKey] || area;
-  };
-
   if (isLoading) {
     return (
       <div className="container mx-auto px-3 md:px-4 py-4 md:py-8">
@@ -737,7 +721,7 @@ export const LivroPage: React.FC = () => {
                   <Tag size={14} className="mr-1.5 md:mr-2 mt-0.5 text-gray-500 flex-shrink-0" />
                   <div className="min-w-0">
                     <p className="text-xs text-gray-500 dark:text-dark-text-muted">{t('bookDetail.area')}</p>
-                    <p className="font-medium text-sm text-gray-900 dark:text-dark-text truncate">{translateArea(book.area)}</p>
+                    <p className="font-medium text-sm text-gray-900 dark:text-dark-text truncate">{book.area}</p>
                   </div>
                 </div>
               )}

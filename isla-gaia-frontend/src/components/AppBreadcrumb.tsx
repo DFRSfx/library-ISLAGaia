@@ -15,6 +15,20 @@ interface BreadcrumbProps {
     className?: string;
 }
 
+/**
+ * Breadcrumb component that displays a navigation trail showing the user's current location.
+ * Renders clickable links for previous items and static text for the current page.
+ * 
+ * @param {BreadcrumbItem[]} items - Array of breadcrumb items to display
+ * @param {string} [className=''] - Additional CSS classes to apply to the breadcrumb container
+ * @returns {JSX.Element} A nav element containing the breadcrumb trail with proper ARIA attributes
+ * 
+ * @example
+ * <Breadcrumb items={[
+ *   { label: 'Home', path: '/' },
+ *   { label: 'Books', current: true }
+ * ]} />
+ */
 export const Breadcrumb: React.FC<BreadcrumbProps> = ({ items, className = '' }) => {
     return (
         <nav aria-label="Breadcrumb" className={`breadcrumb ${className}`}>
@@ -52,7 +66,30 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({ items, className = '' })
     );
 };
 
-// Usage example component to replace inline breadcrumbs
+/**
+ * Application-specific breadcrumb component that automatically generates breadcrumb items
+ * based on the current view context. Supports both custom items and auto-generated items.
+ * 
+ * @param {BreadcrumbItem[]} [items] - Custom breadcrumb items to display (overrides auto-generation)
+ * @param {string} [currentView] - Current view identifier (catalog, book-detail, area, databases, profile, admin, help)
+ * @param {string} [area] - Area/category name for area views
+ * @param {string} [bookTitle] - Book title for book detail views
+ * @returns {JSX.Element} Rendered breadcrumb component with appropriate navigation trail
+ * 
+ * @remarks
+ * - When custom items are provided, they are rendered directly
+ * - Otherwise, generates breadcrumb items based on currentView
+ * - Always includes home as the first item in auto-generated breadcrumbs
+ * - Uses translation context for internationalized labels
+ * 
+ * @example
+ * // Auto-generated breadcrumb
+ * <AppBreadcrumb currentView="book-detail" bookTitle="React Guide" />
+ * 
+ * @example
+ * // Custom breadcrumb
+ * <AppBreadcrumb items={[{ label: 'Home', path: '/' }, { label: 'Custom', current: true }]} />
+ */
 export const AppBreadcrumb: React.FC<{
     items?: BreadcrumbItem[];
     currentView?: string;
@@ -71,6 +108,15 @@ export const AppBreadcrumb: React.FC<{
         return <Breadcrumb items={customItems} className="mb-6" />;
     }
 
+    /**
+     * Generates breadcrumb items based on the current view context.
+     * 
+     * @returns {BreadcrumbItem[]} Array of breadcrumb items for the current view
+     * 
+     * @remarks
+     * - Handles various view types: catalog, book-detail, area, databases, profile, admin, help
+     * - Dynamically includes contextual information (area name, book title) when available
+     */
     const getBreadcrumbItems = (): BreadcrumbItem[] => {
         const items: BreadcrumbItem[] = [
             {
