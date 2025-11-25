@@ -8,7 +8,14 @@ const pool = require('../config/database');
 const { authenticateToken } = require('../middleware/auth');
 const router = express.Router();
 
-// Obter estatísticas do utilizador
+/**
+ * Retrieves statistics for the authenticated user
+ * Returns counts for active loans, pending reservations, favorites, completed loans, and account age
+ * @route GET /users/stats
+ * @middleware authenticateToken - Verifies JWT token and extracts user info
+ * @returns {200} User statistics including activeLoans, pendingReservations, favorites, downloads, and memberSince
+ * @returns {500} Internal server error
+ */
 router.get('/stats', authenticateToken, async (req, res) => {
     try {
         const userId = req.user.id;
@@ -50,7 +57,17 @@ router.get('/stats', authenticateToken, async (req, res) => {
     }
 });
 
-// Histórico de empréstimos do utilizador
+/**
+ * Retrieves loan history for a specific user
+ * Users can only access their own history unless they are admins or librarians
+ * @route GET /users/:id/loans
+ * @middleware authenticateToken - Verifies JWT token and extracts user info
+ * @param {number} req.params.id - The ID of the user whose loan history to retrieve
+ * @returns {200} Array of all loans (active and completed) for the user
+ * @returns {400} Validation error
+ * @returns {403} Permission denied - user can only access their own history
+ * @returns {500} Internal server error
+ */
 router.get('/:id/loans', authenticateToken, [
     param('id').isInt()
 ], async (req, res) => {
@@ -73,7 +90,18 @@ router.get('/:id/loans', authenticateToken, [
     }
 });
 
-// Multas pendentes do utilizador
+/**
+ * Retrieves pending fines for a specific user
+ * Returns all fines and the total amount owed
+ * Users can only access their own fines unless they are admins or librarians
+ * @route GET /users/:id/fines
+ * @middleware authenticateToken - Verifies JWT token and extracts user info
+ * @param {number} req.params.id - The ID of the user whose fines to retrieve
+ * @returns {200} Object containing array of fines (multas) and total amount owed
+ * @returns {400} Validation error
+ * @returns {403} Permission denied - user can only access their own fines
+ * @returns {500} Internal server error
+ */
 router.get('/:id/fines', authenticateToken, [
     param('id').isInt()
 ], async (req, res) => {
@@ -101,7 +129,17 @@ router.get('/:id/fines', authenticateToken, [
     }
 });
 
-// Upload de imagem de perfil (base64)
+/**
+ * Uploads or updates the user's profile image
+ * Accepts base64 encoded images with a maximum size of 5MB
+ * Validates image format and size before storing
+ * @route POST /users/profile-image
+ * @middleware authenticateToken - Verifies JWT token and extracts user info
+ * @param {string} req.body.image - Base64 encoded image string (must start with 'data:image/')
+ * @returns {200} Success message with the stored profile image data
+ * @returns {400} Validation error or invalid image format/size
+ * @returns {500} Internal server error
+ */
 router.post('/profile-image', authenticateToken, [
     body('image').notEmpty().withMessage('Imagem é obrigatória')
 ], async (req, res) => {
@@ -142,7 +180,14 @@ router.post('/profile-image', authenticateToken, [
     }
 });
 
-// Deletar imagem de perfil
+/**
+ * Deletes the user's profile image
+ * Removes the profile image by setting it to NULL in the database
+ * @route DELETE /users/profile-image
+ * @middleware authenticateToken - Verifies JWT token and extracts user info
+ * @returns {200} Success message confirming image removal
+ * @returns {500} Internal server error
+ */
 router.delete('/profile-image', authenticateToken, async (req, res) => {
     try {
         const userId = req.user.id;

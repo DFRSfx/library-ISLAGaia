@@ -1,7 +1,36 @@
 const pool = require('../config/database');
 
+/**
+ * Book model for managing library resources (books, articles, multimedia)
+ * Handles CRUD operations for books, including authors, categories, and images
+ */
 class Book {
-    // 🔹 Buscar livro por ID (inclui autores, categorias e imagens)
+    /**
+     * Finds a book by its unique ID
+     * Includes all related data: authors, categories, and images
+     * @param {number} id - The unique identifier of the book
+     * @returns {Promise<Object|null>} Book object with all related data if found, null otherwise
+     * @property {number} id - Book's unique identifier
+     * @property {string} codigo - Book code/reference
+     * @property {string} tipo - Resource type (livro, artigo, multimedia)
+     * @property {string} titulo - Book title
+     * @property {string|null} subtitulo - Book subtitle
+     * @property {string|null} resumo - Book summary/description
+     * @property {string|null} isbn - ISBN number
+     * @property {number|null} ano - Publication year
+     * @property {string|null} edicao - Edition information
+     * @property {string|null} idioma - Language
+     * @property {number|null} paginas - Number of pages
+     * @property {string|null} editora - Publisher
+     * @property {number} stock - Number of copies available
+     * @property {string|null} ficheiro_url - URL to digital file
+     * @property {string} disponibilidade_status - Availability status
+     * @property {Array} imagens - Array of image URLs
+     * @property {string} autores - Comma-separated list of author names
+     * @property {string} autor_ids - Comma-separated list of author IDs
+     * @property {string} categorias - Comma-separated list of category names
+     * @property {string} categoria_ids - Comma-separated list of category IDs
+     */
     static async findById(id) {
         const [rows] = await pool.execute(
             `SELECT b.id, b.codigo, b.tipo, b.titulo, b.subtitulo, b.resumo, b.isbn, b.ano,
@@ -39,7 +68,26 @@ class Book {
         return book;
     }
 
-    // 🔹 Criar novo livro
+    /**
+     * Creates a new book in the database
+     * Sets initial availability status to 'disponivel'
+     * @param {Object} bookData - The book data to create
+     * @param {string} [bookData.codigo] - Book code/reference
+     * @param {string} bookData.tipo - Resource type (livro, artigo, multimedia)
+     * @param {string} bookData.titulo - Book title
+     * @param {string} [bookData.subtitulo] - Book subtitle
+     * @param {string} [bookData.resumo] - Book summary/description
+     * @param {string} [bookData.isbn] - ISBN number
+     * @param {number} [bookData.ano] - Publication year
+     * @param {string} [bookData.edicao] - Edition information
+     * @param {string} [bookData.idioma] - Language
+     * @param {number} [bookData.paginas] - Number of pages
+     * @param {string} [bookData.editora] - Publisher
+     * @param {string} [bookData.ficheiro_url] - URL to digital file
+     * @param {Array} [bookData.imagens] - Array of image URLs
+     * @param {number} [bookData.stock=0] - Number of copies available
+     * @returns {Promise<number>} The ID of the newly created book
+     */
     static async create(bookData) {
         const {
             codigo,
@@ -85,7 +133,24 @@ class Book {
         return result.insertId;
     }
 
-    // 🔹 Pesquisa / listagem com filtros
+    /**
+     * Searches for books with optional filters and pagination
+     * Supports filtering by search term, type, language, year, availability, and category
+     * Results include authors and categories, ordered by creation date (newest first)
+     * @param {Object} [filters={}] - Search and filter criteria
+     * @param {string} [filters.search] - Search term to match against title, summary, or author name
+     * @param {string} [filters.tipo] - Filter by resource type (livro, artigo, multimedia)
+     * @param {string} [filters.idioma] - Filter by language
+     * @param {number} [filters.ano] - Filter by specific publication year
+     * @param {number} [filters.ano_min] - Filter by minimum publication year (for range)
+     * @param {number} [filters.ano_max] - Filter by maximum publication year (for range)
+     * @param {string} [filters.disponibilidade_status] - Filter by availability status
+     * @param {number} [filters.area] - Filter by category ID (alternative to category_id)
+     * @param {number} [filters.category_id] - Filter by category ID
+     * @param {number} [limit=20] - Maximum number of results to return
+     * @param {number} [offset=0] - Number of results to skip (for pagination)
+     * @returns {Promise<Array<Object>>} Array of book objects matching the filters
+     */
     static async search(filters = {}, limit = 20, offset = 0) {
         let query = `SELECT b.id, b.codigo, b.tipo, b.titulo, b.subtitulo, b.resumo, b.isbn, b.ano,
                      b.edicao, b.idioma, b.paginas, b.editora, b.stock,
@@ -153,17 +218,50 @@ class Book {
         });
     }
 
-    // 🔹 Adicionar autor
+    /**
+     * Associates an author with a book
+     * Creates a many-to-many relationship in the book_author junction table
+     * @param {number} bookId - The ID of the book
+     * @param {number} authorId - The ID of the author to add
+     * @returns {Promise<void>}
+     */
     static async addAuthor(bookId, authorId) {
         await pool.execute('INSERT INTO book_author (book_id, author_id) VALUES (?, ?)', [bookId, authorId]);
     }
 
-    // 🔹 Adicionar categoria
+    /**
+     * Associates a category with a book
+     * Creates a many-to-many relationship in the book_category junction table
+     * @param {number} bookId - The ID of the book
+     * @param {number} categoryId - The ID of the category to add
+     * @returns {Promise<void>}
+     */
     static async addCategory(bookId, categoryId) {
         await pool.execute('INSERT INTO book_category (book_id, category_id) VALUES (?, ?)', [bookId, categoryId]);
     }
 
-    // 🔹 Atualizar livro (inclui imagens)
+    /**
+     * Updates an existing book's information
+     * Only updates fields that are provided in bookData
+     * Images are automatically serialized to JSON
+     * @param {number} id - The ID of the book to update
+     * @param {Object} bookData - The updated book data (partial updates allowed)
+     * @param {string} [bookData.codigo] - Book code/reference
+     * @param {string} [bookData.tipo] - Resource type
+     * @param {string} [bookData.titulo] - Book title
+     * @param {string} [bookData.subtitulo] - Book subtitle
+     * @param {string} [bookData.resumo] - Book summary/description
+     * @param {string} [bookData.isbn] - ISBN number
+     * @param {number} [bookData.ano] - Publication year
+     * @param {string} [bookData.edicao] - Edition information
+     * @param {string} [bookData.idioma] - Language
+     * @param {number} [bookData.paginas] - Number of pages
+     * @param {string} [bookData.editora] - Publisher
+     * @param {string} [bookData.ficheiro_url] - URL to digital file
+     * @param {Array} [bookData.imagens] - Array of image URLs
+     * @param {number} [bookData.stock] - Number of copies available
+     * @returns {Promise<void>}
+     */
     static async update(id, bookData) {
         const {
             codigo,
@@ -213,17 +311,33 @@ class Book {
         await pool.execute(query, values);
     }
 
-    // 🔹 Remover autores
+    /**
+     * Removes all author associations for a book
+     * Deletes all records from the book_author junction table for the specified book
+     * @param {number} bookId - The ID of the book
+     * @returns {Promise<void>}
+     */
     static async removeAuthors(bookId) {
         await pool.execute('DELETE FROM book_author WHERE book_id = ?', [bookId]);
     }
 
-    // 🔹 Remover categorias
+    /**
+     * Removes all category associations for a book
+     * Deletes all records from the book_category junction table for the specified book
+     * @param {number} bookId - The ID of the book
+     * @returns {Promise<void>}
+     */
     static async removeCategories(bookId) {
         await pool.execute('DELETE FROM book_category WHERE book_id = ?', [bookId]);
     }
 
-    // 🔹 Atualizar status de disponibilidade
+    /**
+     * Updates the availability status of a book
+     * Common statuses: 'disponivel', 'emprestado', 'indisponivel'
+     * @param {number} id - The ID of the book
+     * @param {string} status - The new availability status
+     * @returns {Promise<void>}
+     */
     static async updateAvailability(id, status) {
         await pool.execute('UPDATE books SET disponibilidade_status = ? WHERE id = ?', [status, id]);
     }

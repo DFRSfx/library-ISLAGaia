@@ -6,7 +6,49 @@ const translationService = require('../services/translationService');
 const { logAudit } = require('../utils/auditLog');
 const router = express.Router();
 
-// Listagem de livros com filtros e pesquisa (PÚBLICO com rate limiting)
+/**
+ * GET /api/books - List books with filters, search, and pagination
+ *
+ * @route GET /api/books
+ * @access Public (with rate limiting)
+ * @param {Object} req - Express request object
+ * @param {number} [req.query.page=1] - Page number for pagination
+ * @param {number} [req.query.limit=20] - Number of results per page (1-100)
+ * @param {string} [req.query.search] - Search term for title, author, ISBN, etc.
+ * @param {string} [req.query.type] - Filter by resource type (book, article, thesis, ebook)
+ * @param {string} [req.query.tipo] - Alternative parameter for type (Portuguese)
+ * @param {string} [req.query.language] - Filter by language (portuguese, english, spanish, french)
+ * @param {string} [req.query.idioma] - Alternative parameter for language (Portuguese)
+ * @param {string} [req.query.year] - Filter by year or year range (e.g., "2020" or "2020-2024")
+ * @param {string} [req.query.ano] - Alternative parameter for year (Portuguese)
+ * @param {string} [req.query.availability] - Filter by availability (available, borrowed, reserved, digital_only)
+ * @param {string} [req.query.disponibilidade_status] - Alternative parameter for availability (Portuguese)
+ * @param {number} [req.query.area] - Filter by area/category ID
+ * @param {number} [req.query.category_id] - Alternative parameter for category ID
+ * @param {string} req.userLanguage - User's preferred language from middleware (pt, en, etc.)
+ * @param {Object} res - Express response object
+ * @returns {Object} 200 - Paginated list of books with translation applied
+ * @returns {Object} 400 - Validation errors
+ * @returns {Object} 500 - Internal server error
+ * @description Retrieves a paginated list of books with advanced filtering and search capabilities.
+ * Supports filtering by type, language, year (including ranges), availability, and category.
+ * Automatically translates book titles, subtitles, descriptions, and categories to user's language.
+ * Publisher and author names remain in original language.
+ * Supports both English and Portuguese parameter names for flexibility.
+ *
+ * @example
+ * // Request: GET /api/books?search=Harry&type=book&year=2020-2024&page=1&limit=10
+ * // Response:
+ * {
+ *   "data": [
+ *     {
+ *       "id": 1, "titulo": "Harry Potter", "tipo": "book",
+ *       "disponibilidade_status": "disponivel", "ano": 2021
+ *     }
+ *   ],
+ *   "pagination": { "page": 1, "limit": 10, "total": 1 }
+ * }
+ */
 router.get('/', [
     query('page').optional().isInt({ min: 1 }),
     query('limit').optional().isInt({ min: 1, max: 100 }),
@@ -127,7 +169,36 @@ router.get('/', [
     }
 });
 
-// Detalhe de um livro (PÚBLICO com rate limiting)
+/**
+ * GET /api/books/:id - Retrieve detailed information about a specific book
+ *
+ * @route GET /api/books/:id
+ * @access Public (with rate limiting)
+ * @param {Object} req - Express request object
+ * @param {number} req.params.id - Book ID
+ * @param {string} req.userLanguage - User's preferred language from middleware (pt, en, etc.)
+ * @param {Object} res - Express response object
+ * @returns {Object} 200 - Detailed book information with translation applied
+ * @returns {Object} 400 - Validation errors (invalid ID format)
+ * @returns {Object} 404 - Book not found
+ * @returns {Object} 500 - Internal server error
+ * @description Retrieves comprehensive details about a specific book by its ID.
+ * Automatically translates book title, subtitle, description, and categories to user's language.
+ * Publisher and author names remain in original language.
+ * Returns all book metadata including ISBN, year, edition, pages, images, stock, and availability.
+ *
+ * @example
+ * // Request: GET /api/books/123
+ * // Response:
+ * {
+ *   "id": 123, "titulo": "Book Title", "subtitulo": "Subtitle",
+ *   "resumo": "Description", "isbn": "978-1234567890", "ano": 2020,
+ *   "idioma": "portuguese", "editora": "Publisher Name",
+ *   "autores": ["Author Name"], "categorias": ["Category"],
+ *   "stock": 5, "disponibilidade_status": "disponivel",
+ *   "imagens": ["image1.jpg"]
+ * }
+ */
 router.get('/:id', [
     param('id').isInt()
 ], async (req, res) => {
@@ -166,7 +237,54 @@ router.get('/:id', [
     }
 });
 
-// Criar livro (bibliotecário)
+/**
+ * POST /api/books - Create a new book resource
+ *
+ * @route POST /api/books
+ * @access Librarian only
+ * @param {Object} req - Express request object
+ * @param {string} req.body.tipo - Resource type (book, article, thesis, ebook) - required
+ * @param {string} req.body.titulo - Book title (max 512 characters) - required
+ * @param {string} [req.body.subtitulo] - Book subtitle (max 255 characters)
+ * @param {string} [req.body.resumo] - Book description/summary
+ * @param {string} [req.body.isbn] - ISBN number (max 50 characters)
+ * @param {number} [req.body.ano] - Publication year
+ * @param {string} [req.body.edicao] - Edition information (max 50 characters)
+ * @param {string} [req.body.idioma] - Language (max 50 characters)
+ * @param {number} [req.body.paginas] - Number of pages
+ * @param {string} [req.body.editora] - Publisher name (max 255 characters)
+ * @param {number[]} [req.body.authors] - Array of author IDs to associate with the book
+ * @param {number[]} [req.body.categories] - Array of category IDs to associate with the book
+ * @param {Object} res - Express response object
+ * @returns {Object} 201 - Book created successfully with new book ID
+ * @returns {Object} 400 - Validation errors (missing required fields or invalid data)
+ * @returns {Object} 403 - Forbidden (user is not a librarian)
+ * @returns {Object} 500 - Internal server error
+ * @description Creates a new book resource in the library system.
+ * Requires librarian authentication and privileges.
+ * After creating the book record, associates it with specified authors and categories.
+ * Creates an audit log entry with book creation details.
+ * The book is created with default stock of 0 and availability status 'disponivel'.
+ *
+ * @example
+ * // Request body:
+ * {
+ *   "tipo": "book",
+ *   "titulo": "The Great Gatsby",
+ *   "subtitulo": "A Novel",
+ *   "resumo": "A classic American novel",
+ *   "isbn": "978-0743273565",
+ *   "ano": 1925,
+ *   "edicao": "First Edition",
+ *   "idioma": "english",
+ *   "paginas": 180,
+ *   "editora": "Scribner",
+ *   "authors": [1, 2],
+ *   "categories": [5, 8]
+ * }
+ * // Response:
+ * { "message": "Livro criado com sucesso", "id": 456 }
+ */
 router.post('/', authenticateToken, requireLibrarian, [
     body('tipo').isIn(['book', 'article', 'thesis', 'ebook']),
     body('titulo').notEmpty().isLength({ max: 512 }),
@@ -224,7 +342,50 @@ router.post('/', authenticateToken, requireLibrarian, [
     }
 });
 
-// Atualizar livro (bibliotecário)
+/**
+ * PUT /api/books/:id - Update an existing book resource
+ *
+ * @route PUT /api/books/:id
+ * @access Librarian only
+ * @param {Object} req - Express request object
+ * @param {number} req.params.id - Book ID to update
+ * @param {string} [req.body.tipo] - Resource type (book, article, thesis, ebook)
+ * @param {string} [req.body.titulo] - Book title (max 512 characters)
+ * @param {string} [req.body.subtitulo] - Book subtitle (max 255 characters)
+ * @param {string} [req.body.resumo] - Book description/summary
+ * @param {string} [req.body.isbn] - ISBN number (max 50 characters)
+ * @param {number} [req.body.ano] - Publication year
+ * @param {string} [req.body.edicao] - Edition information (max 50 characters)
+ * @param {string} [req.body.idioma] - Language (max 50 characters)
+ * @param {number} [req.body.paginas] - Number of pages
+ * @param {string} [req.body.editora] - Publisher name (max 255 characters)
+ * @param {number[]} [req.body.authors] - Array of author IDs to replace existing authors
+ * @param {number[]} [req.body.categories] - Array of category IDs to replace existing categories
+ * @param {Object} res - Express response object
+ * @returns {Object} 200 - Book updated successfully
+ * @returns {Object} 400 - Validation errors (invalid ID format or invalid data)
+ * @returns {Object} 403 - Forbidden (user is not a librarian)
+ * @returns {Object} 404 - Book not found
+ * @returns {Object} 500 - Internal server error
+ * @description Updates an existing book's information with comprehensive change tracking.
+ * Requires librarian authentication and privileges.
+ * Only updates fields that are provided in the request body.
+ * If authors or categories arrays are provided, replaces all existing associations.
+ * Retrieves previous book state before updating for audit logging.
+ * Creates detailed audit log entry with all changes made (before/after values).
+ * Tracks changes to book metadata, authors, and categories separately.
+ *
+ * @example
+ * // Request to PUT /api/books/456
+ * {
+ *   "titulo": "The Great Gatsby - Updated",
+ *   "ano": 2024,
+ *   "authors": [1, 3, 5],
+ *   "categories": [8, 10]
+ * }
+ * // Response:
+ * { "message": "Livro atualizado com sucesso", "id": 456 }
+ */
 router.put('/:id', authenticateToken, requireLibrarian, [
     param('id').isInt(),
     body('tipo').optional().isIn(['book', 'article', 'thesis', 'ebook']),
@@ -337,7 +498,40 @@ router.put('/:id', authenticateToken, requireLibrarian, [
     }
 });
 
-// Upload de PDF
+/**
+ * POST /api/books/:id/upload - Upload PDF file for a book (NOT YET IMPLEMENTED)
+ *
+ * @route POST /api/books/:id/upload
+ * @access Librarian only
+ * @param {Object} req - Express request object
+ * @param {number} req.params.id - Book ID to associate the PDF with
+ * @param {Object} res - Express response object
+ * @returns {Object} 200 - Placeholder response indicating feature is not yet implemented
+ * @returns {Object} 400 - Validation errors (invalid ID format)
+ * @returns {Object} 403 - Forbidden (user is not a librarian)
+ * @returns {Object} 500 - Internal server error
+ * @description Placeholder endpoint for future PDF upload functionality.
+ * When implemented, this will handle:
+ * - PDF file upload and validation
+ * - MIME type verification (application/pdf)
+ * - File size limits
+ * - Antivirus scanning
+ * - Secure file storage
+ * - Database record update with file path
+ * Currently returns a placeholder message indicating the feature is pending implementation.
+ *
+ * @todo Implement file upload handling
+ * @todo Add MIME type validation
+ * @todo Integrate antivirus scanning
+ * @todo Set up secure file storage
+ * @todo Update database with file metadata
+ *
+ * @example
+ * // Request: POST /api/books/456/upload
+ * // (with multipart/form-data file upload)
+ * // Response:
+ * { "message": "Upload de PDF implementado posteriormente" }
+ */
 router.post('/:id/upload', authenticateToken, requireLibrarian, [
     param('id').isInt()
 ], async (req, res) => {

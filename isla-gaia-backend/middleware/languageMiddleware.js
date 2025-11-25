@@ -1,15 +1,35 @@
 /**
- * Language Middleware
- *
- * Extracts and validates the user's preferred language from cookies
- * Attaches the language to req.userLanguage for use in controllers
+ * Language Middleware Module
+ * 
+ * Provides internationalization support by detecting and managing user language preferences
+ * Supports multiple languages with fallback to default language
+ * Language preference is stored in cookies for persistence
  */
 
+/**
+ * List of supported language codes
+ * @constant {string[]}
+ */
 const SUPPORTED_LANGUAGES = ['pt', 'en', 'fr', 'es'];
+
+/**
+ * Default language when no preference is set
+ * @constant {string}
+ */
 const DEFAULT_LANGUAGE = 'pt';
 
 /**
- * Middleware to extract and validate user language from cookies
+ * Middleware to extract and validate user language preference
+ * Checks cookies first, then Accept-Language header, with fallback to default
+ * Attaches the validated language to req.userLanguage for use in controllers
+ * @param {Object} req - Express request object
+ * @param {Object} req.cookies - Request cookies
+ * @param {string} [req.cookies.userLanguage] - User's language preference from cookie
+ * @param {Object} req.headers - Request headers
+ * @param {string} [req.headers.accept-language] - Browser's language preference
+ * @param {Object} res - Express response object
+ * @param {Function} next - Express next middleware function
+ * @returns {void}
  */
 const languageMiddleware = (req, res, next) => {
   // Try to get language from cookie
@@ -33,7 +53,16 @@ const languageMiddleware = (req, res, next) => {
 };
 
 /**
- * Controller to update user language preference via cookie
+ * Controller function to set user language preference via cookie
+ * Validates the requested language and stores it in a cookie with 1-year expiration
+ * Cookie is accessible to client-side JavaScript and uses HTTPS in production
+ * @param {Object} req - Express request object
+ * @param {Object} req.body - Request body
+ * @param {string} req.body.language - Desired language code (must be in SUPPORTED_LANGUAGES)
+ * @param {Object} res - Express response object
+ * @returns {Object} JSON response with success status and language confirmation
+ * @returns {400} If language is invalid or not supported
+ * @returns {200} If language preference is successfully updated
  */
 const setLanguageCookie = (req, res) => {
   const { language } = req.body;

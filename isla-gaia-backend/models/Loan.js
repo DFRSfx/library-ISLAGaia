@@ -1,6 +1,20 @@
 const pool = require('../config/database');
 
+/**
+ * Loan model for managing book loans/checkouts
+ * Handles loan creation, tracking, returns, and overdue management
+ * Maintains loan status and integrates with book availability
+ */
 class Loan {
+    /**
+     * Creates a new loan record
+     * Initial status is set to 'activo' (active)
+     * @param {Object} loanData - The loan data to create
+     * @param {number} loanData.user_id - ID of the user borrowing the book
+     * @param {number} loanData.copy_id - ID of the book copy being loaned
+     * @param {Date} loanData.data_fim_prevista - Expected return date
+     * @returns {Promise<number>} The ID of the newly created loan
+     */
     static async create(loanData) {
         const { user_id, copy_id, data_fim_prevista } = loanData;
         const [result] = await pool.execute(
@@ -11,6 +25,17 @@ class Loan {
         return result.insertId;
     }
 
+    /**
+     * Finds a loan by its unique ID
+     * Includes user information, copy details, and book information
+     * @param {number} id - The unique identifier of the loan
+     * @returns {Promise<Object|undefined>} Loan object with full details if found, undefined otherwise
+     * @property {string} user_nome - Borrower's name
+     * @property {string} email - Borrower's email
+     * @property {string} codigo_exemplar - Copy code/identifier
+     * @property {string} titulo - Book title
+     * @property {string} tipo - Resource type
+     */
     static async findById(id) {
         const [rows] = await pool.execute(
             `SELECT l.*, u.nome as user_nome, u.email,
@@ -25,6 +50,18 @@ class Loan {
         return rows[0];
     }
 
+    /**
+     * Retrieves all active and overdue loans for a specific user
+     * Includes book details, copy information, and author names
+     * Results are ordered by expected return date (earliest first)
+     * @param {number} userId - The ID of the user
+     * @returns {Promise<Array<Object>>} Array of active loan objects with book details
+     * @property {string} codigo_exemplar - Copy code/identifier
+     * @property {string} titulo - Book title
+     * @property {string} tipo - Resource type
+     * @property {number} book_id - Book's unique identifier
+     * @property {string} autores - Comma-separated list of author names
+     */
     static async findByUserId(userId) {
         const [rows] = await pool.execute(
             `SELECT l.*, c.codigo_exemplar, b.titulo, b.tipo, b.id as book_id,
@@ -42,6 +79,15 @@ class Loan {
         return rows;
     }
 
+    /**
+     * Processes the return of a loaned book
+     * Updates loan status to 'devolvido' (returned) and sets return date
+     * Updates book availability status back to 'disponivel' (available)
+     * Uses transaction to ensure data consistency
+     * @param {number} id - The ID of the loan to return
+     * @returns {Promise<void>}
+     * @throws {Error} If the transaction fails (automatically rolled back)
+     */
     static async returnLoan(id) {
         const connection = await pool.getConnection();
         try {
@@ -81,6 +127,12 @@ class Loan {
         }
     }
 
+    /**
+     * Checks and updates overdue loans
+     * Changes loan status from 'activo' to 'atrasado' (overdue) for loans past due date
+     * Should be run periodically (e.g., daily via cron job)
+     * @returns {Promise<void>}
+     */
     static async checkOverdue() {
         await pool.execute(
             `UPDATE loan
@@ -89,6 +141,15 @@ class Loan {
         );
     }
 
+    /**
+     * Retrieves all overdue loans
+     * Includes user information and book details for reporting
+     * Used by library staff to identify and contact users with overdue books
+     * @returns {Promise<Array<Object>>} Array of overdue loan objects with user and book details
+     * @property {string} nome - Borrower's name
+     * @property {string} email - Borrower's email
+     * @property {string} titulo - Book title
+     */
     static async getOverdueLoans() {
         const [rows] = await pool.execute(
             `SELECT l.*, u.nome, u.email, b.titulo
@@ -101,6 +162,12 @@ class Loan {
         return rows;
     }
 
+    /**
+     * Counts the number of active and overdue loans for a user
+     * Used to enforce loan limits before creating new loans
+     * @param {number} userId - The ID of the user
+     * @returns {Promise<number>} The count of active/overdue loans
+     */
     static async countActiveByUserId(userId) {
         const [rows] = await pool.execute(
             `SELECT COUNT(*) as count FROM loan WHERE user_id = ? AND estado IN ('activo', 'atrasado')`,

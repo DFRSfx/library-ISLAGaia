@@ -1,13 +1,33 @@
 const pool = require('../config/database');
 const crypto = require('crypto');
 
+/**
+ * PasswordReset model for managing secure password reset functionality
+ * Implements token generation, validation, rate limiting, and security best practices
+ * Uses SHA-256 hashing for token storage and includes IP-based rate limiting
+ */
 class PasswordReset {
-    // Gerar hash seguro do token
+    /**
+     * Generates a secure SHA-256 hash of a token
+     * Tokens are hashed before storage to prevent exposure if database is compromised
+     * @param {string} token - The plain text token to hash
+     * @returns {string} The SHA-256 hash of the token in hexadecimal format
+     */
     static hashToken(token) {
         return crypto.createHash('sha256').update(token).digest('hex');
     }
 
-    // Criar token de reset
+    /**
+     * Creates a new password reset token for a user
+     * Generates a cryptographically secure random token (32 bytes)
+     * Invalidates all previous tokens for the user
+     * @param {number} userId - The ID of the user requesting password reset
+     * @param {number} [expiryMinutes=15] - Token validity duration in minutes (default: 15)
+     * @returns {Promise<Object>} Token information object
+     * @property {string} token - The plain text token (send this via email, not stored)
+     * @property {number} tokenId - Database ID of the token record
+     * @property {Date} expiresAt - Token expiration timestamp
+     */
     static async createToken(userId, expiryMinutes = 15) {
         // Gerar token aleatório seguro (32 bytes = 64 caracteres hex)
         const token = crypto.randomBytes(32).toString('hex');
@@ -36,7 +56,18 @@ class PasswordReset {
         };
     }
 
-    // Validar token
+    /**
+     * Validates a password reset token
+     * Checks if token exists, is not used, and has not expired
+     * Returns user information if valid
+     * @param {string} token - The plain text token to validate
+     * @returns {Promise<Object|null>} User and token information if valid, null if invalid/expired
+     * @property {number} user_id - ID of the user
+     * @property {string} email - User's email address
+     * @property {string} nome - User's name
+     * @property {boolean} is_used - Whether token has been used
+     * @property {Date} expires_at - Token expiration timestamp
+     */
     static async validateToken(token) {
         const tokenHash = this.hashToken(token);
 
@@ -52,7 +83,12 @@ class PasswordReset {
         return rows[0] || null;
     }
 
-    // Marcar token como usado
+    /**
+     * Marks a token as used after successful password reset
+     * Prevents token reuse for security
+     * @param {string} token - The plain text token to mark as used
+     * @returns {Promise<void>}
+     */
     static async markAsUsed(token) {
         const tokenHash = this.hashToken(token);
 
@@ -62,7 +98,12 @@ class PasswordReset {
         );
     }
 
-    // Incrementar tentativas
+    /**
+     * Increments the attempt counter for a token
+     * Used to track failed attempts for security monitoring
+     * @param {string} token - The plain text token
+     * @returns {Promise<void>}
+     */
     static async incrementAttempts(token) {
         const tokenHash = this.hashToken(token);
 
@@ -72,7 +113,20 @@ class PasswordReset {
         );
     }
 
-    // Controle de rate limiting por IP/email
+    /**
+     * Checks rate limit for password reset requests
+     * Limits requests by IP address and email combination
+     * Blocks after 3 attempts for 30 minutes to prevent abuse
+     * Automatically cleans up expired blocks
+     * @param {string} ipAddress - The requester's IP address
+     * @param {string} email - The email address for password reset
+     * @returns {Promise<Object>} Rate limit status object
+     * @property {boolean} allowed - Whether the request is allowed
+     * @property {boolean} [blocked] - Whether the IP/email is currently blocked
+     * @property {number} [remainingAttempts] - Number of remaining attempts before block
+     * @property {number} [minutesLeft] - Minutes until block expires
+     * @property {string} [message] - Human-readable message about the block
+     */
     static async checkRateLimit(ipAddress, email) {
         // Limpar bloqueios expirados
         await pool.execute(
@@ -137,7 +191,13 @@ class PasswordReset {
         };
     }
 
-    // Resetar contador de tentativas (após sucesso)
+    /**
+     * Resets the rate limit counter after successful password reset
+     * Removes the attempt record to allow future requests
+     * @param {string} ipAddress - The requester's IP address
+     * @param {string} email - The email address
+     * @returns {Promise<void>}
+     */
     static async resetRateLimit(ipAddress, email) {
         await pool.execute(
             'DELETE FROM password_reset_attempts WHERE ip_address = ? AND email = ?',
@@ -145,7 +205,12 @@ class PasswordReset {
         );
     }
 
-    // Limpar tokens expirados (manutenção)
+    /**
+     * Cleans up expired and used tokens from the database
+     * Should be run periodically as maintenance (e.g., daily via cron job)
+     * Removes tokens that are expired or have been used
+     * @returns {Promise<number>} Number of tokens deleted
+     */
     static async cleanupExpiredTokens() {
         const [result] = await pool.execute(
             'DELETE FROM password_reset_tokens WHERE expires_at < NOW() OR is_used = TRUE'

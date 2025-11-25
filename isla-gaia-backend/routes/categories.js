@@ -5,7 +5,42 @@ const { authenticateToken, requireLibrarian } = require('../middleware/auth');
 const translationService = require('../services/translationService');
 const router = express.Router();
 
-// Listar todas as categorias (público)
+/**
+ * GET /api/categories - List all categories with automatic translation
+ *
+ * @route GET /api/categories
+ * @access Public
+ * @param {Object} req - Express request object
+ * @param {string} req.userLanguage - User's preferred language from middleware (pt, en, etc.)
+ * @param {Object} res - Express response object
+ * @returns {Object} 200 - Array of categories with translations and original names
+ * @returns {Object} 500 - Internal server error
+ * @description Retrieves all categories from the database.
+ * Automatically translates category names and descriptions to the user's preferred language.
+ * Always includes 'nome_original' field containing the original Portuguese name for URL routing.
+ * This ensures consistent routing regardless of display language.
+ * Translation is performed on 'nome' (name) and 'descricao' (description) fields.
+ *
+ * @example
+ * // Request: GET /api/categories (with Accept-Language: en)
+ * // Response:
+ * [
+ *   {
+ *     "id": 1,
+ *     "nome": "Science Fiction", // Translated
+ *     "descricao": "Books about future and space", // Translated
+ *     "nome_original": "Ficção Científica", // Original Portuguese
+ *     "parent_id": null
+ *   },
+ *   {
+ *     "id": 2,
+ *     "nome": "History",
+ *     "descricao": "Historical books",
+ *     "nome_original": "História",
+ *     "parent_id": null
+ *   }
+ * ]
+ */
 router.get('/', async (req, res) => {
     try {
         const categories = await Category.findAll();
@@ -44,7 +79,34 @@ router.get('/', async (req, res) => {
     }
 });
 
-// Obter categoria por ID (público)
+/**
+ * GET /api/categories/:id - Retrieve a specific category by ID
+ *
+ * @route GET /api/categories/:id
+ * @access Public
+ * @param {Object} req - Express request object
+ * @param {number} req.params.id - Category ID
+ * @param {string} req.userLanguage - User's preferred language from middleware (pt, en, etc.)
+ * @param {Object} res - Express response object
+ * @returns {Object} 200 - Category object with translation applied
+ * @returns {Object} 400 - Validation errors (invalid ID format)
+ * @returns {Object} 404 - Category not found
+ * @returns {Object} 500 - Internal server error
+ * @description Retrieves detailed information about a specific category by its ID.
+ * Automatically translates category name and description to the user's preferred language.
+ * Translation is performed on 'nome' (name) and 'descricao' (description) fields.
+ * Returns all category metadata including parent_id for hierarchical categories.
+ *
+ * @example
+ * // Request: GET /api/categories/1 (with Accept-Language: en)
+ * // Response:
+ * {
+ *   "id": 1,
+ *   "nome": "Science Fiction", // Translated
+ *   "descricao": "Books about future and space", // Translated
+ *   "parent_id": null
+ * }
+ */
 router.get('/:id', [
     param('id').isInt()
 ], async (req, res) => {
@@ -81,7 +143,39 @@ router.get('/:id', [
     }
 });
 
-// Criar nova categoria (requer autenticação)
+/**
+ * POST /api/categories - Create a new category
+ *
+ * @route POST /api/categories
+ * @access Authenticated users
+ * @param {Object} req - Express request object
+ * @param {string} req.body.nome - Category name (required, max 255 characters)
+ * @param {string} [req.body.descricao] - Category description (optional)
+ * @param {number} [req.body.parent_id] - Parent category ID for hierarchical categories (optional)
+ * @param {Object} res - Express response object
+ * @returns {Object} 201 - Category created successfully with new category ID
+ * @returns {Object} 400 - Validation errors (missing/invalid fields)
+ * @returns {Object} 500 - Internal server error
+ * @description Creates a new category in the library system.
+ * Requires authentication but does not require librarian privileges.
+ * Category name is required and must not exceed 255 characters.
+ * Description is optional and can be any length.
+ * Supports hierarchical categories through the parent_id field.
+ * If parent_id is provided, creates a subcategory under the specified parent.
+ *
+ * @example
+ * // Request body:
+ * {
+ *   "nome": "Science Fiction",
+ *   "descricao": "Books exploring futuristic and scientific concepts",
+ *   "parent_id": null
+ * }
+ * // Response:
+ * {
+ *   "message": "Categoria criada com sucesso",
+ *   "id": 15
+ * }
+ */
 router.post('/', authenticateToken, [
     body('nome').notEmpty().isLength({ max: 255 }),
     body('descricao').optional().isString(),
@@ -105,7 +199,40 @@ router.post('/', authenticateToken, [
     }
 });
 
-// Atualizar categoria (bibliotecário)
+/**
+ * PUT /api/categories/:id - Update an existing category
+ *
+ * @route PUT /api/categories/:id
+ * @access Librarian only
+ * @param {Object} req - Express request object
+ * @param {number} req.params.id - Category ID to update
+ * @param {string} req.body.nome - Updated category name (required, max 255 characters)
+ * @param {string} [req.body.descricao] - Updated category description (optional)
+ * @param {number} [req.body.parent_id] - Updated parent category ID (optional)
+ * @param {Object} res - Express response object
+ * @returns {Object} 200 - Category updated successfully
+ * @returns {Object} 400 - Validation errors (invalid ID format or missing/invalid fields)
+ * @returns {Object} 403 - Forbidden (user is not a librarian)
+ * @returns {Object} 500 - Internal server error
+ * @description Updates an existing category's information.
+ * Requires authentication and librarian privileges.
+ * Category name is required and must not exceed 255 characters.
+ * Description and parent_id are optional.
+ * Updating parent_id allows reorganizing category hierarchies.
+ * Care should be taken to avoid circular parent-child relationships.
+ *
+ * @example
+ * // Request to PUT /api/categories/15
+ * {
+ *   "nome": "Sci-Fi & Fantasy",
+ *   "descricao": "Updated description for science fiction and fantasy books",
+ *   "parent_id": 3
+ * }
+ * // Response:
+ * {
+ *   "message": "Categoria atualizada com sucesso"
+ * }
+ */
 router.put('/:id', authenticateToken, requireLibrarian, [
     param('id').isInt(),
     body('nome').notEmpty().isLength({ max: 255 }),
@@ -127,7 +254,33 @@ router.put('/:id', authenticateToken, requireLibrarian, [
     }
 });
 
-// Deletar categoria (bibliotecário)
+/**
+ * DELETE /api/categories/:id - Delete a category
+ *
+ * @route DELETE /api/categories/:id
+ * @access Librarian only
+ * @param {Object} req - Express request object
+ * @param {number} req.params.id - Category ID to delete
+ * @param {Object} res - Express response object
+ * @returns {Object} 200 - Category deleted successfully
+ * @returns {Object} 400 - Validation errors (invalid ID format)
+ * @returns {Object} 403 - Forbidden (user is not a librarian)
+ * @returns {Object} 500 - Internal server error
+ * @description Permanently deletes a category from the database.
+ * Requires authentication and librarian privileges.
+ * Note: This operation may fail if:
+ * - The category has child categories (subcategories)
+ * - The category is associated with existing books
+ * Consider implementing cascade delete or preventing deletion of categories with dependencies.
+ * Alternatively, implement soft delete to preserve data integrity.
+ *
+ * @example
+ * // Request: DELETE /api/categories/15
+ * // Response:
+ * {
+ *   "message": "Categoria deletada com sucesso"
+ * }
+ */
 router.delete('/:id', authenticateToken, requireLibrarian, [
     param('id').isInt()
 ], async (req, res) => {

@@ -10,7 +10,18 @@ const db = require('../config/database');
 const { logAudit } = require('../utils/auditLog');
 const router = express.Router();
 
-// Middleware para verificar se é admin
+/**
+ * Middleware to verify if the authenticated user has admin role
+ *
+ * @middleware
+ * @param {Object} req - Express request object
+ * @param {Object} req.user - Authenticated user object
+ * @param {string} req.user.role - User role (expected to be 'ADMIN')
+ * @param {Object} res - Express response object
+ * @param {Function} next - Express next middleware function
+ * @returns {void|Object} Returns 403 error if user is not admin, otherwise calls next()
+ * @description This middleware checks if the authenticated user has ADMIN role. If not, returns a 403 Forbidden error.
+ */
 const requireAdmin = (req, res, next) => {
     if (req.user.role !== 'ADMIN') {
         return res.status(403).json({ error: 'Acesso negado. Apenas administradores.' });
@@ -18,7 +29,18 @@ const requireAdmin = (req, res, next) => {
     next();
 };
 
-// Middleware para verificar se é admin ou bibliotecário
+/**
+ * Middleware to verify if the authenticated user has admin or librarian role
+ *
+ * @middleware
+ * @param {Object} req - Express request object
+ * @param {Object} req.user - Authenticated user object
+ * @param {string} req.user.role - User role (expected to be 'ADMIN' or 'LIBRARIAN')
+ * @param {Object} res - Express response object
+ * @param {Function} next - Express next middleware function
+ * @returns {void|Object} Returns 403 error if user is neither admin nor librarian, otherwise calls next()
+ * @description This middleware checks if the authenticated user has ADMIN or LIBRARIAN role. If not, returns a 403 Forbidden error.
+ */
 const requireAdminOrLibrarian = (req, res, next) => {
     if (req.user.role !== 'ADMIN' && req.user.role !== 'LIBRARIAN') {
         return res.status(403).json({ error: 'Acesso negado. Apenas administradores e bibliotecários.' });
@@ -26,7 +48,33 @@ const requireAdminOrLibrarian = (req, res, next) => {
     next();
 };
 
-// Dashboard - Estatísticas gerais
+/**
+ * GET /api/admin/dashboard - Retrieve general dashboard statistics
+ *
+ * @route GET /api/admin/dashboard
+ * @access Admin, Librarian
+ * @param {Object} req - Express request object
+ * @param {Object} res - Express response object
+ * @returns {Object} 200 - Dashboard statistics including user counts, resource counts, loan statistics, active reservations, and recent activity
+ * @returns {Object} 500 - Internal server error
+ * @description Retrieves comprehensive dashboard statistics including:
+ * - User counts by role (student, professor, librarian, admin)
+ * - Resource counts by type (book, article, thesis, ebook)
+ * - Active and overdue loans
+ * - Active reservations (pending status)
+ * - Recent loan activity for the last 30 days
+ *
+ * @example
+ * // Response format:
+ * {
+ *   "users": { "student": 150, "professor": 20, "librarian": 5, "admin": 2 },
+ *   "resources": { "book": 1000, "article": 500, "thesis": 100, "ebook": 300 },
+ *   "activeLoans": 75,
+ *   "overdueLoans": 12,
+ *   "activeReservations": 25,
+ *   "recentActivity": [{ "date": "2025-11-25", "count": 5 }]
+ * }
+ */
 router.get('/dashboard', authenticateToken, requireAdminOrLibrarian, async (req, res) => {
     try {
         // Contar utilizadores por tipo
@@ -128,7 +176,40 @@ router.get('/dashboard', authenticateToken, requireAdminOrLibrarian, async (req,
     }
 });
 
-// Estatísticas de livros mais requisitados
+/**
+ * GET /api/admin/statistics/top-requested-books - Retrieve statistics for most requested books
+ *
+ * @route GET /api/admin/statistics/top-requested-books
+ * @access Admin, Librarian
+ * @param {Object} req - Express request object
+ * @param {number} [req.query.limit=10] - Maximum number of results to return (1-50)
+ * @param {Object} res - Express response object
+ * @returns {Object} 200 - Top requested books and high demand/low stock warnings
+ * @returns {Object} 400 - Validation errors
+ * @returns {Object} 500 - Internal server error
+ * @description Retrieves two lists of books:
+ * 1. Top requested books: Books with the most reservations and loans, sorted by total requests
+ * 2. High demand/low stock: Books with pending reservations exceeding stock or zero stock with recent activity
+ *
+ * Each book includes:
+ * - Basic info (id, codigo, titulo, tipo, stock, disponibilidade_status)
+ * - Authors array
+ * - Images array
+ * - Request counts (reservation_count, loan_count, total_requests)
+ * - Pending reservations
+ * - Warning level (for high demand/low stock books)
+ *
+ * @example
+ * // Response format:
+ * {
+ *   "topRequested": [
+ *     { "id": 1, "titulo": "Book Title", "authors": ["Author Name"], "total_requests": 45 }
+ *   ],
+ *   "highDemandLowStock": [
+ *     { "id": 2, "titulo": "Popular Book", "stock": 2, "pending_reservations": 10, "warning_level": "high" }
+ *   ]
+ * }
+ */
 router.get('/statistics/top-requested-books', authenticateToken, requireAdminOrLibrarian, [
     query('limit').optional().isInt({ min: 1, max: 50 })
 ], async (req, res) => {
@@ -250,7 +331,37 @@ router.get('/statistics/top-requested-books', authenticateToken, requireAdminOrL
     }
 });
 
-// Listar utilizadores com paginação e filtros
+/**
+ * GET /api/admin/users - List users with pagination and filters
+ *
+ * @route GET /api/admin/users
+ * @access Admin, Librarian
+ * @param {Object} req - Express request object
+ * @param {number} [req.query.page=1] - Page number for pagination
+ * @param {number} [req.query.limit=20] - Number of results per page (1-100)
+ * @param {string} [req.query.search] - Search term for user ID, name, email, or student number
+ * @param {string} [req.query.accountType] - Filter by account type (role)
+ * @param {string} [req.query.status] - Filter by user status (activo, suspenso)
+ * @param {Object} res - Express response object
+ * @returns {Object} 200 - Paginated list of users
+ * @returns {Object} 400 - Validation errors
+ * @returns {Object} 500 - Internal server error
+ * @description Retrieves a paginated list of users with optional filtering by search term, account type, and status.
+ * Search can match user ID (exact), name, email, or student number (partial match).
+ * Returns user information including email, name, role, student number, phone number, status, profile image, and timestamps.
+ *
+ * @example
+ * // Response format:
+ * {
+ *   "data": [
+ *     {
+ *       "id": 1, "email": "user@example.com", "nome": "John Doe",
+ *       "role": "STUDENT", "numero_estudante": "20240001", "estado": "activo"
+ *     }
+ *   ],
+ *   "pagination": { "page": 1, "limit": 20, "total": 150, "totalPages": 8 }
+ * }
+ */
 router.get('/users', authenticateToken, requireAdminOrLibrarian, [
     query('page').optional().isInt({ min: 1 }),
     query('limit').optional().isInt({ min: 1, max: 100 }),
@@ -326,7 +437,45 @@ router.get('/users', authenticateToken, requireAdminOrLibrarian, [
     }
 });
 
-// Criar novo utilizador
+/**
+ * POST /api/admin/users - Create a new user
+ *
+ * @route POST /api/admin/users
+ * @access Admin, Librarian
+ * @param {Object} req - Express request object
+ * @param {string} req.body.email - User email (must be valid and unique)
+ * @param {string} req.body.password - User password (minimum 6 characters)
+ * @param {string} req.body.first_name - User first name
+ * @param {string} req.body.account_type - Account type (student, teacher, professor, researcher, staff, admin)
+ * @param {string} [req.body.student_number] - Student number (must be unique if provided)
+ * @param {string} [req.body.employee_number] - Employee number
+ * @param {string} [req.body.phonenumber] - Phone number
+ * @param {string} [req.body.course] - Course name
+ * @param {boolean} [req.body.is_active=true] - Whether the user account is active
+ * @param {Object} res - Express response object
+ * @returns {Object} 201 - User created successfully with user ID
+ * @returns {Object} 400 - Validation errors or duplicate email/student number
+ * @returns {Object} 500 - Internal server error
+ * @description Creates a new user account with the provided information.
+ * Validates that email and student number are unique.
+ * Hashes the password before storing.
+ * Creates an audit log entry for the user creation.
+ * Sets user status to 'activo' if is_active is true, otherwise 'suspenso'.
+ *
+ * @example
+ * // Request body:
+ * {
+ *   "email": "newuser@example.com",
+ *   "password": "securepass123",
+ *   "first_name": "Jane Doe",
+ *   "account_type": "student",
+ *   "student_number": "20240001",
+ *   "phonenumber": "+351912345678",
+ *   "is_active": true
+ * }
+ * // Response:
+ * { "message": "Utilizador criado com sucesso", "userId": 123 }
+ */
 router.post('/users', authenticateToken, requireAdminOrLibrarian, [
     body('email').isEmail().normalizeEmail({ gmail_remove_dots: false }),
     body('password').isLength({ min: 6 }),
@@ -421,7 +570,42 @@ router.post('/users', authenticateToken, requireAdminOrLibrarian, [
     }
 });
 
-// Atualizar utilizador (aceita numero_interno ou id)
+/**
+ * PUT /api/admin/users/:identifier - Update user information
+ *
+ * @route PUT /api/admin/users/:identifier
+ * @access Admin, Librarian
+ * @param {Object} req - Express request object
+ * @param {string|number} req.params.identifier - User ID or student number (numero_interno)
+ * @param {string} [req.body.email] - New email address
+ * @param {string} [req.body.nome] - New name
+ * @param {string} [req.body.role] - New role (STUDENT, LIBRARIAN, ADMIN)
+ * @param {string} [req.body.numero_interno] - New student number
+ * @param {string} [req.body.phonenumber] - New phone number
+ * @param {string} [req.body.estado] - New status (activo, suspenso)
+ * @param {boolean} [req.body.isActive] - Active status (alternative to estado)
+ * @param {Object} res - Express response object
+ * @returns {Object} 200 - User updated successfully
+ * @returns {Object} 400 - Validation errors
+ * @returns {Object} 404 - User not found
+ * @returns {Object} 500 - Internal server error
+ * @description Updates user information by user ID or student number.
+ * Accepts numeric ID or alphanumeric student number (numero_interno) as identifier.
+ * Only updates fields that are provided in the request body.
+ * Creates an audit log entry with details of all changes made.
+ * The audit action is 'SUSPEND_USER' if estado is changed, otherwise 'UPDATE_USER'.
+ *
+ * @example
+ * // Request to /api/admin/users/20240001 or /api/admin/users/123
+ * {
+ *   "email": "updated@example.com",
+ *   "nome": "Updated Name",
+ *   "phonenumber": "+351912345678",
+ *   "estado": "activo"
+ * }
+ * // Response:
+ * { "message": "Utilizador atualizado com sucesso" }
+ */
 router.put('/users/:identifier', authenticateToken, requireAdminOrLibrarian, [
     body('email').optional().isEmail(),
     body('nome').optional().trim(),
@@ -532,7 +716,30 @@ router.put('/users/:identifier', authenticateToken, requireAdminOrLibrarian, [
     }
 });
 
-// Enviar email de recuperação de senha (aceita numero_interno ou id)
+/**
+ * POST /api/admin/users/:identifier/reset-password - Send password reset email to user
+ *
+ * @route POST /api/admin/users/:identifier/reset-password
+ * @access Admin, Librarian
+ * @param {Object} req - Express request object
+ * @param {string|number} req.params.identifier - User ID or student number (numero_interno)
+ * @param {string} [req.body.language='pt'] - Language for the email (pt, en, etc.)
+ * @param {Object} res - Express response object
+ * @returns {Object} 200 - Password reset email sent successfully
+ * @returns {Object} 404 - User not found
+ * @returns {Object} 500 - Internal server error or email sending failed
+ * @description Sends a password reset email to a user identified by user ID or student number.
+ * Accepts numeric ID or alphanumeric student number (numero_interno) as identifier.
+ * Generates a password reset token valid for 15 minutes.
+ * Sends the reset email in the specified language.
+ * Creates an audit log entry indicating admin-initiated password reset request.
+ *
+ * @example
+ * // Request to /api/admin/users/20240001/reset-password or /api/admin/users/123/reset-password
+ * { "language": "pt" }
+ * // Response:
+ * { "success": true, "message": "Email de recuperação enviado com sucesso" }
+ */
 router.post('/users/:identifier/reset-password', authenticateToken, requireAdminOrLibrarian, async (req, res) => {
     try {
         const identifier = req.params.identifier;
@@ -593,7 +800,38 @@ router.post('/users/:identifier/reset-password', authenticateToken, requireAdmin
     }
 });
 
-// Listar empréstimos com paginação e filtros
+/**
+ * GET /api/admin/loans - List loans with pagination and filters
+ *
+ * @route GET /api/admin/loans
+ * @access Admin, Librarian
+ * @param {Object} req - Express request object
+ * @param {number} [req.query.page=1] - Page number for pagination
+ * @param {number} [req.query.limit=20] - Number of results per page (1-100)
+ * @param {string} [req.query.status] - Filter by loan status (active, overdue, returned)
+ * @param {number} [req.query.userId] - Filter by user ID
+ * @param {Object} res - Express response object
+ * @returns {Object} 200 - Paginated list of loans
+ * @returns {Object} 400 - Validation errors
+ * @returns {Object} 500 - Internal server error
+ * @description Retrieves a paginated list of loans with optional filtering by status and user ID.
+ * Maps database status values (activo, atrasado, devolvido) to frontend values (active, overdue, returned).
+ * Returns loan information including dates, user details, book information, and renewal information.
+ * Results are sorted by loan date in descending order (most recent first).
+ *
+ * @example
+ * // Response format:
+ * {
+ *   "data": [
+ *     {
+ *       "id": 1, "loan_date": "2025-11-10", "due_date": "2025-11-25",
+ *       "status": "active", "first_name": "John", "email": "user@example.com",
+ *       "title": "Book Title", "authors": ["Author Name"], "resource_type": "book"
+ *     }
+ *   ],
+ *   "pagination": { "page": 1, "limit": 20, "total": 75, "totalPages": 4 }
+ * }
+ */
 router.get('/loans', authenticateToken, requireAdminOrLibrarian, [
     query('page').optional().isInt({ min: 1 }),
     query('limit').optional().isInt({ min: 1, max: 100 }),
@@ -695,7 +933,45 @@ router.get('/loans', authenticateToken, requireAdminOrLibrarian, [
     }
 });
 
-// Criar empréstimo
+/**
+ * POST /api/admin/loans - Create a new loan
+ *
+ * @route POST /api/admin/loans
+ * @access Admin, Librarian
+ * @param {Object} req - Express request object
+ * @param {number} req.body.user_id - ID of the user receiving the loan
+ * @param {number} req.body.resource_id - ID of the book/resource to loan
+ * @param {string} [req.body.due_date] - Due date in ISO 8601 format (defaults to 15 days from now)
+ * @param {string} [req.body.notes] - Optional notes about the loan
+ * @param {Object} res - Express response object
+ * @returns {Object} 201 - Loan created successfully with loan ID and due date
+ * @returns {Object} 400 - Validation errors or no available copies
+ * @returns {Object} 404 - User or book not found
+ * @returns {Object} 500 - Internal server error
+ * @description Creates a new loan for a user.
+ * Validates that the user is active and the book has available stock.
+ * Finds or creates an available copy of the book.
+ * Creates the loan record with status 'activo'.
+ * Marks the copy as inactive (unavailable) and decrements book stock.
+ * Updates book availability status to 'emprestado' if stock reaches zero.
+ * Creates an audit log entry with loan details.
+ * Default loan period is 15 days if due_date is not provided.
+ *
+ * @example
+ * // Request body:
+ * {
+ *   "user_id": 123,
+ *   "resource_id": 456,
+ *   "due_date": "2025-12-10",
+ *   "notes": "Special handling required"
+ * }
+ * // Response:
+ * {
+ *   "message": "Empréstimo criado com sucesso",
+ *   "loanId": 789,
+ *   "dueDate": "2025-12-10"
+ * }
+ */
 router.post('/loans', authenticateToken, requireAdminOrLibrarian, [
     body('user_id').isInt({ min: 1 }),
     body('resource_id').isInt({ min: 1 }),
@@ -817,7 +1093,32 @@ router.post('/loans', authenticateToken, requireAdminOrLibrarian, [
     }
 });
 
-// Devolver empréstimo
+/**
+ * POST /api/admin/loans/:id/return - Process loan return
+ *
+ * @route POST /api/admin/loans/:id/return
+ * @access Admin, Librarian
+ * @param {Object} req - Express request object
+ * @param {number} req.params.id - Loan ID to return
+ * @param {string} [req.body.notes] - Optional notes about the return
+ * @param {Object} res - Express response object
+ * @returns {Object} 200 - Loan returned successfully
+ * @returns {Object} 400 - Validation errors or loan already returned
+ * @returns {Object} 404 - Loan not found
+ * @returns {Object} 500 - Internal server error
+ * @description Processes the return of a loaned book.
+ * Validates that the loan exists and hasn't already been returned.
+ * Updates the loan status to 'devolvido' and sets the return date.
+ * Marks the copy as active (available) again.
+ * Increments book stock and updates availability status to 'disponivel'.
+ * Creates an audit log entry with return details.
+ *
+ * @example
+ * // Request to /api/admin/loans/789/return
+ * { "notes": "Book returned in good condition" }
+ * // Response:
+ * { "message": "Empréstimo devolvido com sucesso" }
+ */
 router.post('/loans/:id/return', authenticateToken, requireAdminOrLibrarian, [
     param('id').isInt(),
     body('notes').optional().trim()
@@ -886,7 +1187,42 @@ router.post('/loans/:id/return', authenticateToken, requireAdminOrLibrarian, [
     }
 });
 
-// GET /api/admin/audit-logs - Buscar logs de auditoria
+/**
+ * GET /api/admin/audit-logs - Retrieve audit logs with filtering and pagination
+ *
+ * @route GET /api/admin/audit-logs
+ * @access Admin, Librarian
+ * @param {Object} req - Express request object
+ * @param {number} [req.query.page=1] - Page number for pagination
+ * @param {number} [req.query.limit=50] - Number of results per page
+ * @param {string} [req.query.action] - Filter by action type (partial match with LIKE)
+ * @param {number} [req.query.userId] - Filter by user ID who performed the action
+ * @param {string} [req.query.targetType] - Filter by target type (USER, LOAN, BOOK, etc.)
+ * @param {string} [req.query.startDate] - Filter logs from this date onwards (ISO 8601 format)
+ * @param {string} [req.query.endDate] - Filter logs up to this date (ISO 8601 format)
+ * @param {Object} res - Express response object
+ * @returns {Object} 200 - Paginated list of audit logs
+ * @returns {Object} 500 - Internal server error
+ * @description Retrieves audit logs with optional filtering by action, user, target type, and date range.
+ * Returns log entries with user information (name and email) joined from the users table.
+ * Parses JSON metadata for each log entry.
+ * Results are sorted by creation date in descending order (most recent first).
+ * Supports pagination with configurable page size.
+ *
+ * @example
+ * // Response format:
+ * {
+ *   "data": [
+ *     {
+ *       "id": 1, "user_id": 5, "user_name": "Admin User", "user_email": "admin@example.com",
+ *       "action": "CREATE_LOAN", "target_type": "LOAN", "target_id": 123,
+ *       "meta": { "book_title": "Some Book", "user_name": "John Doe" },
+ *       "created_at": "2025-11-25T10:30:00.000Z"
+ *     }
+ *   ],
+ *   "pagination": { "page": 1, "limit": 50, "total": 250, "totalPages": 5 }
+ * }
+ */
 router.get('/audit-logs', authenticateToken, requireAdminOrLibrarian, async (req, res) => {
     try {
         const { page = 1, limit = 50, action, userId, targetType, startDate, endDate } = req.query;

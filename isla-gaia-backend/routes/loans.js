@@ -8,7 +8,19 @@ const pool = require('../config/database');
 const { authenticateToken, requireLibrarian } = require('../middleware/auth');
 const router = express.Router();
 
-// Criar empréstimo (bibliotecário)
+/**
+ * Creates a new loan for a user
+ * Only librarians can create loans
+ * @route POST /loans
+ * @middleware authenticateToken - Verifies JWT token
+ * @middleware requireLibrarian - Ensures user has librarian role
+ * @param {number} req.body.user_id - The ID of the user borrowing the book
+ * @param {number} req.body.copy_id - The ID of the book copy being borrowed
+ * @param {number} req.body.dias - Number of days for the loan (1-60)
+ * @returns {201} Success response with loan ID
+ * @returns {400} Validation error or loan limit reached
+ * @returns {500} Internal server error
+ */
 router.post('/', authenticateToken, requireLibrarian, [
     body('user_id').isInt(),
     body('copy_id').isInt(),
@@ -56,7 +68,20 @@ router.post('/', authenticateToken, requireLibrarian, [
     }
 });
 
-// Registar devolução (bibliotecário)
+/**
+ * Registers the return of a borrowed book
+ * Calculates and creates fines if the book is returned late
+ * Notifies users with pending reservations when book becomes available
+ * Only librarians can register returns
+ * @route PUT /loans/:id/return
+ * @middleware authenticateToken - Verifies JWT token
+ * @middleware requireLibrarian - Ensures user has librarian role
+ * @param {number} req.params.id - The ID of the loan being returned
+ * @returns {200} Success response with fine amount (if applicable)
+ * @returns {400} Validation error
+ * @returns {404} Loan not found
+ * @returns {500} Internal server error
+ */
 router.put('/:id/return', authenticateToken, requireLibrarian, [
     param('id').isInt()
 ], async (req, res) => {
@@ -105,7 +130,13 @@ router.put('/:id/return', authenticateToken, requireLibrarian, [
     }
 });
 
-// Listar empréstimos do utilizador
+/**
+ * Lists all active loans for the authenticated user
+ * @route GET /loans/my-loans
+ * @middleware authenticateToken - Verifies JWT token and extracts user info
+ * @returns {200} Array of user's active loans
+ * @returns {500} Internal server error
+ */
 router.get('/my-loans', authenticateToken, async (req, res) => {
     try {
         const loans = await Loan.findByUserId(req.user.id);
@@ -116,7 +147,17 @@ router.get('/my-loans', authenticateToken, async (req, res) => {
     }
 });
 
-// Histórico de empréstimos com paginação
+/**
+ * Retrieves the complete loan history for the authenticated user
+ * Returns all loans (active and returned) with pagination support
+ * Includes book details, copy information, and author names
+ * @route GET /loans/history
+ * @middleware authenticateToken - Verifies JWT token and extracts user info
+ * @param {number} [req.query.page=1] - Page number for pagination
+ * @param {number} [req.query.limit=10] - Number of items per page
+ * @returns {200} Paginated loan history with book details and pagination metadata
+ * @returns {500} Internal server error
+ */
 router.get('/history', authenticateToken, async (req, res) => {
     try {
         const page = parseInt(req.query.page) || 1;

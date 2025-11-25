@@ -1,6 +1,19 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 
+/**
+ * Authentication middleware to verify JWT tokens
+ * Validates the token, checks user existence and account status
+ * Attaches the authenticated user object to req.user for downstream use
+ * @param {Object} req - Express request object
+ * @param {Object} req.headers - Request headers
+ * @param {string} req.headers.authorization - Authorization header with Bearer token
+ * @param {Object} res - Express response object
+ * @param {Function} next - Express next middleware function
+ * @returns {void}
+ * @throws {401} If token is missing, user not found, or account is suspended
+ * @throws {403} If token is invalid or expired
+ */
 const authenticateToken = async (req, res, next) => {
     const authHeader = req.headers['authorization'];
     const token = authHeader && authHeader.split(' ')[1];
@@ -30,6 +43,19 @@ const authenticateToken = async (req, res, next) => {
     }
 };
 
+/**
+ * Higher-order middleware factory for role-based access control
+ * Creates a middleware that checks if the authenticated user has one of the specified roles
+ * Must be used after authenticateToken middleware
+ * @param {...string} roles - Variable number of allowed role names (e.g., 'ADMIN', 'LIBRARIAN', 'STUDENT')
+ * @returns {Function} Express middleware function that enforces role requirements
+ * @example
+ * // Allow only admins
+ * router.get('/admin-only', authenticateToken, requireRole('ADMIN'), handler);
+ * 
+ * // Allow admins or librarians
+ * router.get('/staff-only', authenticateToken, requireRole('ADMIN', 'LIBRARIAN'), handler);
+ */
 const requireRole = (...roles) => {
     return (req, res, next) => {
         if (!req.user) {
@@ -44,7 +70,21 @@ const requireRole = (...roles) => {
     };
 };
 
+/**
+ * Middleware that requires ADMIN role
+ * Convenience wrapper around requireRole('ADMIN')
+ * @type {Function}
+ * @see requireRole
+ */
 const requireAdmin = requireRole('ADMIN');
+
+/**
+ * Middleware that requires ADMIN or LIBRARIAN role
+ * Convenience wrapper around requireRole('ADMIN', 'LIBRARIAN')
+ * Used for library staff operations
+ * @type {Function}
+ * @see requireRole
+ */
 const requireLibrarian = requireRole('ADMIN', 'LIBRARIAN');
 
 module.exports = {

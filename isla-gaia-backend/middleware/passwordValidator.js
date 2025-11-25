@@ -1,4 +1,26 @@
-// Validador de senha forte
+/**
+ * Password Validator Module
+ * 
+ * Provides password strength validation and enforcement
+ * Implements security best practices with minimum requirements:
+ * - Minimum 8 characters, maximum 128 characters
+ * - At least one uppercase letter, one lowercase letter
+ * - At least one number and one special character
+ */
+
+/**
+ * Validates if a password meets security requirements
+ * Checks length, character types, and complexity requirements
+ * @param {string} password - The password to validate
+ * @returns {Object} Validation result object
+ * @returns {boolean} returns.isValid - Whether the password passes all requirements
+ * @returns {string[]} returns.errors - Array of error messages for failed requirements
+ * @example
+ * const result = validateStrongPassword('MyP@ssw0rd');
+ * if (!result.isValid) {
+ *   console.log(result.errors); // ['A senha deve ter no mínimo 8 caracteres']
+ * }
+ */
 const validateStrongPassword = (password) => {
     const errors = [];
 
@@ -38,7 +60,19 @@ const validateStrongPassword = (password) => {
     };
 };
 
-// Middleware para validação de senha
+/**
+ * Middleware for validating password strength in password reset/change operations
+ * Checks that passwords are provided, match, and meet security requirements
+ * Should be used before processing password change requests
+ * @param {Object} req - Express request object
+ * @param {Object} req.body - Request body
+ * @param {string} req.body.newPassword - The new password to validate
+ * @param {string} req.body.confirmPassword - Password confirmation (must match newPassword)
+ * @param {Object} res - Express response object
+ * @param {Function} next - Express next middleware function
+ * @returns {void}
+ * @returns {400} If passwords are missing, don't match, or don't meet requirements
+ */
 const validatePasswordMiddleware = (req, res, next) => {
     const { newPassword, confirmPassword } = req.body;
 
@@ -72,7 +106,20 @@ const validatePasswordMiddleware = (req, res, next) => {
     next();
 };
 
-// Função para calcular força da senha (0-100)
+/**
+ * Calculates the strength of a password on a scale of 0-100
+ * Considers length and character type complexity
+ * Useful for providing user feedback on password quality
+ * @param {string} password - The password to evaluate
+ * @returns {number} Strength score from 0 to 100
+ * @example
+ * // Scoring breakdown:
+ * // Length: 8+ chars (20 pts), 12+ chars (+10 pts), 16+ chars (+10 pts)
+ * // Complexity: lowercase (15 pts), uppercase (15 pts), digits (15 pts), special chars (15 pts)
+ * 
+ * calculatePasswordStrength('abc123') // Returns ~35 (weak)
+ * calculatePasswordStrength('MyP@ssw0rd123') // Returns ~90 (strong)
+ */
 const calculatePasswordStrength = (password) => {
     let strength = 0;
 

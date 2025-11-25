@@ -4,8 +4,16 @@ const { authenticateToken } = require('../middleware/auth');
 const db = require('../config/database');
 const router = express.Router();
 
-// Middleware para verificar se é admin, bibliotecário ou secretaria
-// Nota: Secretaria pode ter role ADMIN ou LIBRARIAN com permissões específicas
+/**
+ * Middleware to verify if user has staff access (admin or librarian role)
+ * Secretary staff can have ADMIN or LIBRARIAN role with specific permissions
+ * @param {Object} req - Express request object
+ * @param {Object} req.user - Authenticated user object
+ * @param {string} req.user.role - User role (ADMIN, LIBRARIAN, or STUDENT)
+ * @param {Object} res - Express response object
+ * @param {Function} next - Express next middleware function
+ * @returns {void}
+ */
 const requireStaffAccess = (req, res, next) => {
     if (req.user.role !== 'ADMIN' && req.user.role !== 'LIBRARIAN') {
         return res.status(403).json({ error: 'Acesso negado. Apenas pessoal administrativo.' });
@@ -13,7 +21,21 @@ const requireStaffAccess = (req, res, next) => {
     next();
 };
 
-// Listar utilizadores com empréstimos atrasados
+/**
+ * Lists all users with overdue loans
+ * Returns detailed information about users who have loans past their due date
+ * Supports pagination, sorting, and includes loan details for each user
+ * @route GET /secretary/overdue-users
+ * @middleware authenticateToken - Verifies JWT token
+ * @middleware requireStaffAccess - Ensures user has ADMIN or LIBRARIAN role
+ * @param {number} [req.query.page=1] - Page number for pagination
+ * @param {number} [req.query.limit=50] - Number of items per page (max 100)
+ * @param {string} [req.query.sort=days_overdue] - Sort field: 'name', 'days_overdue', or 'total_overdue'
+ * @returns {200} Paginated list of users with overdue loans and summary statistics
+ * @returns {400} Validation error
+ * @returns {403} Access denied - staff access required
+ * @returns {500} Internal server error
+ */
 router.get('/overdue-users', authenticateToken, requireStaffAccess, [
     query('page').optional().isInt({ min: 1 }),
     query('limit').optional().isInt({ min: 1, max: 100 }),
@@ -126,7 +148,19 @@ router.get('/overdue-users', authenticateToken, requireStaffAccess, [
     }
 });
 
-// Detalhes de empréstimos atrasados de um utilizador específico
+/**
+ * Retrieves detailed information about overdue loans for a specific user
+ * Returns user information, all overdue loans with book details, and pending fines
+ * @route GET /secretary/overdue-users/:userId
+ * @middleware authenticateToken - Verifies JWT token
+ * @middleware requireStaffAccess - Ensures user has ADMIN or LIBRARIAN role
+ * @param {number} req.params.userId - The ID of the user to retrieve overdue loan details for
+ * @returns {200} User details with overdue loans, pending fines, and summary
+ * @returns {400} Validation error
+ * @returns {403} Access denied - staff access required
+ * @returns {404} User not found
+ * @returns {500} Internal server error
+ */
 router.get('/overdue-users/:userId', authenticateToken, requireStaffAccess, [
     param('userId').isInt()
 ], async (req, res) => {
@@ -213,7 +247,17 @@ router.get('/overdue-users/:userId', authenticateToken, requireStaffAccess, [
     }
 });
 
-// Exportar lista de utilizadores com atrasos (para impressão/excel)
+/**
+ * Exports a list of all users with overdue loans
+ * Provides a simplified format suitable for printing or Excel export
+ * Returns all users without pagination, sorted by days overdue (descending)
+ * @route GET /secretary/overdue-users/export/list
+ * @middleware authenticateToken - Verifies JWT token
+ * @middleware requireStaffAccess - Ensures user has ADMIN or LIBRARIAN role
+ * @returns {200} Complete list of users with overdue loans and export metadata
+ * @returns {403} Access denied - staff access required
+ * @returns {500} Internal server error
+ */
 router.get('/overdue-users/export/list', authenticateToken, requireStaffAccess, async (req, res) => {
     try {
         const [result] = await db.query(`
