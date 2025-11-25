@@ -206,6 +206,48 @@ const emailTranslations = {
 };
 
 class EmailService {
+    /**
+     * Initializes the Email Service with nodemailer transporter configuration.
+     * Automatically verifies the email server connection on startup (non-blocking).
+     * Supports multiple email providers including cPanel, Gmail, SendGrid, etc.
+     *
+     * @constructor
+     * @sideEffects
+     * - Creates nodemailer transporter with configuration from environment variables
+     * - Initiates non-blocking connection verification
+     * - Logs configuration details to console (excluding password)
+     * - Logs success/error messages for connection verification
+     *
+     * @remarks
+     * Environment variables required:
+     * - EMAIL_HOST: SMTP server hostname (e.g., 'smtp.gmail.com', 'mail.example.com')
+     * - EMAIL_PORT: SMTP port (defaults to 587 for TLS)
+     * - EMAIL_SECURE: 'true' for SSL (port 465), 'false' for TLS (port 587)
+     * - EMAIL_USER: Email account username/email address
+     * - EMAIL_PASSWORD: Email account password or app-specific password
+     * - EMAIL_FROM_NAME: Sender name displayed in emails (optional, defaults to 'ISLA Gaia Library')
+     * - FRONTEND_URL: Base URL for frontend (used in email links)
+     *
+     * Port recommendations:
+     * - 587: TLS/STARTTLS (most compatible, recommended)
+     * - 465: SSL (legacy but still widely supported)
+     * - 25: Unencrypted (not recommended for production)
+     *
+     * Connection verification:
+     * - Runs asynchronously after initialization
+     * - Does not block application startup
+     * - Success: Logs "✅ Servidor de email pronto e verificado"
+     * - Failure: Logs warning but allows application to continue
+     *
+     * Error handling:
+     * - Connection failures are non-fatal
+     * - Application continues even if email server is unavailable
+     * - Actual email sends will fail gracefully with appropriate error messages
+     *
+     * @example
+     * // Automatically instantiated as singleton at module export
+     * const emailService = require('./services/emailService');
+     */
     constructor() {
         // Configuração otimizada para cPanel e diferentes provedores
         const emailConfig = {
@@ -238,6 +280,78 @@ class EmailService {
             });
     }
 
+    /**
+     * Sends a beautifully formatted password reset email with security information.
+     * Supports multiple languages (PT, EN, ES, FR) with fully translated content.
+     * Includes HTML email with inline styles for maximum compatibility.
+     *
+     * @async
+     * @param {string} email - Recipient's email address
+     * @param {string} resetToken - Unique password reset token (JWT or random string)
+     * @param {string} userName - User's display name for personalization (can be null/undefined)
+     * @param {string} [language='pt'] - Language code for email content ('pt', 'en', 'es', 'fr')
+     * @returns {Promise<Object>} Result object with success status and message ID
+     * @returns {boolean} return.success - True if email sent successfully
+     * @returns {string} return.messageId - Nodemailer message ID for tracking
+     * @returns {Object} return.info - Full nodemailer response info
+     *
+     * @throws {Error} Throws with descriptive message if email send fails
+     *
+     * @sideEffects
+     * - Sends HTML and plain text email via SMTP
+     * - Logs detailed information about email send attempt
+     * - Constructs reset URL using FRONTEND_URL environment variable
+     * - Uses emailTranslations object for multilingual support
+     *
+     * @remarks
+     * Email features:
+     * - Responsive HTML design with gradient backgrounds
+     * - Lock icon and visual indicators
+     * - Red CTA button with shadow effects
+     * - Important information box with:
+     *   - 15-minute expiration warning
+     *   - Single-use token notice
+     *   - Current password safety assurance
+     * - Security tip box
+     * - Plain text fallback for email clients without HTML support
+     *
+     * Reset URL format:
+     * - {FRONTEND_URL}/recuperar-senha?token={resetToken}
+     * - Token should be validated on backend before allowing password reset
+     *
+     * Token security considerations:
+     * - Tokens should expire after 15 minutes (mentioned in email)
+     * - Tokens should be single-use only
+     * - Use cryptographically secure random generation or signed JWTs
+     *
+     * Logging:
+     * - Logs recipient email
+     * - Logs reset URL (helpful for debugging, but consider security implications in production)
+     * - Logs messageId, response, accepted, and rejected arrays
+     * - Logs detailed error information on failure
+     *
+     * @example
+     * try {
+     *   const result = await emailService.sendPasswordResetEmail(
+     *     'user@example.com',
+     *     'abc123token',
+     *     'João Silva',
+     *     'pt'
+     *   );
+     *   console.log('Email sent:', result.messageId);
+     * } catch (error) {
+     *   console.error('Failed to send email:', error.message);
+     * }
+     *
+     * @example
+     * // Send in English without user name
+     * await emailService.sendPasswordResetEmail(
+     *   'user@example.com',
+     *   'token123',
+     *   null,
+     *   'en'
+     * );
+     */
     async sendPasswordResetEmail(email, resetToken, userName, language = 'pt') {
         const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
         const resetUrl = `${frontendUrl}/recuperar-senha?token=${resetToken}`;
@@ -470,6 +584,71 @@ Este é um email automático, por favor não responda.
         }
     }
 
+    /**
+     * Sends a confirmation email after successful password change.
+     * Security notification to alert users of account changes.
+     * Includes warning section if the change wasn't made by the user.
+     *
+     * @async
+     * @param {string} email - Recipient's email address
+     * @param {string} userName - User's display name for personalization (can be null/undefined)
+     * @param {string} [language='pt'] - Language code for email content ('pt', 'en', 'es', 'fr')
+     * @returns {Promise<Object>} Result object with success status
+     * @returns {boolean} return.success - True if email sent successfully
+     * @returns {string} [return.messageId] - Nodemailer message ID (only on success)
+     * @returns {string} [return.error] - Error message (only on failure)
+     *
+     * @sideEffects
+     * - Sends HTML and plain text email via SMTP
+     * - Logs success or error messages to console
+     * - Does not throw errors (fail-safe design)
+     *
+     * @remarks
+     * Email features:
+     * - Green success theme (vs red for password reset)
+     * - Check circle icon for positive confirmation
+     * - Timestamp of password change
+     * - Blue info box confirming account is protected
+     * - Red warning box if user didn't make the change
+     * - Support contact information
+     * - Responsive HTML design
+     *
+     * Security considerations:
+     * - Always send this notification after password changes
+     * - Helps users detect unauthorized access attempts
+     * - Provides immediate contact information for compromised accounts
+     * - Include timestamp so users can verify the change matches their action
+     *
+     * Error handling:
+     * - Does not throw errors (password has already been changed)
+     * - Returns {success: false, error: message} on failure
+     * - Logs error to console
+     * - This is intentional: password change succeeded, email is secondary
+     *
+     * Timing:
+     * - Send immediately after password change
+     * - Don't delay or queue - security notifications should be instant
+     *
+     * @example
+     * const result = await emailService.sendPasswordChangedNotification(
+     *   'user@example.com',
+     *   'João Silva',
+     *   'pt'
+     * );
+     * if (result.success) {
+     *   console.log('Notification sent');
+     * } else {
+     *   console.log('Failed but password was changed:', result.error);
+     * }
+     *
+     * @example
+     * // Send notification in French
+     * await emailService.sendPasswordChangedNotification(
+     *   'user@example.com',
+     *   'Jean Dupont',
+     *   'fr'
+     * );
+     */
     async sendPasswordChangedNotification(email, userName, language = 'pt') {
         const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
         const imageBaseUrl = `${frontendUrl}/images/email`;

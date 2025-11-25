@@ -13,7 +13,50 @@ const transporter = nodemailer.createTransport({
 });
 
 class FineService {
-    // Verificar empréstimos atrasados e criar multas
+    /**
+     * Processes all overdue loans and creates fines for users with late returns.
+     * This is the main automated function for the fine management system, typically
+     * run on a scheduled basis (e.g., daily cron job).
+     *
+     * @async
+     * @static
+     * @returns {Promise<void>}
+     *
+     * @sideEffects
+     * - Updates loan statuses to 'atrasado' (overdue) in database via Loan.checkOverdue()
+     * - Retrieves all overdue loans from database
+     * - Creates new fine records for loans that don't already have fines
+     * - Sends email notifications to users with overdue books
+     * - Logs processing information to console
+     *
+     * @remarks
+     * Processing flow:
+     * 1. Update all loan statuses (marks overdue loans)
+     * 2. Retrieve all overdue loans with user and book information
+     * 3. For each overdue loan:
+     *    - Check if a fine already exists for this loan
+     *    - If no fine exists, calculate fine amount based on days overdue
+     *    - Create fine record in database
+     *    - Send overdue notification email to user
+     * 4. Log completion message
+     *
+     * Fine calculation:
+     * - Uses FINE_PER_DAY environment variable (defaults to €0.50/day)
+     * - Calculated by Fine.calculateFine() based on days overdue
+     *
+     * Error handling:
+     * - Wrapped in try-catch to prevent system crashes
+     * - Errors are logged but don't stop processing
+     * - Individual email failures don't interrupt the process
+     *
+     * @example
+     * // Typically called by a cron job or scheduler
+     * await FineService.processOverdueLoans();
+     * // Console output:
+     * // "A verificar empréstimos atrasados..."
+     * // "Multa criada para empréstimo 123: €1.50"
+     * // "Processamento de multas concluído"
+     */
     static async processOverdueLoans() {
         try {
             console.log('A verificar empréstimos atrasados...');
@@ -55,7 +98,50 @@ class FineService {
         }
     }
 
-    // Enviar notificação de atraso
+    /**
+     * Sends an email notification to a user about their overdue loan.
+     * Creates a formatted HTML email with loan details and fine information.
+     *
+     * @async
+     * @static
+     * @param {Object} loan - The overdue loan object with user and book information
+     * @param {number} loan.id - Loan ID
+     * @param {string} loan.email - User's email address
+     * @param {string} loan.user_nome - User's full name
+     * @param {string} loan.titulo - Book title
+     * @param {string|Date} loan.data_fim_prevista - Expected return date
+     * @returns {Promise<void>}
+     *
+     * @sideEffects
+     * - Sends an email via nodemailer transporter
+     * - Logs success/error messages to console
+     * - Uses EMAIL_FROM, FINE_PER_DAY environment variables
+     *
+     * @remarks
+     * Email contents:
+     * - Subject: "Empréstimo em atraso - Biblioteca Universitária"
+     * - Personalized greeting with user's name
+     * - Book title in bold
+     * - Expected return date formatted as dd/mm/yyyy
+     * - Fine amount per day
+     * - Request to return book to avoid additional fines
+     *
+     * Error handling:
+     * - Errors are caught and logged to console
+     * - Does not throw errors (fail-safe design)
+     * - Will not interrupt the fine processing workflow
+     *
+     * @example
+     * const loan = {
+     *   id: 123,
+     *   email: 'user@example.com',
+     *   user_nome: 'João Silva',
+     *   titulo: 'Clean Code',
+     *   data_fim_prevista: '2024-01-15'
+     * };
+     * await FineService.sendOverdueNotification(loan);
+     * // Logs: "Email de atraso enviado para user@example.com"
+     */
     static async sendOverdueNotification(loan) {
         try {
             const mailOptions = {
@@ -81,7 +167,50 @@ class FineService {
         }
     }
 
-    // Enviar lembrete 48h antes da devolução
+    /**
+     * Sends reminder emails to users with loans due within the next 48 hours.
+     * Proactive notification system to help users avoid overdue fines.
+     * Should be run daily to ensure timely reminders.
+     *
+     * @async
+     * @static
+     * @returns {Promise<void>}
+     *
+     * @sideEffects
+     * - Queries database for active loans due within 48 hours
+     * - Sends reminder emails to affected users
+     * - Logs success/error messages to console
+     *
+     * @remarks
+     * Query criteria:
+     * - Loan status: 'activo' (active)
+     * - Due date: Between NOW and NOW + 48 hours
+     * - Joins users and books tables for complete information
+     *
+     * Email contents:
+     * - Subject: "Lembrete de devolução - Biblioteca Universitária"
+     * - Personalized greeting
+     * - Book title in bold
+     * - Return date formatted as dd/mm/yyyy
+     * - Friendly reminder tone (not punitive)
+     *
+     * Timing recommendations:
+     * - Run once daily (e.g., 9 AM)
+     * - 48-hour window gives users adequate time
+     * - Prevents last-minute panic and overdue fines
+     *
+     * Error handling:
+     * - Database errors are caught and logged
+     * - Individual email failures don't stop other reminders
+     * - Logs each successful email send
+     *
+     * @example
+     * // Typically called by a cron job
+     * await FineService.sendDueReminders();
+     * // Console output:
+     * // "Lembrete enviado para user1@example.com"
+     * // "Lembrete enviado para user2@example.com"
+     */
     static async sendDueReminders() {
         try {
             const pool = require('../config/database');

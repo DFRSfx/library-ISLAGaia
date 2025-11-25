@@ -6,7 +6,64 @@ const User = require('../models/User');
 const { authenticateToken } = require('../middleware/auth');
 const router = express.Router();
 
-// Login
+/**
+ * @route POST /api/auth/login
+ * @desc Authenticates a user and returns JWT tokens
+ * @access Public
+ *
+ * @param {Object} req.body - Login credentials
+ * @param {string} req.body.email - User's email address (validated as email, normalized)
+ * @param {string} req.body.password - User's password (plaintext, will be compared with bcrypt hash)
+ *
+ * @returns {Object} 200 - Authentication successful
+ * @returns {string} return.token - JWT access token (expires in 15 minutes by default)
+ * @returns {string} return.refreshToken - JWT refresh token (expires in 7 days by default)
+ * @returns {Object} return.user - User profile information
+ * @returns {number} return.user.id - User ID
+ * @returns {string} return.user.nome - User's full name
+ * @returns {string} return.user.email - User's email
+ * @returns {string} return.user.role - User's role (STUDENT, PROFESSOR, LIBRARIAN, ADMIN)
+ * @returns {string|null} return.user.profile_img - URL to profile image
+ *
+ * @returns {Object} 400 - Validation errors
+ * @returns {Array} return.errors - Array of validation error objects
+ *
+ * @returns {Object} 401 - Authentication failed
+ * @returns {string} return.error - "Credenciais inválidas" or "Conta suspensa"
+ *
+ * @returns {Object} 500 - Internal server error
+ * @returns {string} return.error - "Erro interno do servidor"
+ *
+ * @sideEffects
+ * - Queries database for user by email
+ * - Compares password with bcrypt
+ * - Generates two JWT tokens (access + refresh)
+ * - Logs error to console on failure
+ *
+ * @security
+ * - Email is normalized (lowercase, trimmed)
+ * - Password is compared using bcrypt (timing-safe)
+ * - Account status checked before authentication
+ * - JWT tokens signed with secret keys from environment
+ *
+ * @example
+ * POST /api/auth/login
+ * Body: {
+ *   "email": "student@islagaia.pt",
+ *   "password": "mypassword123"
+ * }
+ * Response: {
+ *   "token": "eyJhbGciOiJIUzI1NiIs...",
+ *   "refreshToken": "eyJhbGciOiJIUzI1NiIs...",
+ *   "user": {
+ *     "id": 123,
+ *     "nome": "João Silva",
+ *     "email": "student@islagaia.pt",
+ *     "role": "STUDENT",
+ *     "profile_img": "/uploads/profile123.jpg"
+ *   }
+ * }
+ */
 router.post('/login', [
     body('email').isEmail().normalizeEmail({ gmail_remove_dots: false }),
     body('password').notEmpty()
@@ -65,7 +122,54 @@ router.post('/login', [
     }
 });
 
-// Get user profile
+/**
+ * @route GET /api/auth/profile
+ * @desc Retrieves the authenticated user's profile information
+ * @access Private (requires valid JWT token)
+ *
+ * @middleware authenticateToken - Validates JWT and attaches user to req.user
+ *
+ * @returns {Object} 200 - User profile data
+ * @returns {number} return.id - User ID
+ * @returns {string} return.nome - User's full name
+ * @returns {string} return.email - User's email address
+ * @returns {string} return.role - User's role (STUDENT, PROFESSOR, LIBRARIAN, ADMIN)
+ * @returns {string|null} return.numero_interno - Internal student/employee number
+ * @returns {number|null} return.departamento_id - Department ID (for professors/staff)
+ * @returns {string} return.estado - Account status (activo, suspenso)
+ * @returns {string|null} return.profile_img - URL to profile image
+ *
+ * @returns {Object} 401 - Unauthorized (invalid/missing token)
+ * @returns {string} return.error - Error message from authenticateToken middleware
+ *
+ * @returns {Object} 500 - Internal server error
+ * @returns {string} return.error - "Erro interno do servidor"
+ *
+ * @sideEffects
+ * - Logs error to console on failure
+ * - User data is already loaded by authenticateToken middleware
+ *
+ * @security
+ * - Requires valid JWT token in Authorization header
+ * - Token must not be expired
+ * - User must exist and be active
+ *
+ * @example
+ * GET /api/auth/profile
+ * Headers: {
+ *   "Authorization": "Bearer eyJhbGciOiJIUzI1NiIs..."
+ * }
+ * Response: {
+ *   "id": 123,
+ *   "nome": "João Silva",
+ *   "email": "student@islagaia.pt",
+ *   "role": "STUDENT",
+ *   "numero_interno": "2024001",
+ *   "departamento_id": null,
+ *   "estado": "activo",
+ *   "profile_img": "/uploads/profile123.jpg"
+ * }
+ */
 router.get('/profile', authenticateToken, async (req, res) => {
     try {
         const user = req.user; // Set by authenticateToken middleware
@@ -86,13 +190,97 @@ router.get('/profile', authenticateToken, async (req, res) => {
     }
 });
 
-// Logout
+/**
+ * @route POST /api/auth/logout
+ * @desc Logs out a user (client-side operation for JWT-based auth)
+ * @access Public
+ *
+ * @returns {Object} 200 - Logout successful
+ * @returns {string} return.message - "Logout realizado com sucesso"
+ *
+ * @remarks
+ * JWT-based authentication is stateless, so logout is handled entirely on the client side.
+ * The client should:
+ * 1. Remove the JWT token from storage (localStorage/sessionStorage/cookies)
+ * 2. Remove the refresh token
+ * 3. Clear any cached user data
+ * 4. Redirect to login page
+ *
+ * The server does not maintain a token blacklist or session state.
+ * If token revocation is needed, consider implementing a token blacklist in Redis.
+ *
+ * @sideEffects
+ * - None on server side (stateless)
+ * - Client is responsible for removing tokens
+ *
+ * @security
+ * - No server-side validation or token invalidation
+ * - Tokens remain valid until expiration even after "logout"
+ * - For enhanced security, consider implementing token blacklisting
+ *
+ * @example
+ * POST /api/auth/logout
+ * Response: {
+ *   "message": "Logout realizado com sucesso"
+ * }
+ */
 router.post('/logout', (req, res) => {
     // No caso de JWT, o logout é feito no cliente removendo o token
     res.json({ message: 'Logout realizado com sucesso' });
 });
 
-// Refresh token
+/**
+ * @route POST /api/auth/refresh
+ * @desc Generates a new access token using a valid refresh token
+ * @access Public (requires valid refresh token in body)
+ *
+ * @param {Object} req.body - Refresh token payload
+ * @param {string} req.body.refreshToken - Valid JWT refresh token (not expired)
+ *
+ * @returns {Object} 200 - New access token generated
+ * @returns {string} return.token - New JWT access token (expires in 15 minutes by default)
+ *
+ * @returns {Object} 401 - User not found or inactive
+ * @returns {string} return.error - "Utilizador não encontrado ou inativo"
+ *
+ * @returns {Object} 403 - Invalid or expired refresh token
+ * @returns {string} return.error - "Refresh token inválido"
+ *
+ * @sideEffects
+ * - Verifies refresh token with JWT_REFRESH_SECRET
+ * - Queries database for user by ID
+ * - Checks user account status
+ * - Generates new access token with current user data
+ *
+ * @security
+ * - Refresh token must be valid and not expired
+ * - User account must exist and be active (estado = 'activo')
+ * - New token includes fresh user data (role may have changed)
+ * - Refresh token is NOT rotated (same refresh token can be reused)
+ *
+ * @remarks
+ * Token refresh flow:
+ * 1. Client detects access token is expired
+ * 2. Client sends refresh token to this endpoint
+ * 3. Server validates refresh token
+ * 4. Server checks user is still active
+ * 5. Server issues new access token with updated user data
+ * 6. Client stores new access token and continues
+ *
+ * Consider implementing refresh token rotation for enhanced security:
+ * - Issue a new refresh token with each refresh
+ * - Invalidate old refresh token
+ * - Store refresh tokens in database or Redis
+ *
+ * @example
+ * POST /api/auth/refresh
+ * Body: {
+ *   "refreshToken": "eyJhbGciOiJIUzI1NiIs..."
+ * }
+ * Response: {
+ *   "token": "eyJhbGciOiJIUzI1NiIs... (new access token)"
+ * }
+ */
 router.post('/refresh', [
     body('refreshToken').notEmpty()
 ], async (req, res) => {
