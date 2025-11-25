@@ -12,6 +12,28 @@ interface CitationModalProps {
 
 type CitationFormat = 'APA' | 'ABNT' | 'MLA' | 'Chicago';
 
+/**
+ * Modal component for generating and managing bibliographic citations
+ *
+ * Provides an interface for users to generate properly formatted citations in multiple
+ * academic formats (APA, ABNT, MLA, Chicago). Users can copy citations to clipboard
+ * or export them as text files.
+ *
+ * @param {boolean} isOpen - Controls modal visibility
+ * @param {Function} onClose - Callback function to close the modal
+ * @param {ResourceItem} book - Book/resource object containing bibliographic information
+ * @param {Function} announce - Function to announce messages to screen reader (accessibility)
+ *
+ * @returns {JSX.Element|null} Modal dialog with citation generator or null if closed
+ *
+ * @remarks
+ * - Supports 4 citation formats: APA 7th, ABNT NBR 6023:2018, MLA 9th, Chicago 17th
+ * - Automatically formats author names according to each style's conventions
+ * - Includes copy-to-clipboard functionality with visual feedback
+ * - Allows export of citations as .txt files
+ * - Provides format-specific guidance notes for users
+ * - Accessible with ARIA labels and keyboard navigation
+ */
 export const CitationModal: React.FC<CitationModalProps> = ({ isOpen, onClose, book, announce }) => {
   const { t } = useLanguage();
   const [selectedFormat, setSelectedFormat] = useState<CitationFormat>('APA');
@@ -19,7 +41,18 @@ export const CitationModal: React.FC<CitationModalProps> = ({ isOpen, onClose, b
 
   if (!isOpen) return null;
 
-  // Formatar autores para diferentes estilos
+  /**
+   * Formats author names according to APA style conventions
+   *
+   * @param {string[]} authors - Array of author names
+   * @returns {string} Formatted author string following APA 7th edition rules
+   *
+   * @remarks
+   * - Single author: Returns as-is
+   * - Two authors: Joins with " & "
+   * - Three or more: Comma-separated list with " & " before last author
+   * - Example: "Smith, J., Jones, K., & Brown, L."
+   */
   const formatAuthorsAPA = (authors: string[]): string => {
     if (authors.length === 0) return '';
     if (authors.length === 1) return authors[0];
@@ -31,6 +64,18 @@ export const CitationModal: React.FC<CitationModalProps> = ({ isOpen, onClose, b
     return `${otherAuthors}, & ${lastAuthor}`;
   };
 
+  /**
+   * Formats author names according to ABNT (Brazilian) style conventions
+   *
+   * @param {string[]} authors - Array of author names
+   * @returns {string} Formatted author string following ABNT NBR 6023:2018 rules
+   *
+   * @remarks
+   * - Single author: Converts last name to uppercase
+   * - Multiple authors: Separates with semicolon, last names in uppercase
+   * - Format: "LASTNAME, Firstname; LASTNAME2, Firstname2"
+   * - Handles authors with single names (no space separation)
+   */
   const formatAuthorsABNT = (authors: string[]): string => {
     if (authors.length === 0) return '';
     if (authors.length === 1) return authors[0].toUpperCase();
@@ -44,7 +89,21 @@ export const CitationModal: React.FC<CitationModalProps> = ({ isOpen, onClose, b
     }).join('; ');
   };
 
-  // Gerar citação baseada no formato selecionado
+  /**
+   * Generates a formatted citation based on the selected citation format
+   *
+   * @returns {string} Complete citation string formatted according to selected standard
+   *
+   * @remarks
+   * Supports four academic citation formats:
+   * - APA 7th edition: (Author. (Year). Title. Publisher.)
+   * - ABNT NBR 6023:2018: (AUTHOR. Title. Location, Year.)
+   * - MLA 9th edition: (Author. Title. Publisher, Year.)
+   * - Chicago 17th edition: (Author. Year. Title. Publisher.)
+   *
+   * Uses book.autores for authors, book.titulo for title, book.ano for year,
+   * and book.area as fallback for publisher/location when specific data unavailable.
+   */
   const generateCitation = (): string => {
     const authors = book.autores || [];
     const title = book.titulo || 'Sem título';
@@ -78,6 +137,20 @@ export const CitationModal: React.FC<CitationModalProps> = ({ isOpen, onClose, b
 
   const citation = generateCitation();
 
+  /**
+   * Copies the generated citation to the system clipboard
+   *
+   * @async
+   * @returns {Promise<void>}
+   *
+   * @remarks
+   * - Uses the modern Clipboard API for secure copying
+   * - Shows success feedback for 2 seconds after copying
+   * - Announces success/failure to screen readers for accessibility
+   * - Handles errors gracefully with user notification
+   *
+   * @throws Will catch and announce clipboard API errors
+   */
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(citation);
@@ -89,6 +162,22 @@ export const CitationModal: React.FC<CitationModalProps> = ({ isOpen, onClose, b
     }
   };
 
+  /**
+   * Exports the generated citation as a downloadable text file
+   *
+   * @returns {void}
+   *
+   * @remarks
+   * - Creates a .txt file containing the citation
+   * - Filename format: `citation-{bookId}.txt`
+   * - Triggers automatic download in the browser
+   * - Announces export completion to screen readers
+   * - Cleans up object URL after download to prevent memory leaks
+   *
+   * Side effects:
+   * - Temporarily adds and removes an anchor element from the DOM
+   * - Creates and revokes a blob object URL
+   */
   const handleExport = () => {
     // Criar ficheiro de texto com a citação
     const blob = new Blob([citation], { type: 'text/plain' });
@@ -103,6 +192,17 @@ export const CitationModal: React.FC<CitationModalProps> = ({ isOpen, onClose, b
     announce(t('citation.exported'));
   };
 
+  /**
+   * Handles click events on the modal overlay to close the modal
+   *
+   * @param {React.MouseEvent} e - Mouse event from the click
+   * @returns {void}
+   *
+   * @remarks
+   * Only closes the modal if the click target is the overlay itself
+   * (not a child element). This prevents accidental closure when
+   * clicking inside the modal content.
+   */
   const handleOverlayClick = (e: React.MouseEvent) => {
     if (e.target === e.currentTarget) {
       onClose();

@@ -5,6 +5,25 @@ interface ToastConfigProps {
   darkMode: boolean;
 }
 
+/**
+ * Global toast notification configuration component
+ *
+ * Configures react-hot-toast with custom styling for success, error, and loading
+ * notifications. Adapts colors based on dark/light mode and enables click-to-dismiss
+ * functionality for improved mobile UX.
+ *
+ * @param {boolean} darkMode - Current dark mode state for adaptive styling
+ *
+ * @returns {JSX.Element} Configured Toaster component
+ *
+ * @remarks
+ * - Positions toasts at top-center of viewport
+ * - Different styles for success (green), error (red), and loading (blue) states
+ * - Click or touch anywhere on toast to dismiss
+ * - 4-second duration for success/error, infinite for loading
+ * - Adapts colors automatically for dark mode
+ * - Maximum width of 500px for optimal readability
+ */
 export const ToastConfig: React.FC<ToastConfigProps> = ({ darkMode }) => {
   // Add click listener to dismiss toasts on mobile and desktop
   useEffect(() => {

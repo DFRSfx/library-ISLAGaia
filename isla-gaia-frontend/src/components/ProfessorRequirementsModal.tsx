@@ -8,6 +8,24 @@ interface ProfessorRequirementsModalProps {
     onClose: () => void;
 }
 
+/**
+ * Modal wrapper for professor course requirements management
+ *
+ * Displays a full-screen modal containing the ProfessorRequirements component,
+ * allowing professors to manage their course book requirements.
+ *
+ * @param {boolean} isOpen - Controls modal visibility
+ * @param {Function} onClose - Callback function to close the modal
+ *
+ * @returns {JSX.Element|null} Full-screen modal with professor requirements or null if closed
+ *
+ * @remarks
+ * - Renders ProfessorRequirements component inside modal
+ * - Prevents click propagation to avoid accidental closes
+ * - Backdrop click closes the modal
+ * - Accessible with ARIA attributes
+ * - Scroll able content area for long lists
+ */
 export const ProfessorRequirementsModal: React.FC<ProfessorRequirementsModalProps> = ({ isOpen, onClose }) => {
     const { t } = useLanguage();
 

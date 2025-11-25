@@ -20,6 +20,32 @@ interface LayoutProps {
   fetchUserProfile: (token: string) => void;
 }
 
+/**
+ * Main application layout wrapper component
+ *
+ * Provides the core application structure with header, navigation, main content area,
+ * footer, and auxiliary components like accessibility controls and scroll-to-top button.
+ * Manages login modal state and coordinates view navigation.
+ *
+ * @param {any} user - Authenticated user object
+ * @param {Function} setUser - Function to update user state
+ * @param {boolean} darkMode - Current dark mode state
+ * @param {Function} setDarkMode - Function to toggle dark mode
+ * @param {string} searchQuery - Current global search query
+ * @param {Function} setSearchQuery - Function to update search query
+ * @param {Function} handleLogout - Callback to handle user logout
+ * @param {Function} fetchUserProfile - Function to fetch user profile data with auth token
+ *
+ * @returns {JSX.Element} Complete application layout with nested routes
+ *
+ * @remarks
+ * - Uses React Router's Outlet for nested route rendering
+ * - Manages login modal visibility and success handling
+ * - Coordinates navigation between different views/pages
+ * - Provides announce function for screen reader accessibility
+ * - Maps URL paths to view identifiers for Navigation component
+ * - Includes ToastConfig for global toast notifications
+ */
 export const Layout: React.FC<LayoutProps> = ({
   user,
   setUser,
@@ -36,16 +62,48 @@ export const Layout: React.FC<LayoutProps> = ({
   const [announcements, setAnnouncements] = useState('');
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
 
+  /**
+   * Announces a message to screen readers for accessibility
+   *
+   * @param {string} message - Message to be announced
+   * @returns {void}
+   *
+   * @remarks
+   * - Sets message in ARIA live region for screen reader detection
+   * - Automatically clears message after 1 second to prevent repetition
+   */
   const announce = (message: string) => {
     setAnnouncements(message);
     setTimeout(() => setAnnouncements(''), 1000);
   };
 
+  /**
+   * Opens the login modal
+   *
+   * @returns {void}
+   *
+   * @remarks
+   * Announces modal opening to screen readers for accessibility
+   */
   const handleLoginClick = () => {
     setIsLoginModalOpen(true);
     announce(t('auth.loginModalOpened'));
   };
 
+  /**
+   * Handles successful user login
+   *
+   * @async
+   * @param {string} token - JWT authentication token
+   * @param {string} refreshToken - JWT refresh token
+   * @returns {Promise<void>}
+   *
+   * @remarks
+   * - Stores tokens in localStorage for persistence
+   * - Fetches user profile data using provided token
+   * - Closes login modal
+   * - Announces successful login to screen readers
+   */
   const handleLoginSuccess = async (token: string, refreshToken: string) => {
     localStorage.setItem('authToken', token);
     localStorage.setItem('refreshToken', refreshToken);
@@ -54,6 +112,17 @@ export const Layout: React.FC<LayoutProps> = ({
     announce(t('auth.loginSuccess'));
   };
 
+  /**
+   * Handles changes to the global search query
+   *
+   * @param {string} query - New search query value
+   * @returns {void}
+   *
+   * @remarks
+   * - Updates search query state
+   * - Auto-navigates to home/catalog page when search is performed
+   * - Only navigates if query is non-empty and user is on a different page
+   */
   const handleSearchQueryChange = (query: string) => {
     setSearchQuery(query);
     // If there's a search query and we're not on catalog, navigate to catalog
@@ -62,7 +131,15 @@ export const Layout: React.FC<LayoutProps> = ({
     }
   };
 
-  // Map pathname to view for Navigation component
+  /**
+   * Maps current URL pathname to view identifier for Navigation component
+   *
+   * @returns {string} View identifier (catalog, book-detail, profile, admin, area, databases, help, reset-password)
+   *
+   * @remarks
+   * Analyzes current URL path and returns corresponding view name used
+   * by Navigation component to highlight active menu item
+   */
   const getCurrentView = () => {
     if (location.pathname.startsWith('/livro/')) return 'book-detail';
     if (location.pathname === '/perfil') return 'profile';
@@ -74,6 +151,18 @@ export const Layout: React.FC<LayoutProps> = ({
     return 'catalog';
   };
 
+  /**
+   * Navigates to a specific view by name
+   *
+   * @param {string} view - View identifier to navigate to
+   * @returns {void}
+   *
+   * @remarks
+   * - Maps view names to URL paths and triggers navigation
+   * - Uses React Router's navigate function
+   * - Supported views: catalog, profile, admin, databases, help
+   * - Area view requires separate handling with area name parameter
+   */
   const setCurrentView = (view: string) => {
     switch (view) {
       case 'catalog':

@@ -19,6 +19,26 @@ interface LoanHistoryItem {
   renovacoes: number;
 }
 
+/**
+ * Modal component displaying user's book loan history with pagination
+ *
+ * Shows a paginated list of all user's book loans including active, completed,
+ * and overdue loans. Each entry displays book details, loan dates, status, and renewal count.
+ *
+ * @param {boolean} isOpen - Controls modal visibility
+ * @param {Function} onClose - Callback function to close the modal
+ * @param {Function} announce - Function to announce messages to screen readers
+ *
+ * @returns {JSX.Element|null} Modal with loan history table or null if closed
+ *
+ * @remarks
+ * - Fetches loan history from `/loans/history` API endpoint
+ * - Supports pagination with 10 items per page
+ * - Displays status with color-coded badges (green=completed, red=overdue, blue=active)
+ * - Shows book titles, authors, loan dates, return dates, and renewal counts
+ * - Accessible with ARIA labels and keyboard navigation
+ * - Automatically fetches data when modal opens or page changes
+ */
 export const LoanHistoryModal: React.FC<LoanHistoryModalProps> = ({ isOpen, onClose, announce }) => {
   const { t } = useLanguage();
   const [history, setHistory] = useState<LoanHistoryItem[]>([]);
@@ -35,6 +55,20 @@ export const LoanHistoryModal: React.FC<LoanHistoryModalProps> = ({ isOpen, onCl
     }
   }, [isOpen, currentPage]);
 
+  /**
+   * Fetches loan history data from the backend API
+   *
+   * @async
+   * @returns {Promise<void>}
+   *
+   * @remarks
+   * - Fetches paginated loan data with current page and items per page
+   * - Requires authentication token from localStorage
+   * - Updates history state with loan records
+   * - Calculates total pages from pagination data
+   * - Sets loading state during fetch operation
+   * - Handles errors gracefully with console logging and toast notification
+   */
   const fetchLoanHistory = async () => {
     setIsLoading(true);
     try {
@@ -67,6 +101,19 @@ export const LoanHistoryModal: React.FC<LoanHistoryModalProps> = ({ isOpen, onCl
     }
   };
 
+  /**
+   * Returns appropriate icon component based on loan status
+   *
+   * @param {string} estado - Loan status (concluido, atrasado, activo)
+   * @returns {JSX.Element} Icon component with status-appropriate color
+   *
+   * @remarks
+   * Maps loan statuses to corresponding Lucide icons:
+   * - concluido: CheckCircle (green)
+   * - atrasado: XCircle (red)
+   * - activo: Clock (blue)
+   * - default: Book (gray)
+   */
   const getStatusIcon = (estado: string) => {
     switch (estado) {
       case 'concluido':
@@ -80,6 +127,20 @@ export const LoanHistoryModal: React.FC<LoanHistoryModalProps> = ({ isOpen, onCl
     }
   };
 
+  /**
+   * Returns CSS classes for status badge styling
+   *
+   * @param {string} estado - Loan status (concluido, atrasado, activo)
+   * @returns {string} Tailwind CSS classes for badge background and text color
+   *
+   * @remarks
+   * Provides color-coded styling for different loan statuses:
+   * - concluido: Green background/text
+   * - atrasado: Red background/text
+   * - activo: Blue background/text
+   * - default: Gray background/text
+   * Includes dark mode variants
+   */
   const getStatusColor = (estado: string) => {
     switch (estado) {
       case 'concluido':
@@ -93,6 +154,15 @@ export const LoanHistoryModal: React.FC<LoanHistoryModalProps> = ({ isOpen, onCl
     }
   };
 
+  /**
+   * Returns translated text for loan status
+   *
+   * @param {string} estado - Loan status (concluido, atrasado, activo)
+   * @returns {string} Translated status text from language context
+   *
+   * @remarks
+   * Maps status codes to internationalized display text
+   */
   const getStatusText = (estado: string) => {
     switch (estado) {
       case 'concluido':
@@ -106,6 +176,16 @@ export const LoanHistoryModal: React.FC<LoanHistoryModalProps> = ({ isOpen, onCl
     }
   };
 
+  /**
+   * Changes the current page of loan history
+   *
+   * @param {number} page - Page number to navigate to
+   * @returns {void}
+   *
+   * @remarks
+   * - Updates current page state which triggers useEffect to fetch new data
+   * - Announces page change to screen readers for accessibility
+   */
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
     announce(`${t('action.page')} ${page} ${t('results.of')} ${totalPages}`);

@@ -5,10 +5,35 @@ interface ScrollToTopProps {
     announce: (message: string) => void;
 }
 
+/**
+ * Floating button component that scrolls page to top when clicked
+ *
+ * Automatically appears when user scrolls down more than 300px and provides
+ * quick navigation back to page top with smooth scroll animation.
+ *
+ * @param {Function} announce - Function to announce scroll action to screen readers
+ *
+ * @returns {JSX.Element|null} Scroll-to-top button or null if not visible
+ *
+ * @remarks
+ * - Only visible after scrolling past 300px threshold
+ * - Fixed position in bottom-right corner
+ * - Smooth scroll animation to top
+ * - Accessible with ARIA labels and keyboard support
+ * - Includes hover animation for visual feedback
+ */
 export const ScrollToTop: React.FC<ScrollToTopProps> = ({ announce }) => {
     const [isVisible, setIsVisible] = useState(false);
 
-    // Mostrar/ocultar botão baseado na posição de scroll
+    /**
+     * Effect to show/hide button based on scroll position
+     *
+     * @remarks
+     * - Adds scroll event listener on mount
+     * - Shows button when scrolled past 300px
+     * - Hides button when at top of page
+     * - Cleans up event listener on unmount
+     */
     useEffect(() => {
         const toggleVisibility = () => {
             if (window.pageYOffset > 300) {
@@ -25,6 +50,15 @@ export const ScrollToTop: React.FC<ScrollToTopProps> = ({ announce }) => {
         };
     }, []);
 
+    /**
+     * Scrolls the window to the top of the page with smooth animation
+     *
+     * @returns {void}
+     *
+     * @remarks
+     * - Uses smooth scroll behavior for better UX
+     * - Announces scroll action to screen readers
+     */
     const scrollToTop = () => {
         window.scrollTo({
             top: 0,

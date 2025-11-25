@@ -25,6 +25,29 @@ interface Category {
   originalName: string;
 }
 
+/**
+ * Main navigation component with dynamic category links and scroll functionality
+ *
+ * Displays primary navigation menu with academic area categories fetched from backend.
+ * Supports horizontal scrolling on mobile with visual scroll indicators and automatic
+ * active item highlighting. Dynamically refetches categories when language changes.
+ *
+ * @param {string} currentView - Currently active view identifier
+ * @param {Function} announce - Function to announce navigation changes to screen readers
+ * @param {any} [user] - Authenticated user object (determines visible menu items)
+ *
+ * @returns {JSX.Element} Navigation component with category links
+ *
+ * @remarks
+ * - Fetches up to 6 categories from `/categories` API endpoint
+ * - Backend returns translated category names based on Accept-Language header
+ * - Automatically refetches when language context changes
+ * - Desktop: Full horizontal menu with all items visible
+ * - Mobile: Scrollable horizontal menu with left/right scroll buttons
+ * - Highlights active item based on current URL path
+ * - Restricts admin panel access to ADMIN and LIBRARIAN roles
+ * - Auto-scrolls active item into view on navigation
+ */
 export const Navigation: React.FC<NavigationProps> = ({
   currentView,
   announce,
@@ -36,7 +59,19 @@ export const Navigation: React.FC<NavigationProps> = ({
   const [categories, setCategories] = useState<Category[]>([]);
   const { t } = useLanguage();
 
-  // Fetch categories from backend (with dynamic translation)
+  /**
+   * Fetches categories from backend with automatic translation
+   *
+   * @async
+   * @returns {Promise<void>}
+   *
+   * @remarks
+   * - Fetches first 6 categories from API
+   * - Backend returns both translated name (nome) and original Portuguese name (nome_original)
+   * - Uses translated name for display, original for URL routing
+   * - Errors are handled silently to avoid disrupting UI
+   * - Called on mount and when language changes via useLanguageRefetch hook
+   */
   const fetchCategories = useCallback(async () => {
     try {
       // Use api service that sends cookies automatically
@@ -89,6 +124,17 @@ export const Navigation: React.FC<NavigationProps> = ({
     { id: 'help', label: t('help.title'), shortLabel: t('nav.help'), icon: HelpCircle }
   ];
 
+  /**
+   * Checks if scroll buttons should be visible based on scroll position
+   *
+   * @returns {void}
+   *
+   * @remarks
+   * - Shows left button if scrolled past start
+   * - Shows right button if more content available to scroll
+   * - Updates canScrollLeft and canScrollRight state
+   * - Called on resize, scroll, and component mount
+   */
   const checkScrollButtons = () => {
     if (navRef.current) {
       const { scrollLeft, scrollWidth, clientWidth } = navRef.current;
@@ -97,6 +143,17 @@ export const Navigation: React.FC<NavigationProps> = ({
     }
   };
 
+  /**
+   * Scrolls the mobile navigation menu horizontally
+   *
+   * @param {('left'|'right')} direction - Direction to scroll
+   * @returns {void}
+   *
+   * @remarks
+   * - Scrolls 200px in the specified direction
+   * - Uses smooth scroll animation for better UX
+   * - Only affects mobile navigation (horizontal scrolling)
+   */
   const scrollNav = (direction: 'left' | 'right') => {
     if (navRef.current) {
       const scrollAmount = 200;
@@ -131,6 +188,17 @@ export const Navigation: React.FC<NavigationProps> = ({
 
   const location = useLocation();
 
+  /**
+   * Maps navigation item to its corresponding URL path
+   *
+   * @param {any} item - Navigation item object
+   * @returns {string} URL path for the navigation item
+   *
+   * @remarks
+   * - Category items route to `/area/{categoryName}`
+   * - Standard items (catalog, databases, admin, profile, help) route to fixed paths
+   * - Uses encodeURIComponent for category names to handle special characters
+   */
   const getNavUrl = (item: any) => {
     if (item.category) {
       return `/area/${encodeURIComponent(item.category)}`;
@@ -151,6 +219,18 @@ export const Navigation: React.FC<NavigationProps> = ({
     }
   };
 
+  /**
+   * Determines if a navigation item is currently active
+   *
+   * @param {any} item - Navigation item to check
+   * @returns {boolean} True if item corresponds to current page
+   *
+   * @remarks
+   * - For category items: checks if URL starts with `/area/` and contains category name
+   * - For standard items: compares URL path exactly
+   * - Catalog is also active when currentView is 'catalog'
+   * - Used to apply active styling to navigation links
+   */
   const isActive = (item: any) => {
     if (item.category) {
       return location.pathname.startsWith('/area/') &&
@@ -160,6 +240,20 @@ export const Navigation: React.FC<NavigationProps> = ({
     return location.pathname === url || (url === '/' && currentView === 'catalog');
   };
 
+  /**
+   * Handles navigation item click with permission checks and accessibility
+   *
+   * @param {any} item - Navigation item that was clicked
+   * @param {string} label - Display label of the item
+   * @returns {void}
+   *
+   * @remarks
+   * - Checks user permissions for admin panel access
+   * - Denies access if user is not ADMIN or LIBRARIAN
+   * - Announces navigation to screen readers
+   * - Auto-scrolls clicked item into center view on mobile
+   * - Uses setTimeout to allow route change before scrolling
+   */
   const handleNavigation = (item: any, label: string) => {
     // Check if user has permission for admin area
     const isAdminOrLibrarian = user && (

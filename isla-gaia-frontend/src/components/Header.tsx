@@ -16,6 +16,34 @@ interface HeaderProps {
   setDarkMode?: (enabled: boolean) => void;
 }
 
+/**
+ * Main application header component with search, navigation, and user controls
+ *
+ * Provides the top-level navigation bar with global search functionality, user profile access,
+ * language selection, dark mode toggle, and admin panel access for authorized users.
+ * Responsive design with separate layouts for desktop and mobile viewports.
+ *
+ * @param {string} searchQuery - Current search query value
+ * @param {Function} setSearchQuery - Function to update search query
+ * @param {any} user - Authenticated user object with profile, role, and type information
+ * @param {Function} onLogin - Callback to trigger login modal
+ * @param {Function} onLogout - Callback to handle user logout
+ * @param {Function} announce - Function to announce messages to screen readers
+ * @param {string} currentView - Current active view/page identifier
+ * @param {Function} setCurrentView - Function to change current view
+ * @param {boolean} [darkMode] - Current dark mode state
+ * @param {Function} [setDarkMode] - Function to toggle dark mode
+ *
+ * @returns {JSX.Element} Complete header with all navigation and control elements
+ *
+ * @remarks
+ * - Desktop layout: Horizontal menu with logo, search bar, and user controls
+ * - Mobile layout: Compact header with hamburger menu drawer
+ * - Language selector supports PT, EN, ES, FR with flag icons
+ * - Admin panel button visible only for ADMIN and LIBRARIAN roles
+ * - Search triggers navigation to catalog view when query is entered
+ * - Profile displays user avatar, name, and user type
+ */
 export const Header: React.FC<HeaderProps> = ({
   searchQuery,
   setSearchQuery,
@@ -32,6 +60,16 @@ export const Header: React.FC<HeaderProps> = ({
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const { language, setLanguage, t } = useLanguage();
 
+  /**
+   * Toggles between light and dark display modes
+   *
+   * @returns {void}
+   *
+   * @remarks
+   * - Only functions if darkMode and setDarkMode props are provided
+   * - Announces mode change to screen readers for accessibility
+   * - Persists preference through parent component's state management
+   */
   const toggleDarkMode = () => {
     if (setDarkMode && darkMode !== undefined) {
       const newState = !darkMode;
@@ -40,6 +78,18 @@ export const Header: React.FC<HeaderProps> = ({
     }
   };
 
+  /**
+   * Handles search form submission
+   *
+   * @param {React.FormEvent} e - Form submission event
+   * @returns {void}
+   *
+   * @remarks
+   * - Prevents default form submission behavior
+   * - Navigates to catalog view if not already there
+   * - Only triggers if search query is not empty
+   * - Announces search action to screen readers
+   */
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (searchQuery.trim()) {
@@ -51,6 +101,17 @@ export const Header: React.FC<HeaderProps> = ({
     }
   };
 
+  /**
+   * Handles changes to the search input field
+   *
+   * @param {string} value - New search query value
+   * @returns {void}
+   *
+   * @remarks
+   * - Updates search query state
+   * - Auto-navigates to catalog view when user types a search query
+   * - Announces navigation to screen readers
+   */
   const handleSearchChange = (value: string) => {
     setSearchQuery(value);
     // Se há uma pesquisa ativa e não estamos no catálogo, navegar para lá
@@ -60,12 +121,34 @@ export const Header: React.FC<HeaderProps> = ({
     }
   };
 
+  /**
+   * Handles keyboard events on search input
+   *
+   * @param {React.KeyboardEvent} e - Keyboard event
+   * @returns {void}
+   *
+   * @remarks
+   * Triggers search submission when Enter key is pressed
+   */
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter') {
       handleSearchSubmit(e as any);
     }
   };
 
+  /**
+   * Changes the application language
+   *
+   * @async
+   * @param {('pt'|'en'|'fr'|'es')} lang - Language code to switch to
+   * @returns {Promise<void>}
+   *
+   * @remarks
+   * - Updates language in context (persists to localStorage)
+   * - Closes language selection menu
+   * - Announces language change to screen readers
+   * - Handles errors gracefully with console logging
+   */
   const handleLanguageChange = async (lang: 'pt' | 'en' | 'fr' | 'es') => {
     try {
       await setLanguage(lang);

@@ -18,6 +18,31 @@ interface LoginFormData {
     password: string;
 }
 
+/**
+ * Login modal component with email/password authentication
+ *
+ * Provides a secure login interface with email and password fields, password visibility toggle,
+ * forgot password link, and form validation. Uses React Portal for modal rendering and includes
+ * focus trap and body scroll lock for improved UX.
+ *
+ * @param {boolean} isOpen - Controls modal visibility
+ * @param {Function} onClose - Callback function to close the modal
+ * @param {Function} onLoginSuccess - Callback with auth tokens on successful login
+ * @param {Function} announce - Function to announce messages to screen readers
+ *
+ * @returns {JSX.Element|null} Login modal with form or null if closed
+ *
+ * @remarks
+ * - Uses focus trap to keep keyboard navigation within modal
+ * - Locks body scroll when modal is open
+ * - Supports password visibility toggle for accessibility
+ * - Includes forgot password flow with separate modal
+ * - Displays error messages for failed login attempts
+ * - Automatically resets form when modal opens/closes
+ * - Handles Escape key to close modal
+ * - Posts to `/auth/login` API endpoint
+ * - Returns JWT token and refresh token on success
+ */
 export const LoginModal: React.FC<LoginModalProps> = ({
     isOpen,
     onClose,
@@ -39,7 +64,14 @@ export const LoginModal: React.FC<LoginModalProps> = ({
 
     const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
-    // Handle Escape key to close modal
+    /**
+     * Effect to handle Escape key press for closing modal
+     *
+     * @remarks
+     * - Adds event listener when modal is open
+     * - Removes listener on cleanup
+     * - Only triggers if modal is currently open
+     */
     useEffect(() => {
         const handleEscape = (event: KeyboardEvent) => {
             if (event.key === 'Escape' && isOpen) {
@@ -51,7 +83,12 @@ export const LoginModal: React.FC<LoginModalProps> = ({
         return () => document.removeEventListener('keydown', handleEscape);
     }, [isOpen, onClose]);
 
-    // Reset form when modal opens/closes
+    /**
+     * Effect to reset form state when modal opens or closes
+     *
+     * @remarks
+     * Clears error messages and form inputs to ensure clean state
+     */
     useEffect(() => {
         if (isOpen) {
             setError('');
@@ -59,6 +96,22 @@ export const LoginModal: React.FC<LoginModalProps> = ({
         }
     }, [isOpen]);
 
+    /**
+     * Handles login form submission
+     *
+     * @async
+     * @param {React.FormEvent} e - Form submission event
+     * @returns {Promise<void>}
+     *
+     * @remarks
+     * - Prevents default form submission
+     * - Sets loading state during authentication
+     * - Sends POST request to `/auth/login` with email and password
+     * - Calls onLoginSuccess callback with tokens on success
+     * - Displays error message on failure
+     * - Announces login result to screen readers
+     * - Closes modal automatically on successful login
+     */
     const handleLoginSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setIsLoading(true);
@@ -94,6 +147,16 @@ export const LoginModal: React.FC<LoginModalProps> = ({
         }
     };
 
+    /**
+     * Handles changes to form input fields
+     *
+     * @param {React.ChangeEvent<HTMLInputElement>} e - Input change event
+     * @returns {void}
+     *
+     * @remarks
+     * Updates loginData state with new input values.
+     * Handles both text inputs and checkboxes appropriately.
+     */
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const { name, value, type, checked } = e.target;
         const inputValue = type === 'checkbox' ? checked : value;

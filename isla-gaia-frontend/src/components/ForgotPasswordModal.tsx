@@ -9,6 +9,28 @@ interface ForgotPasswordModalProps {
     announce: (message: string) => void;
 }
 
+/**
+ * Modal component for password recovery functionality
+ *
+ * Provides a user interface for requesting a password reset link via email.
+ * Handles form submission, displays success/error states, and provides
+ * instructions for completing the password recovery process.
+ *
+ * @param {boolean} isOpen - Controls modal visibility
+ * @param {Function} onClose - Callback function to close the modal
+ * @param {Function} announce - Function to announce messages to screen readers for accessibility
+ *
+ * @returns {JSX.Element|null} Modal dialog for password recovery or null if closed
+ *
+ * @remarks
+ * - Sends password reset request to `/password-reset/forgot-password` API endpoint
+ * - Includes user's selected language in request for localized emails
+ * - Shows success state with detailed next steps after successful submission
+ * - Reset links are valid for 15 minutes
+ * - Provides guidance to check spam folder
+ * - Uses React Portal to render modal outside normal DOM hierarchy
+ * - Fully accessible with ARIA labels and keyboard navigation
+ */
 export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({
     isOpen,
     onClose,
@@ -22,6 +44,25 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({
 
     const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
+    /**
+     * Handles form submission to request a password reset link
+     *
+     * @async
+     * @param {React.FormEvent} e - Form submission event
+     * @returns {Promise<void>}
+     *
+     * @remarks
+     * - Sends POST request to backend with email and language
+     * - Sets loading state during request
+     * - Displays success state with instructions on successful submission
+     * - Shows error message if request fails
+     * - Announces success/failure to screen readers
+     * - Resets email field on success
+     *
+     * Side effects:
+     * - Updates loading, error, and success state
+     * - Makes HTTP request to backend API
+     */
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setIsLoading(true);
@@ -54,6 +95,20 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({
         }
     };
 
+    /**
+     * Closes the modal and resets all form state
+     *
+     * @returns {void}
+     *
+     * @remarks
+     * - Clears email input field
+     * - Resets error and success messages
+     * - Stops any loading state
+     * - Calls parent onClose callback to actually close modal
+     *
+     * Side effects:
+     * - Resets all component state to initial values
+     */
     const handleClose = () => {
         setEmail('');
         setError('');

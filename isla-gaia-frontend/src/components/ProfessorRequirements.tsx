@@ -28,6 +28,35 @@ interface BookSearchResult {
     autores?: string;
 }
 
+/**
+ * Professor course requirements management component
+ *
+ * Allows professors to manage book requirements for their courses. Provides full CRUD
+ * (Create, Read, Update, Delete) operations for course requirements with book search,
+ * status filtering, and detailed requirement information display.
+ *
+ * @returns {JSX.Element} Complete requirements management interface with table and modals
+ *
+ * @remarks
+ * Features:
+ * - Book search with autocomplete for selecting required books
+ * - Create new course requirements with detailed information
+ * - Edit existing requirements
+ * - Delete requirements with confirmation
+ * - Filter by status (all, pending, approved, rejected)
+ * - Displays book info, course details, required copies, and status badges
+ * - Color-coded status indicators (yellow=pending, green=approved, red=rejected)
+ * - Academic year auto-filled with current/next year
+ * - Mandatory vs recommended designation
+ * - Notes field for additional information
+ *
+ * API Endpoints:
+ * - GET `/course-requirements/my-requirements` - Fetch professor's requirements
+ * - GET `/books?search={query}` - Search books for selection
+ * - POST `/course-requirements` - Create new requirement
+ * - PUT `/course-requirements/{id}` - Update requirement
+ * - DELETE `/course-requirements/{id}` - Delete requirement
+ */
 export const ProfessorRequirements: React.FC = () => {
     const { t } = useLanguage();
     const [requirements, setRequirements] = useState<CourseRequirement[]>([]);

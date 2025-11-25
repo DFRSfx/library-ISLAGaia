@@ -24,6 +24,32 @@ interface AreaPageProps {
   user?: any;
 }
 
+/**
+ * Area/Category page component that displays academic resources filtered by category
+ *
+ * Renders a complete page view for a specific academic area with header, statistics,
+ * search filters, and filtered results. Data is dynamically fetched from the backend
+ * to support multiple languages and up-to-date information.
+ *
+ * @param {string} area - Name of the area/category to display
+ * @param {ResourceItem[]} results - Array of resources/books filtered for this area
+ * @param {string} query - Current user search query
+ * @param {any} selectedFilters - Object containing active filters selected by user
+ * @param {Function} setSelectedFilters - Function to update selected filters
+ * @param {Function} announce - Function to announce messages to screen reader (accessibility)
+ * @param {boolean} [isLoading=false] - Indicates whether data is being loaded
+ * @param {Object} [categoryData] - Category data from backend including id, name, description and resource count
+ * @param {any} [user] - Authenticated user object (optional)
+ *
+ * @returns {JSX.Element} Complete area page with header, statistics, filters and results
+ *
+ * @remarks
+ * - Rendered when user navigates to `/area/{areaName}`
+ * - Includes breadcrumb navigation, category statistics, search filters sidebar
+ * - Optional sections for featured topics and recent additions (when data available)
+ * - Uses SearchResults component to display filtered resources
+ * - Supports both light and dark mode styling
+ */
 export const AreaPage: React.FC<AreaPageProps> = ({
   area,
   results,
@@ -38,7 +64,24 @@ export const AreaPage: React.FC<AreaPageProps> = ({
   const { t } = useLanguage();
   const navigate = useNavigate();
 
-  // Sempre usar dados dinâmicos do backend
+  /**
+   * Gets current area/category information for display
+   *
+   * Constructs an object with area presentation data including icon, gradient style,
+   * description, and statistics. Uses dynamic backend data when available via categoryData.
+   *
+   * @returns {Object} Object containing area information:
+   * - icon: Icon component to represent the category
+   * - gradient: CSS class for header background gradient
+   * - description: Category description (from backend or fallback)
+   * - highlights: Array of highlights with resource counts
+   * - featuredTopics: Array of featured topics (currently empty)
+   * - recentAdditions: Array of recent additions (currently empty)
+   *
+   * @remarks
+   * Always uses dynamic backend data when available. Default description is only
+   * used as fallback when backend data is unavailable.
+   */
   const getAreaInfo = () => {
     return {
       icon: BookOpen,
@@ -55,6 +98,15 @@ export const AreaPage: React.FC<AreaPageProps> = ({
   const areaInfo = getAreaInfo();
   const AreaIcon = areaInfo.icon;
 
+  /**
+   * Navigates to the book details page for a specific book
+   *
+   * @param {string} bookId - Unique ID of the book to view
+   *
+   * @remarks
+   * Uses React Router to navigate to `/livro/{bookId}` route where the
+   * LivroPage component will display complete resource details.
+   */
   const handleViewBookDetails = (bookId: string) => {
     navigate(`/livro/${bookId}`);
   };

@@ -12,6 +12,30 @@ interface CustomCheckboxProps {
     'aria-label'?: string;
 }
 
+/**
+ * Custom styled checkbox component with accessibility support
+ *
+ * Provides a visually enhanced checkbox with custom styling that supports both
+ * light and dark modes, keyboard navigation, and screen reader announcements.
+ *
+ * @param {string} [id] - Unique identifier for the checkbox input element
+ * @param {string} [name] - Name attribute for form submission (defaults to id if not provided)
+ * @param {boolean} checked - Current checked state of the checkbox
+ * @param {Function} onChange - Callback function called with new checked state when toggled
+ * @param {string} [label] - Optional text label displayed next to the checkbox
+ * @param {string} [className=''] - Additional CSS classes to apply to the wrapper
+ * @param {boolean} [disabled=false] - Whether the checkbox is disabled and non-interactive
+ * @param {string} [aria-label] - Accessibility label for screen readers (defaults to label prop)
+ *
+ * @returns {JSX.Element} Styled checkbox with optional label
+ *
+ * @remarks
+ * - Supports keyboard navigation (Space and Enter keys to toggle)
+ * - Includes smooth animations for check mark appearance
+ * - Provides visual feedback for hover, focus, and disabled states
+ * - Hidden native checkbox with visible custom-styled replacement
+ * - ARIA attributes for full accessibility compliance
+ */
 export const CustomCheckbox: React.FC<CustomCheckboxProps> = ({
     id,
     name,
@@ -22,6 +46,17 @@ export const CustomCheckbox: React.FC<CustomCheckboxProps> = ({
     disabled = false,
     'aria-label': ariaLabel,
 }) => {
+    /**
+     * Handles keyboard events to toggle checkbox with Space or Enter keys
+     *
+     * @param {React.KeyboardEvent} e - Keyboard event from user interaction
+     * @returns {void}
+     *
+     * @remarks
+     * - Prevents default behavior to avoid page scrolling on Space key
+     * - Toggles checkbox only when not disabled
+     * - Supports both Space and Enter keys for accessibility
+     */
     const handleKeyDown = (e: React.KeyboardEvent) => {
         if (e.key === ' ' || e.key === 'Enter') {
             e.preventDefault();
