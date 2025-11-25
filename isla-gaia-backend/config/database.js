@@ -25,7 +25,6 @@ require('dotenv').config();
  * @property {number} connectionLimit - Maximum number of connections in pool (default: 10)
  * @property {number} queueLimit - Maximum queued requests (0 = unlimited)
  * 
- * @see {@link https://github.com/sidorares/node-mysql2#using-connection-pools|MySQL2 Connection Pools}
  */
 const dbConfig = {
     host: process.env.DB_HOST || 'localhost',
