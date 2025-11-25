@@ -80,6 +80,14 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
 
     const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
+    /**
+     * Constructs authentication headers for API requests.
+     * Retrieves the auth token from localStorage and formats it as a Bearer token.
+     *
+     * @returns {Object} Headers object with Authorization and Content-Type
+     * @returns {string} return.Authorization - Bearer token for authentication
+     * @returns {string} return.Content-Type - Set to 'application/json'
+     */
     const getAuthHeaders = () => {
         const token = localStorage.getItem('authToken');
         return {
@@ -96,6 +104,22 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
         }
     }, [isOpen, book]);
 
+    /**
+     * Loads book data into the form when the modal opens or book changes.
+     * Parses complex fields like images (JSON/comma-separated), category IDs, and author IDs.
+     * Handles multiple image formats for backward compatibility.
+     *
+     * @sideEffects
+     * - Updates formData state with all book properties
+     * - Updates imagePreviews state with parsed image URLs
+     * - Parses categoria_ids and autor_ids from comma-separated strings to arrays
+     *
+     * @remarks
+     * Images can be stored as:
+     * - JSON string array
+     * - JavaScript array
+     * - Comma-separated string
+     */
     const loadBookData = () => {
         if (!book) return;
 
@@ -162,6 +186,17 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
         setImagePreviews(images);
     };
 
+    /**
+     * Fetches all categories from the API.
+     * Updates the categories state for use in the category selection interface.
+     *
+     * @returns {Promise<void>}
+     *
+     * @sideEffects
+     * - Updates categories state with fetched data
+     * - Logs errors to console on failure
+     * - Makes authenticated GET request to /categories endpoint
+     */
     const fetchCategories = async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/categories`, {
@@ -176,6 +211,17 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
         }
     };
 
+    /**
+     * Fetches all authors from the API.
+     * Updates the authors state for use in the author selection interface.
+     *
+     * @returns {Promise<void>}
+     *
+     * @sideEffects
+     * - Updates authors state with fetched data
+     * - Logs errors to console on failure
+     * - Makes authenticated GET request to /authors endpoint
+     */
     const fetchAuthors = async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/authors`, {
@@ -262,6 +308,16 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
         reader.readAsDataURL(file);
     };
 
+    /**
+     * Handles file input when user selects images via the file picker.
+     * Processes up to 3 images total (including existing images).
+     *
+     * @param {React.ChangeEvent<HTMLInputElement>} e - File input change event
+     *
+     * @sideEffects
+     * - Calls processImageFile for each selected file
+     * - Limited to 3 total images
+     */
     const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
         const files = Array.from(e.target.files || []);
         files.forEach((file, index) => {
@@ -325,20 +381,54 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
         setDraggedImageIndex(index);
     };
 
+    /**
+     * Handles the end of an image drag operation.
+     * Clears the dragged image index to reset drag state.
+     *
+     * @sideEffects
+     * - Resets draggedImageIndex state to null
+     */
     const handleImageDragEnd = () => {
         setDraggedImageIndex(null);
     };
 
-    // Filter authors based on search
+    /**
+     * Filters authors based on the search query.
+     * Case-insensitive partial matching on author names.
+     *
+     * @returns {Author[]} Filtered array of authors matching the search query
+     */
     const filteredAuthors = authors.filter(author =>
         author.nome.toLowerCase().includes(authorSearch.toLowerCase())
     );
 
-    // Filter categories based on search
+    /**
+     * Filters categories based on the search query.
+     * Case-insensitive partial matching on category names.
+     *
+     * @returns {Category[]} Filtered array of categories matching the search query
+     */
     const filteredCategories = categories.filter(category =>
         category.nome.toLowerCase().includes(categorySearch.toLowerCase())
     );
 
+    /**
+     * Handles form submission to update the book.
+     * Validates data, converts types, and sends a PUT request to update the book.
+     * Announces success and closes the modal on successful update.
+     *
+     * @param {React.FormEvent} e - Form submission event
+     * @returns {Promise<void>}
+     *
+     * @sideEffects
+     * - Prevents default form submission
+     * - Sets isSubmitting state during request
+     * - Makes authenticated PUT request to /books/{id}
+     * - Announces success/error messages
+     * - Calls onSuccess callback and closes modal on success
+     * - Converts numeric fields (ano, paginas, stock) from strings to numbers
+     * - Serializes images array to JSON string
+     */
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!book) return;
@@ -379,12 +469,29 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
         }
     };
 
+    /**
+     * Handles modal close action.
+     * Clears search fields and calls the onClose callback.
+     *
+     * @sideEffects
+     * - Clears authorSearch and categorySearch states
+     * - Calls onClose callback
+     */
     const handleClose = () => {
         setAuthorSearch('');
         setCategorySearch('');
         onClose();
     };
 
+    /**
+     * Toggles a category selection on or off.
+     * If category is already selected, removes it; otherwise adds it.
+     *
+     * @param {number} categoryId - The ID of the category to toggle
+     *
+     * @sideEffects
+     * - Updates formData.categories array by adding or removing the category ID
+     */
     const handleCategoryToggle = (categoryId: number) => {
         setFormData(prev => ({
             ...prev,
@@ -394,6 +501,15 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
         }));
     };
 
+    /**
+     * Toggles an author selection on or off.
+     * If author is already selected, removes it; otherwise adds it.
+     *
+     * @param {number} authorId - The ID of the author to toggle
+     *
+     * @sideEffects
+     * - Updates formData.authors array by adding or removing the author ID
+     */
     const handleAuthorToggle = (authorId: number) => {
         setFormData(prev => ({
             ...prev,
@@ -403,6 +519,17 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
         }));
     };
 
+    /**
+     * Handles successful creation of a new category.
+     * Refreshes the categories list and auto-selects the newly created category.
+     *
+     * @param {number} [newCategoryId] - The ID of the newly created category
+     *
+     * @sideEffects
+     * - Calls fetchCategories to refresh the category list
+     * - Closes the new category modal
+     * - Adds the new category ID to formData.categories if provided and not already selected
+     */
     const handleNewCategoryCreated = (newCategoryId?: number) => {
         fetchCategories();
         setShowNewCategoryModal(false);
@@ -414,6 +541,17 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
         }
     };
 
+    /**
+     * Handles successful creation of a new author.
+     * Refreshes the authors list and auto-selects the newly created author.
+     *
+     * @param {number} [newAuthorId] - The ID of the newly created author
+     *
+     * @sideEffects
+     * - Calls fetchAuthors to refresh the author list
+     * - Closes the new author modal
+     * - Adds the new author ID to formData.authors if provided and not already selected
+     */
     const handleNewAuthorCreated = (newAuthorId?: number) => {
         fetchAuthors();
         setShowNewAuthorModal(false);
@@ -998,6 +1136,16 @@ interface NewCategoryModalProps {
     announce: (message: string) => void;
 }
 
+/**
+ * Modal component for creating new categories.
+ * Allows users to add categories to the system with name and optional description.
+ *
+ * @param {Object} props - Component props
+ * @param {Function} props.onClose - Callback to close the modal
+ * @param {Function} props.onSuccess - Callback called with new category ID on successful creation
+ * @param {Function} props.announce - Function to announce messages to screen readers
+ * @returns {JSX.Element} New category creation modal
+ */
 const NewCategoryModal: React.FC<NewCategoryModalProps> = ({ onClose, onSuccess, announce }) => {
     const { t } = useLanguage();
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -1008,6 +1156,11 @@ const NewCategoryModal: React.FC<NewCategoryModalProps> = ({ onClose, onSuccess,
 
     const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
+    /**
+     * Constructs authentication headers for API requests.
+     *
+     * @returns {Object} Headers object with Authorization and Content-Type
+     */
     const getAuthHeaders = () => {
         const token = localStorage.getItem('authToken');
         return {
@@ -1016,6 +1169,19 @@ const NewCategoryModal: React.FC<NewCategoryModalProps> = ({ onClose, onSuccess,
         };
     };
 
+    /**
+     * Handles submission of the new category form.
+     * Creates a new category via POST request and notifies parent component.
+     *
+     * @param {React.FormEvent} e - Form submission event
+     * @returns {Promise<void>}
+     *
+     * @sideEffects
+     * - Makes authenticated POST request to /categories
+     * - Announces success/error messages
+     * - Calls onSuccess with new category ID
+     * - Sets isSubmitting state during request
+     */
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setIsSubmitting(true);
@@ -1126,6 +1292,16 @@ interface NewAuthorModalProps {
     announce: (message: string) => void;
 }
 
+/**
+ * Modal component for creating new authors.
+ * Allows users to add authors to the system with name and optional biography.
+ *
+ * @param {Object} props - Component props
+ * @param {Function} props.onClose - Callback to close the modal
+ * @param {Function} props.onSuccess - Callback called with new author ID on successful creation
+ * @param {Function} props.announce - Function to announce messages to screen readers
+ * @returns {JSX.Element} New author creation modal
+ */
 const NewAuthorModal: React.FC<NewAuthorModalProps> = ({ onClose, onSuccess, announce }) => {
     const { t } = useLanguage();
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -1136,6 +1312,11 @@ const NewAuthorModal: React.FC<NewAuthorModalProps> = ({ onClose, onSuccess, ann
 
     const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
+    /**
+     * Constructs authentication headers for API requests.
+     *
+     * @returns {Object} Headers object with Authorization and Content-Type
+     */
     const getAuthHeaders = () => {
         const token = localStorage.getItem('authToken');
         return {
@@ -1144,6 +1325,19 @@ const NewAuthorModal: React.FC<NewAuthorModalProps> = ({ onClose, onSuccess, ann
         };
     };
 
+    /**
+     * Handles submission of the new author form.
+     * Creates a new author via POST request and notifies parent component.
+     *
+     * @param {React.FormEvent} e - Form submission event
+     * @returns {Promise<void>}
+     *
+     * @sideEffects
+     * - Makes authenticated POST request to /authors
+     * - Announces success/error messages
+     * - Calls onSuccess with new author ID
+     * - Sets isSubmitting state during request
+     */
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setIsSubmitting(true);

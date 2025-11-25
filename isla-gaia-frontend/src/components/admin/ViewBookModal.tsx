@@ -35,6 +35,16 @@ export const ViewBookModal: React.FC<ViewBookModalProps> = ({ isOpen, onClose, b
     useLockBodyScroll(isOpen);
     const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
+    /**
+     * Translates category names from database values to localized strings.
+     * Supports both Portuguese and English category names.
+     *
+     * @param {string} category - The category name from the database
+     * @returns {string} The translated category name in the current language, or original if no translation
+     *
+     * @remarks
+     * Case-insensitive matching for flexible database value handling
+     */
     const translateCategory = (category: string): string => {
         const categoryKey = category.toLowerCase();
         const translations: { [key: string]: string } = {
@@ -94,15 +104,42 @@ export const ViewBookModal: React.FC<ViewBookModalProps> = ({ isOpen, onClose, b
     }
 
 
+    /**
+     * Navigates to the next image in the carousel.
+     * Wraps around to the first image when reaching the end.
+     *
+     * @sideEffects
+     * - Updates currentImageIndex state with modulo arithmetic for circular navigation
+     */
     const nextImage = () => {
         setCurrentImageIndex((prev) => (prev + 1) % images.length);
     };
 
+    /**
+     * Navigates to the previous image in the carousel.
+     * Wraps around to the last image when at the beginning.
+     *
+     * @sideEffects
+     * - Updates currentImageIndex state with modulo arithmetic for circular navigation
+     */
     const prevImage = () => {
         setCurrentImageIndex((prev) => (prev - 1 + images.length) % images.length);
     };
 
-    // Get the correct icon based on type
+    /**
+     * Returns the appropriate icon component based on the book's resource type.
+     * Icons provide visual indication of resource type (book, article, thesis, etc.).
+     *
+     * @returns {JSX.Element} A Lucide icon component matching the resource type
+     *
+     * @remarks
+     * Icon mapping:
+     * - book → Book icon
+     * - article → FileText icon
+     * - thesis → GraduationCap icon
+     * - ebook → Monitor icon
+     * - default → BookOpen icon
+     */
     const getTypeIcon = () => {
         switch (book.tipo) {
             case 'book':

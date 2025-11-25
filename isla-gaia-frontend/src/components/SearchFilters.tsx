@@ -39,7 +39,20 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
 
   const [areas, setAreas] = useState<CategoryOption[]>(fallbackAreas);
 
-  // Função para buscar categorias (será chamada no mount e quando idioma mudar)
+  /**
+   * Fetches categories from the API and updates the areas state.
+   * This function is called on component mount and when the language changes.
+   * Fetches up to 5 unique categories from the backend, which automatically
+   * returns translated category names based on the current language cookie.
+   * Falls back to predefined categories if the API request fails.
+   *
+   * @returns {Promise<void>} A promise that resolves when categories are fetched
+   *
+   * @sideEffects
+   * - Updates the `areas` state with fetched categories
+   * - Silently handles errors and falls back to default categories
+   * - Sends a GET request to /categories endpoint with authentication cookies
+   */
   const fetchCategories = useCallback(async () => {
     try {
       // Usa o serviço api que envia cookies automaticamente
@@ -122,6 +135,23 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
     { value: '1800-1899', label: '1800-1899' },
   ];
 
+  /**
+   * Handles changes to filter selections.
+   * Toggles a filter value on or off - if the filter is already selected,
+   * it will be cleared; otherwise, it will be set to the new value.
+   * Announces the change to screen readers for accessibility.
+   *
+   * @param {string} filterType - The type of filter being changed (e.g., 'area', 'type', 'availability')
+   * @param {string} value - The value to set for the filter
+   * @param {string} [announcementLabel] - Optional custom label for screen reader announcement. If not provided, uses the value
+   *
+   * @sideEffects
+   * - Updates filter state through setSelectedFilters
+   * - Announces filter changes to screen readers via the announce function
+   *
+   * @example
+   * handleFilterChange('area', 'Technology', 'Tecnologia')
+   */
   const handleFilterChange = (filterType: string, value: string, announcementLabel?: string) => {
     const newFilters = {
       ...selectedFilters,
@@ -139,6 +169,14 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
     }
   };
 
+  /**
+   * Clears all active filters and resets them to their default empty state.
+   * Announces the action to screen readers for accessibility.
+   *
+   * @sideEffects
+   * - Resets all filter values to empty strings via setSelectedFilters
+   * - Announces "Todos os filtros foram limpos" to screen readers
+   */
   const clearAllFilters = () => {
     setSelectedFilters({
       area: '',
@@ -152,11 +190,28 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
 
   const hasActiveFilters = Object.values(selectedFilters).some(filter => filter !== '');
 
+  /**
+   * Toggles the filters panel open/closed state on mobile devices.
+   * Announces the state change to screen readers using translated messages.
+   *
+   * @sideEffects
+   * - Toggles the isFiltersOpen state
+   * - Announces the new state (collapsed/expanded) to screen readers
+   */
   const toggleFilters = () => {
     setIsFiltersOpen(!isFiltersOpen);
     announce(isFiltersOpen ? t('filters.collapsed') : t('filters.expanded'));
   };
 
+  /**
+   * Handles clicks on the filter header.
+   * Only triggers the toggle functionality on mobile devices (screen width < 768px).
+   * On desktop, this function has no effect to prevent accidental collapsing of filters.
+   *
+   * @sideEffects
+   * - Conditionally calls toggleFilters() based on screen width
+   * - Accesses window.innerWidth to detect mobile devices
+   */
   const handleHeaderClick = () => {
     // Only toggle on mobile (screen width < 768px)
     if (window.innerWidth < 768) {

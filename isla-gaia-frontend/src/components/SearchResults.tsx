@@ -44,7 +44,20 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
   const [selectedBookForCitation, setSelectedBookForCitation] = useState<ResourceItem | null>(null);
   const itemsPerPage = 10;
 
-  // Função para ordenar os resultados
+  /**
+   * Sorts search results based on the current sort criteria.
+   * Supports sorting by title (alphabetical), author (by first author),
+   * year (ascending/descending), and relevance (default backend order).
+   *
+   * @returns {ResourceItem[]} A new sorted array of results based on the current sortBy state
+   *
+   * @remarks
+   * - 'title': Alphabetical sort using locale-aware comparison
+   * - 'author': Sorts by first author in the authors array
+   * - 'year-asc': Oldest to newest
+   * - 'year-desc': Newest to oldest
+   * - 'relevance': Maintains original order from backend (future: will use popularity metrics)
+   */
   const getSortedResults = () => {
     const sorted = [...results];
 
@@ -82,7 +95,19 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
   const startIndex = (currentPage - 1) * itemsPerPage;
   const currentResults = sortedResults.slice(startIndex, startIndex + itemsPerPage);
 
-  // Helper function to translate raw values from the database
+  /**
+   * Translates database values to localized strings based on the current language.
+   * Handles various field types including resource type, availability status, language, area, and location.
+   * Case-insensitive matching supports both Portuguese and English database values.
+   *
+   * @param {string} value - The raw database value to translate
+   * @param {'tipo' | 'disponibilidade' | 'idioma' | 'area' | 'localizacao'} type - The field type being translated
+   * @returns {string} The translated value in the current language, or the original value if no translation exists
+   *
+   * @example
+   * translateValue('book', 'tipo') // Returns translated "Livro" or "Book"
+   * translateValue('disponivel', 'disponibilidade') // Returns "Disponível" or "Available"
+   */
   const translateValue = (value: string, type: 'tipo' | 'disponibilidade' | 'idioma' | 'area' | 'localizacao'): string => {
     if (!value) return value;
 
@@ -144,6 +169,21 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
     return translations[type]?.[value.toLowerCase()] || value;
   };
 
+  /**
+   * Returns the appropriate Lucide icon component based on resource type.
+   * Performs case-insensitive matching to handle different language variants.
+   *
+   * @param {string} type - The resource type (e.g., 'book', 'article', 'thesis')
+   * @returns {React.ComponentType} A Lucide icon component matching the resource type
+   *
+   * @remarks
+   * Supported types:
+   * - Book/Livro → BookOpen icon
+   * - Article/Artigo → FileText icon
+   * - Thesis/Tese → GraduationCap icon
+   * - Multimedia/Multimídia → Monitor icon
+   * - Default → File icon
+   */
   const getIcon = (type: string) => {
     // Normaliza para comparação case-insensitive
     const typeNormalized = type.toLowerCase();
@@ -163,6 +203,17 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
     return File;
   };
 
+  /**
+   * Changes the current page and scrolls to the top of the results.
+   * Announces the page change to screen readers for accessibility.
+   *
+   * @param {number} page - The page number to navigate to (1-based index)
+   *
+   * @sideEffects
+   * - Updates currentPage state
+   * - Announces page change to screen readers
+   * - Scrolls the search results container into view with smooth behavior
+   */
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
     announce(`${t('action.page')} ${page} ${t('results.of')} ${totalPages}`);
@@ -172,16 +223,49 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
     resultsContainer?.scrollIntoView({ behavior: 'smooth' });
   };
 
+  /**
+   * Updates the sorting criteria for search results.
+   * Announces the change to screen readers.
+   *
+   * @param {string} newSort - The new sort criterion (e.g., 'relevance', 'title', 'author', 'year-asc', 'year-desc')
+   *
+   * @sideEffects
+   * - Updates sortBy state
+   * - Announces sort change to screen readers
+   */
   const handleSortChange = (newSort: string) => {
     setSortBy(newSort);
     announce(`${t('results.sortChanged')} ${newSort}`);
   };
 
+  /**
+   * Switches between grid and list view modes for displaying results.
+   * Announces the change to screen readers.
+   *
+   * @param {'grid' | 'list'} mode - The display mode to switch to
+   *
+   * @sideEffects
+   * - Updates viewMode state
+   * - Announces view mode change to screen readers with translated mode name
+   */
   const handleViewModeChange = (mode: 'grid' | 'list') => {
     setViewMode(mode);
     announce(`${t('results.viewModeChanged')} ${mode === 'grid' ? t('results.grid') : t('results.list')}`);
   };
 
+  /**
+   * Toggles a book's favorite status for the current user.
+   * Adds the book to favorites if not already favorited, or removes it if it is.
+   * Errors are handled internally by the FavoritesContext with toast notifications.
+   *
+   * @param {string} bookId - The unique identifier of the book
+   * @param {string} title - The title of the book (used for user notifications)
+   *
+   * @sideEffects
+   * - Calls addFavorite or removeFavorite from FavoritesContext
+   * - May display toast notifications on success/error
+   * - Logs errors to console
+   */
   const handleToggleFavorite = async (bookId: string, title: string) => {
     try {
       if (isFavorite(bookId)) {
@@ -195,17 +279,53 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
     }
   };
 
+  /**
+   * Opens the citation modal for a specific book.
+   * Sets the selected book and announces the modal opening to screen readers.
+   *
+   * @param {ResourceItem} book - The book resource to generate citations for
+   *
+   * @sideEffects
+   * - Sets selectedBookForCitation state
+   * - Opens citation modal by setting citationModalOpen to true
+   * - Announces modal opening to screen readers
+   */
   const handleOpenCitation = (book: ResourceItem) => {
     setSelectedBookForCitation(book);
     setCitationModalOpen(true);
     announce(t('citation.modalOpened'));
   };
 
+  /**
+   * Closes the citation modal and clears the selected book.
+   *
+   * @sideEffects
+   * - Closes citation modal by setting citationModalOpen to false
+   * - Clears selectedBookForCitation state
+   */
   const handleCloseCitation = () => {
     setCitationModalOpen(false);
     setSelectedBookForCitation(null);
   };
 
+  /**
+   * Copies the book's detail page URL to the clipboard.
+   * Uses modern Clipboard API with fallback to legacy execCommand for older browsers.
+   * Displays success/error toast notifications and announces to screen readers.
+   *
+   * @param {string} bookId - The unique identifier of the book
+   * @param {string} title - The title of the book (used for notifications)
+   *
+   * @sideEffects
+   * - Copies URL to system clipboard
+   * - Displays success or error toast notification
+   * - Announces action to screen readers
+   * - May create temporary textarea element in DOM (fallback method)
+   *
+   * @remarks
+   * Constructs URL format: {origin}/livro/{bookId}
+   * Fallback method creates and removes a temporary textarea for older browsers
+   */
   const handleCopyLink = async (bookId: string, title: string) => {
     const bookUrl = `${window.location.origin}/livro/${bookId}`;
 

@@ -34,6 +34,14 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, onClose, o
 
     const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
+    /**
+     * Constructs authentication headers for API requests.
+     * Retrieves the auth token from localStorage and formats it as a Bearer token.
+     *
+     * @returns {Object} Headers object with Authorization and Content-Type
+     * @returns {string} return.Authorization - Bearer token for authentication
+     * @returns {string} return.Content-Type - Set to 'application/json'
+     */
     const getAuthHeaders = () => {
         const token = localStorage.getItem('authToken');
         return {
@@ -55,6 +63,26 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, onClose, o
         }
     }, [user]);
 
+    /**
+     * Handles form submission to update user information.
+     * Validates data, converts phonenumber to integer, and sends a PUT request.
+     * Displays success/error toast notifications and calls onSuccess on completion.
+     *
+     * @param {React.FormEvent} e - Form submission event
+     * @returns {Promise<void>}
+     *
+     * @sideEffects
+     * - Prevents default form submission
+     * - Sets isSubmitting state during request
+     * - Makes authenticated PUT request to /admin/users/{userIdentifier}
+     * - Displays toast notifications for success/error
+     * - Announces success/error to screen readers
+     * - Calls onSuccess callback on successful update
+     * - Converts phonenumber string to integer
+     *
+     * @remarks
+     * Uses either numero_estudante or user ID as the identifier in the API endpoint
+     */
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!user) return;

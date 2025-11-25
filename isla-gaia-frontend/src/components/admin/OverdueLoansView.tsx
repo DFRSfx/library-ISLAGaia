@@ -36,6 +36,14 @@ export const OverdueLoansView: React.FC = () => {
 
     const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
+    /**
+     * Constructs authentication headers for API requests.
+     * Retrieves the auth token from localStorage and formats it as a Bearer token.
+     *
+     * @returns {Object} Headers object with Authorization and Content-Type
+     * @returns {string} return.Authorization - Bearer token for authentication
+     * @returns {string} return.Content-Type - Set to 'application/json'
+     */
     const getAuthHeaders = () => {
         const token = localStorage.getItem('authToken');
         return {
@@ -48,6 +56,27 @@ export const OverdueLoansView: React.FC = () => {
         fetchOverdueUsers();
     }, [page, sortBy]);
 
+    /**
+     * Fetches users with overdue loans from the API.
+     * Retrieves paginated data with sorting and summary statistics.
+     * Displays error toast on failure.
+     *
+     * @returns {Promise<void>}
+     *
+     * @sideEffects
+     * - Updates users state with fetched data
+     * - Updates totalPages state from pagination info
+     * - Updates summary state with total counts
+     * - Sets loading state to false
+     * - Displays error toast on failure
+     * - Makes authenticated GET request to /secretary/overdue-users
+     *
+     * @remarks
+     * Query parameters:
+     * - page: Current page number
+     * - limit: Fixed at 20 items per page
+     * - sort: Sort criterion (name, days_overdue, total_overdue)
+     */
     const fetchOverdueUsers = async () => {
         try {
             const response = await fetch(
@@ -71,6 +100,23 @@ export const OverdueLoansView: React.FC = () => {
         }
     };
 
+    /**
+     * Exports the overdue loans list as a JSON file.
+     * Downloads a JSON file with all overdue loans data.
+     * Displays success/error toast notifications.
+     *
+     * @returns {Promise<void>}
+     *
+     * @sideEffects
+     * - Makes authenticated GET request to /secretary/overdue-users/export/list
+     * - Creates and downloads a JSON file
+     * - Displays success/error toast notifications
+     * - Creates temporary anchor element in DOM
+     * - Triggers file download in browser
+     *
+     * @remarks
+     * File naming format: emprestimos-atrasados-{ISO_date}.json
+     */
     const exportList = async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/secretary/overdue-users/export/list`, {
@@ -93,12 +139,32 @@ export const OverdueLoansView: React.FC = () => {
         }
     };
 
+    /**
+     * Returns appropriate color classes based on the number of overdue days.
+     * Uses a graduated color scale to indicate severity.
+     *
+     * @param {number} days - Number of days the loan is overdue
+     * @returns {string} Tailwind CSS color classes for text
+     *
+     * @remarks
+     * Color scale:
+     * - 1-7 days: Yellow (warning)
+     * - 8-14 days: Orange (urgent)
+     * - 15+ days: Red (critical)
+     */
     const getDaysOverdueColor = (days: number) => {
         if (days <= 7) return 'text-yellow-600 dark:text-yellow-400';
         if (days <= 14) return 'text-orange-600 dark:text-orange-400';
         return 'text-red-600 dark:text-red-400';
     };
 
+    /**
+     * Translates user role codes to localized display labels.
+     * Uses translation function to support multiple languages.
+     *
+     * @param {string} role - User role code (STUDENT, PROFESSOR, LIBRARIAN, ADMIN)
+     * @returns {string} Translated role label or original role if no translation exists
+     */
     const getRoleLabel = (role: string) => {
         const roles: { [key: string]: string } = {
             'STUDENT': t('accountType.student') || 'Estudante',
