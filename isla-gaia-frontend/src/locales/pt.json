@@ -184,7 +184,6 @@
   "adminPanel.logViewDetails": "Ver detalhes",
   "adminPanel.logBook": "Livro",
   "adminPanel.logTitle": "Título",
-  "adminPanel.logType": "Tipo",
   "adminPanel.logCodeChanged": "Código alterado de",
   "adminPanel.logTo": "para",
   "adminPanel.logTitleChanged": "Título alterado de",
@@ -694,9 +693,5 @@
   "viewBook.publisher": "Editora",
   "viewBook.authors": "Autores",
   "viewBook.categories": "Categorias",
-  "viewBook.summary": "Resumo",
-  "language.portuguese": "Português",
-  "language.english": "Inglês",
-  "language.spanish": "Espanhol",
-  "language.french": "Francês"
+  "viewBook.summary": "Resumo"
 }

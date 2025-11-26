@@ -686,9 +686,5 @@
   "viewBook.publisher": "Publisher",
   "viewBook.authors": "Authors",
   "viewBook.categories": "Categories",
-  "viewBook.summary": "Summary",
-  "language.portuguese": "Portuguese",
-  "language.english": "English",
-  "language.spanish": "Spanish",
-  "language.french": "French"
+  "viewBook.summary": "Summary"
 }

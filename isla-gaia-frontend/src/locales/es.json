@@ -686,9 +686,5 @@
   "viewBook.publisher": "Editorial",
   "viewBook.authors": "Autores",
   "viewBook.categories": "Categorías",
-  "viewBook.summary": "Resumen",
-  "language.portuguese": "Portugués",
-  "language.english": "Inglés",
-  "language.spanish": "Español",
-  "language.french": "Francés"
+  "viewBook.summary": "Resumen"
 }
