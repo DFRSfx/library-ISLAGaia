@@ -13,6 +13,7 @@ import {
   HelpCircle
 } from 'lucide-react';
 import { AppBreadcrumb } from '../components/AppBreadcrumb';
+import { useLanguage } from '../contexts/LanguageContext';
 
 interface BasesDadosContext {
   user: any;
@@ -21,6 +22,7 @@ interface BasesDadosContext {
 
 export const BasesDadosPage: React.FC = () => {
   const { announce } = useOutletContext<BasesDadosContext>();
+  const { t } = useLanguage();
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [showOpenOnly, setShowOpenOnly] = useState(false);
@@ -302,17 +304,17 @@ export const BasesDadosPage: React.FC = () => {
   ];
 
   const categories = [
-    { id: 'all', label: 'Todas as Bases', count: databases.length },
-    { id: 'multidisciplinary', label: 'Multidisciplinares', count: databases.filter(db => db.category === 'multidisciplinary').length },
-    { id: 'business', label: 'Gestão e Economia', count: databases.filter(db => db.category === 'business').length },
-    { id: 'technology', label: 'Tecnologia', count: databases.filter(db => db.category === 'technology').length },
-    { id: 'tourism', label: 'Turismo', count: databases.filter(db => db.category === 'tourism').length },
-    { id: 'communication', label: 'Comunicação', count: databases.filter(db => db.category === 'communication').length },
-    { id: 'science', label: 'Ciências', count: databases.filter(db => db.category === 'science').length },
-    { id: 'health', label: 'Saúde', count: databases.filter(db => db.category === 'health').length },
-    { id: 'social_sciences', label: 'Ciências Sociais e Humanas', count: databases.filter(db => db.category === 'social_sciences').length },
-    { id: 'open', label: 'Acesso Aberto', count: databases.filter(db => db.access === 'open').length },
-    { id: 'institutional', label: 'Institucionais', count: databases.filter(db => db.access === 'institutional').length }
+    { id: 'all', label: t('databases.allDatabases'), count: databases.length },
+    { id: 'multidisciplinary', label: t('databases.multidisciplinary'), count: databases.filter(db => db.category === 'multidisciplinary').length },
+    { id: 'business', label: t('databases.businessEconomics'), count: databases.filter(db => db.category === 'business').length },
+    { id: 'technology', label: t('databases.technology'), count: databases.filter(db => db.category === 'technology').length },
+    { id: 'tourism', label: t('databases.tourism'), count: databases.filter(db => db.category === 'tourism').length },
+    { id: 'communication', label: t('databases.communication'), count: databases.filter(db => db.category === 'communication').length },
+    { id: 'science', label: t('databases.science'), count: databases.filter(db => db.category === 'science').length },
+    { id: 'health', label: t('databases.health'), count: databases.filter(db => db.category === 'health').length },
+    { id: 'social_sciences', label: t('databases.socialSciences'), count: databases.filter(db => db.category === 'social_sciences').length },
+    { id: 'open', label: t('databases.openAccess'), count: databases.filter(db => db.access === 'open').length },
+    { id: 'institutional', label: t('databases.institutional'), count: databases.filter(db => db.access === 'institutional').length }
   ];
 
 
@@ -343,18 +345,18 @@ export const BasesDadosPage: React.FC = () => {
   const handleCategoryChange = (categoryId: string) => {
     setSelectedCategory(categoryId);
     const category = categories.find(cat => cat.id === categoryId);
-    announce(`Categoria alterada para ${category?.label}. ${filteredDatabases.length} bases de dados encontradas.`);
+    announce(`${t('databases.categoryChanged')} ${category?.label}. ${filteredDatabases.length} ${t('databases.found')}.`);
   };
 
   const handleDatabaseAccess = (database: any) => {
-    announce(`Abrindo ${database.name} em nova aba`);
+    announce(`${t('databases.opening')} ${database.name} ${t('databases.inNewTab')}`);
     window.open(database.url, '_blank', 'noopener,noreferrer');
   };
 
   const handleToggleOpenOnly = () => {
     const newValue = !showOpenOnly;
     setShowOpenOnly(newValue);
-    announce(newValue ? 'Filtro ativado: Apenas Acesso Livre' : 'Filtro desativado: Mostrando todas as bases');
+    announce(newValue ? t('databases.filterActive') : t('databases.filterInactive'));
   };
 
   return (
@@ -369,9 +371,9 @@ export const BasesDadosPage: React.FC = () => {
               <Database size={36} className="text-white" aria-hidden="true" />
             </div>
             <div className="flex-1">
-              <h1 className="text-3xl sm:text-4xl font-bold mb-2 tracking-tight">Bases de Dados Académicas</h1>
+              <h1 className="text-3xl sm:text-4xl font-bold mb-2 tracking-tight">{t('databases.title')}</h1>
               <p className="text-base sm:text-lg text-white/90 max-w-3xl leading-relaxed">
-                Recursos eletrónicos especializados para apoio à investigação científica e desenvolvimento académico.
+                {t('databases.subtitle')}
               </p>
             </div>
           </div>
@@ -380,27 +382,27 @@ export const BasesDadosPage: React.FC = () => {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
             <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4 sm:p-5 text-center hover:bg-white/15 transition-all duration-200 border border-white/20">
               <Database size={28} className="mx-auto mb-3 text-white drop-shadow-lg" aria-hidden="true" />
-              <h3 className="font-bold text-sm sm:text-base mb-1">Total de Bases</h3>
+              <h3 className="font-bold text-sm sm:text-base mb-1">{t('databases.totalBases')}</h3>
               <p className="text-xl sm:text-2xl font-bold text-white">{databases.length}</p>
-              <p className="text-xs text-white/70 mt-1">disponíveis</p>
+              <p className="text-xs text-white/70 mt-1">{t('databases.available')}</p>
             </div>
             <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4 sm:p-5 text-center hover:bg-white/15 transition-all duration-200 border border-white/20">
               <Unlock size={28} className="mx-auto mb-3 text-green-300 drop-shadow-lg" aria-hidden="true" />
-              <h3 className="font-bold text-sm sm:text-base mb-1">Acesso Aberto</h3>
+              <h3 className="font-bold text-sm sm:text-base mb-1">{t('databases.openAccess')}</h3>
               <p className="text-xl sm:text-2xl font-bold text-green-300">{databases.filter(db => db.access === 'open').length}</p>
-              <p className="text-xs text-white/70 mt-1">bases</p>
+              <p className="text-xs text-white/70 mt-1">{t('databases.bases')}</p>
             </div>
             <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4 sm:p-5 text-center hover:bg-white/15 transition-all duration-200 border border-white/20">
               <Star size={28} className="mx-auto mb-3 text-isla-gold drop-shadow-lg" aria-hidden="true" />
-              <h3 className="font-bold text-sm sm:text-base mb-1">Em Destaque</h3>
+              <h3 className="font-bold text-sm sm:text-base mb-1">{t('databases.featured')}</h3>
               <p className="text-xl sm:text-2xl font-bold text-isla-gold">{databases.filter(db => db.featured).length}</p>
-              <p className="text-xs text-white/70 mt-1">bases</p>
+              <p className="text-xs text-white/70 mt-1">{t('databases.bases')}</p>
             </div>
             <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4 sm:p-5 text-center hover:bg-white/15 transition-all duration-200 border border-white/20">
               <TrendingUp size={28} className="mx-auto mb-3 text-blue-300 drop-shadow-lg" aria-hidden="true" />
-              <h3 className="font-bold text-sm sm:text-base mb-1">Alta Utilização</h3>
+              <h3 className="font-bold text-sm sm:text-base mb-1">{t('databases.highUsage')}</h3>
               <p className="text-xl sm:text-2xl font-bold text-blue-300">{databases.filter(db => db.usage === 'high').length}</p>
-              <p className="text-xs text-white/70 mt-1">bases</p>
+              <p className="text-xs text-white/70 mt-1">{t('databases.bases')}</p>
             </div>
           </div>
         </div>
@@ -415,11 +417,11 @@ export const BasesDadosPage: React.FC = () => {
             <div className="bg-white dark:bg-dark-bg-secondary rounded-xl shadow-md border-2 border-gray-100 dark:border-dark-border p-6 hover:shadow-lg transition-shadow">
               <h2 className="text-base font-bold text-gray-900 dark:text-dark-text mb-4 flex items-center gap-2">
                 <Search size={18} className="text-isla-primary" aria-hidden="true" />
-                Pesquisar Bases
+                {t('databases.searchDatabases')}
               </h2>
               <div className="relative">
                 <label htmlFor="database-search" className="sr-only">
-                  Pesquisar bases de dados
+                  {t('databases.searchDatabases')}
                 </label>
                 <input
                   id="database-search"
@@ -427,7 +429,7 @@ export const BasesDadosPage: React.FC = () => {
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Nome ou assunto..."
+                  placeholder={t('databases.searchPlaceholder')}
                   className="w-full px-4 py-2.5 pl-10 border-2 border-gray-200 dark:border-dark-border rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-isla-primary bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text placeholder:text-gray-400 dark:placeholder:text-dark-text-muted transition-all"
                 />
                 <Search
@@ -442,7 +444,7 @@ export const BasesDadosPage: React.FC = () => {
             <div className="bg-white dark:bg-dark-bg-secondary rounded-xl shadow-md border-2 border-gray-100 dark:border-dark-border p-6 hover:shadow-lg transition-shadow">
               <h2 className="text-base font-bold text-gray-900 dark:text-dark-text mb-4 flex items-center gap-2">
                 <Database size={18} className="text-isla-primary" aria-hidden="true" />
-                Categorias
+                {t('databases.categories')}
               </h2>
               <div className="space-y-2">
                 {categories.map((category) => (
@@ -473,24 +475,24 @@ export const BasesDadosPage: React.FC = () => {
             <div className="bg-gradient-to-br from-blue-50 to-cyan-50 dark:from-blue-900/20 dark:to-cyan-900/20 rounded-xl shadow-md border-2 border-blue-100 dark:border-blue-800/50 p-6 hover:shadow-lg transition-shadow">
               <h2 className="text-base font-bold text-gray-900 dark:text-dark-text mb-3 flex items-center gap-2">
                 <HelpCircle size={18} className="text-isla-primary" aria-hidden="true" />
-                Precisa de Ajuda?
+                {t('databases.needHelp')}
               </h2>
               <div className="space-y-4 text-sm">
                 <p className="text-gray-700 dark:text-dark-text-secondary leading-relaxed font-medium">
-                  Para aceder às bases de dados institucionais, utilize as suas credenciais do ISLA Gaia.
+                  {t('databases.helpText')}
                 </p>
                 <div className="space-y-2 pt-2 border-t-2 border-blue-200 dark:border-blue-700/50">
                   <a href="#" className="flex items-center gap-2 text-isla-primary dark:text-isla-accent hover:text-isla-secondary dark:hover:text-isla-primary font-medium hover:translate-x-1 transition-all">
                     <ExternalLink size={14} />
-                    Tutorial de Pesquisa
+                    {t('databases.searchTutorial')}
                   </a>
                   <a href="#" className="flex items-center gap-2 text-isla-primary dark:text-isla-accent hover:text-isla-secondary dark:hover:text-isla-primary font-medium hover:translate-x-1 transition-all">
                     <ExternalLink size={14} />
-                    Guia de Citação
+                    {t('databases.citationGuide')}
                   </a>
                   <a href="#" className="flex items-center gap-2 text-isla-primary dark:text-isla-accent hover:text-isla-secondary dark:hover:text-isla-primary font-medium hover:translate-x-1 transition-all">
                     <ExternalLink size={14} />
-                    Contactar Biblioteca
+                    {t('databases.contactLibrary')}
                   </a>
                 </div>
               </div>
@@ -503,10 +505,10 @@ export const BasesDadosPage: React.FC = () => {
             <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <div>
                 <h2 className="text-xl font-semibold text-gray-900 dark:text-dark-text mb-2">
-                  {selectedCategory === 'all' ? 'Todas as Bases de Dados' : categories.find(cat => cat.id === selectedCategory)?.label}
+                  {selectedCategory === 'all' ? t('databases.allDatabases') : categories.find(cat => cat.id === selectedCategory)?.label}
                 </h2>
                 <p className="text-sm text-gray-600 dark:text-dark-text-secondary">
-                  {filteredDatabases.length} bases de dados encontradas
+                  {filteredDatabases.length} {t('databases.found')}
                 </p>
               </div>
 
@@ -521,7 +523,7 @@ export const BasesDadosPage: React.FC = () => {
                   htmlFor="open-access-toggle"
                   className="text-xs sm:text-sm font-bold text-gray-700 dark:text-dark-text-secondary cursor-pointer select-none whitespace-nowrap"
                 >
-                  Apenas Acesso Livre
+                  {t('databases.onlyOpenAccess')}
                 </label>
                 <button
                   id="open-access-toggle"
@@ -563,7 +565,7 @@ export const BasesDadosPage: React.FC = () => {
                         <div className="bg-gradient-to-br from-green-600 to-green-700 dark:from-green-500 dark:to-green-600 text-white px-4 py-1.5 rounded-bl-xl shadow-lg">
                           <div className="flex items-center gap-1.5">
                             <Unlock size={14} aria-hidden="true" />
-                            <span className="text-xs font-bold uppercase tracking-wide">Acesso Livre</span>
+                            <span className="text-xs font-bold uppercase tracking-wide">{t('databases.freeAccess')}</span>
                           </div>
                         </div>
                       </div>
@@ -587,7 +589,7 @@ export const BasesDadosPage: React.FC = () => {
                             {database.featured && (
                               <span className="inline-flex items-center gap-1 px-2 py-1 bg-isla-gold/10 dark:bg-isla-gold/20 border border-isla-gold/30 rounded-full">
                                 <Star size={14} className="text-isla-gold" aria-hidden="true" />
-                                <span className="text-xs font-bold text-isla-gold">Destaque</span>
+                                <span className="text-xs font-bold text-isla-gold">{t('databases.highlight')}</span>
                               </span>
                             )}
                           </div>
@@ -614,18 +616,18 @@ export const BasesDadosPage: React.FC = () => {
                           <div className="flex items-center space-x-4 text-sm text-gray-500 dark:text-dark-text-muted">
                             <div className={`flex items-center space-x-1 ${isOpenAccess ? 'text-green-700 dark:text-green-300 font-medium' : ''}`}>
                               <AccessIcon size={14} aria-hidden="true" className={isOpenAccess ? 'text-green-700 dark:text-green-300' : ''} />
-                              <span>{database.access === 'open' ? 'Acesso Aberto' : 'Acesso Institucional'}</span>
+                              <span>{database.access === 'open' ? t('databases.openAccess') : t('databases.institutionalAccess')}</span>
                             </div>
                             <div className="flex items-center space-x-1.5">
                               <Users size={14} aria-hidden="true" className="text-gray-500 dark:text-dark-text-muted" />
                               <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${getUsageColor(database.usage)}`}>
-                                {database.usage === 'high' ? 'Alta utilização' :
-                                  database.usage === 'medium' ? 'Média utilização' : 'Baixa utilização'}
+                                {database.usage === 'high' ? t('databases.highUsageLabel') :
+                                  database.usage === 'medium' ? t('databases.mediumUsageLabel') : t('databases.lowUsageLabel')}
                               </span>
                             </div>
                             <div className="flex items-center space-x-1">
                               <Clock size={14} aria-hidden="true" />
-                              <span>Atualizada: {new Date(database.lastUpdated).toLocaleDateString('pt-PT')}</span>
+                              <span>{t('databases.updated')}: {new Date(database.lastUpdated).toLocaleDateString('pt-PT')}</span>
                             </div>
                           </div>
                         </div>
@@ -638,9 +640,9 @@ export const BasesDadosPage: React.FC = () => {
                             ? 'bg-gradient-to-r from-green-600 to-green-700 dark:from-green-500 dark:to-green-600 text-white focus:ring-green-500'
                             : 'bg-gradient-to-r from-isla-primary to-isla-primary-dark text-white focus:ring-isla-primary'
                         }`}
-                        aria-label={`Aceder a ${database.name}`}
+                        aria-label={`${t('databases.access')} ${database.name}`}
                       >
-                        <span>Aceder</span>
+                        <span>{t('databases.access')}</span>
                         <ExternalLink size={16} aria-hidden="true" />
                       </button>
                     </div>
@@ -651,7 +653,7 @@ export const BasesDadosPage: React.FC = () => {
                         : 'border-gray-200 dark:border-dark-border'
                     }`}>
                       <div className="flex items-start flex-wrap gap-3 text-sm">
-                        <span className="font-semibold text-gray-700 dark:text-dark-text-secondary">Conteúdo:</span>
+                        <span className="font-semibold text-gray-700 dark:text-dark-text-secondary">{t('databases.content')}:</span>
                         <div className="flex flex-wrap gap-2">
                           {database.contentTypes.map((type, index) => (
                             <span
@@ -678,20 +680,20 @@ export const BasesDadosPage: React.FC = () => {
                 <div className="w-20 h-20 mx-auto mb-6 bg-gray-100 dark:bg-dark-bg-tertiary rounded-full flex items-center justify-center">
                   <Database size={40} className="text-gray-400 dark:text-dark-text-muted" aria-hidden="true" />
                 </div>
-                <h3 className="text-xl font-bold text-gray-900 dark:text-dark-text mb-3">Nenhuma base de dados encontrada</h3>
+                <h3 className="text-xl font-bold text-gray-900 dark:text-dark-text mb-3">{t('databases.noDatabasesFound')}</h3>
                 <p className="text-gray-600 dark:text-dark-text-secondary max-w-md mx-auto leading-relaxed">
-                  Não foram encontrados resultados com os filtros aplicados. Tente ajustar os critérios de pesquisa ou limpar os filtros.
+                  {t('databases.noResultsMessage')}
                 </p>
                 <button
                   onClick={() => {
                     setSearchQuery('');
                     setSelectedCategory('all');
                     setShowOpenOnly(false);
-                    announce('Filtros limpos');
+                    announce(t('databases.filtersCleared'));
                   }}
                   className="mt-6 px-6 py-3 bg-gradient-to-r from-isla-primary to-isla-primary-dark text-white font-bold rounded-xl shadow-md hover:shadow-lg hover:scale-105 transition-all focus:outline-none focus:ring-2 focus:ring-isla-primary focus:ring-offset-2"
                 >
-                  Limpar Filtros
+                  {t('databases.clearFilters')}
                 </button>
               </div>
             )}

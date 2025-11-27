@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Search, User, LogIn, LogOut, Shield, Moon, Sun, Menu, X } from 'lucide-react';
+import { Search, User, LogIn, LogOut, Shield, Moon, Sun, Menu, X, ChevronDown } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 
 interface HeaderProps {
@@ -227,7 +227,7 @@ export const Header: React.FC<HeaderProps> = ({
                 <div className="relative">
                   <button
                     onClick={() => setIsLanguageMenuOpen(!isLanguageMenuOpen)}
-                    className="flex items-center space-x-1 px-3 py-2 text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary transition-colors"
+                    className="flex items-center space-x-2 px-4 py-2 text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary transition-colors border-2 border-gray-200 dark:border-dark-border hover:border-isla-primary dark:hover:border-isla-accent shadow-sm"
                     aria-label="Selecionar idioma"
                     aria-expanded={isLanguageMenuOpen}
                   >
@@ -237,6 +237,7 @@ export const Header: React.FC<HeaderProps> = ({
                       className="w-5 h-5"
                     />
                     <span className="text-sm font-medium">{language === 'pt' ? 'PT' : language === 'en' ? 'EN' : language === 'es' ? 'ES' : 'FR'}</span>
+                    <ChevronDown size={16} className={`text-gray-400 dark:text-dark-text-muted transition-transform duration-200 ${isLanguageMenuOpen ? 'rotate-180' : ''}`} />
                   </button>
                   {isLanguageMenuOpen && (
                     <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-dark-bg-secondary rounded-lg shadow-lg border border-gray-200 dark:border-dark-border z-50">
@@ -330,10 +331,13 @@ export const Header: React.FC<HeaderProps> = ({
                 {/* Logout Button */}
                 <button
                   onClick={onLogout}
-                  className="p-3 text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary transition-colors"
+                  className="group flex items-center space-x-0 hover:space-x-2 px-3 py-2 text-gray-600 dark:text-dark-text-secondary hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 transition-all duration-300 border-2 border-gray-200 dark:border-dark-border hover:border-red-500 dark:hover:border-red-400 shadow-sm overflow-hidden"
                   aria-label={t('header.logout')}
                 >
-                  <LogOut size={20} />
+                  <LogOut size={20} className="flex-shrink-0" />
+                  <span className="max-w-0 group-hover:max-w-xs overflow-hidden transition-all duration-300 text-sm font-medium whitespace-nowrap">
+                    {t('header.logout') || 'Sair'}
+                  </span>
                 </button>
               </div>
             ) : (
@@ -342,7 +346,7 @@ export const Header: React.FC<HeaderProps> = ({
                 <div className="relative">
                   <button
                     onClick={() => setIsLanguageMenuOpen(!isLanguageMenuOpen)}
-                    className="flex items-center space-x-1 px-3 py-2 text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary transition-colors"
+                    className="flex items-center space-x-2 px-4 py-2 text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary transition-colors border-2 border-gray-200 dark:border-dark-border hover:border-isla-primary dark:hover:border-isla-accent shadow-sm"
                     aria-label="Selecionar idioma"
                     aria-expanded={isLanguageMenuOpen}
                   >
@@ -352,6 +356,7 @@ export const Header: React.FC<HeaderProps> = ({
                       className="w-5 h-5"
                     />
                     <span className="text-sm font-medium">{language === 'pt' ? 'PT' : language === 'en' ? 'EN' : language === 'es' ? 'ES' : 'FR'}</span>
+                    <ChevronDown size={16} className={`text-gray-400 dark:text-dark-text-muted transition-transform duration-200 ${isLanguageMenuOpen ? 'rotate-180' : ''}`} />
                   </button>
                   {isLanguageMenuOpen && (
                     <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-dark-bg-secondary rounded-lg shadow-lg border border-gray-200 dark:border-dark-border z-50">
@@ -620,7 +625,7 @@ export const Header: React.FC<HeaderProps> = ({
                             setIsMobileMenuOpen(false);
                             onLogout();
                           }}
-                          className="w-full flex items-center space-x-3 p-3 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors text-red-600 dark:text-red-400"
+                          className="w-full flex items-center space-x-3 px-4 py-3 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors text-red-600 dark:text-red-400 border-2 border-red-500 dark:border-red-400 shadow-sm"
                         >
                           <LogOut size={18} />
                           <span className="text-sm font-medium">{t('header.logout') || 'Sair'}</span>

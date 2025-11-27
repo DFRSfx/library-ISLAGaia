@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { ChevronUp } from 'lucide-react';
 
 interface ScrollToTopProps {
@@ -24,6 +25,18 @@ interface ScrollToTopProps {
  */
 export const ScrollToTop: React.FC<ScrollToTopProps> = ({ announce }) => {
     const [isVisible, setIsVisible] = useState(false);
+    const location = useLocation();
+
+    /**
+     * Effect to automatically scroll to top when route changes
+     *
+     * @remarks
+     * - Triggers on pathname change
+     * - Scrolls instantly to top of page
+     */
+    useEffect(() => {
+        window.scrollTo(0, 0);
+    }, [location.pathname]);
 
     /**
      * Effect to show/hide button based on scroll position

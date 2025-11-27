@@ -53,8 +53,10 @@ export const AreaPageWrapper: React.FC = () => {
       // Fetch categories to get translated name
       const categoriesData = await api.get<any>('/categories');
       const currentCategory = categoriesData.find((cat: any) => cat.nome_original === decodedAreaName);
+      let categoryNameToMatch = decodedAreaName;
       if (currentCategory) {
         setTranslatedCategoryName(currentCategory.nome); // Use translated name for display
+        categoryNameToMatch = currentCategory.nome; // Use for filtering
       }
 
       // Use api service that sends cookies automatically
@@ -64,7 +66,16 @@ export const AreaPageWrapper: React.FC = () => {
 
           // Transform and filter by category
           const transformedResults = data.data
-            .filter((item: any) => item.categorias === decodedAreaName)
+            .filter((item: any) => {
+              // Handle multiple categories separated by comma
+              if (!item.categorias) return false;
+              const categories = item.categorias.split(',').map((cat: string) => cat.trim());
+              // Check if matches original name or translated name
+              return categories.includes(decodedAreaName) ||
+                     categories.includes(categoryNameToMatch) ||
+                     categories.some((cat: string) => cat.toLowerCase() === decodedAreaName.toLowerCase()) ||
+                     categories.some((cat: string) => cat.toLowerCase() === categoryNameToMatch.toLowerCase());
+            })
             .map((item: any) => {
               const tipoMap: { [key: string]: string } = {
                 'book': 'Livro',
@@ -132,11 +143,11 @@ export const AreaPageWrapper: React.FC = () => {
 
           setSearchResults(transformedResults);
           setCategoryData({
-            nome: translatedCategoryName, // Use translated name
-            descricao: `${t('areaPage.academicResources')} ${translatedCategoryName}`,
+            nome: categoryNameToMatch, // Use translated name
+            descricao: `${t('areaPage.academicResources')} ${categoryNameToMatch}`,
             resourceCount: transformedResults.length
           });
-          announce(`${transformedResults.length} ${transformedResults.length === 1 ? t('areaPage.resource') : t('areaPage.resources')} ${t('results.found')} ${translatedCategoryName}`);
+          announce(`${transformedResults.length} ${transformedResults.length === 1 ? t('areaPage.resource') : t('areaPage.resources')} ${t('results.found')} ${categoryNameToMatch}`);
         }
       } catch (error: any) {
         if (error.name !== 'AbortError') {

@@ -24,7 +24,7 @@ export const Footer: React.FC = () => {
               <span className="ml-1">Gaia</span>
             </h3>
             <p className="text-white/90 text-sm font-medium mb-4 leading-relaxed">
-              Instituto Politécnico de Gestão e Tecnologia
+              {t('footer.institution')}
             </p>
             <div className="space-y-2.5 text-sm">
               <div className="flex items-start justify-center sm:justify-start">
@@ -33,14 +33,14 @@ export const Footer: React.FC = () => {
               </div>
               <div className="flex items-center justify-center sm:justify-start">
                 <Phone size={16} className="mr-2 flex-shrink-0 text-isla-accent" aria-hidden="true" />
-                <a href="tel:+351223456789" className="hover:text-isla-accent transition-colors text-white/90">
-                  +351 223 456 789
+                <a href="tel:+351223772980" className="hover:text-isla-accent transition-colors text-white/90">
+                  +351 22 377 29 80
                 </a>
               </div>
               <div className="flex items-center justify-center sm:justify-start">
                 <Mail size={16} className="mr-2 flex-shrink-0 text-isla-accent" aria-hidden="true" />
-                <a href="mailto:biblioteca@islagaia.pt" className="hover:text-isla-accent transition-colors break-all text-white/90">
-                  biblioteca@islagaia.pt
+                <a href="mailto:info@islagaia.pt" className="hover:text-isla-accent transition-colors break-all text-white/90">
+                  info@islagaia.pt
                 </a>
               </div>
             </div>
@@ -50,7 +50,7 @@ export const Footer: React.FC = () => {
           <div className="text-center sm:text-left">
             <h3 className="text-lg font-bold mb-4 flex items-center justify-center sm:justify-start">
               <GraduationCap size={20} className="mr-2 text-isla-accent" />
-              Biblioteca
+              {t('footer.library')}
             </h3>
             <nav aria-label="Serviços da biblioteca">
               <ul className="space-y-2.5 text-sm">
@@ -60,13 +60,13 @@ export const Footer: React.FC = () => {
                     onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
                     className="text-white/90 hover:text-isla-accent hover:underline transition-all inline-block"
                   >
-                    Catálogo Digital
+                    {t('footer.digitalCatalog')}
                   </Link>
                 </li>
-                <li><a href="#" className="text-white/90 hover:text-isla-accent hover:underline transition-all inline-block">Empréstimo Domiciliário</a></li>
-                <li><a href="#" className="text-white/90 hover:text-isla-accent hover:underline transition-all inline-block">Recursos Eletrónicos</a></li>
-                <li><a href="#" className="text-white/90 hover:text-isla-accent hover:underline transition-all inline-block">Apoio à Investigação</a></li>
-                <li><a href="#" className="text-white/90 hover:text-isla-accent hover:underline transition-all inline-block">Formação de Utilizadores</a></li>
+                <li><a href="#" className="text-white/90 hover:text-isla-accent hover:underline transition-all inline-block">{t('footer.homeLoans')}</a></li>
+                <li><a href="#" className="text-white/90 hover:text-isla-accent hover:underline transition-all inline-block">{t('footer.electronicResources')}</a></li>
+                <li><a href="#" className="text-white/90 hover:text-isla-accent hover:underline transition-all inline-block">{t('footer.researchSupport')}</a></li>
+                <li><a href="#" className="text-white/90 hover:text-isla-accent hover:underline transition-all inline-block">{t('footer.userTraining')}</a></li>
               </ul>
             </nav>
           </div>
@@ -75,15 +75,29 @@ export const Footer: React.FC = () => {
           <div className="text-center sm:text-left">
             <h3 className="text-lg font-bold mb-4 flex items-center justify-center sm:justify-start">
               <Building2 size={20} className="mr-2 text-isla-accent" />
-              Institucional
+              {t('footer.institutional')}
             </h3>
             <nav aria-label="Links institucionais">
               <ul className="space-y-2.5 text-sm">
-                <li><a href="https://www.islagaia.pt" target="_blank" rel="noopener noreferrer" className="text-white/90 hover:text-isla-accent hover:underline transition-all inline-block">Site Oficial</a></li>
-                <li><a href="#" className="text-white/90 hover:text-isla-accent hover:underline transition-all inline-block">Sobre o ISLA</a></li>
-                <li><a href="#" className="text-white/90 hover:text-isla-accent hover:underline transition-all inline-block">Cursos e Programas</a></li>
-                <li><a href="#" className="text-white/90 hover:text-isla-accent hover:underline transition-all inline-block">Horários</a></li>
-                <li><a href="#" className="text-white/90 hover:text-isla-accent hover:underline transition-all inline-block">Regulamentos</a></li>
+                <li><a href="https://www.islagaia.pt" target="_blank" rel="noopener noreferrer" className="text-white/90 hover:text-isla-accent hover:underline transition-all inline-block">{t('footer.officialSite')}</a></li>
+                <li><a href="https://www.islagaia.pt/pt/instituto" className="text-white/90 hover:text-isla-accent hover:underline transition-all inline-block">{t('footer.aboutIsla')}</a></li>
+                <li><a href="https://www.islagaia.pt/pt/ensino" className="text-white/90 hover:text-isla-accent hover:underline transition-all inline-block">{t('footer.coursesPrograms')}</a></li>
+                <li>
+                  <Link
+                    to="/ajuda#contacto"
+                    onClick={() => {
+                      setTimeout(() => {
+                        const element = document.getElementById('contacto');
+                        if (element) {
+                          element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }
+                      }, 100);
+                    }}
+                    className="text-white/90 hover:text-isla-accent hover:underline transition-all inline-block"
+                  >
+                    {t('footer.librarySchedule')}
+                  </Link>
+                </li>
               </ul>
             </nav>
           </div>
@@ -92,49 +106,64 @@ export const Footer: React.FC = () => {
           <div className="text-center sm:text-left">
             <h3 className="text-lg font-bold mb-4 flex items-center justify-center sm:justify-start">
               <Award size={20} className="mr-2 text-isla-accent" />
-              Suporte
+              {t('footer.support')}
             </h3>
             <nav aria-label="Informações de suporte">
               <ul className="space-y-2.5 text-sm mb-6">
                 <li>
                   <Link
                     to="/ajuda#faq"
+                    onClick={() => {
+                      setTimeout(() => {
+                        const element = document.getElementById('faq');
+                        if (element) {
+                          element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }
+                      }, 100);
+                    }}
                     className="text-white/90 hover:text-isla-accent hover:underline transition-all inline-block"
                   >
-                    Ajuda e FAQ
+                    {t('footer.helpFaq')}
                   </Link>
                 </li>
-                <li><a href="#" className="text-white/90 hover:text-isla-accent hover:underline transition-all inline-block">Declaração de Acessibilidade</a></li>
                 <li>
                   <Link
                     to="/ajuda#contacto"
+                    onClick={() => {
+                      setTimeout(() => {
+                        const element = document.getElementById('contacto');
+                        if (element) {
+                          element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }
+                      }, 100);
+                    }}
                     className="text-white/90 hover:text-isla-accent hover:underline transition-all inline-block"
                   >
-                    Contactos
+                    {t('footer.contacts')}
                   </Link>
                 </li>
               </ul>
             </nav>
 
             <div>
-              <h4 className="font-semibold mb-3 text-sm uppercase tracking-wide">Siga-nos</h4>
+              <h4 className="font-semibold mb-3 text-sm uppercase tracking-wide">{t('footer.followUs')}</h4>
               <div className="flex space-x-3 justify-center sm:justify-start">
                 <a
-                  href="#"
+                  href="https://www.facebook.com/GaiaISLA"
                   className="text-white/90 hover:text-isla-accent hover:scale-110 transition-all p-2 rounded-lg hover:bg-white/10"
                   aria-label="Facebook do ISLA Gaia"
                 >
                   <Facebook size={22} />
                 </a>
                 <a
-                  href="#"
+                  href="https://www.instagram.com/islagaia_ipgt/"
                   className="text-white/90 hover:text-isla-accent hover:scale-110 transition-all p-2 rounded-lg hover:bg-white/10"
                   aria-label="Instagram do ISLA Gaia"
                 >
                   <Instagram size={22} />
                 </a>
                 <a
-                  href="#"
+                  href="https://www.linkedin.com/school/islagaia"
                   className="text-white/90 hover:text-isla-accent hover:scale-110 transition-all p-2 rounded-lg hover:bg-white/10"
                   aria-label="LinkedIn do ISLA Gaia"
                 >
@@ -189,7 +218,7 @@ export const Footer: React.FC = () => {
           {/* Copyright */}
           <div className="text-center">
             <p className="text-sm text-white/70">
-              &copy; {getDate()} <span className="font-semibold text-white/90">ISLA Gaia</span> - Instituto Politécnico de Gestão e Tecnologia
+              &copy; {getDate()} <span className="font-semibold text-white/90">ISLA Gaia</span> - {t('footer.institution')}
             </p>
             <p className="text-xs text-white/60 mt-1">
               {t('footer.rights')}
@@ -198,7 +227,7 @@ export const Footer: React.FC = () => {
 
           {/* Institutional Info */}
           <div className="text-center text-xs text-white/60 pt-2 border-t border-white/10">
-            <p>Sistema de Gestão Bibliográfica - Versão 1.0</p>
+            <p>{t('footer.systemInfo')}</p>
           </div>
         </div>
       </div>
