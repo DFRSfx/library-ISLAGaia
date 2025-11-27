@@ -2,17 +2,32 @@
 
 ## Table of Contents
 
-1. [Introduction](#introduction)
-2. [Getting Started](#getting-started)
-3. [Project Architecture](#project-architecture)
-5. [Naming Conventions](#naming-conventions)
-6. [Directory Structure](#directory-structure)
-7. [Database Patterns](#database-patterns)
-8. [Common Frameworks and Libraries](#common-frameworks-and-libraries)
-9. [Development Workflow](#development-workflow)
-10. [Testing Guidelines](#testing-guidelines)
-11. [API Documentation](#api-documentation)
-12. [Troubleshooting](#troubleshooting)
+1. [Introduction](#1-introduction)
+   - [System Overview](#system-overview)
+   - [Key Features](#key-features)
+2. [Getting Started](#2-getting-started)
+   - [Prerequisites](#prerequisites)
+   - [Initial Setup](#initial-setup)
+3. [Project Architecture](#3-project-architecture)
+   - [Technology Stack](#technology-stack)
+   - [Application Layers](#application-layers)
+4. [Directory Structure](#4-directory-structure)
+   - [Backend Structure](#backend-structure)
+   - [Frontend Structure](#frontend-structure)
+   - [Key Directory Purposes](#key-directory-purposes)
+5. [Testing Guidelines](#5-testing-guidelines)
+   - [Backend API Testing](#backend-api-testing)
+   - [Frontend Testing](#frontend-testing)
+   - [Test User Accounts](#test-user-accounts)
+   - [Common Test Scenarios](#common-test-scenarios)
+6. [API Documentation](#6-api-documentation)
+   - [Authentication](#authentication)
+   - [Books](#books)
+   - [Loans](#loans)
+   - [Error Responses](#error-responses)
+7. [Appendices](#7-appendices)
+   - [Appendix A: Quick Reference](#appendix-a-quick-reference)
+   - [Appendix B: Glossary](#appendix-b-glossary)
 
 ---
 
@@ -52,14 +67,12 @@ The ISLA GAIA Library System is a full-stack web application consisting of:
 ### Initial Setup
 
 #### 1. Clone the Repository
-
 ```bash
 git clone https://github.com/DFRSfx/library-ISLAGaia.git
 cd library-ISLAGaia
 ```
 
 #### 2. Backend Setup
-
 ```bash
 cd isla-gaia-backend
 
@@ -84,7 +97,6 @@ npm run dev
 ```
 
 #### 3. Frontend Setup
-
 ```bash
 cd isla-gaia-frontend
 
@@ -134,7 +146,6 @@ npm run dev
 - **Notifications**: react-hot-toast
 
 ### Application Layers
-
 ```
 ┌─────────────────────────────────────┐
 │          Frontend (React)           │
@@ -171,7 +182,6 @@ npm run dev
 ## 4. Directory Structure
 
 ### Backend Structure
-
 ```
 isla-gaia-backend/
 ├── config/
@@ -224,7 +234,6 @@ isla-gaia-backend/
 ```
 
 ### Frontend Structure
-
 ```
 isla-gaia-frontend/
 ├── public/                   # Static assets
@@ -313,12 +322,9 @@ isla-gaia-frontend/
 
 ## 5. Testing Guidelines
 
-### Manual Testing
+### Backend API Testing
 
-#### Backend API Testing
-
-Use tools like Postman or curl:
-
+Use tools like Postman or curl to test API endpoints:
 ```bash
 # Test login
 curl -X POST http://localhost:3000/api/auth/login \
@@ -330,8 +336,9 @@ curl http://localhost:3000/api/users/profile \
   -H "Authorization: Bearer YOUR_TOKEN_HERE"
 ```
 
-#### Frontend Testing
+### Frontend Testing
 
+**Testing Checklist:**
 1. Test in multiple browsers (Chrome, Firefox, Safari)
 2. Test responsive design (mobile, tablet, desktop)
 3. Test different user roles (student, librarian, admin)
@@ -344,7 +351,6 @@ curl http://localhost:3000/api/users/profile \
 ### Test User Accounts
 
 Create test accounts for each role:
-
 ```sql
 -- Student account
 INSERT INTO users (nome, email, password_hash, role, numero_interno, estado)
@@ -361,34 +367,34 @@ VALUES ('Test Admin', 'admin@test.com', '$2b$10$...', 'ADMIN', 'A12345', 'activo
 
 ### Common Test Scenarios
 
-1. **Authentication**
-   - Login with valid credentials
-   - Login with invalid credentials
-   - Token expiration handling
-   - Logout functionality
+**1. Authentication**
+- Login with valid credentials
+- Login with invalid credentials
+- Token expiration handling
+- Logout functionality
 
-2. **Book Operations**
-   - Search books by title, author, category
-   - View book details
-   - Add/edit/delete books (admin)
-   - Upload book PDFs and covers
+**2. Book Operations**
+- Search books by title, author, category
+- View book details
+- Add/edit/delete books (admin)
+- Upload book PDFs and covers
 
-3. **Loan Management**
-   - Create loan
-   - Extend loan
-   - Return book
-   - Handle overdue loans
+**3. Loan Management**
+- Create loan
+- Extend loan
+- Return book
+- Handle overdue loans
 
-4. **Reservations**
-   - Make reservation
-   - Cancel reservation
-   - Automatic loan creation when available
+**4. Reservations**
+- Make reservation
+- Cancel reservation
+- Automatic loan creation when available
 
-5. **User Management**
-   - Register new user
-   - Edit profile
-   - Change password
-   - Admin user management
+**5. User Management**
+- Register new user
+- Edit profile
+- Change password
+- Admin user management
 
 ---
 
@@ -498,8 +504,8 @@ Get detailed information about a specific book
 }
 ```
 
-#### POST /api/books (Admin/Librarian only)
-Create a new book entry
+#### POST /api/books
+Create a new book entry *(Admin/Librarian only)*
 
 **Headers:**
 ```
@@ -527,8 +533,8 @@ Content-Type: multipart/form-data
 
 ### Loans
 
-#### GET /api/loans/my-loans (Authenticated)
-Get current user's active loans
+#### GET /api/loans/my-loans
+Get current user's active loans *(Authenticated)*
 
 **Headers:**
 ```
@@ -555,8 +561,8 @@ Authorization: Bearer <token>
 }
 ```
 
-#### POST /api/loans (Librarian/Admin only)
-Create a new loan
+#### POST /api/loans
+Create a new loan *(Librarian/Admin only)*
 
 **Request:**
 ```json
@@ -577,7 +583,7 @@ Create a new loan
 
 ### Error Responses
 
-All endpoints may return these error responses:
+All endpoints may return these standard error responses:
 
 **400 Bad Request:**
 ```json
@@ -617,10 +623,11 @@ All endpoints may return these error responses:
 
 ---
 
-## Appendix A: Quick Reference
+## 7. Appendices
 
-### Essential Commands
+### Appendix A: Quick Reference
 
+#### Essential Commands
 ```bash
 # Backend
 cd isla-gaia-backend
@@ -643,7 +650,7 @@ SHOW TABLES;            # List tables
 DESCRIBE users;         # Show table structure
 ```
 
-### File Locations
+#### File Locations
 
 | What | Location |
 |------|----------|
@@ -657,8 +664,7 @@ DESCRIBE users;         # Show table structure
 | Translations | `isla-gaia-frontend/src/locales/` |
 | Environment vars | `.env` (root of each project) |
 
-### Key Environment Variables
-
+#### Key Environment Variables
 ```bash
 # Backend
 DB_HOST=localhost
@@ -670,9 +676,7 @@ PORT=3000
 VITE_API_URL=http://localhost:3000/api
 ```
 
----
-
-## Appendix B: Glossary
+### Appendix B: Glossary
 
 | Term | Definition |
 |------|------------|
