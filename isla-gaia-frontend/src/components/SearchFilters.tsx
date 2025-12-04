@@ -205,60 +205,67 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
 
   /**
    * Handles clicks on the filter header.
-   * Only triggers the toggle functionality on mobile devices (screen width < 768px).
+   * Only triggers the toggle functionality on mobile and tablet devices (screen width < 1024px).
    * On desktop, this function has no effect to prevent accidental collapsing of filters.
    *
    * @sideEffects
    * - Conditionally calls toggleFilters() based on screen width
-   * - Accesses window.innerWidth to detect mobile devices
+   * - Accesses window.innerWidth to detect mobile and tablet devices
    */
   const handleHeaderClick = () => {
-    // Only toggle on mobile (screen width < 768px)
-    if (window.innerWidth < 768) {
+    // Only toggle on mobile and tablets (screen width < 1024px)
+    if (window.innerWidth < 1024) {
       toggleFilters();
     }
   };
 
   return (
-    <div className="filters-container bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-3 md:p-6">
-      {/* Header - always visible */}
-      <div className="flex items-center justify-between mb-3 md:mb-4">
-        <button
-          onClick={handleHeaderClick}
-          className="md:cursor-default flex items-center justify-start md:justify-start min-h-[44px] text-base md:text-lg font-semibold text-gray-900 dark:text-dark-text md:pointer-events-none focus:outline-none focus:ring-2 focus:ring-isla-primary rounded md:focus:ring-0 transition-[color] w-full md:w-auto px-2 md:px-0"
-          aria-expanded={isFiltersOpen}
-          aria-label={isFiltersOpen ? t('filters.collapse') : t('filters.expand')}
-        >
-          <Filter size={18} className="mr-2 text-isla-primary flex-shrink-0" aria-hidden="true" />
-          <span className="flex-1 text-left md:flex-none">{t('filters.title')}</span>
-          {/* Chevron only visible on mobile */}
-          <span className="ml-auto md:hidden flex-shrink-0">
-            {isFiltersOpen ? <ChevronUp size={18} aria-hidden="true" /> : <ChevronDown size={18} aria-hidden="true" />}
-          </span>
-        </button>
-        {hasActiveFilters && (
+    <div className="filters-container bg-white dark:bg-dark-bg-secondary rounded-lg shadow-md lg:shadow-sm border border-gray-200 dark:border-dark-border overflow-hidden">
+      {/* Header - always visible with professional styling */}
+      <div className="bg-gradient-to-r from-isla-primary/5 to-transparent dark:from-isla-primary/10 lg:bg-none border-b border-gray-200 dark:border-dark-border lg:border-0 p-3 md:p-6 lg:pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <button
-            onClick={clearAllFilters}
-            className="text-sm text-isla-primary hover:text-isla-secondary dark:hover:text-isla-accent focus:outline-none focus:ring-2 focus:ring-isla-primary rounded px-3 py-2 min-h-[44px] flex items-center transition-[color]"
-            aria-label={t('filters.clear')}
+            onClick={handleHeaderClick}
+            className="lg:cursor-default flex items-center justify-start min-h-[44px] text-base md:text-lg font-semibold text-gray-900 dark:text-dark-text lg:pointer-events-none focus:outline-none focus:ring-2 focus:ring-isla-primary rounded-md lg:focus:ring-0 transition-all px-3 py-2 lg:px-0 lg:py-0 border border-transparent hover:border-isla-primary/30 dark:hover:border-isla-primary/30 lg:border-0 lg:hover:border-0 active:bg-white/50 dark:active:bg-dark-bg-tertiary/50 lg:active:bg-transparent hover:shadow-sm lg:hover:shadow-none"
+            aria-expanded={isFiltersOpen}
+            aria-label={isFiltersOpen ? t('filters.collapse') : t('filters.expand')}
           >
-            <X size={16} className="mr-1" aria-hidden="true" />
-            <span className="hidden sm:inline">{t('filters.clear')}</span>
+            <div className="p-1.5 rounded-md bg-isla-primary/10 dark:bg-isla-primary/20 mr-2.5 flex-shrink-0">
+              <Filter size={18} className="text-isla-primary" aria-hidden="true" />
+            </div>
+            <span className="tracking-tight">{t('filters.title')}</span>
+            {/* Chevron visible on mobile and tablets (< 1024px) with smooth rotation */}
+            <span className={`ml-auto lg:hidden flex-shrink-0 transition-transform duration-300 ${isFiltersOpen ? 'rotate-180' : 'rotate-0'}`}>
+              <ChevronDown size={20} aria-hidden="true" className="text-gray-600 dark:text-dark-text-secondary" />
+            </span>
           </button>
-        )}
+          {hasActiveFilters && (
+            <button
+              onClick={clearAllFilters}
+              className="text-xs font-medium text-isla-primary hover:text-white dark:hover:text-white bg-isla-primary/10 hover:bg-isla-primary dark:bg-isla-primary/20 dark:hover:bg-isla-primary focus:outline-none focus:ring-2 focus:ring-isla-primary rounded-md px-3 py-2 min-h-[44px] min-w-[44px] flex items-center justify-center sm:justify-start transition-all shadow-sm hover:shadow-md active:scale-95"
+              aria-label={t('filters.clear')}
+            >
+              <X size={16} className="sm:mr-1.5 flex-shrink-0" aria-hidden="true" />
+              <span className="hidden sm:inline uppercase tracking-wide">{t('filters.clear')}</span>
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* Filters content - collapsible on mobile, always open on desktop */}
+      {/* Filters content - collapsible on mobile and tablets (< 1024px), always open on desktop */}
       <div
-        className={`overflow-hidden space-y-6 transition-all duration-500 ease-in-out md:block ${
+        className={`p-3 md:px-6 md:pb-6 lg:pt-0 space-y-6 transition-all duration-500 ease-in-out lg:block ${
           isFiltersOpen
             ? 'block opacity-100 max-h-[2000px] translate-y-0'
-            : 'hidden opacity-0 max-h-0 -translate-y-4 md:opacity-100 md:max-h-none md:translate-y-0'
+            : 'hidden opacity-0 max-h-0 -translate-y-4 lg:opacity-100 lg:max-h-none lg:translate-y-0'
         }`}
       >
         {/* Area Filter */}
         <div>
-          <h3 className="text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-3">{t('filters.area')}</h3>
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-dark-text-secondary mb-3 flex items-center">
+            <span className="w-1 h-4 bg-isla-primary rounded-full mr-2"></span>
+            {t('filters.area')}
+          </h3>
           <div className="space-y-2">
             {areas.map((areaOption) => (
               <CustomCheckbox
@@ -276,7 +283,10 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
 
         {/* Type Filter */}
         <div>
-          <h3 className="text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-3">{t('filters.type')}</h3>
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-dark-text-secondary mb-3 flex items-center">
+            <span className="w-1 h-4 bg-isla-primary rounded-full mr-2"></span>
+            {t('filters.type')}
+          </h3>
           <div className="space-y-2">
             {types.map((type) => (
               <CustomCheckbox
@@ -294,7 +304,10 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
 
         {/* Availability Filter */}
         <div>
-          <h3 className="text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-3">{t('filters.availability')}</h3>
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-dark-text-secondary mb-3 flex items-center">
+            <span className="w-1 h-4 bg-isla-primary rounded-full mr-2"></span>
+            {t('filters.availability')}
+          </h3>
           <div className="space-y-2">
             {availabilities.map((availability) => (
               <CustomCheckbox
@@ -312,7 +325,10 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
 
         {/* Language Filter */}
         <div>
-          <h3 className="text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-3">{t('common.language')}</h3>
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-dark-text-secondary mb-3 flex items-center">
+            <span className="w-1 h-4 bg-isla-primary rounded-full mr-2"></span>
+            {t('common.language')}
+          </h3>
           <select
             name="language"
             value={selectedFilters.language}
@@ -329,7 +345,10 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
 
         {/* Year Filter */}
         <div>
-          <h3 className="text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-3">{t('filters.year')}</h3>
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-dark-text-secondary mb-3 flex items-center">
+            <span className="w-1 h-4 bg-isla-primary rounded-full mr-2"></span>
+            {t('filters.year')}
+          </h3>
           <select
             name="year"
             value={selectedFilters.year}
