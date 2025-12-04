@@ -1,0 +1,40 @@
+{
+  "name": "isla-gaia-tests",
+  "version": "1.0.0",
+  "description": "Complete test suite for ISLA GAIA Library Management System",
+  "scripts": {
+    "test": "playwright test --ui",
+    "test:ui": "playwright test --ui",
+    "test:chrome": "playwright test --project=chromium",
+    "test:headed": "playwright test --headed",
+    "test:debug": "playwright test --debug",
+    "report": "playwright show-report"
+  },
+  "keywords": [
+    "testing",
+    "jest",
+    "vitest",
+    "playwright",
+    "e2e",
+    "integration",
+    "unit-tests"
+  ],
+  "author": "ISLA GAIA Development Team",
+  "license": "MIT",
+  "devDependencies": {
+    "@playwright/test": "^1.40.0",
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.0",
+    "@testing-library/user-event": "^14.6.1",
+    "bcrypt": "^6.0.0",
+    "jsdom": "^27.2.0",
+    "jsonwebtoken": "^9.0.3",
+    "mysql2": "^3.15.3",
+    "react": "^19.2.1",
+    "react-dom": "^19.2.1",
+    "react-router-dom": "^7.10.1",
+    "rimraf": "^5.0.5",
+    "supertest": "^7.1.4",
+    "vitest": "^4.0.15"
+  }
+}

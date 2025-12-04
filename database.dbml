@@ -1,0 +1,300 @@
+Enum "books_tipo_enum" {
+  "book"
+  "article"
+  "thesis"
+  "ebook"
+}
+
+Enum "books_disponibilidade_status_enum" {
+  "disponivel"
+  "emprestado"
+  "reservado"
+}
+
+Enum "copy_estado_enum" {
+  "bom"
+  "danificado"
+  "perdido"
+}
+
+Enum "course_requirements_status_enum" {
+  "pending"
+  "approved"
+  "rejected"
+}
+
+Enum "loan_estado_enum" {
+  "activo"
+  "devolvido"
+  "atrasado"
+  "perdido"
+}
+
+Enum "reservation_estado_enum" {
+  "pendente"
+  "disponivel"
+  "cancelada"
+  "expirada"
+}
+
+Enum "users_role_enum" {
+  "STUDENT"
+  "PROFESSOR"
+  "LIBRARIAN"
+  "ADMIN"
+}
+
+Enum "users_estado_enum" {
+  "activo"
+  "suspenso"
+}
+
+Table "audit_log" {
+  "id" int(11) [pk, not null, increment]
+  "user_id" int(11) [default: NULL]
+  "action" varchar(255) [default: NULL]
+  "target_type" varchar(50) [default: NULL]
+  "target_id" int(11) [default: NULL]
+  "meta" longtext [check: `json_valid(meta)`, default: NULL]
+  "created_at" datetime [default: `current_timestamp()`]
+}
+
+Table "authors" {
+  "id" int(11) [pk, not null, increment]
+  "nome" varchar(255) [default: NULL]
+  "bio" text [default: NULL]
+
+  Indexes {
+    nome [name: "ft_nome"]
+  }
+}
+
+Table "books" {
+  "id" int(11) [pk, not null, increment]
+  "codigo" varchar(10) [default: NULL, note: 'Código único do livro (ex: 7004)']
+  "tipo" books_tipo_enum [default: NULL]
+  "titulo" varchar(512) [default: NULL]
+  "subtitulo" varchar(255) [default: NULL]
+  "resumo" text [default: NULL]
+  "isbn" varchar(50) [default: NULL]
+  "ano" smallint(6) [default: NULL]
+  "edicao" varchar(50) [default: NULL]
+  "idioma" varchar(50) [default: NULL]
+  "paginas" int(11) [default: NULL]
+  "editora" varchar(255) [default: NULL]
+  "ficheiro_url" varchar(1024) [default: NULL]
+  "disponibilidade_status" books_disponibilidade_status_enum [default: NULL]
+  "stock" int(11) [default: 0, check: `stock >= 0`]
+  "created_at" timestamp [not null, default: `current_timestamp()`]
+  "updated_at" timestamp [not null, default: `current_timestamp()`]
+  "imagens" longtext [default: NULL, note: 'JSON array of additional book images (base64 or URLs)']
+
+  Indexes {
+    codigo [unique, name: "uk_codigo"]
+    (titulo, resumo) [name: "ft_titulo_resumo"]
+  }
+}
+
+Table "book_author" {
+  "book_id" int(11) [not null]
+  "author_id" int(11) [not null]
+
+  Indexes {
+    (book_id, author_id) [pk]
+    author_id [name: "author_id"]
+  }
+}
+
+Table "book_category" {
+  "book_id" int(11) [not null]
+  "category_id" int(11) [not null]
+
+  Indexes {
+    (book_id, category_id) [pk]
+    category_id [name: "category_id"]
+  }
+}
+
+Table "category" {
+  "id" int(11) [pk, not null, increment]
+  "nome" varchar(255) [default: NULL]
+  "descricao" text [default: NULL]
+  "parent_id" int(11) [default: NULL]
+
+  Indexes {
+    parent_id [name: "parent_id"]
+    nome [name: "ft_nome"]
+  }
+}
+
+Table "copy" {
+  "id" int(11) [pk, not null, increment]
+  "book_id" int(11) [default: NULL]
+  "codigo_exemplar" varchar(50) [default: NULL]
+  "estado" copy_estado_enum [default: 'bom']
+  "localizacao_fisica" varchar(255) [default: NULL]
+  "ativo" tinyint(1) [default: 1]
+
+  Indexes {
+    codigo_exemplar [unique, name: "codigo_exemplar"]
+    book_id [name: "book_id"]
+  }
+}
+
+Table "course_requirements" {
+  "id" int(11) [pk, not null, increment]
+  "professor_id" int(11) [not null]
+  "book_id" int(11) [not null]
+  "course_name" varchar(255) [not null]
+  "course_code" varchar(50) [default: NULL]
+  "semester" varchar(50) [default: NULL]
+  "academic_year" varchar(20) [default: NULL]
+  "required_copies" int(11) [default: 1]
+  "is_mandatory" tinyint(1) [default: 1]
+  "notes" text [default: NULL]
+  "status" course_requirements_status_enum [default: 'pending']
+  "created_at" timestamp [not null, default: `current_timestamp()`]
+  "updated_at" timestamp [not null, default: `current_timestamp()`]
+
+  Indexes {
+    professor_id [name: "idx_professor_id"]
+    book_id [name: "idx_book_id"]
+    status [name: "idx_status"]
+    (academic_year, semester) [name: "idx_academic_year_semester"]
+  }
+}
+
+Table "favorites" {
+  "id" int(11) [pk, not null, increment]
+  "user_id" int(11) [not null]
+  "book_id" int(11) [not null]
+  "created_at" timestamp [not null, default: `current_timestamp()`]
+
+  Indexes {
+    (user_id, book_id) [unique, name: "unique_user_book"]
+    user_id [name: "idx_user_id"]
+    book_id [name: "idx_book_id"]
+  }
+}
+
+Table "fine" {
+  "id" int(11) [pk, not null, increment]
+  "user_id" int(11) [default: NULL]
+  "loan_id" int(11) [default: NULL]
+  "valor" decimal(10,2) [default: NULL]
+  "pago" tinyint(1) [default: 0]
+  "data_emitido" datetime [default: `current_timestamp()`]
+  "data_pago" datetime [default: NULL]
+
+  Indexes {
+    user_id [name: "user_id"]
+    loan_id [name: "loan_id"]
+  }
+}
+
+Table "loan" {
+  "id" int(11) [pk, not null, increment]
+  "user_id" int(11) [default: NULL]
+  "copy_id" int(11) [default: NULL]
+  "data_inicio" datetime [default: `current_timestamp()`]
+  "data_fim_prevista" datetime [default: NULL]
+  "data_devolucao" datetime [default: NULL]
+  "estado" loan_estado_enum [default: NULL]
+  "multa_aplicada" decimal(10,2) [default: 0.00]
+
+  Indexes {
+    user_id [name: "user_id"]
+    copy_id [name: "copy_id"]
+  }
+}
+
+Table "password_reset_attempts" {
+  "id" int(11) [pk, not null, increment]
+  "ip_address" varchar(45) [not null]
+  "email" varchar(255) [not null]
+  "attempt_count" int(11) [default: 1]
+  "blocked_until" datetime [default: NULL]
+  "created_at" timestamp [not null, default: `current_timestamp()`]
+  "updated_at" timestamp [not null, default: `current_timestamp()`]
+
+  Indexes {
+    (ip_address, email) [unique, name: "idx_ip_email"]
+    blocked_until [name: "idx_blocked_until"]
+  }
+}
+
+Table "password_reset_tokens" {
+  "id" int(11) [pk, not null, increment]
+  "user_id" int(11) [not null]
+  "token_hash" varchar(255) [not null]
+  "expires_at" datetime [not null]
+  "attempts" int(11) [default: 0]
+  "is_used" tinyint(1) [default: 0]
+  "created_at" timestamp [not null, default: `current_timestamp()`]
+
+  Indexes {
+    token_hash [name: "idx_token_hash"]
+    user_id [name: "idx_user_id"]
+    expires_at [name: "idx_expires_at"]
+  }
+}
+
+Table "reservation" {
+  "id" int(11) [pk, not null, increment]
+  "user_id" int(11) [default: NULL]
+  "book_id" int(11) [default: NULL]
+  "data_reserva" datetime [default: `current_timestamp()`]
+  "estado" reservation_estado_enum [default: NULL]
+  "notified_at" datetime [default: NULL]
+
+  Indexes {
+    user_id [name: "user_id"]
+    book_id [name: "book_id"]
+  }
+}
+
+Table "users" {
+  "id" int(11) [pk, not null, increment]
+  "nome" varchar(255) [default: NULL]
+  "email" varchar(255) [default: NULL]
+  "password_hash" varchar(255) [default: NULL]
+  "role" users_role_enum [default: NULL]
+  "numero_interno" varchar(50) [default: NULL]
+  "estado" users_estado_enum [default: 'activo']
+  "created_at" timestamp [not null, default: `current_timestamp()`]
+  "updated_at" timestamp [not null, default: `current_timestamp()`]
+  "phonenumber" int(11) [default: NULL]
+  "profile_img" longtext [default: NULL]
+
+  Indexes {
+    email [unique, name: "email"]
+    numero_interno [name: "idx_numero_interno"]
+  }
+}
+
+Ref "book_author_ibfk_1":"books"."id" < "book_author"."book_id" [delete: cascade]
+Ref "book_author_ibfk_2":"authors"."id" < "book_author"."author_id" [delete: cascade]
+
+Ref "book_category_ibfk_1":"books"."id" < "book_category"."book_id" [delete: cascade]
+Ref "book_category_ibfk_2":"category"."id" < "book_category"."category_id" [delete: cascade]
+
+Ref "category_ibfk_1":"category"."id" < "category"."parent_id"
+
+Ref "copy_ibfk_1":"books"."id" < "copy"."book_id" [delete: cascade]
+
+Ref "course_requirements_ibfk_1":"users"."id" < "course_requirements"."professor_id" [delete: cascade]
+Ref "course_requirements_ibfk_2":"books"."id" < "course_requirements"."book_id" [delete: cascade]
+
+Ref "favorites_ibfk_1":"users"."id" < "favorites"."user_id" [delete: cascade]
+Ref "favorites_ibfk_2":"books"."id" < "favorites"."book_id" [delete: cascade]
+
+Ref "fine_ibfk_1":"users"."id" < "fine"."user_id"
+Ref "fine_ibfk_2":"loan"."id" < "fine"."loan_id"
+
+Ref "loan_ibfk_1":"users"."id" < "loan"."user_id"
+Ref "loan_ibfk_2":"copy"."id" < "loan"."copy_id"
+
+Ref "password_reset_tokens_ibfk_1":"users"."id" < "password_reset_tokens"."user_id" [delete: cascade]
+
+Ref "reservation_ibfk_1":"users"."id" < "reservation"."user_id"
+Ref "reservation_ibfk_2":"books"."id" < "reservation"."book_id"
