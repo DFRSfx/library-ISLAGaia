@@ -121,13 +121,22 @@ export const Layout: React.FC<LayoutProps> = ({
    * @remarks
    * - Updates search query state
    * - Auto-navigates to home/catalog page when search is performed
+   * - Includes search query in URL as query parameter for proper filtering
    * - Only navigates if query is non-empty and user is on a different page
    */
   const handleSearchQueryChange = (query: string) => {
     setSearchQuery(query);
-    // If there's a search query and we're not on catalog, navigate to catalog
-    if (query.trim() && location.pathname !== '/') {
-      navigate('/');
+    // If there's a search query, navigate to catalog with query parameter
+    if (query.trim()) {
+      if (location.pathname !== '/') {
+        navigate(`/?q=${encodeURIComponent(query)}`);
+      } else {
+        // Already on catalog page, just update the URL
+        navigate(`/?q=${encodeURIComponent(query)}`, { replace: true });
+      }
+    } else if (location.pathname === '/') {
+      // Clear the query parameter if search is empty and on catalog
+      navigate('/', { replace: true });
     }
   };
 

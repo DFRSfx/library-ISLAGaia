@@ -22,15 +22,6 @@ interface PerfilContext {
 export const PerfilPage: React.FC = () => {
   const { user, setUser, announce } = useOutletContext<PerfilContext>();
   const navigate = useNavigate();
-
-  // Redirect to home if not logged in
-  if (!user) {
-    return <Navigate to="/" replace />;
-  }
-
-  const handleNavigateToHelp = () => {
-    navigate(ROUTES.AJUDA);
-  };
   const { t } = useLanguage();
   const { favorites, removeFavorite } = useFavorites();
   const toast = useToast();
@@ -58,6 +49,10 @@ export const PerfilPage: React.FC = () => {
 
   const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
+  const handleNavigateToHelp = () => {
+    navigate(ROUTES.AJUDA);
+  };
+
   const handleLogin = () => {
     setUser({ name: 'Maria Silva', type: t('accountType.student') });
     announce(t('message.loginSuccess'));
@@ -78,6 +73,11 @@ export const PerfilPage: React.FC = () => {
       fetchUserData();
     }
   }, [user]);
+
+  // Redirect to home if not logged in (AFTER all hooks are called)
+  if (!user) {
+    return <Navigate to="/" replace />;
+  }
 
   const fetchUserData = async () => {
     setIsLoadingData(true);

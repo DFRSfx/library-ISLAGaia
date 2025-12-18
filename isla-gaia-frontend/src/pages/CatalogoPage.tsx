@@ -142,8 +142,21 @@ export const CatalogoPage: React.FC = () => {
     navigate(`/livro/${bookId}`);
   };
 
-  // Filter results based on selected filters
+  // Filter results based on selected filters and search query
   const filteredResults = searchResults.filter((item) => {
+    // Search query filter - search in title, authors, area, and summary
+    if (searchQuery.trim()) {
+      const query = searchQuery.toLowerCase();
+      const matchesTitle = item.titulo.toLowerCase().includes(query);
+      const matchesAuthors = item.autores.some(author => author.toLowerCase().includes(query));
+      const matchesArea = item.area.toLowerCase().includes(query);
+      const matchesSummary = item.resumo?.toLowerCase().includes(query) || false;
+
+      if (!matchesTitle && !matchesAuthors && !matchesArea && !matchesSummary) {
+        return false;
+      }
+    }
+
     // Area filter
     if (selectedFilters.area && item.area !== selectedFilters.area) {
       return false;

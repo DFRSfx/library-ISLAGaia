@@ -374,7 +374,14 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
       <div className="flex flex-col space-y-4 mb-6">
         <div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-dark-text">
-            {query ? `${t('results.found').split(' ')[0]} ${query}` : t('results.generalCatalog')}
+            {query ? (
+              <>
+                {t('results.searchResultsFor')}{' '}
+                <span className="text-isla-primary dark:text-isla-accent">"{query}"</span>
+              </>
+            ) : (
+              t('results.generalCatalog')
+            )}
           </h1>
           <p className="text-sm text-gray-600 dark:text-dark-text-secondary mt-1">
             {results.length} {results.length === 1 ? t('results.resourceFound') : t('results.resourcesFound')}
