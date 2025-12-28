@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Mail, Phone, MapPin, Facebook, Instagram, Linkedin, Building2, GraduationCap, Award } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -10,6 +10,14 @@ function getDate() {
 }
 export const Footer: React.FC = () => {
   const { t } = useLanguage();
+  const [publicSettings, setPublicSettings] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    fetch('/api/settings/public')
+      .then(res => res.json())
+      .then(data => setPublicSettings(data))
+      .catch(err => console.error('Failed to load public settings:', err));
+  }, []);
 
   return (
     <footer className="footer bg-gradient-to-br from-isla-primary to-isla-secondary dark:from-isla-secondary dark:via-[#3d1520] dark:to-isla-secondary text-white mt-16" role="contentinfo">
@@ -29,18 +37,18 @@ export const Footer: React.FC = () => {
             <div className="space-y-2.5 text-sm">
               <div className="flex items-start justify-center sm:justify-start">
                 <MapPin size={16} className="mr-2 mt-0.5 flex-shrink-0 text-isla-accent" aria-hidden="true" />
-                <span className="text-white/90">Vila Nova de Gaia, Portugal</span>
+                <span className="text-white/90">{publicSettings.contact_address || publicSettings.contact_city || 'Vila Nova de Gaia, Portugal'}</span>
               </div>
               <div className="flex items-center justify-center sm:justify-start">
                 <Phone size={16} className="mr-2 flex-shrink-0 text-isla-accent" aria-hidden="true" />
-                <a href="tel:+351223772980" className="hover:text-isla-accent transition-colors text-white/90">
-                  +351 22 377 29 80
+                <a href={`tel:${(publicSettings.contact_phone || '').replace(/\s/g, '')}`} className="hover:text-isla-accent transition-colors text-white/90">
+                  {publicSettings.contact_phone || '+351 22 377 29 80'}
                 </a>
               </div>
               <div className="flex items-center justify-center sm:justify-start">
                 <Mail size={16} className="mr-2 flex-shrink-0 text-isla-accent" aria-hidden="true" />
-                <a href="mailto:info@islagaia.pt" className="hover:text-isla-accent transition-colors break-all text-white/90">
-                  info@islagaia.pt
+                <a href={`mailto:${publicSettings.contact_email || 'info@islagaia.pt'}`} className="hover:text-isla-accent transition-colors break-all text-white/90">
+                  {publicSettings.contact_email || 'info@islagaia.pt'}
                 </a>
               </div>
             </div>
@@ -148,27 +156,39 @@ export const Footer: React.FC = () => {
             <div>
               <h4 className="font-semibold mb-3 text-sm uppercase tracking-wide">{t('footer.followUs')}</h4>
               <div className="flex space-x-3 justify-center sm:justify-start">
-                <a
-                  href="https://www.facebook.com/GaiaISLA"
-                  className="text-white/90 hover:text-isla-accent hover:scale-110 transition-all p-2 rounded-lg hover:bg-white/10"
-                  aria-label="Facebook do ISLA Gaia"
-                >
-                  <Facebook size={22} />
-                </a>
-                <a
-                  href="https://www.instagram.com/islagaia_ipgt/"
-                  className="text-white/90 hover:text-isla-accent hover:scale-110 transition-all p-2 rounded-lg hover:bg-white/10"
-                  aria-label="Instagram do ISLA Gaia"
-                >
-                  <Instagram size={22} />
-                </a>
-                <a
-                  href="https://www.linkedin.com/school/islagaia"
-                  className="text-white/90 hover:text-isla-accent hover:scale-110 transition-all p-2 rounded-lg hover:bg-white/10"
-                  aria-label="LinkedIn do ISLA Gaia"
-                >
-                  <Linkedin size={22} />
-                </a>
+                {publicSettings.social_facebook && (
+                  <a
+                    href={publicSettings.social_facebook}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-white/90 hover:text-isla-accent hover:scale-110 transition-all p-2 rounded-lg hover:bg-white/10"
+                    aria-label="Facebook do ISLA Gaia"
+                  >
+                    <Facebook size={22} />
+                  </a>
+                )}
+                {publicSettings.social_instagram && (
+                  <a
+                    href={publicSettings.social_instagram}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-white/90 hover:text-isla-accent hover:scale-110 transition-all p-2 rounded-lg hover:bg-white/10"
+                    aria-label="Instagram do ISLA Gaia"
+                  >
+                    <Instagram size={22} />
+                  </a>
+                )}
+                {publicSettings.social_linkedin && (
+                  <a
+                    href={publicSettings.social_linkedin}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-white/90 hover:text-isla-accent hover:scale-110 transition-all p-2 rounded-lg hover:bg-white/10"
+                    aria-label="LinkedIn do ISLA Gaia"
+                  >
+                    <Linkedin size={22} />
+                  </a>
+                )}
               </div>
             </div>
           </div>

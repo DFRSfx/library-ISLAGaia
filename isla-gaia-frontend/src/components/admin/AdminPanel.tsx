@@ -27,6 +27,7 @@ import { AddUserModal } from './AddUserModal';
 import { EditUserModal } from './EditUserModal';
 import { AddLoanModal } from './AddLoanModal';
 import { ReservationQueueModal } from './ReservationQueueModal';
+import { GlobalSettingsTab } from './GlobalSettingsTab';
 import toast from 'react-hot-toast';
 
 interface AdminPanelProps {
@@ -942,7 +943,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
         { id: 'books', label: t('adminPanel.books') || 'Livros', icon: Book },
         { id: 'loans', label: t('adminPanel.loans'), icon: BookOpen },
         { id: 'reservations', label: t('adminPanel.reservations') || 'Reservas', icon: Clock },
-        { id: 'logs', label: t('adminPanel.auditLogs') || 'Logs de Auditoria', icon: FileText }
+        { id: 'logs', label: t('adminPanel.auditLogs') || 'Logs de Auditoria', icon: FileText },
+        { id: 'settings', label: 'Configurações', icon: Settings }
     ];
 
     return (
@@ -2245,6 +2247,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                             </div>
                         </div>
                     )}
+                </div>
+            )}
+
+            {/* Global Settings Tab */}
+            {activeTab === 'settings' && (
+                <div className="space-y-6">
+                    <GlobalSettingsTab user={user} announce={announce} />
                 </div>
             )}
 

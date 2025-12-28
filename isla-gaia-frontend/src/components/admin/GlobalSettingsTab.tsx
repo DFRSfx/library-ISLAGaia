@@ -53,13 +53,21 @@ export const GlobalSettingsTab: React.FC<GlobalSettingsTabProps> = ({ user, anno
     const [loading, setLoading] = useState(true);
     const [savingKeys, setSavingKeys] = useState<Set<string>>(new Set());
 
+    const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
+
+    const getAuthHeaders = () => {
+        const token = localStorage.getItem('authToken');
+        return {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+        };
+    };
+
     // Fetch settings from admin endpoint
     const fetchSettings = async () => {
         try {
-            const response = await fetch('/api/settings/admin/settings', {
-                headers: {
-                    'Authorization': `Bearer ${localStorage.getItem('token')}`
-                }
+            const response = await fetch(`${API_BASE_URL}/settings/admin/settings`, {
+                headers: getAuthHeaders()
             });
 
             if (!response.ok) {
@@ -71,7 +79,7 @@ export const GlobalSettingsTab: React.FC<GlobalSettingsTabProps> = ({ user, anno
             setEditedValues({});
         } catch (error) {
             console.error('Error fetching settings:', error);
-            toast.error(t('adminPanel.errorLoadingSettings') || 'Erro ao carregar configurações');
+            toast.error(t('adminPanel.errorLoadingSettings'));
         } finally {
             setLoading(false);
         }
@@ -92,12 +100,9 @@ export const GlobalSettingsTab: React.FC<GlobalSettingsTabProps> = ({ user, anno
         setSavingKeys(prev => new Set(prev).add(key));
 
         try {
-            const response = await fetch(`/api/settings/admin/settings/${key}`, {
+            const response = await fetch(`${API_BASE_URL}/settings/admin/settings/${key}`, {
                 method: 'PUT',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${localStorage.getItem('token')}`
-                },
+                headers: getAuthHeaders(),
                 body: JSON.stringify({
                     value: edited.value,
                     updated_at: setting.updated_at
@@ -106,7 +111,7 @@ export const GlobalSettingsTab: React.FC<GlobalSettingsTabProps> = ({ user, anno
 
             if (response.status === 409) {
                 // Conflict: another admin changed this setting
-                toast.error(t('adminPanel.settingConflict') || 'Esta configuração foi alterada por outro administrador. Recarregando...');
+                toast.error(t('adminPanel.settingConflict'));
                 await fetchSettings();
                 return;
             }
@@ -132,11 +137,11 @@ export const GlobalSettingsTab: React.FC<GlobalSettingsTabProps> = ({ user, anno
                 return newValues;
             });
 
-            toast.success(t('adminPanel.settingSavedSuccess') || 'Configuração atualizada com sucesso!');
+            toast.success(t('adminPanel.settingSavedSuccess'));
             announce(`Configuração ${key} atualizada`);
         } catch (error: any) {
             console.error('Error saving setting:', error);
-            toast.error(error.message || t('adminPanel.errorSavingSetting') || 'Erro ao atualizar configuração');
+            toast.error(error.message || t('adminPanel.errorSavingSetting'));
         } finally {
             setSavingKeys(prev => {
                 const newSet = new Set(prev);
@@ -217,7 +222,7 @@ export const GlobalSettingsTab: React.FC<GlobalSettingsTabProps> = ({ user, anno
                     <RotateCcw className="h-8 w-8 text-isla-primary" />
                 </div>
                 <span className="ml-3 text-gray-600 dark:text-dark-text-secondary">
-                    {t('adminPanel.loading') || 'Carregando...'}
+                    {t('adminPanel.loading')}
                 </span>
             </div>
         );
@@ -230,7 +235,7 @@ export const GlobalSettingsTab: React.FC<GlobalSettingsTabProps> = ({ user, anno
                 <AlertCircle className="h-5 w-5 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5" />
                 <div>
                     <p className="text-sm font-medium text-blue-900 dark:text-blue-300">
-                        {t('adminPanel.settingsInfo') || 'Dica: As alterações às configurações públicas serão visíveis imediatamente no website.'}
+                        {t('adminPanel.settingsInfo')}
                     </p>
                 </div>
             </div>
@@ -273,9 +278,9 @@ export const GlobalSettingsTab: React.FC<GlobalSettingsTabProps> = ({ user, anno
                                                     <label className="text-sm font-medium text-gray-900 dark:text-dark-text">
                                                         {setting.description}
                                                     </label>
-                                                    {setting.is_public && (
+                                                    {!!setting.is_public && (
                                                         <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300">
-                                                            {t('adminPanel.public') || 'Público'}
+                                                            {t('adminPanel.public')}
                                                         </span>
                                                     )}
                                                 </div>
@@ -295,7 +300,7 @@ export const GlobalSettingsTab: React.FC<GlobalSettingsTabProps> = ({ user, anno
                                                     {hasChanges && (
                                                         <div className="flex items-center space-x-1 text-sm text-isla-primary">
                                                             <AlertCircle size={14} />
-                                                            <span>{t('adminPanel.unsavedChanges') || 'Alterações não guardadas'}</span>
+                                                            <span>{t('adminPanel.unsavedChanges')}</span>
                                                         </div>
                                                     )}
                                                     {!hasChanges && (
@@ -319,12 +324,12 @@ export const GlobalSettingsTab: React.FC<GlobalSettingsTabProps> = ({ user, anno
                                                 {isSaving ? (
                                                     <>
                                                         <RotateCcw size={14} className="animate-spin" />
-                                                        <span>{t('adminPanel.saving') || 'Guardando...'}</span>
+                                                        <span>{t('adminPanel.saving')}</span>
                                                     </>
                                                 ) : (
                                                     <>
                                                         <Save size={14} />
-                                                        <span>{t('adminPanel.save') || 'Guardar'}</span>
+                                                        <span>{t('adminPanel.save')}</span>
                                                     </>
                                                 )}
                                             </button>
@@ -342,7 +347,7 @@ export const GlobalSettingsTab: React.FC<GlobalSettingsTabProps> = ({ user, anno
                 <div className="text-center py-12">
                     <AlertCircle className="mx-auto h-12 w-12 text-gray-400 dark:text-dark-text-secondary mb-4" />
                     <p className="text-gray-600 dark:text-dark-text-secondary">
-                        {t('adminPanel.noSettingsFound') || 'Nenhuma configuração encontrada'}
+                        {t('adminPanel.noSettingsFound')}
                     </p>
                 </div>
             )}
