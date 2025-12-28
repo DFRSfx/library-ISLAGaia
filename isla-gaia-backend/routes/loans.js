@@ -117,7 +117,46 @@ router.put('/:id/return', authenticateToken, requireLibrarian, [
         const reservation = await Reservation.findPendingByBookId(loan.book_id);
         if (reservation) {
             await Reservation.markAsAvailable(reservation.id);
-            // TODO: Enviar notificação ao utilizador
+
+            // Enviar notificação de email ao utilizador
+            try {
+                const emailService = require('../services/emailService');
+                const User = require('../models/User');
+                const pool = require('../config/database');
+
+                const user = await User.findById(reservation.user_id);
+
+                // Verificar se já enviou notificação nas últimas 24h (evitar duplicados)
+                const [existingNotification] = await pool.execute(
+                    `SELECT id FROM email_notification_log
+                     WHERE reservation_id = ? AND notification_type = 'reservation_available'
+                     AND sent_at > DATE_SUB(NOW(), INTERVAL 24 HOUR)`,
+                    [reservation.id]
+                );
+
+                if (existingNotification.length === 0) {
+                    // Enviar email
+                    await emailService.sendReservationAvailableEmail(
+                        user.email,
+                        user.nome,
+                        loan.titulo,
+                        user.language || 'pt'
+                    );
+
+                    // Registar no log de notificações
+                    await pool.execute(
+                        `INSERT INTO email_notification_log
+                         (reservation_id, user_id, notification_type, email, status)
+                         VALUES (?, ?, 'reservation_available', ?, 'sent')`,
+                        [reservation.id, user.id, user.email]
+                    );
+
+                    console.log(`✅ Email de reserva disponível enviado: ${user.email}`);
+                }
+            } catch (emailError) {
+                console.error('❌ Erro ao enviar email de reserva:', emailError);
+                // Não falhar a devolução se email falhar
+            }
         }
 
         res.json({
@@ -195,6 +234,63 @@ router.get('/history', authenticateToken, async (req, res) => {
         });
     } catch (error) {
         console.error('Erro ao buscar histórico:', error);
+        res.status(500).json({ error: 'Erro interno do servidor' });
+    }
+});
+
+/**
+ * Renews an active loan, extending the due date by 15 days
+ * Users can renew their own loans; librarians/admins can renew any loan
+ * Maximum 2 renewals per loan, cannot renew if overdue or if there are pending reservations
+ * @route PUT /loans/:id/renew
+ * @middleware authenticateToken - Verifies JWT token and extracts user info
+ * @param {number} req.params.id - The ID of the loan to renew
+ * @returns {200} Success response with new due date and renewal count
+ * @returns {400} Validation error or business rule violation
+ * @returns {403} Permission denied - not loan owner and not librarian/admin
+ * @returns {404} Loan not found
+ * @returns {500} Internal server error
+ */
+router.put('/:id/renew', authenticateToken, [
+    param('id').isInt()
+], async (req, res) => {
+    try {
+        const errors = validationResult(req);
+        if (!errors.isEmpty()) {
+            return res.status(400).json({ errors: errors.array() });
+        }
+
+        const loanId = req.params.id;
+        const loan = await Loan.findById(loanId);
+
+        if (!loan) {
+            return res.status(404).json({ error: 'Empréstimo não encontrado' });
+        }
+
+        // Verificar permissões (utilizador proprietário OU bibliotecário/admin)
+        const isOwner = loan.user_id === req.user.id;
+        const isLibrarian = req.user.role === 'LIBRARIAN' || req.user.role === 'ADMIN';
+
+        if (!isOwner && !isLibrarian) {
+            return res.status(403).json({ error: 'Permissão negada' });
+        }
+
+        // Executar renovação
+        const result = await Loan.renewLoan(loanId);
+
+        if (!result.success) {
+            return res.status(400).json({ error: result.error });
+        }
+
+        res.json({
+            message: 'Empréstimo renovado com sucesso',
+            newDueDate: result.newDueDate,
+            renewalCount: result.renewalCount,
+            remainingRenewals: 2 - result.renewalCount
+        });
+
+    } catch (error) {
+        console.error('Erro ao renovar empréstimo:', error);
         res.status(500).json({ error: 'Erro interno do servidor' });
     }
 });

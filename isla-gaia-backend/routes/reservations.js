@@ -24,9 +24,27 @@ router.post('/', authenticateToken, [
         }
 
         const { book_id } = req.body;
+        const user_id = req.user.id;
+
+        // VALIDAÇÃO 1: Verificar se utilizador já tem uma reserva pendente para este livro
+        const isDuplicate = await Reservation.checkDuplicateReservation(user_id, book_id);
+        if (isDuplicate) {
+            return res.status(400).json({
+                error: 'Já tem uma reserva pendente para este livro'
+            });
+        }
+
+        // VALIDAÇÃO 2: Verificar se livro tem stock disponível (não pode reservar se tem stock)
+        const { hasStock, stock } = await Reservation.checkBookAvailability(book_id);
+        if (hasStock) {
+            return res.status(400).json({
+                error: 'Este livro está disponível. Não é necessário reservar.',
+                stock: stock
+            });
+        }
 
         const reservationId = await Reservation.create({
-            user_id: req.user.id,
+            user_id,
             book_id
         });
 
@@ -36,6 +54,14 @@ router.post('/', authenticateToken, [
         });
     } catch (error) {
         console.error('Erro ao criar reserva:', error);
+
+        // Capturar erro de constraint UNIQUE (duplicação via DB)
+        if (error.code === 'ER_DUP_ENTRY') {
+            return res.status(400).json({
+                error: 'Já tem uma reserva pendente para este livro'
+            });
+        }
+
         res.status(500).json({ error: 'Erro interno do servidor' });
     }
 });

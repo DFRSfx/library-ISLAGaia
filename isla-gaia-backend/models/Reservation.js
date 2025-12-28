@@ -134,6 +134,141 @@ class Reservation {
              WHERE estado = 'disponivel' AND notified_at < DATE_SUB(NOW(), INTERVAL 48 HOUR)`
         );
     }
+
+    /**
+     * Verifica se utilizador já tem uma reserva pendente para o livro
+     * @param {number} userId
+     * @param {number} bookId
+     * @returns {Promise<boolean>} true se existe reserva pendente duplicada
+     */
+    static async checkDuplicateReservation(userId, bookId) {
+        const [rows] = await pool.execute(
+            `SELECT id FROM reservation
+             WHERE user_id = ? AND book_id = ? AND estado = 'pendente'`,
+            [userId, bookId]
+        );
+        return rows.length > 0;
+    }
+
+    /**
+     * Verifica disponibilidade de stock do livro
+     * @param {number} bookId
+     * @returns {Promise<Object>} {hasStock: boolean, stock: number}
+     */
+    static async checkBookAvailability(bookId) {
+        const [rows] = await pool.execute(
+            `SELECT stock FROM books WHERE id = ?`,
+            [bookId]
+        );
+        if (rows.length === 0) {
+            return { hasStock: false, stock: 0 };
+        }
+        return { hasStock: rows[0].stock > 0, stock: rows[0].stock };
+    }
+
+    /**
+     * Lista todas as reservas com paginação e filtros (para admin)
+     * @param {Object} filters - {estado, bookId, limit, offset}
+     * @returns {Promise<Array>} Array de reservas com detalhes
+     */
+    static async getAllReservations(filters = {}) {
+        const { estado, bookId, limit = 50, offset = 0 } = filters;
+
+        let query = `
+            SELECT r.*, u.nome as user_nome, u.email, u.numero_interno,
+                   b.titulo, b.stock,
+                   (SELECT COUNT(*) FROM reservation r2
+                    WHERE r2.book_id = r.book_id AND r2.estado = 'pendente'
+                    AND r2.data_reserva < r.data_reserva) as position
+            FROM reservation r
+            INNER JOIN users u ON r.user_id = u.id
+            INNER JOIN books b ON r.book_id = b.id
+            WHERE 1=1`;
+
+        const params = [];
+        if (estado) {
+            query += ` AND r.estado = ?`;
+            params.push(estado);
+        }
+        if (bookId) {
+            query += ` AND r.book_id = ?`;
+            params.push(bookId);
+        }
+
+        query += ` ORDER BY r.data_reserva ASC LIMIT ? OFFSET ?`;
+        params.push(limit, offset);
+
+        const [rows] = await pool.execute(query, params);
+        return rows;
+    }
+
+    /**
+     * Retorna a fila de espera de um livro específico
+     * @param {number} bookId
+     * @returns {Promise<Array>} Array ordenado de reservas pendentes
+     */
+    static async getQueueByBook(bookId) {
+        const [rows] = await pool.execute(
+            `SELECT r.*, u.nome as user_nome, u.email, u.numero_interno,
+                    (SELECT COUNT(*) + 1 FROM reservation r2
+                     WHERE r2.book_id = r.book_id AND r2.estado = 'pendente'
+                     AND r2.data_reserva < r.data_reserva) as position
+             FROM reservation r
+             INNER JOIN users u ON r.user_id = u.id
+             WHERE r.book_id = ? AND r.estado = 'pendente'
+             ORDER BY r.data_reserva ASC`,
+            [bookId]
+        );
+        return rows;
+    }
+
+    /**
+     * Reordena a fila de espera de um livro (altera ordem de reservas)
+     * @param {number} bookId
+     * @param {Array} newOrder - Array com {reservationId, newPosition}
+     * @returns {Promise<void>}
+     */
+    static async reorderQueue(bookId, newOrder) {
+        const connection = await pool.getConnection();
+        try {
+            await connection.beginTransaction();
+
+            const reservationIds = newOrder.map(item => item.reservationId);
+            const placeholders = reservationIds.map(() => '?').join(',');
+
+            // Validar que todas as reservas pertencem a este livro
+            const [existing] = await connection.execute(
+                `SELECT id FROM reservation
+                 WHERE id IN (${placeholders}) AND book_id = ? AND estado = 'pendente'`,
+                [...reservationIds, bookId]
+            );
+
+            if (existing.length !== reservationIds.length) {
+                await connection.rollback();
+                throw new Error('Invalid reservation IDs for this book');
+            }
+
+            // Reordenar utilizando timestamps (data_reserva)
+            // Base: 2000-01-01 00:00:00, cada posição adiciona N segundos
+            const baseDate = new Date('2000-01-01T00:00:00Z');
+            for (const item of newOrder) {
+                const newDate = new Date(baseDate);
+                newDate.setSeconds(newDate.getSeconds() + item.newPosition * 60); // +1min por posição
+
+                await connection.execute(
+                    `UPDATE reservation SET data_reserva = ? WHERE id = ?`,
+                    [newDate, item.reservationId]
+                );
+            }
+
+            await connection.commit();
+        } catch (error) {
+            await connection.rollback();
+            throw error;
+        } finally {
+            connection.release();
+        }
+    }
 }
 
 module.exports = Reservation;

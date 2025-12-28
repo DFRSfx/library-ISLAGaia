@@ -820,6 +820,129 @@ Este é um email automático, por favor não responda.
             return { success: false, error: error.message };
         }
     }
+
+    /**
+     * Envia email notificando que uma reserva está disponível para levantamento
+     * @param {string} email - Email do utilizador
+     * @param {string} userName - Nome do utilizador
+     * @param {string} bookTitle - Título do livro reservado
+     * @param {string} language - Idioma (pt, en, es, fr)
+     * @returns {Promise<Object>} {success, messageId/error}
+     */
+    async sendReservationAvailableEmail(email, userName, bookTitle, language = 'pt') {
+        const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
+
+        // Traduções em 4 idiomas
+        const translations = {
+            pt: {
+                subject: 'Reserva Disponível - Biblioteca ISLA Gaia',
+                title: 'Livro Disponível!',
+                greeting: `Olá ${userName}`,
+                message: 'O livro que reservou está agora disponível para levantamento:',
+                book: bookTitle,
+                action: 'Tem 48 horas para levantar o livro na biblioteca. Após este prazo, a reserva será cancelada e o livro passará para o próximo da fila.',
+                cta: 'Ver Reservas',
+                footer: 'Biblioteca ISLA Gaia'
+            },
+            en: {
+                subject: 'Reservation Available - ISLA Gaia Library',
+                title: 'Book Available!',
+                greeting: `Hello ${userName}`,
+                message: 'The book you reserved is now available for pickup:',
+                book: bookTitle,
+                action: 'You have 48 hours to pick up the book at the library. After this period, the reservation will be cancelled and the book will be offered to the next person on the waitlist.',
+                cta: 'View Reservations',
+                footer: 'ISLA Gaia Library'
+            },
+            es: {
+                subject: 'Reserva Disponible - Biblioteca ISLA Gaia',
+                title: '¡Libro Disponible!',
+                greeting: `Hola ${userName}`,
+                message: 'El libro que reservaste ahora está disponible para recogida:',
+                book: bookTitle,
+                action: 'Tienes 48 horas para recoger el libro en la biblioteca. Después de este período, la reserva será cancelada y el libro pasará al siguiente de la lista de espera.',
+                cta: 'Ver Reservas',
+                footer: 'Biblioteca ISLA Gaia'
+            },
+            fr: {
+                subject: 'Réservation Disponible - Bibliothèque ISLA Gaia',
+                title: 'Livre Disponible!',
+                greeting: `Bonjour ${userName}`,
+                message: 'Le livre que vous avez réservé est maintenant disponible pour le retrait:',
+                book: bookTitle,
+                action: 'Vous avez 48 heures pour récupérer le livre à la bibliothèque. Après cette période, la réservation sera annulée et le livre passera à la personne suivante sur la liste d\'attente.',
+                cta: 'Voir Réservations',
+                footer: 'Bibliothèque ISLA Gaia'
+            }
+        };
+
+        const t = translations[language] || translations.pt;
+
+        const mailOptions = {
+            from: `"${process.env.EMAIL_FROM_NAME || 'ISLA Gaia Library'}" <${process.env.EMAIL_USER}>`,
+            to: email,
+            subject: t.subject,
+            html: `
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <meta charset="UTF-8">
+                    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                </head>
+                <body style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f9fafb;">
+                    <!-- Header com Gradient -->
+                    <div style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); padding: 40px 20px; border-radius: 10px 10px 0 0; text-align: center;">
+                        <h1 style="color: white; margin: 0; font-size: 32px; font-weight: bold;">${t.title}</h1>
+                        <p style="color: #d1fae5; margin: 10px 0 0 0; font-size: 16px;">Boa notícia!</p>
+                    </div>
+
+                    <!-- Conteúdo Principal -->
+                    <div style="background: white; padding: 40px 20px; border-radius: 0 0 10px 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+                        <p style="font-size: 16px; color: #374151; margin: 0 0 20px 0;">${t.greeting},</p>
+
+                        <p style="font-size: 16px; color: #374151; line-height: 1.6; margin: 0 0 20px 0;">${t.message}</p>
+
+                        <!-- Card do Livro -->
+                        <div style="background: #ecfdf5; border-left: 4px solid #10b981; padding: 20px; border-radius: 5px; margin: 20px 0;">
+                            <p style="color: #047857; font-size: 18px; font-weight: bold; margin: 0;">${t.book}</p>
+                        </div>
+
+                        <!-- Alerta de Prazo -->
+                        <div style="background: #fef3c7; border-left: 4px solid #f59e0b; padding: 15px; border-radius: 5px; margin: 20px 0;">
+                            <p style="color: #92400e; font-size: 14px; margin: 0;">⚠️ ${t.action}</p>
+                        </div>
+
+                        <!-- Botão de CTA -->
+                        <div style="text-align: center; margin: 30px 0;">
+                            <a href="${frontendUrl}/perfil" style="display: inline-block; background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; font-weight: bold; font-size: 16px;">
+                                ${t.cta}
+                            </a>
+                        </div>
+
+                        <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 30px 0;">
+
+                        <!-- Rodapé -->
+                        <p style="color: #6b7280; font-size: 12px; margin: 0; text-align: center;">
+                            ${t.footer}<br>
+                            © ${new Date().getFullYear()} ISLA Gaia - Biblioteca Digital<br>
+                            Este é um email automático, por favor não responda.
+                        </p>
+                    </div>
+                </body>
+                </html>
+            `,
+            text: `${t.greeting},\n\n${t.message}\n${t.book}\n\n${t.action}\n\nVer reservas: ${frontendUrl}/perfil\n\n${t.footer}`
+        };
+
+        try {
+            const info = await this.transporter.sendMail(mailOptions);
+            console.log('✅ Email de reserva disponível enviado:', info.messageId);
+            return { success: true, messageId: info.messageId };
+        } catch (error) {
+            console.error('❌ Erro ao enviar email de reserva:', error.message);
+            return { success: false, error: error.message };
+        }
+    }
 }
 
 module.exports = new EmailService();

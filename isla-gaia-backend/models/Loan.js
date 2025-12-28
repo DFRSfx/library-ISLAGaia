@@ -175,6 +175,95 @@ class Loan {
         );
         return rows[0].count;
     }
+
+    /**
+     * Renova um empréstimo, estendendo o prazo em 15 dias
+     * Aplicam-se validações: não pode estar atrasado, máximo 2 renovações, sem reservas pendentes
+     * @param {number} loanId - ID do empréstimo a renovar
+     * @returns {Promise<Object>} {success, error, newDueDate, renewalCount}
+     */
+    static async renewLoan(loanId) {
+        const connection = await pool.getConnection();
+        try {
+            await connection.beginTransaction();
+
+            // 1. Buscar empréstimo com informações do livro
+            const [loans] = await connection.execute(
+                `SELECT l.*, c.book_id FROM loan l
+                 INNER JOIN copy c ON l.copy_id = c.id
+                 WHERE l.id = ?`,
+                [loanId]
+            );
+
+            if (loans.length === 0) {
+                await connection.rollback();
+                return { success: false, error: 'Empréstimo não encontrado' };
+            }
+
+            const loan = loans[0];
+
+            // 2. VALIDAÇÃO 1: Estado deve ser 'activo' (não atrasado, não devolvido)
+            if (loan.estado !== 'activo') {
+                await connection.rollback();
+                return {
+                    success: false,
+                    error: loan.estado === 'atrasado'
+                        ? 'Não é possível renovar empréstimos em atraso'
+                        : 'Empréstimo já foi devolvido'
+                };
+            }
+
+            // 3. VALIDAÇÃO 2: Limite de renovações (máximo 2)
+            if (loan.numero_renovacoes >= 2) {
+                await connection.rollback();
+                return { success: false, error: 'Limite de renovações atingido (máximo 2)' };
+            }
+
+            // 4. VALIDAÇÃO 3: Verificar se existem reservas pendentes para este livro
+            const [reservations] = await connection.execute(
+                `SELECT COUNT(*) as count FROM reservation
+                 WHERE book_id = ? AND estado = 'pendente'`,
+                [loan.book_id]
+            );
+
+            if (reservations[0].count > 0) {
+                await connection.rollback();
+                return {
+                    success: false,
+                    error: 'Não é possível renovar. Existem reservas pendentes para este livro.'
+                };
+            }
+
+            // 5. Calcular nova data (+15 dias a partir da data prevista atual)
+            const currentDueDate = new Date(loan.data_fim_prevista);
+            const newDueDate = new Date(currentDueDate);
+            newDueDate.setDate(newDueDate.getDate() + 15);
+
+            // 6. Atualizar empréstimo com nova data e contador de renovações
+            await connection.execute(
+                `UPDATE loan
+                 SET data_fim_prevista = ?,
+                     numero_renovacoes = numero_renovacoes + 1,
+                     data_ultima_renovacao = NOW()
+                 WHERE id = ?`,
+                [newDueDate, loanId]
+            );
+
+            await connection.commit();
+
+            return {
+                success: true,
+                newDueDate: newDueDate,
+                renewalCount: loan.numero_renovacoes + 1
+            };
+
+        } catch (error) {
+            await connection.rollback();
+            throw error;
+        } finally {
+            connection.release();
+        }
+    }
 }
 
 module.exports = Loan;

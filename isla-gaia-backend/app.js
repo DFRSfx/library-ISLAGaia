@@ -76,7 +76,7 @@ app.use(compression());
  */
 const allowedOrigins = [
     'http://localhost:5173',
-    'http://localhost:3000',
+    'http://localhost:3008',
     'https://biblioteca-islagaia.pt',
     'http://biblioteca-islagaia.pt',
     'https://www.biblioteca-islagaia.pt',
@@ -275,26 +275,65 @@ app.use((error, req, res, next) => {
 });
 
 /**
+ * Helper function to schedule daily tasks at specific times
+ * Ensures tasks run at consistent times rather than every N hours
+ * @param {number} hour - Hour of day (0-23)
+ * @param {number} minute - Minute of hour (0-59)
+ * @param {Function} task - Async function to execute
+ * @param {string} taskName - Description for logging
+ */
+const scheduleDailyTask = (hour, minute, task, taskName) => {
+    const now = new Date();
+    const scheduled = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour, minute, 0);
+
+    if (now > scheduled) {
+        scheduled.setDate(scheduled.getDate() + 1);
+    }
+
+    const timeUntilFirst = scheduled.getTime() - now.getTime();
+
+    setTimeout(() => {
+        console.log(`🚀 Executando: ${taskName}`);
+        task();
+
+        // Schedule daily execution
+        setInterval(() => {
+            console.log(`🔄 Executando: ${taskName}`);
+            task();
+        }, 24 * 60 * 60 * 1000);
+    }, timeUntilFirst);
+
+    console.log(`📅 ${taskName} agendado para ${scheduled.toLocaleString('pt-PT')}`);
+};
+
+/**
  * Scheduled task: Process overdue loans and generate fines
- * Runs daily (every 24 hours) to check for overdue loans
+ * Runs daily at 3:00 AM to check for overdue loans
  * Creates fine records for users with books returned after due date
- * 
+ *
  * @see {@link FineService.processOverdueLoans}
  */
-setInterval(() => {
-    FineService.processOverdueLoans();
-}, 24 * 60 * 60 * 1000); // Executar diariamente
+scheduleDailyTask(3, 0, () => FineService.processOverdueLoans(), 'Processamento de Multas');
 
 /**
  * Scheduled task: Send due date reminder notifications
- * Runs twice daily (every 12 hours) to notify users of upcoming due dates
+ * Runs daily at 9:00 AM to notify users of upcoming due dates (48h + 24h reminders)
  * Helps users avoid late returns and fines
- * 
+ *
  * @see {@link FineService.sendDueReminders}
  */
-setInterval(() => {
-    FineService.sendDueReminders();
-}, 12 * 60 * 60 * 1000); // Executar de 12 em 12 horas
+scheduleDailyTask(9, 0, () => FineService.sendDueReminders(), 'Lembretes de Devolução (48h + 24h)');
+
+/**
+ * Scheduled task: Expire old reservations
+ * Runs daily at 4:00 AM to expire reservations not picked up within 48 hours
+ * Cleans up the reservation queue for better user experience
+ */
+scheduleDailyTask(4, 0, async () => {
+    const Reservation = require('./models/Reservation');
+    await Reservation.expireOldReservations();
+    console.log('✅ Reservas antigas expiradas');
+}, 'Expiração de Reservas');
 
 /**
  * Exported Express application

@@ -214,37 +214,144 @@ class FineService {
     static async sendDueReminders() {
         try {
             const pool = require('../config/database');
+            const transporter = require('./emailService').transporter;
 
-            const [loans] = await pool.execute(
-                `SELECT l.*, u.nome as user_nome, u.email, b.titulo
+            // ============ LEMBRETE 48H ============
+            const [loans48h] = await pool.execute(
+                `SELECT l.id, l.data_fim_prevista, l.user_id,
+                        u.nome as user_nome, u.email, b.titulo
                  FROM loan l
                  INNER JOIN users u ON l.user_id = u.id
                  INNER JOIN copy c ON l.copy_id = c.id
                  INNER JOIN books b ON c.book_id = b.id
                  WHERE l.estado = 'activo'
-                 AND l.data_fim_prevista BETWEEN NOW() AND DATE_ADD(NOW(), INTERVAL 48 HOUR)`
+                 AND l.data_fim_prevista BETWEEN DATE_ADD(NOW(), INTERVAL 47 HOUR)
+                                             AND DATE_ADD(NOW(), INTERVAL 49 HOUR)`
             );
 
-            for (const loan of loans) {
-                const mailOptions = {
-                    from: process.env.EMAIL_FROM,
-                    to: loan.email,
-                    subject: 'Lembrete de devolução - Biblioteca Universitária',
-                    html: `
-                        <h2>Lembrete de devolução</h2>
-                        <p>Olá ${loan.user_nome},</p>
-                        <p>Este é um lembrete de que o empréstimo do livro "<strong>${loan.titulo}</strong>" deve ser devolvido em breve.</p>
-                        <p>Data de devolução: ${new Date(loan.data_fim_prevista).toLocaleDateString('pt-PT')}</p>
-                        <br>
-                        <p>Atenciosamente,<br>Biblioteca Universitária</p>
-                    `
-                };
+            console.log(`📧 Encontrados ${loans48h.length} empréstimos para lembrete 48h`);
 
-                await transporter.sendMail(mailOptions);
-                console.log(`Lembrete enviado para ${loan.email}`);
+            for (const loan of loans48h) {
+                // Verificar se já enviou este aviso (evitar duplicados)
+                const [existingNotification] = await pool.execute(
+                    `SELECT id FROM email_notification_log
+                     WHERE loan_id = ? AND notification_type = '48h_reminder'`,
+                    [loan.id]
+                );
+
+                if (existingNotification.length === 0) {
+                    const mailOptions = {
+                        from: process.env.EMAIL_FROM_NAME ? `"${process.env.EMAIL_FROM_NAME}" <${process.env.EMAIL_USER}>` : process.env.EMAIL_USER,
+                        to: loan.email,
+                        subject: 'Lembrete: Devolução em 48h - Biblioteca ISLA Gaia',
+                        html: `
+                            <!DOCTYPE html>
+                            <html>
+                            <head><meta charset="UTF-8"></head>
+                            <body style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+                                <div style="background: #f3f4f6; padding: 20px; border-radius: 10px;">
+                                    <h2 style="color: #1f2937; margin-top: 0;">Lembrete de Devolução</h2>
+                                    <p>Olá ${loan.user_nome},</p>
+                                    <p>O empréstimo do livro <strong>"${loan.titulo}"</strong> deve ser devolvido em <strong>48 horas</strong>.</p>
+                                    <p><strong>Data de devolução:</strong> ${new Date(loan.data_fim_prevista).toLocaleDateString('pt-PT', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
+                                    <p style="background: #fef3c7; padding: 10px; border-left: 4px solid #f59e0b; color: #92400e;">
+                                        💡 Pode renovar o empréstimo pela sua área pessoal (máximo 2 renovações) se nenhum utilizador tiver o livro reservado.
+                                    </p>
+                                    <br>
+                                    <p>Atenciosamente,<br><strong>Biblioteca ISLA Gaia</strong></p>
+                                </div>
+                            </body>
+                            </html>
+                        `
+                    };
+
+                    try {
+                        await transporter.sendMail(mailOptions);
+
+                        // Registar no log de notificações
+                        await pool.execute(
+                            `INSERT INTO email_notification_log
+                             (loan_id, user_id, notification_type, email, status)
+                             VALUES (?, ?, '48h_reminder', ?, 'sent')`,
+                            [loan.id, loan.user_id, loan.email]
+                        );
+
+                        console.log(`✅ Lembrete 48h enviado: ${loan.email}`);
+                    } catch (emailError) {
+                        console.error(`❌ Erro ao enviar email 48h para ${loan.email}:`, emailError.message);
+                    }
+                }
             }
+
+            // ============ LEMBRETE 24H ============
+            const [loans24h] = await pool.execute(
+                `SELECT l.id, l.data_fim_prevista, l.user_id,
+                        u.nome as user_nome, u.email, b.titulo
+                 FROM loan l
+                 INNER JOIN users u ON l.user_id = u.id
+                 INNER JOIN copy c ON l.copy_id = c.id
+                 INNER JOIN books b ON c.book_id = b.id
+                 WHERE l.estado = 'activo'
+                 AND l.data_fim_prevista BETWEEN DATE_ADD(NOW(), INTERVAL 23 HOUR)
+                                             AND DATE_ADD(NOW(), INTERVAL 25 HOUR)`
+            );
+
+            console.log(`📧 Encontrados ${loans24h.length} empréstimos para lembrete 24h`);
+
+            for (const loan of loans24h) {
+                // Verificar se já enviou este aviso
+                const [existingNotification] = await pool.execute(
+                    `SELECT id FROM email_notification_log
+                     WHERE loan_id = ? AND notification_type = '24h_reminder'`,
+                    [loan.id]
+                );
+
+                if (existingNotification.length === 0) {
+                    const mailOptions = {
+                        from: process.env.EMAIL_FROM_NAME ? `"${process.env.EMAIL_FROM_NAME}" <${process.env.EMAIL_USER}>` : process.env.EMAIL_USER,
+                        to: loan.email,
+                        subject: '⚠️ URGENTE: Devolução AMANHÃ - Biblioteca ISLA Gaia',
+                        html: `
+                            <!DOCTYPE html>
+                            <html>
+                            <head><meta charset="UTF-8"></head>
+                            <body style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+                                <div style="background: #fee2e2; padding: 20px; border-radius: 10px; border-left: 4px solid #dc2626;">
+                                    <h2 style="color: #dc2626; margin-top: 0;">Lembrete Final de Devolução</h2>
+                                    <p>Olá ${loan.user_nome},</p>
+                                    <p style="font-size: 16px; color: #991b1b;"><strong>O empréstimo do livro "${loan.titulo}" deve ser devolvido AMANHÃ.</strong></p>
+                                    <p><strong>Data de devolução:</strong> ${new Date(loan.data_fim_prevista).toLocaleDateString('pt-PT', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
+                                    <p style="background: #fef2f2; padding: 10px; border-left: 4px solid #dc2626; color: #7f1d1d;">
+                                        ⚠️ Atrasos resultam em multas de €0.50 por dia de atraso.
+                                    </p>
+                                    <br>
+                                    <p>Atenciosamente,<br><strong>Biblioteca ISLA Gaia</strong></p>
+                                </div>
+                            </body>
+                            </html>
+                        `
+                    };
+
+                    try {
+                        await transporter.sendMail(mailOptions);
+
+                        // Registar no log de notificações
+                        await pool.execute(
+                            `INSERT INTO email_notification_log
+                             (loan_id, user_id, notification_type, email, status)
+                             VALUES (?, ?, '24h_reminder', ?, 'sent')`,
+                            [loan.id, loan.user_id, loan.email]
+                        );
+
+                        console.log(`✅ Lembrete 24h enviado: ${loan.email}`);
+                    } catch (emailError) {
+                        console.error(`❌ Erro ao enviar email 24h para ${loan.email}:`, emailError.message);
+                    }
+                }
+            }
+
         } catch (error) {
-            console.error('Erro ao enviar lembretes:', error);
+            console.error('❌ Erro ao enviar lembretes:', error);
         }
     }
 }
