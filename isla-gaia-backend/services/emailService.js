@@ -384,7 +384,7 @@ class EmailService {
                     <tr>
                         <td style="padding: 48px 40px 32px; text-align: center;">
                             <div style="display: inline-block; width: 80px; height: 80px; background: linear-gradient(135deg, #c7072c 0%, #a5061f 100%); border-radius: 20px; box-shadow: 0 8px 20px rgba(199, 7, 44, 0.3); margin-bottom: 24px; line-height: 80px; text-align: center;">
-                                <img src="${imageBaseUrl}/lock-white.webp" alt="Lock" width="40" height="40" style="display: inline-block; vertical-align: middle;">
+                                <img src="${imageBaseUrl}/lock-white.png" alt="Lock" width="40" height="40" style="display: inline-block; vertical-align: middle;">
                             </div>
                             <h1 style="margin: 0 0 12px; font-size: 28px; font-weight: 700; color: #1a1a1a; letter-spacing: -0.5px;">
                                 ${content.title}
@@ -434,7 +434,7 @@ class EmailService {
                                             <table role="presentation" cellspacing="0" cellpadding="0" border="0">
                                                 <tr>
                                                     <td style="vertical-align: middle; padding-right: 8px;">
-                                                        <img src="${imageBaseUrl}/alert-triangle-red.webp" alt="Warning" width="18" height="18" style="display: inline-block; vertical-align: middle;">
+                                                        <img src="${imageBaseUrl}/alert-triangle-red.png" alt="Warning" width="18" height="18" style="display: inline-block; vertical-align: middle;">
                                                     </td>
                                                     <td style="vertical-align: middle;">
                                                         <span style="font-size: 15px; font-weight: 700; color: #c7072c;">${content.importantInfo}</span>
@@ -448,7 +448,7 @@ class EmailService {
                                             <table role="presentation" cellspacing="0" cellpadding="0" border="0">
                                                 <tr>
                                                     <td style="vertical-align: middle; padding-right: 8px;">
-                                                        <img src="${imageBaseUrl}/clock-gray.webp" alt="Clock" width="16" height="16" style="display: inline-block; vertical-align: middle;">
+                                                        <img src="${imageBaseUrl}/clock-gray.png" alt="Clock" width="16" height="16" style="display: inline-block; vertical-align: middle;">
                                                     </td>
                                                     <td style="vertical-align: middle;">
                                                         <span style="font-size: 14px; color: #5f6368;">${content.validFor15} <strong>${content.fifteenMinutes}</strong></span>
@@ -462,7 +462,7 @@ class EmailService {
                                             <table role="presentation" cellspacing="0" cellpadding="0" border="0">
                                                 <tr>
                                                     <td style="vertical-align: middle; padding-right: 8px;">
-                                                        <img src="${imageBaseUrl}/lock-gray.webp" alt="Lock" width="16" height="16" style="display: inline-block; vertical-align: middle;">
+                                                        <img src="${imageBaseUrl}/lock-gray.png" alt="Lock" width="16" height="16" style="display: inline-block; vertical-align: middle;">
                                                     </td>
                                                     <td style="vertical-align: middle;">
                                                         <span style="font-size: 14px; color: #5f6368;">${content.onlyOnce} <strong>${content.once}</strong></span>
@@ -476,7 +476,7 @@ class EmailService {
                                             <table role="presentation" cellspacing="0" cellpadding="0" border="0">
                                                 <tr>
                                                     <td style="vertical-align: middle; padding-right: 8px;">
-                                                        <img src="${imageBaseUrl}/x-gray.webp" alt="X" width="16" height="16" style="display: inline-block; vertical-align: middle;">
+                                                        <img src="${imageBaseUrl}/x-gray.png" alt="X" width="16" height="16" style="display: inline-block; vertical-align: middle;">
                                                     </td>
                                                     <td style="vertical-align: middle;">
                                                         <span style="font-size: 14px; color: #5f6368;">${content.notYou} <strong>${content.ignoreEmail}</strong></span>
@@ -490,7 +490,7 @@ class EmailService {
                                             <table role="presentation" cellspacing="0" cellpadding="0" border="0">
                                                 <tr>
                                                     <td style="vertical-align: middle; padding-right: 8px;">
-                                                        <img src="${imageBaseUrl}/check-circle-gray.webp" alt="Check" width="16" height="16" style="display: inline-block; vertical-align: middle;">
+                                                        <img src="${imageBaseUrl}/check-circle-gray.png" alt="Check" width="16" height="16" style="display: inline-block; vertical-align: middle;">
                                                     </td>
                                                     <td style="vertical-align: middle;">
                                                         <span style="font-size: 14px; color: #5f6368;">${content.currentPasswordSafe} <strong>${content.safe}</strong></span>
@@ -507,7 +507,7 @@ class EmailService {
                                 <table role="presentation" cellspacing="0" cellpadding="0" border="0">
                                     <tr>
                                         <td style="vertical-align: top; padding-right: 8px;">
-                                            <img src="${imageBaseUrl}/shield-blue.webp" alt="Shield" width="16" height="16" style="display: inline-block; vertical-align: top; margin-top: 2px;">
+                                            <img src="${imageBaseUrl}/shield-blue.png" alt="Shield" width="16" height="16" style="display: inline-block; vertical-align: top; margin-top: 2px;">
                                         </td>
                                         <td style="vertical-align: top;">
                                             <p style="margin: 0; font-size: 13px; color: #1a5490; line-height: 1.6;">
@@ -681,7 +681,7 @@ Este é um email automático, por favor não responda.
                     <tr>
                         <td style="padding: 48px 40px 32px; text-align: center;">
                             <div style="display: inline-block; width: 80px; height: 80px; background: linear-gradient(135deg, #10b981 0%, #059669 100%); border-radius: 20px; box-shadow: 0 8px 20px rgba(16, 185, 129, 0.3); margin-bottom: 24px; line-height: 80px; text-align: center;">
-                                <img src="${imageBaseUrl}/check-circle-white.webp" alt="Check" width="40" height="40" style="display: inline-block; vertical-align: middle;">
+                                <img src="${imageBaseUrl}/check-circle-white.png" alt="Check" width="40" height="40" style="display: inline-block; vertical-align: middle;">
                             </div>
                             <h1 style="margin: 0 0 12px; font-size: 28px; font-weight: 700; color: #1a1a1a; letter-spacing: -0.5px;">
                                 ${content.title}
@@ -708,7 +708,7 @@ Este é um email automático, por favor não responda.
                                     <tr>
                                         <td style="padding-right: 16px; vertical-align: middle; width: 40px;">
                                             <div style="width: 40px; height: 40px; background: #10b981; border-radius: 10px; text-align: center; line-height: 40px;">
-                                                <img src="${imageBaseUrl}/check-white.webp" alt="Check" width="24" height="24" style="display: inline-block; vertical-align: middle;">
+                                                <img src="${imageBaseUrl}/check-white.png" alt="Check" width="24" height="24" style="display: inline-block; vertical-align: middle;">
                                             </div>
                                         </td>
                                         <td style="vertical-align: middle;">
@@ -731,7 +731,7 @@ Este é um email automático, por favor não responda.
                                 <table role="presentation" cellspacing="0" cellpadding="0" border="0">
                                     <tr>
                                         <td style="vertical-align: top; padding-right: 8px;">
-                                            <img src="${imageBaseUrl}/shield-blue.webp" alt="Shield" width="16" height="16" style="display: inline-block; vertical-align: top; margin-top: 2px;">
+                                            <img src="${imageBaseUrl}/shield-blue.png" alt="Shield" width="16" height="16" style="display: inline-block; vertical-align: top; margin-top: 2px;">
                                         </td>
                                         <td style="vertical-align: top;">
                                             <p style="margin: 0 0 12px; font-size: 13px; color: #1a5490; line-height: 1.6;">
@@ -750,7 +750,7 @@ Este é um email automático, por favor não responda.
                                 <table role="presentation" cellspacing="0" cellpadding="0" border="0">
                                     <tr>
                                         <td style="vertical-align: top; padding-right: 8px;">
-                                            <img src="${imageBaseUrl}/alert-triangle-red-18.webp" alt="Warning" width="18" height="18" style="display: inline-block; vertical-align: top; margin-top: 2px;">
+                                            <img src="${imageBaseUrl}/alert-triangle-red-18.png" alt="Warning" width="18" height="18" style="display: inline-block; vertical-align: top; margin-top: 2px;">
                                         </td>
                                         <td style="vertical-align: top;">
                                             <p style="margin: 0 0 12px; font-size: 15px; font-weight: 700; color: #c7072c;">

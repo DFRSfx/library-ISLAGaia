@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Mail, AlertCircle, CheckCircle, ArrowLeft } from 'lucide-react';
+import { X, Mail, AlertCircle, CheckCircle, ArrowLeft, Clock, Folder, RefreshCw } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 
 interface ForgotPasswordModalProps {
@@ -251,13 +251,13 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({
                                     </h4>
                                     <ul className="space-y-2.5">
                                         {[
-                                            { icon: '📧', text: t('forgotPassword.checkInbox') },
-                                            { icon: '⏱️', text: t('forgotPassword.validFor15Min') },
-                                            { icon: '📁', text: t('forgotPassword.checkSpam') },
-                                            { icon: '🔄', text: t('forgotPassword.didNotReceive') }
+                                            { Icon: Mail, text: t('forgotPassword.checkInbox') },
+                                            { Icon: Clock, text: t('forgotPassword.validFor15Min') },
+                                            { Icon: Folder, text: t('forgotPassword.checkSpam') },
+                                            { Icon: RefreshCw, text: t('forgotPassword.didNotReceive') }
                                         ].map((item, index) => (
                                             <li key={index} className="flex items-start gap-3 text-sm text-blue-700 dark:text-blue-400">
-                                                <span className="flex-shrink-0 text-base">{item.icon}</span>
+                                                <item.Icon size={18} className="flex-shrink-0 mt-0.5 text-blue-600 dark:text-blue-300" />
                                                 <span className="flex-1">{item.text}</span>
                                             </li>
                                         ))}
