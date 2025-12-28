@@ -50,6 +50,9 @@ export const AddLoanModal: React.FC<AddLoanModalProps> = ({ isOpen, onClose, onS
     const [books, setBooks] = useState<Book[]>([]);
     const [userSearch, setUserSearch] = useState('');
     const [bookSearch, setBookSearch] = useState('');
+    const [reservationQueue, setReservationQueue] = useState<any[]>([]);
+    const [hasReservations, setHasReservations] = useState(false);
+    const [isLoadingReservations, setIsLoadingReservations] = useState(false);
     const [formData, setFormData] = useState({
         userId: '',
         resourceId: '',
@@ -112,6 +115,43 @@ export const AddLoanModal: React.FC<AddLoanModalProps> = ({ isOpen, onClose, onS
             return () => clearTimeout(timer);
         }
     }, [bookSearch, isOpen]);
+
+    // Check for pending reservations when book is selected
+    useEffect(() => {
+        if (formData.resourceId) {
+            setIsLoadingReservations(true);
+            const fetchReservationQueue = async () => {
+                try {
+                    const response = await fetch(
+                        `${API_BASE_URL}/admin/reservations/queue/${formData.resourceId}`,
+                        { headers: getAuthHeaders() }
+                    );
+                    if (response.ok) {
+                        const data = await response.json();
+                        if (data.queue && data.queue.length > 0) {
+                            setReservationQueue(data.queue);
+                            setHasReservations(true);
+                            setUserSearch(''); // Clear user search
+                            setUsers([]); // Clear user results
+                        } else {
+                            setReservationQueue([]);
+                            setHasReservations(false);
+                        }
+                    }
+                } catch (error) {
+                    console.error('Error fetching reservation queue:', error);
+                    setHasReservations(false);
+                    setReservationQueue([]);
+                } finally {
+                    setIsLoadingReservations(false);
+                }
+            };
+            fetchReservationQueue();
+        } else {
+            setReservationQueue([]);
+            setHasReservations(false);
+        }
+    }, [formData.resourceId]);
 
     /**
      * Handles form submission to create a new loan.
@@ -196,6 +236,9 @@ export const AddLoanModal: React.FC<AddLoanModalProps> = ({ isOpen, onClose, onS
         setBookSearch('');
         setUsers([]);
         setBooks([]);
+        setReservationQueue([]);
+        setHasReservations(false);
+        setIsLoadingReservations(false);
     };
 
     /**
@@ -246,63 +289,8 @@ export const AddLoanModal: React.FC<AddLoanModalProps> = ({ isOpen, onClose, onS
 
                 {/* Form */}
                 <form onSubmit={handleSubmit} className="p-6 space-y-6">
-                    {/* User Selection */}
+                    {/* Book Selection - FIRST */}
                     <div className="space-y-4">
-                        <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text">
-                            {t('adminPanel.selectUser') || 'Selecionar Utilizador'}
-                        </h3>
-
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-2">
-                                {t('adminPanel.searchUser') || 'Pesquisar Utilizador'} *
-                            </label>
-                            <div className="relative">
-                                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
-                                <input
-                                    type="text"
-                                    value={userSearch}
-                                    onChange={(e) => setUserSearch(e.target.value)}
-                                    placeholder={t('adminPanel.searchUserPlaceholder') || 'Digite nome, email ou número...'}
-                                    className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
-                                />
-                            </div>
-
-                            {/* User Results */}
-                            {users.length > 0 && (
-                                <div className="mt-2 border border-gray-200 dark:border-dark-border rounded-lg max-h-48 overflow-y-auto">
-                                    {users.map((user) => (
-                                        <button
-                                            key={user.id}
-                                            type="button"
-                                            onClick={() => {
-                                                setFormData({ ...formData, userId: user.id.toString() });
-                                                setUserSearch(`${user.nome} (${user.email})`);
-                                                setUsers([]);
-                                            }}
-                                            className={`w-full text-left px-4 py-2 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary transition-colors ${
-                                                formData.userId === user.id.toString() ? 'bg-isla-primary/10' : ''
-                                            }`}
-                                        >
-                                            <div className="flex items-center space-x-2">
-                                                <User size={16} className="text-gray-400" />
-                                                <div>
-                                                    <p className="text-sm font-medium text-gray-900 dark:text-dark-text">
-                                                        {user.nome}
-                                                    </p>
-                                                    <p className="text-xs text-gray-500 dark:text-dark-text-muted">
-                                                        {user.email} {user.numero_estudante && `• ${user.numero_estudante}`}
-                                                    </p>
-                                                </div>
-                                            </div>
-                                        </button>
-                                    ))}
-                                </div>
-                            )}
-                        </div>
-                    </div>
-
-                    {/* Book Selection */}
-                    <div className="space-y-4 border-t border-gray-200 dark:border-dark-border pt-4">
                         <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text">
                             {t('adminPanel.selectBook') || 'Selecionar Livro'}
                         </h3>
@@ -354,6 +342,114 @@ export const AddLoanModal: React.FC<AddLoanModalProps> = ({ isOpen, onClose, onS
                                 </div>
                             )}
                         </div>
+                    </div>
+
+                    {/* User Selection - SECOND (depends on book selection) */}
+                    <div className="space-y-4 border-t border-gray-200 dark:border-dark-border pt-4">
+                        <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text">
+                            {t('adminPanel.selectUser') || 'Selecionar Utilizador'}
+                        </h3>
+
+                        {/* Show Reservation Queue if Book Selected and Has Reservations */}
+                        {hasReservations && formData.resourceId ? (
+                            <div>
+                                <div className="mb-3 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
+                                    <p className="text-sm text-blue-700 dark:text-blue-300 font-medium">
+                                        {t('adminPanel.reservationQueueInfo') || 'Este livro tem reservas pendentes. Selecione um utilizador da fila:'}
+                                    </p>
+                                </div>
+
+                                {isLoadingReservations ? (
+                                    <div className="flex items-center justify-center py-4">
+                                        <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-isla-primary"></div>
+                                    </div>
+                                ) : (
+                                    <div className="border border-gray-200 dark:border-dark-border rounded-lg max-h-48 overflow-y-auto">
+                                        {reservationQueue.map((item, index) => (
+                                            <button
+                                                key={item.id}
+                                                type="button"
+                                                onClick={() => {
+                                                    setFormData({ ...formData, userId: item.user_id.toString() });
+                                                    setUserSearch(`${item.user_nome} (${item.email})`);
+                                                }}
+                                                className={`w-full text-left px-4 py-3 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary transition-colors border-b border-gray-100 dark:border-gray-800 last:border-b-0 ${
+                                                    formData.userId === item.user_id.toString() ? 'bg-isla-primary/10' : ''
+                                                }`}
+                                            >
+                                                <div className="flex items-start justify-between">
+                                                    <div className="flex items-start space-x-3 flex-1">
+                                                        <div className="flex items-center justify-center w-6 h-6 bg-isla-primary text-white rounded-full text-xs font-bold flex-shrink-0 mt-0.5">
+                                                            {index + 1}
+                                                        </div>
+                                                        <div>
+                                                            <p className="text-sm font-medium text-gray-900 dark:text-dark-text">
+                                                                {item.user_nome}
+                                                            </p>
+                                                            <p className="text-xs text-gray-500 dark:text-dark-text-muted">
+                                                                {item.email}
+                                                            </p>
+                                                            <p className="text-xs text-gray-400 dark:text-gray-600 mt-1">
+                                                                {t('adminPanel.reservedOn') || 'Reservado em'}: {new Date(item.data_reserva).toLocaleDateString('pt-PT')}
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </button>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        ) : (
+                            // Normal User Search
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-2">
+                                    {t('adminPanel.searchUser') || 'Pesquisar Utilizador'} *
+                                </label>
+                                <div className="relative">
+                                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
+                                    <input
+                                        type="text"
+                                        value={userSearch}
+                                        onChange={(e) => setUserSearch(e.target.value)}
+                                        placeholder={t('adminPanel.searchUserPlaceholder') || 'Digite nome, email ou número...'}
+                                        className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
+                                    />
+                                </div>
+
+                                {/* User Results */}
+                                {users.length > 0 && (
+                                    <div className="mt-2 border border-gray-200 dark:border-dark-border rounded-lg max-h-48 overflow-y-auto">
+                                        {users.map((user) => (
+                                            <button
+                                                key={user.id}
+                                                type="button"
+                                                onClick={() => {
+                                                    setFormData({ ...formData, userId: user.id.toString() });
+                                                    setUserSearch(`${user.nome} (${user.email})`);
+                                                    setUsers([]);
+                                                }}
+                                                className={`w-full text-left px-4 py-2 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary transition-colors ${
+                                                    formData.userId === user.id.toString() ? 'bg-isla-primary/10' : ''
+                                                }`}
+                                            >
+                                                <div className="flex items-center space-x-2">
+                                                    <User size={16} className="text-gray-400" />
+                                                    <div>
+                                                        <p className="text-sm font-medium text-gray-900 dark:text-dark-text">
+                                                            {user.nome}
+                                                        </p>
+                                                        <p className="text-xs text-gray-500 dark:text-dark-text-muted">
+                                                            {user.email} {user.numero_estudante && `• ${user.numero_estudante}`}
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                            </button>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        )}
                     </div>
 
                     {/* Loan Details */}

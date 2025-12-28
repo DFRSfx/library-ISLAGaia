@@ -4,6 +4,7 @@ const { authenticateToken } = require('../middleware/auth');
 const User = require('../models/User');
 const Book = require('../models/Book');
 const Loan = require('../models/Loan');
+const Reservation = require('../models/Reservation');
 const PasswordReset = require('../models/PasswordReset');
 const emailService = require('../services/emailService');
 const db = require('../config/database');
@@ -1070,6 +1071,12 @@ router.post('/loans', authenticateToken, requireAdminOrLibrarian, [
             [resource_id]
         );
 
+        // Eliminar reserva para este utilizador se existir
+        await db.query(
+            'DELETE FROM reservation WHERE user_id = ? AND book_id = ? AND estado = "pendente"',
+            [user_id, resource_id]
+        );
+
         // Log de auditoria
         await logAudit(req.user.id, 'CREATE_LOAN', 'LOAN', loanResult.insertId, {
             user_id: user_id,
@@ -1316,6 +1323,192 @@ router.get('/audit-logs', authenticateToken, requireAdminOrLibrarian, async (req
         });
     } catch (error) {
         console.error('Erro ao buscar audit logs:', error);
+        res.status(500).json({ error: 'Erro interno do servidor' });
+    }
+});
+
+/**
+ * Lists books that have pending reservations with reservation count
+ * @route GET /admin/books-with-reservations
+ * @query {number} page - Page number (default 1)
+ * @query {number} limit - Items per page (default 50, max 100)
+ * @returns {200} Array of books with pending reservation counts
+ */
+router.get('/books-with-reservations', authenticateToken, requireAdminOrLibrarian, [
+    query('page').optional().isInt({ min: 1 }),
+    query('limit').optional().isInt({ min: 1, max: 100 })
+], async (req, res) => {
+    try {
+        const errors = validationResult(req);
+        if (!errors.isEmpty()) {
+            return res.status(400).json({ errors: errors.array() });
+        }
+
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 50;
+        const offset = (page - 1) * limit;
+
+        const [books] = await db.query(`
+            SELECT
+                b.id,
+                b.titulo,
+                b.codigo,
+                b.stock,
+                COUNT(r.id) as pending_reservations
+            FROM books b
+            LEFT JOIN reservation r ON b.id = r.book_id AND r.estado = 'pendente'
+            GROUP BY b.id, b.titulo, b.codigo, b.stock
+            HAVING COUNT(r.id) > 0
+            LIMIT ? OFFSET ?
+        `, [limit, offset]);
+
+        const [countResult] = await db.query(`
+            SELECT COUNT(DISTINCT b.id) as count
+            FROM books b
+            INNER JOIN reservation r ON b.id = r.book_id AND r.estado = 'pendente'
+        `);
+
+        res.json({
+            data: books,
+            pagination: {
+                page,
+                limit,
+                total: countResult[0].count,
+                totalPages: Math.ceil(countResult[0].count / limit)
+            }
+        });
+    } catch (error) {
+        console.error('Erro ao listar livros com reservas:', error);
+        res.status(500).json({ error: 'Erro interno do servidor' });
+    }
+});
+
+/**
+ * Lists all reservations with pagination and filters
+ * @route GET /admin/reservations
+ * @query {number} page - Page number (default 1)
+ * @query {number} limit - Items per page (default 50, max 100)
+ * @query {string} status - Filter by status (pendente, disponivel, cancelada, expirada)
+ * @query {number} bookId - Filter by book ID
+ * @returns {200} Array of reservations with pagination info
+ */
+router.get('/reservations', authenticateToken, requireAdminOrLibrarian, [
+    query('page').optional().isInt({ min: 1 }),
+    query('limit').optional().isInt({ min: 1, max: 100 }),
+    query('status').optional().trim(),
+    query('bookId').optional().isInt()
+], async (req, res) => {
+    try {
+        const errors = validationResult(req);
+        if (!errors.isEmpty()) {
+            return res.status(400).json({ errors: errors.array() });
+        }
+
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 50;
+        const offset = (page - 1) * limit;
+        const status = req.query.status || 'pendente';
+        const bookId = req.query.bookId ? parseInt(req.query.bookId) : null;
+
+        const filters = { estado: status, bookId, limit, offset };
+        const reservations = await Reservation.getAllReservations(filters);
+
+        // Count total
+        let countQuery = `SELECT COUNT(*) as count FROM reservation WHERE 1=1`;
+        const countParams = [];
+        if (status) {
+            countQuery += ` AND estado = ?`;
+            countParams.push(status);
+        }
+        if (bookId) {
+            countQuery += ` AND book_id = ?`;
+            countParams.push(bookId);
+        }
+
+        const [countResult] = await db.query(countQuery, countParams);
+        const total = countResult[0].count;
+
+        res.json({
+            data: reservations,
+            pagination: {
+                page,
+                limit,
+                total,
+                totalPages: Math.ceil(total / limit)
+            }
+        });
+    } catch (error) {
+        console.error('Erro ao listar reservas:', error);
+        res.status(500).json({ error: 'Erro interno do servidor' });
+    }
+});
+
+/**
+ * Gets the reservation queue for a specific book
+ * @route GET /admin/reservations/queue/:bookId
+ * @param {number} bookId - Book ID
+ * @returns {200} Queue array with user details and positions
+ */
+router.get('/reservations/queue/:bookId', authenticateToken, requireAdminOrLibrarian, [
+    param('bookId').isInt()
+], async (req, res) => {
+    try {
+        const errors = validationResult(req);
+        if (!errors.isEmpty()) {
+            return res.status(400).json({ errors: errors.array() });
+        }
+
+        const bookId = parseInt(req.params.bookId);
+        const queue = await Reservation.getQueueByBook(bookId);
+
+        // Get book info
+        const [bookInfo] = await db.query(
+            `SELECT titulo, stock, disponibilidade_status FROM books WHERE id = ?`,
+            [bookId]
+        );
+
+        res.json({
+            book: bookInfo[0] || null,
+            queue: queue,
+            totalInQueue: queue.length
+        });
+    } catch (error) {
+        console.error('Erro ao buscar fila:', error);
+        res.status(500).json({ error: 'Erro interno do servidor' });
+    }
+});
+
+/**
+ * Reorders the reservation queue for a specific book
+ * Allows librarians to manually change the order of pending reservations
+ * @route PUT /admin/reservations/reorder
+ * @param {number} req.body.bookId - Book ID
+ * @param {Array} req.body.newOrder - Array of {reservationId, newPosition}
+ * @returns {200} Success message
+ */
+router.put('/reservations/reorder', authenticateToken, requireAdminOrLibrarian, [
+    body('bookId').isInt(),
+    body('newOrder').isArray()
+], async (req, res) => {
+    try {
+        const errors = validationResult(req);
+        if (!errors.isEmpty()) {
+            return res.status(400).json({ errors: errors.array() });
+        }
+
+        const { bookId, newOrder } = req.body;
+
+        await Reservation.reorderQueue(bookId, newOrder);
+
+        // Log audit trail
+        await logAudit(req.user.id, 'REORDER_RESERVATION_QUEUE', 'RESERVATION', bookId, {
+            book_id: bookId,
+            new_order: newOrder
+        });
+
+        res.json({ message: 'Fila reordenada com sucesso' });
+    } catch (error) {
+        console.error('Erro ao reordenar:', error);
         res.status(500).json({ error: 'Erro interno do servidor' });
     }
 });

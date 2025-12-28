@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useOutletContext, Navigate, useNavigate } from 'react-router-dom';
-import { User, Book, Clock, Star, Download, X, XCircle, BookOpen, AlertTriangle, ClipboardCheck } from 'lucide-react';
+import { User, Book, Clock, Star, Download, X, XCircle, BookOpen, AlertTriangle, ClipboardCheck, RefreshCw } from 'lucide-react';
 import { AppBreadcrumb } from '../components/AppBreadcrumb';
 import { LoanHistoryModal } from '../components/LoanHistoryModal';
 import { AccountSettingsModal } from '../components/AccountSettingsModal';
@@ -8,6 +8,8 @@ import { ProfessorRequirementsModal } from '../components/ProfessorRequirementsM
 import { OverdueLoansModal } from '../components/admin/OverdueLoansModal';
 import { AdminRequirementsModal } from '../components/admin/AdminRequirementsModal';
 import { ForgotPasswordModal } from '../components/ForgotPasswordModal';
+import { DueDateBadge } from '../components/DueDateBadge';
+import { calculateDaysRemaining } from '../utils/dateUtils';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useFavorites } from '../contexts/FavoritesContext';
 import { useToast } from '../hooks/useToast';
@@ -46,6 +48,7 @@ export const PerfilPage: React.FC = () => {
   const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false);
   const [reservationToCancel, setReservationToCancel] = useState<any>(null);
   const [isCancellingReservation, setIsCancellingReservation] = useState(false);
+  const [isRenewing, setIsRenewing] = useState<number | null>(null);
 
   const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
@@ -207,6 +210,36 @@ export const PerfilPage: React.FC = () => {
     }
   };
 
+  const handleRenewLoan = async (loanId: number) => {
+    setIsRenewing(loanId);
+    try {
+      const token = localStorage.getItem('authToken');
+      const response = await fetch(`${API_BASE_URL}/loans/${loanId}/renew`, {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        const newDate = new Date(data.newDueDate).toLocaleDateString('pt-PT');
+        toast.success(`${t('loan.renewSuccess')} Novo prazo: ${newDate}`);
+        announce(t('loan.renewSuccess'));
+        fetchUserData();
+      } else {
+        const errorData = await response.json();
+        toast.error(errorData.error || t('loan.renewError'));
+      }
+    } catch (error) {
+      console.error('Erro ao renovar:', error);
+      toast.error(t('loan.renewError'));
+    } finally {
+      setIsRenewing(null);
+    }
+  };
+
   if (!user) {
     return (
       <div className="container mx-auto px-4 py-8">
@@ -322,34 +355,63 @@ export const PerfilPage: React.FC = () => {
                 <div className="space-y-4">
                   {loans.map((loan) => {
                     const status = getLoanStatus(loan);
+                    const daysRemaining = calculateDaysRemaining(loan.data_fim_prevista);
+                    const canRenew = loan.numero_renovacoes < 2 && loan.estado === 'activo' && daysRemaining >= 0;
 
                     return (
                       <div key={loan.id} className="border border-gray-200 dark:border-dark-border rounded-lg p-4 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary transition-colors">
-                        <div className="flex items-start justify-between">
-                          <div className="flex-1">
-                            <h3 className="font-semibold text-gray-900 dark:text-dark-text">{loan.titulo}</h3>
-                            <p className="text-sm text-gray-600 dark:text-dark-text-secondary">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex-1 min-w-0">
+                            <h3 className="font-semibold text-gray-900 dark:text-dark-text truncate">{loan.titulo}</h3>
+                            <p className="text-sm text-gray-600 dark:text-dark-text-secondary mt-1">
                               {loan.autores ? `${t('userProfile.by')} ${loan.autores}` : t('userProfile.by') + ' ' + t('common.unknownAuthor')}
                             </p>
-                            <div className="flex items-center space-x-4 mt-2">
-                              <p className="text-sm text-gray-500 dark:text-dark-text-muted">
+
+                            <div className="flex flex-wrap items-center gap-2 mt-3">
+                              <p className="text-xs text-gray-500 dark:text-dark-text-muted">
                                 {t('userProfile.dueDate')} {new Date(loan.data_fim_prevista).toLocaleDateString('pt-PT')}
                               </p>
-                              <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(status)}`}>
-                                {getStatusText(status)}
-                              </span>
+                              <DueDateBadge dueDate={loan.data_fim_prevista} size="sm" />
                             </div>
+
+                            {loan.numero_renovacoes > 0 && (
+                              <p className="text-xs text-gray-500 dark:text-dark-text-muted mt-2">
+                                {t('loan.renewed')} {loan.numero_renovacoes}x
+                              </p>
+                            )}
                           </div>
-                          {loan.tipo && loan.tipo.toLowerCase() === 'ebook' && (
-                            <div className="flex items-center space-x-2 ml-4">
+
+                          <div className="flex-shrink-0 flex flex-col items-end gap-2">
+                            {canRenew && (
+                              <button
+                                onClick={() => handleRenewLoan(loan.id)}
+                                disabled={isRenewing === loan.id}
+                                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-isla-primary border border-isla-primary rounded-lg hover:bg-isla-primary hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                aria-label={`${t('loan.renew')} ${loan.titulo}`}
+                              >
+                                {isRenewing === loan.id ? (
+                                  <>
+                                    <RefreshCw size={14} className="animate-spin" />
+                                    <span>{t('loan.renewing')}</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <RefreshCw size={14} />
+                                    <span>{t('loan.renew')}</span>
+                                  </>
+                                )}
+                              </button>
+                            )}
+
+                            {loan.tipo && loan.tipo.toLowerCase() === 'ebook' && (
                               <button
                                 className="p-2 text-gray-400 dark:text-dark-text-muted hover:text-isla-primary dark:hover:text-isla-accent focus:outline-none focus:ring-2 focus:ring-isla-primary rounded transition-colors"
                                 aria-label={`${t('userProfile.download')} ${loan.titulo}`}
                               >
                                 <Download size={16} />
                               </button>
-                            </div>
-                          )}
+                            )}
+                          </div>
                         </div>
                       </div>
                     );
