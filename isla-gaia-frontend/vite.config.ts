@@ -6,7 +6,68 @@ export default defineConfig({
   plugins: [react()],
   optimizeDeps: {
     exclude: ['lucide-react'],
+    include: ['react', 'react-dom', 'react-router-dom']
   },
+  build: {
+    // Reduce chunk size warnings limit
+    chunkSizeWarningLimit: 1000,
+
+    // Optimize rollup output
+    rollupOptions: {
+      output: {
+        // Manual chunks for better code splitting
+        manualChunks: {
+          // Vendor chunks
+          'vendor-react': ['react', 'react-dom', 'react-router-dom'],
+          'vendor-ui': ['lucide-react'],
+          'vendor-toast': ['react-hot-toast'],
+
+          // Feature chunks - Admin
+          'admin': [
+            'src/components/admin/AdminPanel.tsx',
+            'src/components/admin/AddBookModal.tsx',
+            'src/components/admin/EditBookModal.tsx',
+            'src/components/admin/AddUserModal.tsx',
+            'src/components/admin/EditUserModal.tsx',
+            'src/components/admin/AddLoanModal.tsx',
+            'src/components/admin/OverdueLoansModal.tsx',
+            'src/components/admin/ReservationQueueModal.tsx'
+          ],
+
+          // Feature chunks - Auth
+          'auth': [
+            'src/components/LoginModal.tsx',
+            'src/components/ForgotPasswordModal.tsx'
+          ],
+
+          // Feature chunks - Search
+          'search': [
+            'src/components/SearchFilters.tsx'
+          ]
+        },
+        // Optimize chunk names
+        chunkFileNames: 'assets/chunks/[name]-[hash].js',
+        entryFileNames: 'assets/[name]-[hash].js',
+        assetFileNames: 'assets/[name]-[hash][extname]'
+      }
+    },
+
+    // Minification options
+    minify: 'esbuild',
+    terserOptions: {
+      compress: {
+        drop_console: false,
+        drop_debugger: true
+      }
+    },
+
+    // Source maps only in dev
+    sourcemap: false,
+
+    // Target modern browsers
+    target: ['es2020', 'edge88', 'firefox78', 'chrome90', 'safari14']
+  },
+
   server: {
     proxy: {
       '/api': {
@@ -31,6 +92,7 @@ export default defineConfig({
     // Enable SPA fallback for client-side routing
     historyApiFallback: true
   },
+
   preview: {
     // Also enable for preview server
     historyApiFallback: true

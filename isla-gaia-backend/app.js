@@ -37,6 +37,8 @@ const favoriteRoutes = require('./routes/favorites');
 const languageRoutes = require('./routes/language');
 const courseRequirementsRoutes = require('./routes/course-requirements');
 const secretaryRoutes = require('./routes/secretary');
+const settingsRoutes = require('./routes/settings');
+const settingsCache = require('./services/settingsCache');
 const FineService = require('./services/fineService');
 const { languageMiddleware } = require('./middleware/languageMiddleware');
 
@@ -221,6 +223,7 @@ app.use('/api/favorites', favoriteRoutes);
 app.use('/api/language', languageRoutes);
 app.use('/api/course-requirements', courseRequirementsRoutes);
 app.use('/api/secretary', secretaryRoutes);
+app.use('/api/settings', settingsRoutes);
 
 /**
  * Health check endpoint
@@ -272,6 +275,16 @@ app.use((error, req, res, next) => {
     res.status(error.status || 500).json({
         error: error.message || 'Erro interno do servidor'
     });
+});
+
+/**
+ * Initialize Settings Cache
+ * Loads all global settings into memory on startup for fast access
+ * Cache is automatically refreshed when settings are updated
+ */
+settingsCache.init().catch(err => {
+    console.error('[ERROR] Failed to initialize settings cache:', err);
+    process.exit(1); // Exit if cache fails to initialize
 });
 
 /**

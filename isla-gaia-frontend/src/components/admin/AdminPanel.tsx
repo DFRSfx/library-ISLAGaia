@@ -15,7 +15,8 @@ import {
     Mail,
     FileText,
     ChevronDown,
-    Clock
+    Clock,
+    Settings
 } from 'lucide-react';
 import { AppBreadcrumb } from '../AppBreadcrumb';
 import { useLanguage } from '../../contexts/LanguageContext';
