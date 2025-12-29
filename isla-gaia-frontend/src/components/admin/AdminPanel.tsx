@@ -1833,7 +1833,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                             <div className="flex gap-2 flex-wrap sm:flex-nowrap">
                                 <button
                                     onClick={() => setShowRenewalRequestModal(true)}
-                                    className="flex items-center space-x-2 px-4 py-2 bg-isla-accent text-white rounded-lg hover:bg-isla-accent-dark transition-colors text-sm whitespace-nowrap"
+                                    className="flex items-center space-x-2 px-4 py-2 bg-isla-primary hover:bg-isla-primary-dark dark:bg-isla-accent dark:hover:bg-isla-accent-dark text-white rounded-lg transition-all text-sm whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-isla-primary dark:focus:ring-isla-accent"
                                 >
                                     <Clock size={20} />
                                     <span className="hidden sm:inline">{t('adminPanel.renewalRequests') || 'Pedidos de Renovação'}</span>
@@ -1842,7 +1842,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
 
                                 <button
                                     onClick={() => setShowAddLoanModal(true)}
-                                    className="flex items-center space-x-2 px-4 py-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark transition-colors text-sm whitespace-nowrap"
+                                    className="flex items-center space-x-2 px-4 py-2 bg-isla-primary hover:bg-isla-primary-dark dark:bg-isla-primary/90 dark:hover:bg-isla-primary text-white rounded-lg transition-all text-sm whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-isla-primary"
                                 >
                                     <Plus size={20} />
                                     <span className="hidden sm:inline">{t('adminPanel.createLoan') || 'Criar Empréstimo'}</span>

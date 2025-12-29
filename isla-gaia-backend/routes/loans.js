@@ -243,13 +243,12 @@ router.get('/history', authenticateToken, async (req, res) => {
 });
 
 /**
- * Renew a loan or create a renewal request
- * If pending reservations exist for the book, creates a reservation for the user
- * If no pending reservations, creates a pending renewal request for admin approval
+ * Create a renewal request for a loan
+ * All renewals require admin/librarian approval through the renewal request workflow
  * @route PUT /loans/:id/renew
  * @middleware authenticateToken - Verifies JWT token and extracts user info
  * @param {number} req.params.id - The ID of the loan to renew
- * @returns {200|201} Success response with new due date or renewal request created
+ * @returns {201} Renewal request created successfully
  * @returns {400} Validation error or business rule violation
  * @returns {403} Permission denied - not loan owner and not librarian/admin
  * @returns {404} Loan not found
@@ -308,81 +307,38 @@ router.put('/:id/renew', authenticateToken, [
 
         const bookId = copyResult[0].book_id;
 
-        // Check for pending reservations
-        const [reservations] = await pool.execute(
-            `SELECT COUNT(*) as count FROM reservation
-             WHERE book_id = ? AND estado = 'pendente'`,
-            [bookId]
-        );
-
-        const hasPendingReservations = reservations[0].count > 0;
-
-        if (hasPendingReservations) {
-            // CASE 1: Pending reservations exist
-            // Create a reservation for the user at the last position
-            try {
-                const reservationId = await Reservation.create({
-                    user_id: loan.user_id,
-                    book_id: bookId
+        // Create a renewal request (all renewals require approval)
+        try {
+            // Check if there's already a pending renewal request
+            const existingRequest = await RenewalRequest.hasPendingRequest(loanId);
+            if (existingRequest) {
+                return res.status(400).json({
+                    error: 'Já existe um pedido de renovação pendente para este empréstimo'
                 });
-
-                // Log audit
-                await logAudit(loan.user_id, 'CREATE_RESERVATION_ON_RENEW', 'RESERVATION', reservationId, {
-                    loan_id: loanId,
-                    book_id: bookId,
-                    book_title: loan.titulo,
-                    reason: 'Created during renewal attempt due to pending reservations'
-                });
-
-                res.status(201).json({
-                    message: 'Não foi possível renovar. Existem reservas pendentes para este livro. Uma reserva foi criada para si na última posição.',
-                    type: 'reservation_created',
-                    reservationId: reservationId
-                });
-            } catch (error) {
-                // Check if it's a duplicate reservation error
-                if (error.code === 'ER_DUP_ENTRY') {
-                    return res.status(400).json({
-                        error: 'Já tem uma reserva pendente para este livro'
-                    });
-                }
-                throw error;
             }
-        } else {
-            // CASE 2: No pending reservations
-            // Create a renewal request instead of renewing immediately
-            try {
-                // Check if there's already a pending renewal request
-                const existingRequest = await RenewalRequest.hasPendingRequest(loanId);
-                if (existingRequest) {
-                    return res.status(400).json({
-                        error: 'Já existe um pedido de renovação pendente para este empréstimo'
-                    });
-                }
 
-                const requestId = await RenewalRequest.create({
-                    loan_id: loanId,
-                    user_id: loan.user_id,
-                    book_id: bookId
-                });
+            const requestId = await RenewalRequest.create({
+                loan_id: loanId,
+                user_id: loan.user_id,
+                book_id: bookId
+            });
 
-                // Log audit
-                await logAudit(loan.user_id, 'CREATE_RENEWAL_REQUEST', 'RENEWAL_REQUEST', requestId, {
-                    loan_id: loanId,
-                    book_id: bookId,
-                    book_title: loan.titulo,
-                    current_renewals: loan.numero_renovacoes
-                });
+            // Log audit
+            await logAudit(loan.user_id, 'CREATE_RENEWAL_REQUEST', 'RENEWAL_REQUEST', requestId, {
+                loan_id: loanId,
+                book_id: bookId,
+                book_title: loan.titulo,
+                current_renewals: loan.numero_renovacoes
+            });
 
-                res.status(201).json({
-                    message: 'Pedido de renovação criado e aguardando aprovação do bibliotecário',
-                    type: 'renewal_request_created',
-                    renewalRequestId: requestId
-                });
-            } catch (error) {
-                console.error('Erro ao criar pedido de renovação:', error);
-                throw error;
-            }
+            res.status(201).json({
+                message: 'Pedido de renovação criado e aguardando aprovação do bibliotecário',
+                type: 'renewal_request_created',
+                renewalRequestId: requestId
+            });
+        } catch (error) {
+            console.error('Erro ao criar pedido de renovação:', error);
+            throw error;
         }
 
     } catch (error) {
