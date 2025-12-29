@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { AppBreadcrumb } from '../components/AppBreadcrumb';
+import { usePublicSettings } from '../hooks/usePublicSettings';
 
 interface TutorialStep {
   icon: JSX.Element;
@@ -15,6 +16,7 @@ interface FAQItem {
 
 export const AjudaPage: React.FC = () => {
   const { t } = useLanguage();
+  const { settings: publicSettings } = usePublicSettings();
   const [openFAQ, setOpenFAQ] = useState<number | null>(null);
 
   const tutorialSteps: TutorialStep[] = [
@@ -318,11 +320,11 @@ export const AjudaPage: React.FC = () => {
                   </div>
                   <div className="flex-1">
                     <span className="text-xs sm:text-sm text-gray-500 dark:text-dark-text-muted font-medium uppercase tracking-wide group-hover:text-gray-700 dark:group-hover:text-dark-text transition-colors">{t('help.email')}</span>
-                    <p className="text-base sm:text-lg text-isla-primary dark:text-isla-accent font-bold mt-1 break-all group-hover:text-isla-primary-dark dark:group-hover:text-white transition-colors">{t('help.emailContact')}</p>
+                    <p className="text-base sm:text-lg text-isla-primary dark:text-isla-accent font-bold mt-1 break-all group-hover:text-isla-primary-dark dark:group-hover:text-white transition-colors">{publicSettings.contact_email || t('help.emailContact')}</p>
                   </div>
                 </div>
                 <a
-                  href={`mailto:${t('help.emailContact')}`}
+                  href={`mailto:${publicSettings.contact_email || t('help.emailContact')}`}
                   className="group/btn inline-flex items-center justify-center w-full px-4 sm:px-5 py-3 sm:py-3.5 border-2 border-isla-primary dark:border-isla-accent text-isla-primary dark:text-isla-accent hover:bg-isla-primary dark:hover:bg-isla-accent hover:text-white dark:hover:text-white rounded-xl transition-all duration-300 font-bold text-sm sm:text-base shadow-sm hover:shadow-md dark:hover:shadow-lg dark:hover:shadow-isla-primary/40"
                 >
                   <svg className="w-4 h-4 sm:w-5 sm:h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -342,12 +344,12 @@ export const AjudaPage: React.FC = () => {
                   </div>
                   <div className="flex-1">
                     <span className="text-xs sm:text-sm text-gray-500 dark:text-dark-text-muted font-medium uppercase tracking-wide group-hover:text-gray-700 dark:group-hover:text-dark-text transition-colors">{t('help.telephone')}</span>
-                    <p className="text-base sm:text-lg text-isla-primary dark:text-isla-accent font-bold mt-1 group-hover:text-isla-primary-dark dark:group-hover:text-white transition-colors">+351 936 645 760</p>
-                    <span>Prof.Alberto Costa</span>
+                    <p className="text-base sm:text-lg text-isla-primary dark:text-isla-accent font-bold mt-1 group-hover:text-isla-primary-dark dark:group-hover:text-white transition-colors">{publicSettings.professor_phone || '+351 936 645 760'}</p>
+                    <span>{publicSettings.professor_name || 'Prof.Alberto Costa'}</span>
                   </div>
                 </div>
                 <a
-                  href="tel:+351936645760"
+                  href={`tel:${(publicSettings.professor_phone || '+351936645760').replace(/\s/g, '')}`}
                   className="group/btn inline-flex items-center justify-center w-full px-4 sm:px-5 py-3 sm:py-3.5 border-2 border-isla-primary dark:border-isla-accent text-isla-primary dark:text-isla-accent hover:bg-isla-primary dark:hover:bg-isla-accent hover:text-white dark:hover:text-white rounded-xl transition-all duration-300 font-bold text-sm sm:text-base shadow-sm hover:shadow-md dark:hover:shadow-lg dark:hover:shadow-isla-primary/40"
                 >
                   <svg className="w-4 h-4 sm:w-5 sm:h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -376,11 +378,11 @@ export const AjudaPage: React.FC = () => {
                   <div className="space-y-2 text-xs sm:text-sm text-gray-700 dark:text-dark-text-secondary">
                     <div className="flex items-center gap-2">
                       <div className="w-2 h-2 rounded-full bg-isla-primary dark:bg-isla-accent"></div>
-                      <p className="font-semibold">Segunda a Sexta-feira: <span className="font-normal text-gray-600 dark:text-dark-text-muted">9h30 - 21h30</span></p>
+                      <p className="font-semibold">{publicSettings.hours_weekday || 'Segunda a Sexta-feira: 9h30 - 21h30'}</p>
                     </div>
                     <div className="flex items-center gap-2">
                       <div className="w-2 h-2 rounded-full bg-gray-400 dark:bg-gray-600"></div>
-                      <p className="font-semibold">Fim de semana: <span className="font-normal text-gray-600 dark:text-dark-text-muted">Encerrado</span></p>
+                      <p className="font-semibold">{publicSettings.hours_saturday || 'Sábado: 09h00 - 13h00'}</p>
                     </div>
                     <div className="mt-3 pt-3 border-t border-gray-200 dark:border-isla-primary/20">
                       <p className="text-xs text-gray-500 dark:text-dark-text-muted italic flex items-start gap-2">

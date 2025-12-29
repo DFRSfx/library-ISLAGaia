@@ -1,4 +1,5 @@
 const pool = require('../config/database');
+const { getReservationExpiryHours } = require('../utils/settingsHelper');
 
 /**
  * Reservation model for managing book reservations/holds
@@ -123,15 +124,19 @@ class Reservation {
 
     /**
      * Expires old available reservations that weren't picked up
-     * Changes status to 'expirada' for reservations available for more than 48 hours
+     * Changes status to 'expirada' for reservations available longer than configured hours
      * Should be run periodically (e.g., daily via cron job)
      * @returns {Promise<void>}
      */
     static async expireOldReservations() {
+        const expiryHours = getReservationExpiryHours();
+        const expiryDate = new Date(Date.now() - expiryHours * 60 * 60 * 1000);
+
         await pool.execute(
             `UPDATE reservation
              SET estado = 'expirada'
-             WHERE estado = 'disponivel' AND notified_at < DATE_SUB(NOW(), INTERVAL 48 HOUR)`
+             WHERE estado = 'disponivel' AND notified_at < ?`,
+            [expiryDate]
         );
     }
 

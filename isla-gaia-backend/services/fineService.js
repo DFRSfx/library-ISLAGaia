@@ -1,5 +1,6 @@
 const Loan = require('../models/Loan');
 const Fine = require('../models/Fine');
+const { getFinePerDay } = require('../utils/settingsHelper');
 const nodemailer = require('nodemailer');
 
 // Configurar transporter de email
@@ -67,7 +68,7 @@ class FineService {
             // Obter empréstimos atrasados
             const overdueLoans = await Loan.getOverdueLoans();
 
-            const finePerDay = parseFloat(process.env.FINE_PER_DAY) || 0.50;
+            const finePerDay = getFinePerDay();
 
             for (const loan of overdueLoans) {
                 // Verificar se já existe multa para este empréstimo
@@ -115,7 +116,7 @@ class FineService {
      * @sideEffects
      * - Sends an email via nodemailer transporter
      * - Logs success/error messages to console
-     * - Uses EMAIL_FROM, FINE_PER_DAY environment variables
+     * - Uses EMAIL_FROM environment variable and fine_per_day from settings
      *
      * @remarks
      * Email contents:
@@ -123,7 +124,7 @@ class FineService {
      * - Personalized greeting with user's name
      * - Book title in bold
      * - Expected return date formatted as dd/mm/yyyy
-     * - Fine amount per day
+     * - Fine amount per day from dynamic settings
      * - Request to return book to avoid additional fines
      *
      * Error handling:
@@ -144,6 +145,8 @@ class FineService {
      */
     static async sendOverdueNotification(loan) {
         try {
+            const finePerDay = getFinePerDay();
+
             const mailOptions = {
                 from: process.env.EMAIL_FROM,
                 to: loan.email,
@@ -154,7 +157,7 @@ class FineService {
                     <p>O empréstimo do livro "<strong>${loan.titulo}</strong>" está em atraso.</p>
                     <p>Data prevista de devolução: ${new Date(loan.data_fim_prevista).toLocaleDateString('pt-PT')}</p>
                     <p>Por favor, devolva o livro o mais rápido possível para evitar acumulação de multas.</p>
-                    <p>Multa por dia de atraso: €${process.env.FINE_PER_DAY || 0.50}</p>
+                    <p>Multa por dia de atraso: €${finePerDay.toFixed(2)}</p>
                     <br>
                     <p>Atenciosamente,<br>Biblioteca Universitária</p>
                 `
@@ -307,6 +310,8 @@ class FineService {
                 );
 
                 if (existingNotification.length === 0) {
+                    const finePerDay = getFinePerDay();
+
                     const mailOptions = {
                         from: process.env.EMAIL_FROM_NAME ? `"${process.env.EMAIL_FROM_NAME}" <${process.env.EMAIL_USER}>` : process.env.EMAIL_USER,
                         to: loan.email,
@@ -322,7 +327,7 @@ class FineService {
                                     <p style="font-size: 16px; color: #991b1b;"><strong>O empréstimo do livro "${loan.titulo}" deve ser devolvido AMANHÃ.</strong></p>
                                     <p><strong>Data de devolução:</strong> ${new Date(loan.data_fim_prevista).toLocaleDateString('pt-PT', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
                                     <p style="background: #fef2f2; padding: 10px; border-left: 4px solid #dc2626; color: #7f1d1d;">
-                                        ⚠️ Atrasos resultam em multas de €0.50 por dia de atraso.
+                                        ⚠️ Atrasos resultam em multas de €${finePerDay.toFixed(2)} por dia de atraso.
                                     </p>
                                     <br>
                                     <p>Atenciosamente,<br><strong>Biblioteca ISLA Gaia</strong></p>

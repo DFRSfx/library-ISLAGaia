@@ -38,6 +38,7 @@ const languageRoutes = require('./routes/language');
 const courseRequirementsRoutes = require('./routes/course-requirements');
 const secretaryRoutes = require('./routes/secretary');
 const settingsRoutes = require('./routes/settings');
+const renewalRequestsRoutes = require('./routes/renewalRequests');
 const settingsCache = require('./services/settingsCache');
 const FineService = require('./services/fineService');
 const { languageMiddleware } = require('./middleware/languageMiddleware');
@@ -224,6 +225,7 @@ app.use('/api/language', languageRoutes);
 app.use('/api/course-requirements', courseRequirementsRoutes);
 app.use('/api/secretary', secretaryRoutes);
 app.use('/api/settings', settingsRoutes);
+app.use('/api/renewal-requests', renewalRequestsRoutes);
 
 /**
  * Health check endpoint

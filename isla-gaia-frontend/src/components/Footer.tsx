@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 import { Mail, Phone, MapPin, Facebook, Instagram, Linkedin, Building2, GraduationCap, Award } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
+import { usePublicSettings } from '../hooks/usePublicSettings';
 import { ROUTES } from '../routes';
 
 function getDate() {
@@ -10,14 +11,7 @@ function getDate() {
 }
 export const Footer: React.FC = () => {
   const { t } = useLanguage();
-  const [publicSettings, setPublicSettings] = useState<Record<string, string>>({});
-
-  useEffect(() => {
-    fetch('/api/settings/public')
-      .then(res => res.json())
-      .then(data => setPublicSettings(data))
-      .catch(err => console.error('Failed to load public settings:', err));
-  }, []);
+  const { settings: publicSettings } = usePublicSettings();
 
   return (
     <footer className="footer bg-gradient-to-br from-isla-primary to-isla-secondary dark:from-isla-secondary dark:via-[#3d1520] dark:to-isla-secondary text-white mt-16" role="contentinfo">

@@ -318,20 +318,19 @@ export const Header: React.FC<HeaderProps> = ({
                   <Link
                     to="/admin"
                     onClick={() => announce('Navegando para painel de administração')}
-                    className="relative flex items-center space-x-2 px-4 py-2 text-gray-600 dark:text-dark-text-secondary hover:text-white hover:bg-isla-primary dark:hover:bg-isla-accent rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary dark:focus:ring-isla-accent transition-all duration-300 group shadow-sm hover:shadow-lg border-2 border-gray-200 dark:border-dark-bg-tertiary hover:border-isla-primary dark:hover:border-isla-accent"
+                    className="flex items-center space-x-2 px-4 py-2 text-gray-600 dark:text-dark-text-secondary hover:text-white hover:bg-isla-primary dark:hover:text-dark-text dark:hover:bg-dark-bg-tertiary rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary dark:focus:ring-isla-accent transition-all duration-300 group shadow-sm hover:shadow-lg border-2 border-gray-200 dark:border-dark-bg-tertiary hover:border-isla-primary dark:hover:border-gray-300"
                     aria-label={t('header.admin')}
                     title="Painel de Administração"
                   >
-                    <Shield size={20} className="relative z-10 group-hover:animate-pulse flex-shrink-0" />
-                    <span className="text-sm font-medium relative z-10 whitespace-nowrap">{t('header.admin') || 'Painel Admin'}</span>
-                    <span className="absolute inset-0 bg-gradient-to-r from-isla-primary/10 to-isla-accent/10 dark:from-isla-accent/10 dark:to-isla-primary/10 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-300"></span>
+                    <Shield size={20} className="flex-shrink-0" />
+                    <span className="text-sm font-medium whitespace-nowrap">{t('header.admin') || 'Painel Admin'}</span>
                   </Link>
                 )}
 
                 {/* Logout Button */}
                 <button
                   onClick={onLogout}
-                  className="group flex items-center space-x-0 hover:space-x-2 px-3 py-2 text-gray-600 dark:text-dark-text-secondary hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 transition-all duration-300 border-2 border-gray-200 dark:border-dark-border hover:border-red-500 dark:hover:border-red-400 shadow-sm overflow-hidden"
+                  className="group flex items-center space-x-0 hover:space-x-2 px-3 py-2 text-gray-600 dark:text-dark-text-secondary hover:text-red-600 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-900/70 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 transition-all duration-300 border-2 border-gray-200 dark:border-dark-border hover:border-red-500 dark:hover:border-red-300 shadow-sm overflow-hidden"
                   aria-label={t('header.logout')}
                 >
                   <LogOut size={20} className="flex-shrink-0" />

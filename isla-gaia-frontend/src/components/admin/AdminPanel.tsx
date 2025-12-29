@@ -27,6 +27,7 @@ import { AddUserModal } from './AddUserModal';
 import { EditUserModal } from './EditUserModal';
 import { AddLoanModal } from './AddLoanModal';
 import { ReservationQueueModal } from './ReservationQueueModal';
+import { RenewalRequestModal } from './RenewalRequestModal';
 import { GlobalSettingsTab } from './GlobalSettingsTab';
 import toast from 'react-hot-toast';
 
@@ -207,6 +208,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
     const [isReservationQueueOpen, setIsReservationQueueOpen] = useState(false);
     const [selectedBookForQueue, setSelectedBookForQueue] = useState<{ id: number; title: string } | null>(null);
     const [booksWithReservations, setBooksWithReservations] = useState<any[]>([]);
+    const [showRenewalRequestModal, setShowRenewalRequestModal] = useState(false);
 
     const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
@@ -1828,14 +1830,25 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                 </button>
                             </div>
 
-                            <button
-                                onClick={() => setShowAddLoanModal(true)}
-                                className="flex items-center space-x-2 px-4 py-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark transition-colors text-sm whitespace-nowrap"
-                            >
-                                <Plus size={20} />
-                                <span className="hidden sm:inline">{t('adminPanel.createLoan') || 'Criar Empréstimo'}</span>
-                                <span className="sm:hidden">{t('adminPanel.createLoan') || 'Criar'}</span>
-                            </button>
+                            <div className="flex gap-2 flex-wrap sm:flex-nowrap">
+                                <button
+                                    onClick={() => setShowRenewalRequestModal(true)}
+                                    className="flex items-center space-x-2 px-4 py-2 bg-isla-accent text-white rounded-lg hover:bg-isla-accent-dark transition-colors text-sm whitespace-nowrap"
+                                >
+                                    <Clock size={20} />
+                                    <span className="hidden sm:inline">{t('adminPanel.renewalRequests') || 'Pedidos de Renovação'}</span>
+                                    <span className="sm:hidden">{t('adminPanel.renewalRequests') || 'Renovações'}</span>
+                                </button>
+
+                                <button
+                                    onClick={() => setShowAddLoanModal(true)}
+                                    className="flex items-center space-x-2 px-4 py-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark transition-colors text-sm whitespace-nowrap"
+                                >
+                                    <Plus size={20} />
+                                    <span className="hidden sm:inline">{t('adminPanel.createLoan') || 'Criar Empréstimo'}</span>
+                                    <span className="sm:hidden">{t('adminPanel.createLoan') || 'Criar'}</span>
+                                </button>
+                            </div>
                         </div>
                     </div>
 
@@ -2253,7 +2266,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
             {/* Global Settings Tab */}
             {activeTab === 'settings' && (
                 <div className="space-y-6">
-                    <GlobalSettingsTab user={user} announce={announce} />
+                    <GlobalSettingsTab announce={announce} />
                 </div>
             )}
 
@@ -2365,6 +2378,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                 }}
                 bookId={selectedBookForQueue?.id || null}
                 bookTitle={selectedBookForQueue?.title}
+            />
+
+            {/* Renewal Request Modal */}
+            <RenewalRequestModal
+                isOpen={showRenewalRequestModal}
+                onClose={() => setShowRenewalRequestModal(false)}
+                announce={announce}
             />
         </div>
     );

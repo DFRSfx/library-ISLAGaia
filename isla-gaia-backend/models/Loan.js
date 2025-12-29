@@ -1,4 +1,5 @@
 const pool = require('../config/database');
+const { getLoanDurationDays, getMaxRenewals } = require('../utils/settingsHelper');
 
 /**
  * Loan model for managing book loans/checkouts
@@ -213,10 +214,11 @@ class Loan {
                 };
             }
 
-            // 3. VALIDAÇÃO 2: Limite de renovações (máximo 2)
-            if (loan.numero_renovacoes >= 2) {
+            // 3. VALIDAÇÃO 2: Limite de renovações
+            const maxRenewals = getMaxRenewals();
+            if (loan.numero_renovacoes >= maxRenewals) {
                 await connection.rollback();
-                return { success: false, error: 'Limite de renovações atingido (máximo 2)' };
+                return { success: false, error: `Limite de renovações atingido (máximo ${maxRenewals})` };
             }
 
             // 4. VALIDAÇÃO 3: Verificar se existem reservas pendentes para este livro
@@ -234,10 +236,11 @@ class Loan {
                 };
             }
 
-            // 5. Calcular nova data (+15 dias a partir da data prevista atual)
+            // 5. Calcular nova data (estender pelo período de empréstimo padrão)
+            const loanDurationDays = getLoanDurationDays();
             const currentDueDate = new Date(loan.data_fim_prevista);
             const newDueDate = new Date(currentDueDate);
-            newDueDate.setDate(newDueDate.getDate() + 15);
+            newDueDate.setDate(newDueDate.getDate() + loanDurationDays);
 
             // 6. Atualizar empréstimo com nova data e contador de renovações
             await connection.execute(

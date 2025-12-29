@@ -3,15 +3,13 @@ import {
     Save,
     RotateCcw,
     AlertCircle,
-    CheckCircle,
-    Mail,
-    Phone,
     MapPin,
     Clock,
     Share2,
     Sliders
 } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
+import { invalidatePublicSettingsCache } from '../../hooks/usePublicSettings';
 import toast from 'react-hot-toast';
 
 interface Setting {
@@ -26,7 +24,6 @@ interface Setting {
 }
 
 interface GlobalSettingsTabProps {
-    user: any;
     announce: (message: string) => void;
 }
 
@@ -38,16 +35,17 @@ const categoryIcons: Record<string, React.ComponentType<any>> = {
     service: AlertCircle
 };
 
-const categoryLabels: Record<string, string> = {
-    general: 'General Settings',
-    contact: 'Contact Information',
-    hours: 'Operating Hours',
-    social: 'Social Media',
-    service: 'Service Parameters'
-};
-
-export const GlobalSettingsTab: React.FC<GlobalSettingsTabProps> = ({ user, announce }) => {
+export const GlobalSettingsTab: React.FC<GlobalSettingsTabProps> = ({ announce }) => {
     const { t } = useLanguage();
+
+    // Category labels that update when language changes
+    const categoryLabels: Record<string, string> = {
+        general: t('adminPanel.categoryGeneral'),
+        contact: t('adminPanel.categoryContact'),
+        hours: t('adminPanel.categoryHours'),
+        social: t('adminPanel.categorySocial'),
+        service: t('adminPanel.categoryService')
+    };
     const [settings, setSettings] = useState<Setting[]>([]);
     const [editedValues, setEditedValues] = useState<Record<string, { value: string; updated_at: string }>>({});
     const [loading, setLoading] = useState(true);
@@ -137,6 +135,9 @@ export const GlobalSettingsTab: React.FC<GlobalSettingsTabProps> = ({ user, anno
                 return newValues;
             });
 
+            // Invalidate public settings cache so all components refetch
+            invalidatePublicSettingsCache();
+
             toast.success(t('adminPanel.settingSavedSuccess'));
             announce(`Configuração ${key} atualizada`);
         } catch (error: any) {
@@ -169,7 +170,6 @@ export const GlobalSettingsTab: React.FC<GlobalSettingsTabProps> = ({ user, anno
     const renderInput = (setting: Setting) => {
         const edited = editedValues[setting.setting_key];
         const currentValue = edited?.value ?? setting.setting_value;
-        const hasChanges = edited !== undefined;
         const isSaving = savingKeys.has(setting.setting_key);
 
         const baseInputClasses = "w-full px-3 py-2 border border-gray-300 dark:border-dark-border rounded-md bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text text-sm focus:outline-none focus:ring-2 focus:ring-isla-primary transition-colors";
