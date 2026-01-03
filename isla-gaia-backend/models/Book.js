@@ -35,8 +35,9 @@ class Book {
         const [rows] = await pool.execute(
             `SELECT b.id, b.codigo, b.tipo, b.titulo, b.subtitulo, b.resumo, b.isbn, b.ano,
              b.edicao, b.idioma, b.paginas, b.editora, b.stock,
-             b.ficheiro_url, b.disponibilidade_status,
+             b.ficheiro_url, b.disponibilidade_status, b.is_novidade,
              b.created_at, b.updated_at, b.imagens,
+             b.condicao, b.notas_condicao,
              GROUP_CONCAT(DISTINCT a.nome) as autores,
              GROUP_CONCAT(DISTINCT a.id) as autor_ids,
              GROUP_CONCAT(DISTINCT c.nome) as categorias,
@@ -103,7 +104,10 @@ class Book {
             editora,
             ficheiro_url,
             imagens,
-            stock
+            stock,
+            condicao,
+            notas_condicao,
+            is_novidade
         } = bookData;
 
         const values = [
@@ -120,13 +124,16 @@ class Book {
             editora ?? null,
             ficheiro_url ?? null,
             imagens ? JSON.stringify(imagens) : null,
-            stock ?? 0
+            stock ?? 0,
+            condicao ?? 'bom',
+            notas_condicao ?? null,
+            is_novidade ? 1 : 0
         ];
 
         const [result] = await pool.execute(
             `INSERT INTO books
-             (codigo, tipo, titulo, subtitulo, resumo, isbn, ano, edicao, idioma, paginas, editora, ficheiro_url, imagens, stock, disponibilidade_status)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'disponivel')`,
+             (codigo, tipo, titulo, subtitulo, resumo, isbn, ano, edicao, idioma, paginas, editora, ficheiro_url, imagens, stock, disponibilidade_status, condicao, notas_condicao, is_novidade)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'disponivel', ?, ?, ?)`,
             values
         );
 
@@ -154,8 +161,8 @@ class Book {
     static async search(filters = {}, limit = 20, offset = 0) {
         let query = `SELECT b.id, b.codigo, b.tipo, b.titulo, b.subtitulo, b.resumo, b.isbn, b.ano,
                      b.edicao, b.idioma, b.paginas, b.editora, b.stock,
-                     b.ficheiro_url, b.disponibilidade_status,
-                     b.created_at, b.updated_at, b.imagens,
+                     b.ficheiro_url, b.disponibilidade_status, b.is_novidade,
+                     b.created_at, b.updated_at, b.imagens, b.condicao, b.notas_condicao,
                      GROUP_CONCAT(DISTINCT a.nome) as autores,
                      GROUP_CONCAT(DISTINCT a.id) as autor_ids,
                      GROUP_CONCAT(DISTINCT c.nome) as categorias,
@@ -197,6 +204,7 @@ class Book {
             query += ' AND c.id = ?';
             params.push(filters.area || filters.category_id);
         }
+        if (filters.is_novidade !== undefined) { query += ' AND b.is_novidade = ?'; params.push(filters.is_novidade ? 1 : 0); }
 
         query += ' GROUP BY b.id ORDER BY b.created_at DESC LIMIT ? OFFSET ?';
         params.push(limit, offset);
@@ -277,7 +285,10 @@ class Book {
             editora,
             ficheiro_url,
             imagens,
-            stock
+            stock,
+            condicao,
+            notas_condicao,
+            is_novidade
         } = bookData;
 
         const fields = [];
@@ -303,6 +314,13 @@ class Book {
             fields.push('imagens = ?');
             values.push(imagens ? JSON.stringify(imagens) : null);
         }
+
+        // Atualizar condição física
+        if (condicao !== undefined) { fields.push('condicao = ?'); values.push(condicao); }
+        if (notas_condicao !== undefined) { fields.push('notas_condicao = ?'); values.push(notas_condicao); }
+
+        // Atualizar flag de novidade
+        if (is_novidade !== undefined) { fields.push('is_novidade = ?'); values.push(is_novidade ? 1 : 0); }
 
         if (fields.length === 0) return;
 

@@ -196,7 +196,19 @@ router.put('/:id/approve', authenticateToken, requireAdminOrLibrarian, [
 
         // Attempt to renew the loan
         try {
-            const newDueDate = await Loan.renewLoan(request.loan_id);
+            const renewalResult = await Loan.renewLoan(request.loan_id);
+
+            if (!renewalResult.success) {
+                // If renewal fails, revert the approval status
+                await pool.execute(
+                    `UPDATE renewal_request SET status = 'pendente', reviewed_by = NULL, reviewed_at = NULL WHERE id = ?`,
+                    [requestId]
+                );
+                console.error('Erro ao renovar empréstimo após aprovação:', renewalResult.error);
+                return res.status(409).json({
+                    error: renewalResult.error || 'Não foi possível renovar o empréstimo'
+                });
+            }
 
             // Log audit
             await logAudit(req.user.id, 'APPROVE_RENEWAL_REQUEST', 'RENEWAL_REQUEST', requestId, {
@@ -205,18 +217,20 @@ router.put('/:id/approve', authenticateToken, requireAdminOrLibrarian, [
                 user_name: request.user_nome,
                 book_id: request.book_id,
                 book_title: request.titulo,
-                new_due_date: newDueDate
+                new_due_date: renewalResult.newDueDate
             });
 
             res.json({
                 message: 'Pedido de renovação aprovado com sucesso',
                 loan_id: request.loan_id,
-                new_due_date: newDueDate
+                new_due_date: renewalResult.newDueDate
             });
         } catch (renewError) {
             // If renewal fails, revert the approval status
-            const [result] = await RenewalRequest.findById(requestId);
-            // Actually keep it approved since the request was approved, but renewal logic failed
+            await pool.execute(
+                `UPDATE renewal_request SET status = 'pendente', reviewed_by = NULL, reviewed_at = NULL WHERE id = ?`,
+                [requestId]
+            );
             console.error('Erro ao renovar empréstimo após aprovação:', renewError);
             return res.status(409).json({
                 error: renewError.message || 'Não foi possível renovar o empréstimo'

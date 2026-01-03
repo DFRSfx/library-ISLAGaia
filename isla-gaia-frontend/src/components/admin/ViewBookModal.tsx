@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Book, ChevronLeft, ChevronRight, BookOpen, FileText, GraduationCap, Monitor, Calendar, Globe, FileEdit, Package, User, Tag, Info } from 'lucide-react';
+import { X, Book, ChevronLeft, ChevronRight, BookOpen, FileText, GraduationCap, Monitor, Calendar, Globe, FileEdit, Package, User, Tag, Info, AlertCircle } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
 
@@ -22,6 +22,9 @@ interface BookItem {
     disponibilidade_status: string;
     stock?: number;
     created_at: string;
+    condicao?: string;
+    notas_condicao?: string;
+    is_novidade?: boolean;
 }
 
 interface ViewBookModalProps {
@@ -62,6 +65,46 @@ export const ViewBookModal: React.FC<ViewBookModalProps> = ({ isOpen, onClose, b
             'comunicação': t('nav.communication')
         };
         return translations[categoryKey] || category;
+    };
+
+    /**
+     * Translates book condition from database values to localized strings with icons.
+     * Returns an object with the translated label and corresponding color/style.
+     *
+     * @param {string} condicao - The condition value from the database
+     * @returns {Object} Object with label and className for styling
+     */
+    const getConditionInfo = (condicao: string | undefined) => {
+        if (!condicao) {
+            return null;
+        }
+
+        const conditionKey = condicao.toLowerCase();
+
+        const conditions: { [key: string]: { label: string; icon: string; style: string } } = {
+            'novo': {
+                label: '✨ Novo',
+                icon: 'novo',
+                style: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300'
+            },
+            'bom': {
+                label: '✓ Bom',
+                icon: 'bom',
+                style: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300'
+            },
+            'aceitavel': {
+                label: '~ Aceitável',
+                icon: 'aceitavel',
+                style: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300'
+            },
+            'danificado': {
+                label: '⚠ Danificado',
+                icon: 'danificado',
+                style: 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300'
+            }
+        };
+
+        return conditions[conditionKey] || null;
     };
 
     // Reset image index when book changes or modal opens
@@ -372,6 +415,60 @@ export const ViewBookModal: React.FC<ViewBookModalProps> = ({ isOpen, onClose, b
                                                 {translateCategory(category.trim())}
                                             </span>
                                         ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Book Condition */}
+                            {book.condicao && (
+                                <div className="bg-gray-50 dark:bg-dark-bg-tertiary rounded-xl p-5 border border-gray-200 dark:border-dark-border">
+                                    <div className="flex items-center mb-3">
+                                        <AlertCircle size={18} className="text-isla-primary mr-2" />
+                                        <h4 className="text-sm font-bold text-gray-900 dark:text-dark-text uppercase tracking-wide">
+                                            {t('viewBook.condition') || 'Condição Física'}
+                                        </h4>
+                                    </div>
+                                    <div className="space-y-3">
+                                        {(() => {
+                                            const conditionInfo = getConditionInfo(book.condicao);
+                                            return conditionInfo ? (
+                                                <span className={`inline-flex items-center px-3 py-1.5 rounded-lg text-sm font-medium border ${conditionInfo.style}`}>
+                                                    {conditionInfo.label}
+                                                </span>
+                                            ) : null;
+                                        })()}
+                                        {book.notas_condicao && (
+                                            <div>
+                                                <p className="text-xs font-semibold text-gray-500 dark:text-dark-text-muted uppercase mb-2">
+                                                    {t('viewBook.notes') || 'Observações'}
+                                                </p>
+                                                <p className="text-sm text-gray-700 dark:text-dark-text-secondary leading-relaxed whitespace-pre-wrap">
+                                                    {book.notas_condicao}
+                                                </p>
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Novidade Badge */}
+                            {book.is_novidade && (
+                                <div className="bg-gradient-to-r from-isla-primary/10 to-isla-secondary/10 dark:from-isla-primary/20 dark:to-isla-secondary/20 rounded-xl p-5 border border-isla-primary/30 dark:border-isla-primary/40">
+                                    <div className="flex items-center justify-between">
+                                        <div className="flex items-center gap-3">
+                                            <span className="text-2xl">✨</span>
+                                            <div>
+                                                <p className="text-sm font-bold text-isla-primary dark:text-isla-accent uppercase tracking-wide">
+                                                    Livro em Destaque
+                                                </p>
+                                                <p className="text-xs text-gray-600 dark:text-dark-text-secondary mt-1">
+                                                    Este livro está destaque na página de Novidades
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <span className="px-4 py-2 bg-isla-primary text-white text-xs font-bold rounded-lg">
+                                            Novidade
+                                        </span>
                                     </div>
                                 </div>
                             )}

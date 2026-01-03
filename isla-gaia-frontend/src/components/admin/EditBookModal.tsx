@@ -74,7 +74,10 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
         stock: '1',
         categories: [] as number[],
         authors: [] as number[],
-        images: [] as string[]
+        images: [] as string[],
+        condicao: 'bom',
+        notas_condicao: '',
+        is_novidade: false
     });
     const [imagePreviews, setImagePreviews] = useState<string[]>([]);
 
@@ -180,7 +183,10 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
             stock: book.stock !== undefined ? book.stock.toString() : '0',
             categories: categoryIds,
             authors: authorIds,
-            images: images
+            images: images,
+            condicao: (book as any).condicao || 'bom',
+            notas_condicao: (book as any).notas_condicao || '',
+            is_novidade: (book as any).is_novidade || false
         });
 
         setImagePreviews(images);
@@ -441,7 +447,10 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
                 ano: formData.ano ? parseInt(formData.ano) : undefined,
                 paginas: formData.paginas ? parseInt(formData.paginas) : undefined,
                 stock: formData.stock ? parseInt(formData.stock) : 0,
-                imagens: JSON.stringify(formData.images) // Convert images array to JSON string
+                imagens: JSON.stringify(formData.images), // Convert images array to JSON string
+                condicao: formData.condicao,
+                notas_condicao: formData.notas_condicao || null,
+                is_novidade: formData.is_novidade === true
             };
 
             // Remove the images field as we're using imagens
@@ -789,6 +798,70 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
                                             placeholder="0"
                                             required
                                         />
+                                    </div>
+                                </div>
+
+                                {/* Book Condition Section */}
+                                <div className="mt-6 pt-6 border-t border-gray-300 dark:border-dark-border">
+                                    <h4 className="text-base font-semibold text-gray-900 dark:text-dark-text mb-4 flex items-center">
+                                        <span className="text-isla-primary mr-2">●</span>
+                                        Estado do Livro (Condição Física)
+                                    </h4>
+                                    <p className="text-xs text-gray-500 dark:text-dark-text-muted mb-4">
+                                        Nota: Este campo registra o estado físico do livro (novo, danificado, etc), diferente do estado de disponibilidade (disponível, emprestado).
+                                    </p>
+
+                                    <div className="mb-6">
+                                        <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
+                                            Condição do Livro *
+                                        </label>
+                                        <select
+                                            value={formData.condicao}
+                                            onChange={(e) => setFormData({ ...formData, condicao: e.target.value })}
+                                            className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
+                                            required
+                                        >
+                                            <option value="novo">✨ Novo</option>
+                                            <option value="bom">✓ Bom</option>
+                                            <option value="aceitavel">~ Aceitável</option>
+                                            <option value="danificado">⚠ Danificado</option>
+                                        </select>
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
+                                            Observações Detalhadas (opcional)
+                                        </label>
+                                        <textarea
+                                            value={formData.notas_condicao}
+                                            onChange={(e) => setFormData({ ...formData, notas_condicao: e.target.value })}
+                                            rows={3}
+                                            className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all resize-none"
+                                            placeholder="Descreva o estado do livro em detalhes. Ex: 'Três páginas no meio do livro com marcas de humidade. Encadernação em bom estado. Capa com pequenos riscos.'"
+                                        />
+                                    </div>
+
+                                    {/* Novidade Toggle */}
+                                    <div className="mt-6 pt-6 border-t border-gray-200 dark:border-dark-border">
+                                        <label className="flex items-center gap-4 cursor-pointer">
+                                            <div className="flex-1">
+                                                <p className="text-sm font-semibold text-gray-700 dark:text-dark-text">
+                                                    Marcar como Novidade
+                                                </p>
+                                                <p className="text-xs text-gray-500 dark:text-dark-text-muted mt-1">
+                                                    Exibir este livro na página de Novidades
+                                                </p>
+                                            </div>
+                                            <div className={`relative w-14 h-8 rounded-full transition-colors ${formData.is_novidade ? 'bg-isla-primary' : 'bg-gray-300 dark:bg-dark-border'}`}>
+                                                <input
+                                                    type="checkbox"
+                                                    checked={formData.is_novidade}
+                                                    onChange={(e) => setFormData({ ...formData, is_novidade: e.target.checked })}
+                                                    className="sr-only"
+                                                />
+                                                <div className={`absolute top-1 left-1 w-6 h-6 bg-white rounded-full shadow-md transition-transform ${formData.is_novidade ? 'translate-x-6' : ''}`}></div>
+                                            </div>
+                                        </label>
                                     </div>
                                 </div>
                             </div>

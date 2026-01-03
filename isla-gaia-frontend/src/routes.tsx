@@ -1,6 +1,7 @@
 // Rotas em Português
 export const ROUTES = {
   CATALOGO: '/',
+  NOVIDADES: '/novidades',
   LIVRO: '/livro/:id',
   PERFIL: '/perfil',
   ADMIN: '/admin',

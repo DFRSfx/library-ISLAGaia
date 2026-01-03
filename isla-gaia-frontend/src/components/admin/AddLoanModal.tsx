@@ -303,6 +303,8 @@ export const AddLoanModal: React.FC<AddLoanModalProps> = ({ isOpen, onClose, onS
                                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
                                 <input
                                     type="text"
+                                    id="loan-bookSearch"
+                                    name="bookSearch"
                                     value={bookSearch}
                                     onChange={(e) => setBookSearch(e.target.value)}
                                     placeholder={t('adminPanel.searchBookPlaceholder') || 'Digite título ou autor...'}
@@ -410,6 +412,8 @@ export const AddLoanModal: React.FC<AddLoanModalProps> = ({ isOpen, onClose, onS
                                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
                                     <input
                                         type="text"
+                                        id="loan-userSearch"
+                                        name="userSearch"
                                         value={userSearch}
                                         onChange={(e) => setUserSearch(e.target.value)}
                                         placeholder={t('adminPanel.searchUserPlaceholder') || 'Digite nome, email ou número...'}
@@ -466,6 +470,8 @@ export const AddLoanModal: React.FC<AddLoanModalProps> = ({ isOpen, onClose, onS
                                 <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
                                 <input
                                     type="date"
+                                    id="loan-dueDate"
+                                    name="dueDate"
                                     required
                                     value={formData.dueDate}
                                     onChange={(e) => setFormData({ ...formData, dueDate: e.target.value })}
@@ -480,6 +486,8 @@ export const AddLoanModal: React.FC<AddLoanModalProps> = ({ isOpen, onClose, onS
                                 {t('adminPanel.notes') || 'Notas (Opcional)'}
                             </label>
                             <textarea
+                                id="loan-notes"
+                                name="notes"
                                 value={formData.notes}
                                 onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
                                 rows={3}

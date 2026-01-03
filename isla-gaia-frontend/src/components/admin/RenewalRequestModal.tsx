@@ -95,7 +95,10 @@ export const RenewalRequestModal: React.FC<RenewalRequestModalProps> = ({ isOpen
             }
 
             const data = await response.json();
-            announce(`${t('renewalRequest.approveSuccess')}`);
+
+            // Format the new due date for display
+            const newDueDate = new Date(data.new_due_date).toLocaleDateString('pt-PT');
+            announce(`${t('renewalRequest.approveSuccess')} Novo prazo: ${newDueDate}`);
 
             // Remove the approved request from the list
             setRequests(requests.filter(r => r.id !== requestId));

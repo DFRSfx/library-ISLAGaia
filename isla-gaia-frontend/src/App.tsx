@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { CatalogoPage } from './pages/CatalogoPage';
+import { NovidadesPage } from './pages/NovidadesPage';
 import { LivroPage } from './pages/LivroPage';
 import { PerfilPage } from './pages/PerfilPage';
 import { AdminPage } from './pages/AdminPage';
@@ -229,6 +230,7 @@ function AppContent() {
           />
         }>
           <Route index element={<CatalogoPage />} />
+          <Route path={ROUTES.NOVIDADES} element={<NovidadesPage />} />
           <Route path={ROUTES.LIVRO} element={<LivroPage />} />
           <Route path={ROUTES.PERFIL} element={<PerfilPage />} />
           <Route path={ROUTES.ADMIN} element={<AdminPage />} />

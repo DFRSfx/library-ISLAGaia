@@ -69,6 +69,8 @@ export const LivroPage: React.FC = () => {
   const [dragOffset, setDragOffset] = useState(0);
   const [touchStart, setTouchStart] = useState(0);
   const [touchEnd, setTouchEnd] = useState(0);
+  const [relatedBooks, setRelatedBooks] = useState<BookDetails[]>([]);
+  const [isLoadingRelated, setIsLoadingRelated] = useState(false);
 
   const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
@@ -76,6 +78,97 @@ export const LivroPage: React.FC = () => {
     fetchBookDetails();
     checkUserReservation();
   }, [bookId, language]); // Re-fetch when language changes
+
+  const fetchRelatedBooks = async (category: string) => {
+    setIsLoadingRelated(true);
+    try {
+      const response = await fetch(`${API_BASE_URL}/books`, {
+        headers: {
+          'Accept-Language': language,
+          'Content-Type': 'application/json'
+        },
+        credentials: 'include'
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+
+        // Filter books by the same category, excluding the current book
+        let filteredBooks = data.data ? data.data : data;
+
+        // Ensure it's an array
+        if (!Array.isArray(filteredBooks)) {
+          filteredBooks = [];
+        }
+
+        filteredBooks = filteredBooks.filter((b: any) =>
+          b.id.toString() !== bookId &&
+          (b.categorias === category || b.area === category)
+        );
+
+        // Transform books to BookDetails format
+        const transformedBooks = filteredBooks.slice(0, 4).map((item: any) => {
+          let imagens: string[] = [];
+          if (item.imagens) {
+            if (typeof item.imagens === 'string') {
+              try {
+                imagens = JSON.parse(item.imagens);
+              } catch {
+                imagens = [];
+              }
+            } else if (Array.isArray(item.imagens)) {
+              imagens = item.imagens;
+            }
+          }
+
+          const dispMap: { [key: string]: string } = {
+            'disponivel': 'disponivel',
+            'available': 'disponivel',
+            'emprestado': 'emprestado',
+            'borrowed': 'emprestado',
+            'reservado': 'reservado',
+            'reserved': 'reservado',
+            'digital_only': 'digital'
+          };
+
+          const disponibilidadeKey = item.disponibilidade_status ?
+            (dispMap[item.disponibilidade_status.toLowerCase()] || item.disponibilidade_status) :
+            'disponivel';
+
+          return {
+            id: item.id.toString(),
+            tipo: item.tipo || 'Livro',
+            titulo: item.titulo,
+            subtitulo: item.subtitulo,
+            autores: item.autores ? (typeof item.autores === 'string' ? item.autores.split(',').map((a: string) => a.trim()) : item.autores) : [],
+            ano: item.ano,
+            area: item.categorias || 'Geral',
+            idioma: item.idioma || 'Português',
+            disponibilidade: disponibilidadeKey,
+            localizacao: 'Biblioteca',
+            resumo: item.resumo || '',
+            isbn: item.isbn,
+            editora: item.editora,
+            edicao: item.edicao,
+            paginas: item.paginas,
+            stock: item.stock || 0,
+            palavrasChave: [],
+            formatosDisponiveis: item.ficheiro_url ? ['Físico', 'PDF'] : ['Físico'],
+            avaliacaoAcessibilidade: 'N/A',
+            imagens: imagens,
+            codigo: item.codigo
+          } as any;
+        });
+
+        setRelatedBooks(transformedBooks);
+      }
+    } catch (error) {
+      console.error('Failed to fetch related books:', error);
+      setRelatedBooks([]);
+    } finally {
+      setIsLoadingRelated(false);
+    }
+  };
 
   const fetchBookDetails = async () => {
     setIsLoading(true);
@@ -148,6 +241,10 @@ export const LivroPage: React.FC = () => {
 
         setBook(transformedBook);
         announce(t('bookDetail.loaded'));
+        // Fetch related books by category
+        if (data.categorias) {
+          fetchRelatedBooks(data.categorias);
+        }
       } else {
         setError(t('bookDetail.notFound'));
         announce(t('bookDetail.error'));
@@ -826,6 +923,75 @@ export const LivroPage: React.FC = () => {
           )}
         </div>
       </div>
+
+      {/* Related Books Section */}
+      {relatedBooks.length > 0 && (
+        <div className="mt-8 md:mt-12">
+          <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-4 md:p-6">
+            <h2 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-dark-text mb-6">
+              {t('bookDetail.relatedBooks') || 'Livros Relacionados'}
+            </h2>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {relatedBooks.map((relatedBook) => {
+                const firstImage = relatedBook.imagens && relatedBook.imagens.length > 0
+                  ? relatedBook.imagens[0]
+                  : 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="200" height="300"%3E%3Crect fill="%23ddd" width="200" height="300"/%3E%3Ctext fill="%23999" x="50%25" y="50%25" text-anchor="middle" dy=".3em"%3ESem Imagem%3C/text%3E%3C/svg%3E';
+
+                return (
+                  <div
+                    key={relatedBook.id}
+                    className="group cursor-pointer rounded-lg overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-200 bg-white dark:bg-dark-bg-tertiary border border-gray-200 dark:border-dark-border"
+                    onClick={() => navigate(`/livro/${relatedBook.id}`)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyPress={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        navigate(`/livro/${relatedBook.id}`);
+                      }
+                    }}
+                  >
+                    {/* Book Image */}
+                    <div className="aspect-[1/1.5] overflow-hidden bg-gray-100 dark:bg-dark-bg-secondary">
+                      <img
+                        src={firstImage}
+                        alt={relatedBook.titulo}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="200" height="300"%3E%3Crect fill="%23ddd" width="200" height="300"/%3E%3Ctext fill="%23999" x="50%25" y="50%25" text-anchor="middle" dy=".3em"%3ESem Imagem%3C/text%3E%3C/svg%3E';
+                        }}
+                      />
+                    </div>
+
+                    {/* Book Info */}
+                    <div className="p-2">
+                      <h3 className="font-semibold text-sm text-gray-900 dark:text-dark-text line-clamp-2 mb-1">
+                        {relatedBook.titulo}
+                      </h3>
+                      <p className="text-xs text-gray-600 dark:text-dark-text-secondary line-clamp-1 mb-2">
+                        {relatedBook.autores.join(', ') || 'Autor desconhecido'}
+                      </p>
+
+                      {/* Availability Badge */}
+                      <div className="flex items-center">
+                        {relatedBook.stock && relatedBook.stock > 0 ? (
+                          <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-400">
+                            {t('common.available') || 'Disponível'}
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-400">
+                            {t('common.borrowed') || 'Emprestado'}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Citation Modal */}
       <CitationModal

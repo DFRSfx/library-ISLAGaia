@@ -7,7 +7,8 @@ import {
   HelpCircle,
   ChevronLeft,
   ChevronRight,
-  FolderOpen
+  FolderOpen,
+  Sparkles
 } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useLanguageRefetch } from '../hooks/useLanguageRefetch';
@@ -113,6 +114,7 @@ export const Navigation: React.FC<NavigationProps> = ({
   // Add user-specific items
   const navItems = [
     ...baseNavItems,
+    { id: 'novidades', label: t('nav.novidades'), shortLabel: t('nav.novidades'), icon: Sparkles },
     ...(user ? [
       {
         id: 'profile',
@@ -206,6 +208,8 @@ export const Navigation: React.FC<NavigationProps> = ({
     switch (item.id) {
       case 'catalog':
         return '/';
+      case 'novidades':
+        return '/novidades';
       case 'databases':
         return '/bases-de-dados';
       case 'admin':
@@ -237,7 +241,7 @@ export const Navigation: React.FC<NavigationProps> = ({
              decodeURIComponent(location.pathname).includes(item.category);
     }
     const url = getNavUrl(item);
-    return location.pathname === url || (url === '/' && currentView === 'catalog');
+    return location.pathname === url;
   };
 
   /**

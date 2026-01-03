@@ -74,7 +74,10 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
         stock: '0',
         categories: [] as number[],
         authors: [] as number[],
-        images: [] as string[]
+        images: [] as string[],
+        condicao: 'bom',
+        notas_condicao: '',
+        is_novidade: false
     });
     const [imagePreviews, setImagePreviews] = useState<string[]>([]);
 
@@ -349,7 +352,10 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                 ano: formData.ano ? parseInt(formData.ano) : undefined,
                 paginas: formData.paginas ? parseInt(formData.paginas) : undefined,
                 stock: formData.stock ? parseInt(formData.stock) : 0,
-                imagens: JSON.stringify(formData.images)
+                imagens: JSON.stringify(formData.images),
+                condicao: formData.condicao,
+                notas_condicao: formData.notas_condicao || null,
+                is_novidade: formData.is_novidade === true
             };
 
             delete (bookData as any).images;
@@ -406,7 +412,10 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
             stock: '0',
             categories: [],
             authors: [],
-            images: []
+            images: [],
+            condicao: 'bom',
+            notas_condicao: '',
+            is_novidade: false
         });
         setImagePreviews([]);
         setAuthorSearch('');
@@ -569,6 +578,8 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                                         </label>
                                         <div className="relative">
                                             <select
+                                                id="book-tipo"
+                                                name="tipo"
                                                 value={formData.tipo}
                                                 onChange={(e) => setFormData({ ...formData, tipo: e.target.value })}
                                                 onFocus={() => setIsTypeSelectOpen(true)}
@@ -649,6 +660,8 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                                         Resumo / Descrição
                                     </label>
                                     <textarea
+                                        id="book-resumo"
+                                        name="resumo"
                                         value={formData.resumo}
                                         onChange={(e) => setFormData({ ...formData, resumo: e.target.value })}
                                         rows={4}
@@ -725,6 +738,8 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                                             Idioma
                                         </label>
                                         <select
+                                            id="book-idioma"
+                                            name="idioma"
                                             value={formData.idioma}
                                             onChange={(e) => setFormData({ ...formData, idioma: e.target.value })}
                                             className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
@@ -766,6 +781,55 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                                             placeholder="0"
                                             required
                                         />
+                                    </div>
+                                </div>
+
+                                {/* Book Condition Section */}
+                                <div className="mt-6 pt-6 border-t border-gray-300 dark:border-dark-border">
+                                    <h4 className="text-base font-semibold text-gray-900 dark:text-dark-text mb-4 flex items-center">
+                                        <span className="text-isla-primary mr-2">●</span>
+                                        Estado do Livro (Condição Física)
+                                    </h4>
+                                    <p className="text-xs text-gray-500 dark:text-dark-text-muted mb-4">
+                                        Nota: Este campo registra o estado físico do livro (novo, danificado, etc), diferente do estado de disponibilidade (disponível, emprestado).
+                                    </p>
+
+                                    <div>
+                                        <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
+                                            Observações Detalhadas (opcional)
+                                        </label>
+                                        <textarea
+                                            id="book-notas-condicao"
+                                            name="notas_condicao"
+                                            value={formData.notas_condicao}
+                                            onChange={(e) => setFormData({ ...formData, notas_condicao: e.target.value })}
+                                            rows={3}
+                                            className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all resize-none"
+                                            placeholder="Descreva o estado do livro em detalhes. Ex: 'Três páginas no meio do livro com marcas de humidade. Encadernação em bom estado. Capa com pequenos riscos.'"
+                                        />
+                                    </div>
+
+                                    {/* Novidade Toggle */}
+                                    <div className="mt-6 pt-6 border-t border-gray-200 dark:border-dark-border">
+                                        <label className="flex items-center gap-4 cursor-pointer">
+                                            <div className="flex-1">
+                                                <p className="text-sm font-semibold text-gray-700 dark:text-dark-text">
+                                                    Marcar como Novidade
+                                                </p>
+                                                <p className="text-xs text-gray-500 dark:text-dark-text-muted mt-1">
+                                                    Exibir este livro na página de Novidades
+                                                </p>
+                                            </div>
+                                            <div className={`relative w-14 h-8 rounded-full transition-colors ${formData.is_novidade ? 'bg-isla-primary' : 'bg-gray-300 dark:bg-dark-border'}`}>
+                                                <input
+                                                    type="checkbox"
+                                                    checked={formData.is_novidade}
+                                                    onChange={(e) => setFormData({ ...formData, is_novidade: e.target.checked })}
+                                                    className="sr-only"
+                                                />
+                                                <div className={`absolute top-1 left-1 w-6 h-6 bg-white rounded-full shadow-md transition-transform ${formData.is_novidade ? 'translate-x-6' : ''}`}></div>
+                                            </div>
+                                        </label>
                                     </div>
                                 </div>
                             </div>

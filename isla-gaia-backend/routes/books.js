@@ -62,7 +62,16 @@ router.get('/', [
     query('availability').optional().isIn(['available', 'borrowed', 'reserved', 'digital_only']),
     query('disponibilidade_status').optional().isIn(['disponivel', 'emprestado', 'reservado']),
     query('area').optional().isInt(),
-    query('category_id').optional().isInt()
+    query('category_id').optional().isInt(),
+    query('is_novidade').optional().custom((value) => {
+        if (typeof value === 'string' && (value === 'true' || value === 'false')) {
+            return true;
+        }
+        if (typeof value === 'boolean') {
+            return true;
+        }
+        throw new Error('is_novidade must be a boolean');
+    })
 ], async (req, res) => {
     try {
         const errors = validationResult(req);
@@ -135,6 +144,11 @@ router.get('/', [
             filters.area = req.query.area;
         } else if (req.query.category_id) {
             filters.category_id = req.query.category_id;
+        }
+
+        // Novidade filter
+        if (req.query.is_novidade !== undefined) {
+            filters.is_novidade = req.query.is_novidade === 'true' || req.query.is_novidade === true;
         }
 
         const books = await Book.search(filters, limit, offset);
@@ -299,7 +313,20 @@ router.post('/', authenticateToken, requireLibrarian, [
     body('authors').optional().isArray(),
     body('authors.*').optional().isInt(),
     body('categories').optional().isArray(),
-    body('categories.*').optional().isInt()
+    body('categories.*').optional().isInt(),
+    body('condicao').optional().isIn(['novo', 'bom', 'aceitavel', 'danificado']),
+    body('notas_condicao').optional().custom((value) => {
+        if (value === null || value === '' || typeof value === 'string') {
+            return true;
+        }
+        throw new Error('notas_condicao must be a string or null');
+    }),
+    body('is_novidade').optional().custom((value) => {
+        if (typeof value === 'boolean' || typeof value === 'number') {
+            return true;
+        }
+        throw new Error('is_novidade must be a boolean');
+    })
 ], async (req, res) => {
     try {
         const errors = validationResult(req);
@@ -398,10 +425,24 @@ router.put('/:id', authenticateToken, requireLibrarian, [
     body('idioma').optional().isLength({ max: 50 }),
     body('paginas').optional().isInt(),
     body('editora').optional().isLength({ max: 255 }),
+    body('stock').optional().isInt(),
     body('authors').optional().isArray(),
     body('authors.*').optional().isInt(),
     body('categories').optional().isArray(),
-    body('categories.*').optional().isInt()
+    body('categories.*').optional().isInt(),
+    body('condicao').optional().isIn(['novo', 'bom', 'aceitavel', 'danificado']),
+    body('notas_condicao').optional().custom((value) => {
+        if (value === null || value === '' || typeof value === 'string') {
+            return true;
+        }
+        throw new Error('notas_condicao must be a string or null');
+    }),
+    body('is_novidade').optional().custom((value) => {
+        if (typeof value === 'boolean' || typeof value === 'number') {
+            return true;
+        }
+        throw new Error('is_novidade must be a boolean');
+    })
 ], async (req, res) => {
     try {
         const errors = validationResult(req);

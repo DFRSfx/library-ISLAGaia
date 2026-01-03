@@ -122,6 +122,9 @@ interface BookItem {
     disponibilidade_status: string;
     stock?: number;
     created_at: string;
+    condicao?: string;
+    notas_condicao?: string;
+    is_novidade?: boolean;
 }
 
 interface Loan {

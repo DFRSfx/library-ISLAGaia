@@ -49,6 +49,14 @@ export const PerfilPage: React.FC = () => {
   const [reservationToCancel, setReservationToCancel] = useState<any>(null);
   const [isCancellingReservation, setIsCancellingReservation] = useState(false);
   const [isRenewing, setIsRenewing] = useState<number | null>(null);
+  const [readingStats, setReadingStats] = useState({
+    totalBooksLoaned: 0,
+    favoriteCategory: '',
+    mostLoanedBook: { title: '', count: 0 },
+    categories: [] as { name: string; count: number; percentage: number }[],
+    mostLoanedBooks: [] as { id: string; title: string; count: number; image: string; autores: string }[]
+  });
+  const [isLoadingStats, setIsLoadingStats] = useState(false);
 
   const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
@@ -74,6 +82,7 @@ export const PerfilPage: React.FC = () => {
   useEffect(() => {
     if (user) {
       fetchUserData();
+      fetchReadingStatistics();
     }
   }, [user]);
 
@@ -144,6 +153,163 @@ export const PerfilPage: React.FC = () => {
       console.error('Failed to fetch favorite books:', error);
     } finally {
       setIsLoadingFavorites(false);
+    }
+  };
+
+  const fetchReadingStatistics = async () => {
+    setIsLoadingStats(true);
+    try {
+      const token = localStorage.getItem('authToken');
+
+      // Fetch complete loan history
+      const response = await fetch(
+        `${API_BASE_URL}/loans/history?page=1&limit=1000`,
+        {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          }
+        }
+      );
+
+      if (response.ok) {
+        const data = await response.json();
+        let loans = [];
+
+        // Handle different response formats
+        if (Array.isArray(data)) {
+          loans = data;
+        } else if (Array.isArray(data.data)) {
+          loans = data.data;
+        } else if (data.loans && Array.isArray(data.loans)) {
+          loans = data.loans;
+        }
+
+        // Filter completed loans (devolvidos)
+        const completedLoans = loans.filter((loan: any) =>
+          loan.estado === 'concluido' || loan.data_devolucao
+        );
+
+        if (completedLoans.length === 0) {
+          setReadingStats({
+            totalBooksLoaned: 0,
+            favoriteCategory: '',
+            mostLoanedBook: { title: '', count: 0 },
+            categories: [],
+            mostLoanedBooks: []
+          });
+          return;
+        }
+
+        // 1. Count categories and prepare book map
+        const categoryMap = new Map<string, number>();
+        const bookMap = new Map<string, { count: number; image: string; autores: string; bookId: string }>();
+
+        for (const loan of completedLoans) {
+          // Get category
+          const category = loan.categorias || loan.area || 'Geral';
+          categoryMap.set(category, (categoryMap.get(category) || 0) + 1);
+
+          // Track books by title
+          const bookTitle = loan.titulo || 'Livro desconhecido';
+          if (!bookMap.has(bookTitle)) {
+            bookMap.set(bookTitle, {
+              count: 0,
+              image: '',
+              autores: loan.autores || '',
+              bookId: loan.book_id || ''
+            });
+          }
+          const bookData = bookMap.get(bookTitle)!;
+          bookData.count += 1;
+
+          // Store first image found from loan data
+          if (!bookData.image && loan.imagens) {
+            try {
+              const imgs = typeof loan.imagens === 'string' ? JSON.parse(loan.imagens) : loan.imagens;
+              bookData.image = Array.isArray(imgs) && imgs.length > 0 ? imgs[0] : '';
+            } catch {
+              bookData.image = '';
+            }
+          }
+        }
+
+        // 2. Fetch missing images from book details
+        for (const [, bookData] of bookMap.entries()) {
+          if (!bookData.image && bookData.bookId) {
+            try {
+              const bookRes = await fetch(`${API_BASE_URL}/books/${bookData.bookId}`, {
+                headers: {
+                  'Authorization': `Bearer ${token}`,
+                  'Content-Type': 'application/json'
+                }
+              });
+
+              if (bookRes.ok) {
+                const fullBookData = await bookRes.json();
+                if (fullBookData.imagens) {
+                  try {
+                    const imgs = typeof fullBookData.imagens === 'string'
+                      ? JSON.parse(fullBookData.imagens)
+                      : fullBookData.imagens;
+                    bookData.image = Array.isArray(imgs) && imgs.length > 0 ? imgs[0] : '';
+                  } catch {
+                    bookData.image = '';
+                  }
+                }
+              }
+            } catch (error) {
+              console.error('Failed to fetch book image:', error);
+            }
+          }
+        }
+
+        // 3. Build categories array with percentages
+        const total = completedLoans.length;
+        const categoriesArray = Array.from(categoryMap.entries())
+          .map(([name, count]) => ({
+            name,
+            count,
+            percentage: Math.round((count / total) * 100)
+          }))
+          .sort((a, b) => b.count - a.count);
+
+        // 4. Get favorite category (first in sorted list)
+        const favoriteCategory = categoriesArray.length > 0 ? categoriesArray[0].name : '';
+
+        // 5. Get most loaned book
+        const mostLoanedBook = Array.from(bookMap.entries())
+          .sort((a, b) => b[1].count - a[1].count)[0];
+
+        const mostLoanedBookData = {
+          title: mostLoanedBook ? mostLoanedBook[0] : '',
+          count: mostLoanedBook ? mostLoanedBook[1].count : 0
+        };
+
+        // 6. Build most loaned books array (top 6)
+        const mostLoanedBooks = Array.from(bookMap.entries())
+          .sort((a, b) => b[1].count - a[1].count)
+          .slice(0, 6)
+          .map(([title, data]) => ({
+            id: data.bookId,
+            title,
+            count: data.count,
+            image: data.image,
+            autores: data.autores
+          }));
+
+        setReadingStats({
+          totalBooksLoaned: total,
+          favoriteCategory,
+          mostLoanedBook: mostLoanedBookData,
+          categories: categoriesArray,
+          mostLoanedBooks
+        });
+      }
+    } catch (error) {
+      console.error('Failed to fetch reading statistics:', error);
+    } finally {
+      setIsLoadingStats(false);
     }
   };
 
@@ -224,13 +390,28 @@ export const PerfilPage: React.FC = () => {
 
       if (response.ok) {
         const data = await response.json();
-        const newDate = new Date(data.newDueDate).toLocaleDateString('pt-PT');
-        toast.success(`${t('loan.renewSuccess')} Novo prazo: ${newDate}`);
-        announce(t('loan.renewSuccess'));
+
+        // Check if response indicates a renewal request was created (requires approval)
+        if (data.type === 'renewal_request_created') {
+          toast.success(t('loan.renewalRequestCreated') || 'Pedido de renovação enviado. Aguarde aprovação do bibliotecário.');
+          announce(t('loan.renewalRequestCreated') || 'Pedido de renovação enviado');
+        } else {
+          // Direct renewal (if applicable)
+          const newDate = new Date(data.newDueDate).toLocaleDateString('pt-PT');
+          toast.success(`${t('loan.renewSuccess')} Novo prazo: ${newDate}`);
+          announce(t('loan.renewSuccess'));
+        }
         fetchUserData();
       } else {
         const errorData = await response.json();
-        toast.error(errorData.error || t('loan.renewError'));
+
+        // Improve error message for pending renewal request
+        if (errorData.error && errorData.error.includes('pedido de renovação pendente')) {
+          toast.error(t('loan.renewalRequestPending') || 'Já existe um pedido de renovação pendente para este livro. Aguarde a aprovação do bibliotecário.');
+          announce(t('loan.renewalRequestPending') || 'Pedido de renovação já pendente');
+        } else {
+          toast.error(errorData.error || t('loan.renewError'));
+        }
       }
     } catch (error) {
       console.error('Erro ao renovar:', error);
@@ -262,34 +443,6 @@ export const PerfilPage: React.FC = () => {
     );
   }
 
-  const getLoanStatus = (loan: any) => {
-    if (loan.estado === 'atrasado') return 'overdue';
-    
-    const dueDate = new Date(loan.data_fim_prevista);
-    const today = new Date();
-    const daysUntilDue = Math.ceil((dueDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-    
-    if (daysUntilDue <= 3) return 'due_soon';
-    return 'active';
-  };
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'active': return 'text-green-800 bg-green-50 dark:text-green-300 dark:bg-green-900/30';
-      case 'due_soon': return 'text-yellow-800 bg-yellow-50 dark:text-yellow-300 dark:bg-yellow-900/30';
-      case 'overdue': return 'text-red-800 bg-red-50 dark:text-red-300 dark:bg-red-900/30';
-      default: return 'text-gray-700 bg-gray-50 dark:text-gray-300 dark:bg-gray-800';
-    }
-  };
-
-  const getStatusText = (status: string) => {
-    switch (status) {
-      case 'active': return t('userProfile.active');
-      case 'due_soon': return t('userProfile.dueSoon');
-      case 'overdue': return t('userProfile.overdue');
-      default: return t('userProfile.unknown');
-    }
-  };
 
   return (
     <div className="container mx-auto px-4 py-8">
@@ -354,7 +507,6 @@ export const PerfilPage: React.FC = () => {
               ) : (
                 <div className="space-y-4">
                   {loans.map((loan) => {
-                    const status = getLoanStatus(loan);
                     const daysRemaining = calculateDaysRemaining(loan.data_fim_prevista);
                     const canRenew = loan.numero_renovacoes < 2 && loan.estado === 'activo' && daysRemaining >= 0;
 
@@ -419,7 +571,156 @@ export const PerfilPage: React.FC = () => {
                 </div>
               )}
             </div>
+
+          {/* Personal Statistics */}
+          <div className="space-y-6 mt-6">
+            {isLoadingStats ? (
+              <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
+                <p className="text-gray-600 dark:text-dark-text-secondary">{t('common.loading')}...</p>
+              </div>
+            ) : readingStats.totalBooksLoaned === 0 ? (
+              // Empty State
+              <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-8 text-center">
+                <Book size={48} className="mx-auto text-gray-400 dark:text-dark-text-muted mb-4" />
+                <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-2">
+                  {t('userProfile.noLoanHistory') || 'Nenhum empréstimo registado'}
+                </h3>
+                <p className="text-gray-600 dark:text-dark-text-secondary mb-6">
+                  {t('userProfile.startBorrowingBooks') || 'Começe a emprestar livros para ver suas estatísticas pessoais.'}
+                </p>
+                <button
+                  onClick={() => navigate('/catalogo')}
+                  className="px-6 py-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark transition-colors focus:outline-none focus:ring-2 focus:ring-isla-primary"
+                >
+                  {t('userProfile.browseCatalog') || 'Explorar Catálogo'}
+                </button>
+              </div>
+            ) : (
+              <>
+                {/* Summary Card */}
+                <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-4">
+                    {t('userProfile.summary') || 'Resumo'}
+                  </h3>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    {/* Total Books Loaned */}
+                    <div className="text-center p-4 bg-gray-50 dark:bg-dark-bg-tertiary rounded-lg">
+                      <p className="text-sm text-gray-600 dark:text-dark-text-secondary mb-2">
+                        {t('userProfile.totalBooksLoaned') || 'Total de Empréstimos'}
+                      </p>
+                      <p className="text-3xl font-bold text-isla-primary">{readingStats.totalBooksLoaned}</p>
+                    </div>
+
+                    {/* Favorite Category */}
+                    <div className="text-center p-4 bg-gray-50 dark:bg-dark-bg-tertiary rounded-lg">
+                      <p className="text-sm text-gray-600 dark:text-dark-text-secondary mb-2">
+                        {t('userProfile.favoriteCategory') || 'Categoria Favorita'}
+                      </p>
+                      <p className="text-xl font-bold text-isla-accent truncate">{readingStats.favoriteCategory}</p>
+                    </div>
+
+                    {/* Most Loaned Book */}
+                    <div className="text-center p-4 bg-gray-50 dark:bg-dark-bg-tertiary rounded-lg">
+                      <p className="text-sm text-gray-600 dark:text-dark-text-secondary mb-2">
+                        {t('userProfile.mostLoanedBook') || 'Livro Mais Emprestado'}
+                      </p>
+                      <p className="text-sm font-semibold text-gray-900 dark:text-dark-text truncate">
+                        {readingStats.mostLoanedBook.title}
+                      </p>
+                      <p className="text-xs text-gray-500 dark:text-dark-text-muted mt-1">
+                        {readingStats.mostLoanedBook.count}x
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Categories */}
+                {readingStats.categories.length > 0 && (
+                  <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
+                    <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-4 flex items-center gap-2">
+                      {t('userProfile.categoriesByLoans') || 'Categorias por Empréstimos'}
+                    </h3>
+                    <div className="space-y-4">
+                      {readingStats.categories.map((cat, idx) => (
+                        <div key={idx} className="space-y-2">
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                              <span className="text-sm font-semibold text-gray-900 dark:text-dark-text">
+                                {cat.name}
+                              </span>
+                              {idx === 0 && (
+                                <span className="inline-flex items-center px-2 py-0.5 bg-isla-accent text-white text-xs font-semibold rounded-full">
+                                  {t('userProfile.favorite') || 'Favorita'}
+                                </span>
+                              )}
+                            </div>
+                            <span className="text-xs font-semibold text-gray-600 dark:text-dark-text-secondary">
+                              {cat.count} ({cat.percentage}%)
+                            </span>
+                          </div>
+                          <div className="w-full bg-gray-200 dark:bg-dark-bg-tertiary rounded-full h-2">
+                            <div
+                              className="bg-isla-primary h-2 rounded-full transition-all duration-300"
+                              style={{ width: `${cat.percentage}%` }}
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Most Loaned Books */}
+                {readingStats.mostLoanedBooks.length > 0 && (
+                  <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
+                    <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-4">
+                      {t('userProfile.mostLoanedBooks') || 'Livros Mais Emprestados'}
+                    </h3>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                      {readingStats.mostLoanedBooks.map((book, idx) => (
+                        <div
+                          key={idx}
+                          className="group cursor-pointer rounded-lg overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-200 bg-gray-50 dark:bg-dark-bg-tertiary border border-gray-200 dark:border-dark-border"
+                          onClick={() => navigate(`/livro/${book.id}`)}
+                        >
+                          {/* Book Image */}
+                          <div className="aspect-[2/3] overflow-hidden bg-gray-200 dark:bg-dark-bg-secondary">
+                            {book.image ? (
+                              <img
+                                src={book.image}
+                                alt={book.title}
+                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                              />
+                            ) : (
+                              <div className="w-full h-full flex items-center justify-center">
+                                <Book size={32} className="text-gray-400" />
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Book Info */}
+                          <div className="p-3">
+                            <p className="text-xs font-semibold text-gray-900 dark:text-dark-text truncate">
+                              {book.title}
+                            </p>
+                            <p className="text-xs text-gray-600 dark:text-dark-text-secondary truncate mt-1">
+                              {book.autores || t('common.unknownAuthor')}
+                            </p>
+                            <div className="mt-2 pt-2 border-t border-gray-200 dark:border-dark-border">
+                              <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold bg-isla-primary/10 text-isla-primary dark:bg-isla-primary/20 dark:text-isla-accent">
+                                {book.count}x
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
           </div>
+        </div>
 
           {/* Sidebar */}
           <div className="space-y-6">

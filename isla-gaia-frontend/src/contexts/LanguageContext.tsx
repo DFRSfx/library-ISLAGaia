@@ -45,7 +45,6 @@ export function LanguageProvider({ children }: LanguageProviderProps) {
   }, [language]);
 
   const setLanguage = async (lang: Language) => {
-    console.log('🌍 [LANGUAGE CONTEXT] Changing language to:', lang);
 
     try {
       // 1. Update cookie on backend

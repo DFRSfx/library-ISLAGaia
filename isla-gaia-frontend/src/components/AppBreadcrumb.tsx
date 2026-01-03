@@ -129,6 +129,9 @@ export const AppBreadcrumb: React.FC<{
             case 'catalog':
                 items.push({ label: t('results.generalCatalog'), current: true });
                 break;
+            case 'novidades':
+                items.push({ label: t('nav.novidades'), current: true });
+                break;
             case 'book-detail':
                 items.push({
                     label: t('results.generalCatalog'),

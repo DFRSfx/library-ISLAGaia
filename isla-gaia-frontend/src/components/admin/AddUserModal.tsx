@@ -211,6 +211,7 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({ isOpen, onClose, onS
                                         <User className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
                                         <input
                                             type="text"
+                                            id="user-firstName"
                                             name="firstName"
                                             required
                                             value={formData.firstName}
@@ -229,6 +230,7 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({ isOpen, onClose, onS
                                         <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
                                         <input
                                             type="email"
+                                            id="user-email"
                                             name="email"
                                             required
                                             value={formData.email}
@@ -245,6 +247,7 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({ isOpen, onClose, onS
                                     </label>
                                     <input
                                         type="password"
+                                        id="user-password"
                                         name="password"
                                         required
                                         minLength={6}
@@ -260,6 +263,7 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({ isOpen, onClose, onS
                                         {t('adminPanel.accountType') || 'Tipo de Conta'} *
                                     </label>
                                     <select
+                                        id="user-accountType"
                                         name="accountType"
                                         value={formData.accountType}
                                         onChange={(e) => {
@@ -308,6 +312,7 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({ isOpen, onClose, onS
                                                 </div>
                                                 <input
                                                     type="text"
+                                                    id="user-studentNumber"
                                                     name="studentNumber"
                                                     value={formData.studentNumber.substring(1)}
                                                     onChange={(e) => {
@@ -334,6 +339,7 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({ isOpen, onClose, onS
                                                 </label>
                                                 <input
                                                     type="text"
+                                                    id="user-course"
                                                     name="course"
                                                     value={formData.course}
                                                     onChange={(e) => setFormData({ ...formData, course: e.target.value })}
@@ -354,6 +360,7 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({ isOpen, onClose, onS
                                             <Building className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
                                             <input
                                                 type="text"
+                                                id="user-employeeNumber"
                                                 name="employeeNumber"
                                                 value={formData.employeeNumber}
                                                 onChange={(e) => setFormData({ ...formData, employeeNumber: e.target.value })}
@@ -372,6 +379,7 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({ isOpen, onClose, onS
                                         <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
                                         <input
                                             type="tel"
+                                            id="user-phone"
                                             name="phone"
                                             value={formData.phone}
                                             onChange={(e) => setFormData({ ...formData, phone: e.target.value })}

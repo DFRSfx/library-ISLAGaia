@@ -330,6 +330,7 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
             {t('common.language')}
           </h3>
           <select
+            id="filter-language"
             name="language"
             value={selectedFilters.language}
             onChange={(e) => handleFilterChange('language', e.target.value)}
@@ -350,6 +351,7 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
             {t('filters.year')}
           </h3>
           <select
+            id="filter-year"
             name="year"
             value={selectedFilters.year}
             onChange={(e) => handleFilterChange('year', e.target.value)}
