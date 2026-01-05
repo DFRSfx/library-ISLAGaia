@@ -319,11 +319,11 @@ export const Header: React.FC<HeaderProps> = ({
                     to="/admin"
                     onClick={() => announce('Navegando para painel de administração')}
                     className="flex items-center space-x-2 px-4 py-2 text-gray-600 dark:text-dark-text-secondary hover:text-white hover:bg-isla-primary dark:hover:text-dark-text dark:hover:bg-dark-bg-tertiary rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary dark:focus:ring-isla-accent transition-all duration-300 group shadow-sm hover:shadow-lg border-2 border-gray-200 dark:border-dark-bg-tertiary hover:border-isla-primary dark:hover:border-gray-300"
-                    aria-label={t('header.admin')}
+                    aria-label={user.role?.toUpperCase() === 'LIBRARIAN' ? t('header.librarian') : t('header.admin')}
                     title="Painel de Administração"
                   >
                     <Shield size={20} className="flex-shrink-0" />
-                    <span className="text-sm font-medium whitespace-nowrap">{t('header.admin') || 'Painel Admin'}</span>
+                    <span className="text-sm font-medium whitespace-nowrap">{user.role?.toUpperCase() === 'LIBRARIAN' ? (t('header.librarian') || 'Painel Bibliotecário') : (t('header.admin') || 'Painel Admin')}</span>
                   </Link>
                 )}
 
@@ -611,7 +611,7 @@ export const Header: React.FC<HeaderProps> = ({
                             className="w-full flex items-center space-x-3 p-4 hover:bg-isla-primary/10 dark:hover:bg-isla-accent/10 rounded-lg transition-all duration-300 text-isla-primary dark:text-isla-accent font-medium border-2 border-isla-primary/20 dark:border-isla-accent/20 hover:border-isla-primary dark:hover:border-isla-accent group"
                           >
                             <Shield size={20} className="group-hover:scale-110 transition-transform duration-300" />
-                            <span className="text-sm">{t('header.admin') || 'Painel Admin'}</span>
+                            <span className="text-sm">{user.role?.toUpperCase() === 'LIBRARIAN' ? (t('header.librarian') || 'Painel Bibliotecário') : (t('header.admin') || 'Painel Admin')}</span>
                             <span className="ml-auto text-xs bg-isla-primary/10 dark:bg-isla-accent/10 px-2 py-1 rounded-full">
                               {user.role?.toUpperCase() === 'ADMIN' ? 'Admin' : 'Bibliotecário'}
                             </span>

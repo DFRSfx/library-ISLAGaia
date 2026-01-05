@@ -374,7 +374,7 @@ export const AjudaPage: React.FC = () => {
                   </div>
                 </div>
                 <div className="flex-1">
-                  <h4 className="text-base sm:text-lg font-bold text-gray-900 dark:text-dark-text mb-3">Horário de Atendimento</h4>
+                  <h4 className="text-base sm:text-lg font-bold text-gray-900 dark:text-dark-text mb-3">Horário de Funcionamento</h4>
                   <div className="space-y-2 text-xs sm:text-sm text-gray-700 dark:text-dark-text-secondary">
                     <div className="flex items-center gap-2">
                       <div className="w-2 h-2 rounded-full bg-isla-primary dark:bg-isla-accent"></div>

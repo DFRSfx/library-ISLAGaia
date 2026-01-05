@@ -429,6 +429,7 @@
   "forgotPassword.title": "Recover Password",
   "forgotPassword.validFor15Min": "The link is valid for 15 minutes",
   "header.admin": "Admin Panel",
+  "header.librarian": "Librarian Panel",
   "header.login": "Login",
   "header.logout": "Logout",
   "header.profile": "View profile",

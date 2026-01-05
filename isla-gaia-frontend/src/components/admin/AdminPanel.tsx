@@ -942,6 +942,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
         return null;
     };
 
+    const isAdmin = user?.accountType?.toUpperCase() === 'ADMIN' || user?.role?.toUpperCase() === 'ADMIN';
+
     const tabs = [
         { id: 'dashboard', label: t('adminPanel.dashboard'), icon: BarChart3 },
         { id: 'users', label: t('adminPanel.users'), icon: Users },
@@ -949,7 +951,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
         { id: 'loans', label: t('adminPanel.loans'), icon: BookOpen },
         { id: 'reservations', label: t('adminPanel.reservations') || 'Reservas', icon: Clock },
         { id: 'logs', label: t('adminPanel.auditLogs') || 'Logs de Auditoria', icon: FileText },
-        { id: 'settings', label: 'Configurações', icon: Settings }
+        ...(isAdmin ? [{ id: 'settings', label: 'Configurações', icon: Settings }] : [])
     ];
 
     return (

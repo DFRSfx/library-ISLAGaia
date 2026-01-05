@@ -430,6 +430,7 @@
   "forgotPassword.title": "Recuperar contraseña",
   "forgotPassword.validFor15Min": "El enlace es válido por 15 minutos",
   "header.admin": "Panel de Administración",
+  "header.librarian": "Panel de Bibliotecario",
   "header.login": "Iniciar sesión",
   "header.logout": "Cerrar sesión",
   "header.profile": "Ver perfil",
