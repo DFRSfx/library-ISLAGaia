@@ -302,6 +302,7 @@
   "common.year": "Année",
   "common.mandatory": "Obligatoire",
   "common.recommended": "Recommandé",
+  "novidades.loading": "Chargement des livres...",
   "status.pending": "En attente",
   "status.approved": "Approuvé",
   "status.rejected": "Rejeté",

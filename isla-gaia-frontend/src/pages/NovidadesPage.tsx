@@ -82,7 +82,7 @@ const ResourceCard = React.memo(React.forwardRef(({ book, t }: { book: NovidadeB
                         <div className="mt-auto flex items-center gap-3 text-xs">
                              <div className={`flex items-center gap-1.5 ${book.disponivel ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600'}`}>
                                 <CheckCircle size={12} />
-                                <span className="font-medium">{book.disponivel ? 'Available' : 'Checked Out'}</span>
+                                <span className="font-medium">{book.disponivel ? t('common.available') : t('common.borrowed')}</span>
                             </div>
                         </div>
                     </div>
@@ -222,7 +222,7 @@ export const NovidadesPage: React.FC = () => {
                         <div className="animate-spin mb-4">
                             <Sparkles size={40} className="text-isla-primary" />
                         </div>
-                        <p className="text-slate-600 dark:text-slate-400">A carregar novidades...</p>
+                        <p className="text-slate-600 dark:text-slate-400">{t('novidades.loading') || 'A carregar novidades...'}</p>
                     </div>
                 )}
 

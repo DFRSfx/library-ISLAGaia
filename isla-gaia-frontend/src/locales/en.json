@@ -537,6 +537,7 @@
   "novidades.destaque": "Highlighted",
   "novidades.viewMore": "View Details",
   "novidades.empty": "No books found for this filter",
+  "novidades.loading": "Loading books...",
   "resetPassword.backToHome": "Back to Home",
   "resetPassword.confirmPassword": "Confirm Password",
   "resetPassword.errorResetting": "Error resetting password",
