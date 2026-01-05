@@ -68,7 +68,7 @@ const ResourceCard = React.memo(React.forwardRef(({ book, t }: { book: NovidadeB
 
                     {/* Metadata Column */}
                     <div className="flex-1 flex flex-col">
-                        <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100 leading-tight mb-1 font-serif group-hover:text-isla-primary transition-colors">
+                        <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100 leading-tight mb-1 group-hover:text-isla-primary transition-colors">
                             {book.titulo}
                         </h3>
                         <p className="text-sm text-slate-600 dark:text-slate-400 mb-2">
@@ -180,7 +180,7 @@ export const NovidadesPage: React.FC = () => {
     }, [novidadesData, searchTerm]);
 
     return (
-        <div className="min-h-screen bg-[#FDFDFD] dark:bg-[#0a0a0a] text-slate-900 dark:text-slate-100 pb-20 font-sans">
+        <div className="min-h-screen bg-[#FDFDFD] dark:bg-[#0a0a0a] text-slate-900 dark:text-slate-100 pb-20">
             
             {/* Header Section: Institutional & Clean */}
             <div className="bg-white dark:bg-[#111] border-b border-slate-200 dark:border-slate-800 pt-8 pb-12 mb-8">
@@ -189,7 +189,7 @@ export const NovidadesPage: React.FC = () => {
                     
                     <div className="mt-8 flex flex-col md:flex-row md:items-end justify-between gap-6">
                         <div className="max-w-2xl">
-                            <h1 className="text-3xl md:text-4xl font-serif font-bold text-slate-900 dark:text-white mb-3 tracking-tight">
+                            <h1 className="text-3xl md:text-4xl font-bold text-slate-900 dark:text-white mb-3 tracking-tight">
                                 {t('novidades.title') || 'New Acquisitions & Highlights'}
                             </h1>
                             <p className="text-slate-600 dark:text-slate-400 text-lg leading-relaxed">
