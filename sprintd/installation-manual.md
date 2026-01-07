@@ -153,8 +153,6 @@ EMAIL_PASSWORD=sua_app_password_aqui
 UPLOAD_MAX_SIZE=52428800
 PDF_SIGNED_URL_EXPIRY=600
 
-# Multas
-FINE_PER_DAY=0.50
 ```
 
 Para gerar secrets JWT seguros, executar:

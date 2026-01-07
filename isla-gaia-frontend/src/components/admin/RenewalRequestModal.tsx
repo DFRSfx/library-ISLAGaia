@@ -292,7 +292,7 @@ export const RenewalRequestModal: React.FC<RenewalRequestModalProps> = ({ isOpen
                                                 {processing === request.id ? (
                                                     <>
                                                         <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                                                        {t('common.processing')}
+                                                        {t('common.loading')}
                                                     </>
                                                 ) : (
                                                     <>

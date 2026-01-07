@@ -41,6 +41,7 @@ const settingsRoutes = require('./routes/settings');
 const renewalRequestsRoutes = require('./routes/renewalRequests');
 const settingsCache = require('./services/settingsCache');
 const FineService = require('./services/fineService');
+const notificationScheduler = require('./services/notificationScheduler');
 const { languageMiddleware } = require('./middleware/languageMiddleware');
 
 /**
@@ -288,6 +289,14 @@ settingsCache.init().catch(err => {
     console.error('[ERROR] Failed to initialize settings cache:', err);
     process.exit(1); // Exit if cache fails to initialize
 });
+
+/**
+ * Initialize Notification Scheduler
+ * Sets up cron jobs for automated notifications:
+ * - Loan deadline reminders (configurable days before due date)
+ * - Expired reservation notifications
+ */
+notificationScheduler.initializeSchedules();
 
 /**
  * Helper function to schedule daily tasks at specific times

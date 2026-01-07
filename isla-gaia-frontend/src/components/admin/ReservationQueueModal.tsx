@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Users, ChevronUp, ChevronDown, Calendar, Mail, AlertCircle } from 'lucide-react';
+import { X, Users, ChevronUp, ChevronDown, Calendar, Mail, AlertCircle, Send } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
 import toast from 'react-hot-toast';
 
@@ -12,6 +12,7 @@ interface QueueItem {
     numero_interno: string;
     data_reserva: string;
     position: number;
+    estado?: string;
 }
 
 interface ReservationQueueModalProps {
@@ -32,6 +33,7 @@ export const ReservationQueueModal: React.FC<ReservationQueueModalProps> = ({
     const [isLoading, setIsLoading] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
     const [hasChanges, setHasChanges] = useState(false);
+    const [sendingNotificationId, setSendingNotificationId] = useState<number | null>(null);
 
     useEffect(() => {
         if (isOpen && bookId) {
@@ -79,6 +81,40 @@ export const ReservationQueueModal: React.FC<ReservationQueueModalProps> = ({
         [newQueue[index], newQueue[index + 1]] = [newQueue[index + 1], newQueue[index]];
         setQueue(newQueue);
         setHasChanges(true);
+    };
+
+    const resendNotification = async (reservationId: number, userEmail: string) => {
+        setSendingNotificationId(reservationId);
+        try {
+            const token = localStorage.getItem('authToken');
+            const response = await fetch(`${API_BASE_URL}/reservations/${reservationId}/resend-notification`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                }
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+                toast.success(t('admin.notificationSent') || 'Notificação reenviada com sucesso');
+                console.log(`Notificação reenviada para ${userEmail}`);
+            } else if (response.status === 400) {
+                if (data.alreadySent) {
+                    toast.info(t('admin.notificationAlreadySent') || 'A notificação já foi enviada hoje');
+                } else {
+                    toast.error(data.error || t('admin.errorSendingNotification') || 'Erro ao enviar notificação');
+                }
+            } else {
+                toast.error(data.error || t('admin.errorSendingNotification') || 'Erro ao enviar notificação');
+            }
+        } catch (error) {
+            console.error('Erro ao reenviar notificação:', error);
+            toast.error(t('admin.errorSendingNotification') || 'Erro ao enviar notificação');
+        } finally {
+            setSendingNotificationId(null);
+        }
     };
 
     const saveChanges = async () => {
@@ -186,24 +222,49 @@ export const ReservationQueueModal: React.FC<ReservationQueueModalProps> = ({
                                         </div>
                                     </div>
 
-                                    {/* Reorder Buttons */}
-                                    <div className="flex flex-col gap-1">
+                                    {/* Action Buttons */}
+                                    <div className="flex items-center gap-2">
+                                        {/* Resend Notification Button */}
                                         <button
-                                            onClick={() => moveUp(index)}
-                                            disabled={index === 0}
-                                            className="p-1.5 text-gray-600 hover:text-isla-primary hover:bg-white dark:hover:bg-dark-bg-secondary rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-                                            title={t('admin.moveUp')}
+                                            onClick={() => resendNotification(item.id, item.email)}
+                                            disabled={sendingNotificationId === item.id}
+                                            className="flex items-center gap-2 px-3 py-1.5 text-white rounded-lg transition-all text-xs whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-offset-2 bg-isla-primary hover:bg-isla-primary-dark dark:bg-isla-accent dark:hover:bg-isla-accent-dark focus:ring-isla-primary dark:focus:ring-isla-accent disabled:opacity-50 disabled:cursor-not-allowed"
+                                            title={t('admin.resendNotification')}
                                         >
-                                            <ChevronUp size={18} />
+                                            {sendingNotificationId === item.id ? (
+                                                <>
+                                                    <div className="animate-spin">
+                                                        <Send size={14} />
+                                                    </div>
+                                                    {t('common.sending') || 'Enviando...'}
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <Send size={14} />
+                                                    {t('admin.resendNotification') || 'Reenviar'}
+                                                </>
+                                            )}
                                         </button>
-                                        <button
-                                            onClick={() => moveDown(index)}
-                                            disabled={index === queue.length - 1}
-                                            className="p-1.5 text-gray-600 hover:text-isla-primary hover:bg-white dark:hover:bg-dark-bg-secondary rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-                                            title={t('admin.moveDown')}
-                                        >
-                                            <ChevronDown size={18} />
-                                        </button>
+
+                                        {/* Reorder Buttons */}
+                                        <div className="flex flex-col gap-1">
+                                            <button
+                                                onClick={() => moveUp(index)}
+                                                disabled={index === 0}
+                                                className="p-1.5 text-gray-600 hover:text-isla-primary hover:bg-white dark:hover:bg-dark-bg-secondary rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                                                title={t('admin.moveUp')}
+                                            >
+                                                <ChevronUp size={18} />
+                                            </button>
+                                            <button
+                                                onClick={() => moveDown(index)}
+                                                disabled={index === queue.length - 1}
+                                                className="p-1.5 text-gray-600 hover:text-isla-primary hover:bg-white dark:hover:bg-dark-bg-secondary rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                                                title={t('admin.moveDown')}
+                                            >
+                                                <ChevronDown size={18} />
+                                            </button>
+                                        </div>
                                     </div>
                                 </div>
                             ))}

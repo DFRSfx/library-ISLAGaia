@@ -1137,57 +1137,24 @@ router.post('/loans/:id/return', authenticateToken, requireAdminOrLibrarian, [
         }
 
         const loanId = req.params.id;
-        const { notes } = req.body;
 
-        // Buscar empréstimo
-        const [loanResult] = await db.query(
-            'SELECT l.*, c.book_id FROM loan l JOIN copy c ON l.copy_id = c.id WHERE l.id = ?',
-            [loanId]
-        );
+        // Use centralized loan return logic
+        const returnResult = await Loan.returnLoan(loanId);
 
-        if (loanResult.length === 0) {
-            return res.status(404).json({ error: 'Empréstimo não encontrado' });
+        if (!returnResult.success) {
+            return res.status(404).json({ error: returnResult.error });
         }
 
-        const loan = loanResult[0];
-
-        if (loan.estado === 'devolvido') {
-            return res.status(400).json({ error: 'Empréstimo já foi devolvido' });
-        }
-
-        // Atualizar empréstimo
-        await db.query(`
-            UPDATE loan
-            SET estado = 'devolvido',
-                data_devolucao = NOW()
-            WHERE id = ?
-        `, [loanId]);
-
-        // Atualizar disponibilidade do exemplar
-        await db.query(`
-            UPDATE copy
-            SET ativo = TRUE
-            WHERE id = ?
-        `, [loan.copy_id]);
-
-        // Incrementar stock e atualizar status do livro
-        await db.query(`
-            UPDATE books
-            SET stock = stock + 1,
-                disponibilidade_status = 'disponivel'
-            WHERE id = ?
-        `, [loan.book_id]);
-
-        // Log de auditoria
+        // Log audit
         await logAudit(req.user.id, 'RETURN_LOAN', 'LOAN', loanId, {
-            user_id: loan.user_id,
-            book_id: loan.book_id,
-            book_title: loan.titulo,
-            loan_date: loan.data_inicio,
-            return_date: new Date().toISOString()
+            return_date: new Date().toISOString(),
+            reservationUpdated: returnResult.reservationUpdated
         });
 
-        res.json({ message: 'Empréstimo devolvido com sucesso' });
+        res.json({
+            message: 'Empréstimo devolvido com sucesso',
+            reservationUpdated: returnResult.reservationUpdated
+        });
     } catch (error) {
         console.error('Erro ao devolver empréstimo:', error);
         res.status(500).json({ error: 'Erro interno do servidor' });

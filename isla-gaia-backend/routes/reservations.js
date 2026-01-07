@@ -125,4 +125,115 @@ router.get('/my-reservations', authenticateToken, async (req, res) => {
     }
 });
 
+/**
+ * Resend notification for an available reservation
+ * Allows users to manually resend the availability notification email
+ * Useful if the initial email was not received
+ * @route POST /reservations/:id/resend-notification
+ * @middleware authenticateToken - Verifies JWT token and extracts user info
+ * @param {number} req.params.id - The ID of the reservation
+ * @returns {200} Notification sent successfully or already sent today
+ * @returns {400} Reservation is not in 'disponivel' state
+ * @returns {403} Permission denied - user doesn't own the reservation
+ * @returns {404} Reservation not found
+ * @returns {500} Internal server error
+ */
+router.post('/:id/resend-notification', authenticateToken, [
+    param('id').isInt()
+], async (req, res) => {
+    try {
+        const errors = validationResult(req);
+        if (!errors.isEmpty()) {
+            return res.status(400).json({ errors: errors.array() });
+        }
+
+        const reservationId = req.params.id;
+        const reservation = await Reservation.findById(reservationId);
+
+        if (!reservation) {
+            return res.status(404).json({ error: 'Reserva não encontrada' });
+        }
+
+        // Check ownership
+        if (reservation.user_id !== req.user.id) {
+            return res.status(403).json({ error: 'Permissão negada' });
+        }
+
+        // Only available reservations can have notification resent
+        if (reservation.estado !== 'disponivel') {
+            return res.status(400).json({
+                error: `Não é possível reenviar notificação para reserva no estado '${reservation.estado}'. Apenas reservas disponíveis podem ter a notificação reenviada.`
+            });
+        }
+
+        try {
+            const emailService = require('../services/emailService');
+            const User = require('../models/User');
+            const pool = require('../config/database');
+
+            const user = await User.findById(reservation.user_id);
+
+            // Check if notification was already sent today
+            const [existingNotification] = await pool.execute(
+                `SELECT id FROM email_notification_log
+                 WHERE reservation_id = ? AND notification_type = 'reservation_available'
+                 AND DATE(sent_at) = CURDATE()`,
+                [reservationId]
+            );
+
+            if (existingNotification.length > 0) {
+                return res.json({
+                    message: 'A notificação já foi enviada hoje. Tente novamente amanhã se não a recebeu.',
+                    alreadySent: true
+                });
+            }
+
+            // Send email
+            const emailResult = await emailService.sendReservationAvailableEmail(
+                user.email,
+                user.nome,
+                reservation.titulo,
+                user.language || 'pt'
+            );
+
+            if (emailResult.success) {
+                // Log the notification
+                await pool.execute(
+                    `INSERT INTO email_notification_log
+                     (reservation_id, user_id, notification_type, email, status, sent_at)
+                     VALUES (?, ?, 'reservation_available', ?, 'sent', NOW())`,
+                    [reservationId, user.id, user.email]
+                );
+
+                console.log(`✅ Notificação reenviada: ${user.email} (Reserva: ${reservationId})`);
+
+                return res.json({
+                    message: 'Notificação reenviada com sucesso',
+                    email: user.email
+                });
+            } else {
+                // Log failed attempt
+                await pool.execute(
+                    `INSERT INTO email_notification_log
+                     (reservation_id, user_id, notification_type, email, status, sent_at)
+                     VALUES (?, ?, 'reservation_available', ?, 'failed', NOW())`,
+                    [reservationId, user.id, user.email]
+                );
+
+                console.error(`❌ Falha ao reenviar notificação para ${user.email}: ${emailResult.error}`);
+
+                return res.status(500).json({
+                    error: 'Falha ao enviar notificação. Tente novamente mais tarde.'
+                });
+            }
+        } catch (error) {
+            console.error(`Erro ao reenviar notificação de reserva ${reservationId}:`, error.message);
+            res.status(500).json({ error: 'Erro interno do servidor' });
+        }
+    } catch (error) {
+        console.error('Erro ao processar reenviamento de notificação:', error);
+        res.status(500).json({ error: 'Erro interno do servidor' });
+    }
+});
+
 module.exports = router;

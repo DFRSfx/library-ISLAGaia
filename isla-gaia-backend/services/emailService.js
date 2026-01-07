@@ -822,6 +822,158 @@ Este é um email automático, por favor não responda.
     }
 
     /**
+     * Sends a notification email about an upcoming loan deadline
+     * Sent daily starting 3+ days before due date until overdue
+     * @param {string} email - User's email
+     * @param {string} userName - User's name
+     * @param {string} bookTitle - Loan book title
+     * @param {Date} dueDate - Loan due date
+     * @param {number} daysRemaining - Days until due date
+     * @param {string} language - Language code (pt, en, es, fr)
+     * @returns {Promise<Object>} {success, messageId/error}
+     */
+    async sendLoanDeadlineReminderEmail(email, userName, bookTitle, dueDate, daysRemaining, language = 'pt') {
+        const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
+
+        const translations = {
+            pt: {
+                subject: daysRemaining > 0
+                    ? `Lembrete: Devolva "${bookTitle}" em ${daysRemaining} dia${daysRemaining === 1 ? '' : 's'}`
+                    : `Livro em Atraso: "${bookTitle}"`,
+                greeting: `Olá ${userName}`,
+                dueDateLabel: 'Data de devolução:',
+                daysRemainingLabel: daysRemaining > 0 ? `Tempo restante: ${daysRemaining} dia${daysRemaining === 1 ? '' : 's'}` : 'LIVRO EM ATRASO',
+                reminderMessage: daysRemaining > 0
+                    ? `O livro que tem emprestado vence em ${daysRemaining} dia${daysRemaining === 1 ? '' : 's'}.`
+                    : `O livro que tem emprestado já passou da data de devolução. Por favor, devolva o livro assim que possível.`,
+                bookTitle: bookTitle,
+                actionText: daysRemaining > 0 ? 'Ver meus empréstimos' : 'Devolver agora',
+                urgentNotice: daysRemaining <= 0 ? 'Este livro está em atraso e pode estar sujeito a multa.' : null,
+                footer: 'Biblioteca ISLA Gaia'
+            },
+            en: {
+                subject: daysRemaining > 0
+                    ? `Reminder: Return "${bookTitle}" in ${daysRemaining} day${daysRemaining === 1 ? '' : 's'}`
+                    : `Overdue Book: "${bookTitle}"`,
+                greeting: `Hello ${userName}`,
+                dueDateLabel: 'Due date:',
+                daysRemainingLabel: daysRemaining > 0 ? `Time remaining: ${daysRemaining} day${daysRemaining === 1 ? '' : 's'}` : 'BOOK OVERDUE',
+                reminderMessage: daysRemaining > 0
+                    ? `Your borrowed book is due in ${daysRemaining} day${daysRemaining === 1 ? '' : 's'}.`
+                    : `Your borrowed book is now overdue. Please return it as soon as possible.`,
+                bookTitle: bookTitle,
+                actionText: daysRemaining > 0 ? 'View my loans' : 'Return now',
+                urgentNotice: daysRemaining <= 0 ? 'This book is overdue and may be subject to a fine.' : null,
+                footer: 'ISLA Gaia Library'
+            },
+            es: {
+                subject: daysRemaining > 0
+                    ? `Recordatorio: Devuelve "${bookTitle}" en ${daysRemaining} día${daysRemaining === 1 ? '' : 's'}`
+                    : `Libro Vencido: "${bookTitle}"`,
+                greeting: `Hola ${userName}`,
+                dueDateLabel: 'Fecha de devolución:',
+                daysRemainingLabel: daysRemaining > 0 ? `Tiempo restante: ${daysRemaining} día${daysRemaining === 1 ? '' : 's'}` : 'LIBRO VENCIDO',
+                reminderMessage: daysRemaining > 0
+                    ? `El libro que has tomado prestado vence en ${daysRemaining} día${daysRemaining === 1 ? '' : 's'}.`
+                    : `El libro que has tomado prestado ya está vencido. Por favor, devuélvelo lo antes posible.`,
+                bookTitle: bookTitle,
+                actionText: daysRemaining > 0 ? 'Ver mis préstamos' : 'Devolver ahora',
+                urgentNotice: daysRemaining <= 0 ? 'Este libro está vencido y puede estar sujeto a una multa.' : null,
+                footer: 'Biblioteca ISLA Gaia'
+            },
+            fr: {
+                subject: daysRemaining > 0
+                    ? `Rappel: Retournez "${bookTitle}" dans ${daysRemaining} jour${daysRemaining === 1 ? '' : 's'}`
+                    : `Livre en Retard: "${bookTitle}"`,
+                greeting: `Bonjour ${userName}`,
+                dueDateLabel: 'Date limite:',
+                daysRemainingLabel: daysRemaining > 0 ? `Temps restant: ${daysRemaining} jour${daysRemaining === 1 ? '' : 's'}` : 'LIVRE EN RETARD',
+                reminderMessage: daysRemaining > 0
+                    ? `Le livre emprunté expire dans ${daysRemaining} jour${daysRemaining === 1 ? '' : 's'}.`
+                    : `Le livre emprunté est maintenant en retard. Veuillez le retourner dès que possible.`,
+                bookTitle: bookTitle,
+                actionText: daysRemaining > 0 ? 'Voir mes prêts' : 'Retourner maintenant',
+                urgentNotice: daysRemaining <= 0 ? 'Ce livre est en retard et peut être soumis à une amende.' : null,
+                footer: 'Bibliothèque ISLA Gaia'
+            }
+        };
+
+        const t = translations[language] || translations.pt;
+        const dueDateFormatted = new Date(dueDate).toLocaleDateString(
+            language === 'pt' ? 'pt-PT' : language === 'en' ? 'en-US' : language === 'es' ? 'es-ES' : 'fr-FR',
+            { year: 'numeric', month: 'long', day: 'numeric' }
+        );
+
+        const mailOptions = {
+            from: `"${process.env.EMAIL_FROM_NAME || 'ISLA Gaia Library'}" <${process.env.EMAIL_USER}>`,
+            to: email,
+            subject: t.subject,
+            html: `
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <meta charset="UTF-8">
+                    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                </head>
+                <body style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f9fafb;">
+                    <!-- Header -->
+                    <div style="background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); padding: 40px 20px; border-radius: 10px 10px 0 0; text-align: center;">
+                        <h1 style="color: white; margin: 0; font-size: 28px; font-weight: bold;">${t.daysRemainingLabel}</h1>
+                        <p style="color: #dbeafe; margin: 10px 0 0 0; font-size: 16px;">${t.reminderMessage}</p>
+                    </div>
+
+                    <!-- Main Content -->
+                    <div style="background: white; padding: 40px 20px; border-radius: 0 0 10px 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+                        <p style="font-size: 16px; color: #374151; margin: 0 0 20px 0;">${t.greeting},</p>
+
+                        <!-- Book Card -->
+                        <div style="background: #f3f4f6; border-left: 4px solid ${daysRemaining <= 0 ? '#dc2626' : '#2563eb'}; padding: 20px; border-radius: 5px; margin: 20px 0;">
+                            <p style="color: ${daysRemaining <= 0 ? '#7f1d1d' : '#1e40af'}; font-size: 18px; font-weight: bold; margin: 0 0 10px 0;">${t.bookTitle}</p>
+                            <p style="color: #6b7280; font-size: 14px; margin: 5px 0;">
+                                <strong>${t.dueDateLabel}</strong> ${dueDateFormatted}
+                            </p>
+                        </div>
+
+                        <!-- Urgent Notice for Overdue -->
+                        ${t.urgentNotice ? `
+                        <div style="background: #fee2e2; border-left: 4px solid #dc2626; padding: 15px; border-radius: 5px; margin: 20px 0;">
+                            <p style="color: #7f1d1d; font-size: 14px; margin: 0; font-weight: 500;">${t.urgentNotice}</p>
+                        </div>
+                        ` : ''}
+
+                        <!-- Action Button -->
+                        <div style="text-align: center; margin: 30px 0;">
+                            <a href="${frontendUrl}/meus-emprestimos" style="display: inline-block; background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; font-weight: bold; font-size: 16px;">
+                                ${t.actionText}
+                            </a>
+                        </div>
+
+                        <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 30px 0;">
+
+                        <!-- Footer -->
+                        <p style="color: #6b7280; font-size: 12px; margin: 0; text-align: center;">
+                            ${t.footer}<br>
+                            © ${new Date().getFullYear()} ISLA Gaia - Biblioteca Digital<br>
+                            Este é um email automático, por favor não responda.
+                        </p>
+                    </div>
+                </body>
+                </html>
+            `,
+            text: `${t.greeting},\n\n${t.reminderMessage}\n\nLivro: ${t.bookTitle}\n${t.dueDateLabel} ${dueDateFormatted}\n\n${t.urgentNotice ? t.urgentNotice + '\n\n' : ''}Ver empréstimos: ${frontendUrl}/meus-emprestimos\n\n${t.footer}`
+        };
+
+        try {
+            const info = await this.transporter.sendMail(mailOptions);
+            console.log('Email de lembrete de prazo enviado:', info.messageId);
+            return { success: true, messageId: info.messageId };
+        } catch (error) {
+            console.error('Erro ao enviar email de lembrete:', error.message);
+            return { success: false, error: error.message };
+        }
+    }
+
+    /**
      * Envia email notificando que uma reserva está disponível para levantamento
      * @param {string} email - Email do utilizador
      * @param {string} userName - Nome do utilizador

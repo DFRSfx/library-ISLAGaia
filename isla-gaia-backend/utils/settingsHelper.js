@@ -59,11 +59,31 @@ const getServiceEmail = () => {
     return settingsCache.get('service_email') || null;
 };
 
+/**
+ * Get number of days before loan deadline to start sending reminders
+ * @returns {number} Days before deadline (default: 3)
+ */
+const getDaysBeforeDeadlineReminder = () => {
+    const value = settingsCache.get('days_before_deadline_reminder');
+    return value ? parseInt(value, 10) : 3;
+};
+
+/**
+ * Get whether to send loan deadline reminders
+ * @returns {boolean} Enable deadline reminders (default: true)
+ */
+const isLoanDeadlineReminderEnabled = () => {
+    const value = settingsCache.get('loan_deadline_reminder_enabled');
+    return value === null || value === undefined || value === 'true' || value === true;
+};
+
 module.exports = {
     getLoanDurationDays,
     getMaxRenewals,
     getMaxBooksPerUser,
     getReservationExpiryHours,
     getFinePerDay,
-    getServiceEmail
+    getServiceEmail,
+    getDaysBeforeDeadlineReminder,
+    isLoanDeadlineReminderEnabled
 };

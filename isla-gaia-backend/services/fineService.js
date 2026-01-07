@@ -42,7 +42,7 @@ class FineService {
      * 4. Log completion message
      *
      * Fine calculation:
-     * - Uses FINE_PER_DAY environment variable (defaults to €0.50/day)
+     * - Configured via global_settings table (fine_per_day, defaults to €0.50/day)
      * - Calculated by Fine.calculateFine() based on days overdue
      *
      * Error handling:

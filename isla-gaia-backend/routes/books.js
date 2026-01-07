@@ -487,6 +487,69 @@ router.put('/:id', authenticateToken, requireLibrarian, [
         // Update book data
         await Book.update(bookId, bookData);
 
+        // Check if stock was increased and notify users with pending reservations
+        if (bookData.stock !== undefined && bookData.stock > previousBook.stock) {
+            try {
+                const Reservation = require('../models/Reservation');
+                const emailService = require('../services/emailService');
+                const pool = require('../config/database');
+
+                const stockIncrease = bookData.stock - previousBook.stock;
+                console.log(`Stock increased for book ${bookId} by ${stockIncrease}. Checking for pending reservations...`);
+
+                // Get pending reservations in queue order
+                const pendingReservations = await Reservation.getQueueByBook(bookId);
+
+                if (pendingReservations.length > 0) {
+                    console.log(`Found ${pendingReservations.length} pending reservations for book ${bookId}`);
+
+                    // Notify users up to the number of copies added
+                    let notificationsToSend = Math.min(stockIncrease, pendingReservations.length);
+
+                    for (let i = 0; i < notificationsToSend; i++) {
+                        const reservation = pendingReservations[i];
+
+                        try {
+                            // Check if already notified today
+                            const [existingNotif] = await pool.execute(`
+                                SELECT id FROM email_notification_log
+                                WHERE reservation_id = ?
+                                AND notification_type = 'reservation_available'
+                                AND DATE(sent_at) = CURDATE()
+                            `, [reservation.id]);
+
+                            if (existingNotif.length === 0) {
+                                // Mark reservation as available
+                                await Reservation.markAsAvailable(reservation.id);
+
+                                // Send email notification
+                                await emailService.sendReservationAvailableEmail(
+                                    reservation.email,
+                                    reservation.user_nome,
+                                    previousBook.titulo,
+                                    reservation.language || 'pt'
+                                );
+
+                                // Log notification
+                                await pool.execute(`
+                                    INSERT INTO email_notification_log
+                                    (reservation_id, user_id, notification_type, email, status, sent_at)
+                                    VALUES (?, ?, 'reservation_available', ?, 'sent', NOW())
+                                `, [reservation.id, reservation.user_id, reservation.email]);
+
+                                console.log(`Notification sent to ${reservation.email} for book: ${previousBook.titulo}`);
+                            }
+                        } catch (error) {
+                            console.error(`Error notifying user for reservation ${reservation.id}:`, error.message);
+                        }
+                    }
+                }
+            } catch (error) {
+                console.error('Error processing stock increase notifications:', error.message);
+                // Don't fail the book update if notifications fail
+            }
+        }
+
         // Update authors if provided and changed
         if (authors !== undefined) {
             const newAuthorIds = authors.sort((a, b) => a - b);

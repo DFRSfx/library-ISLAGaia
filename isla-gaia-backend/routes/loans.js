@@ -1,14 +1,12 @@
 const express = require('express');
 const { body, param, validationResult } = require('express-validator');
 const Loan = require('../models/Loan');
-const Reservation = require('../models/Reservation');
-const RenewalRequest = require('../models/RenewalRequest');
 const Fine = require('../models/Fine');
-const User = require('../models/User');
-const pool = require('../config/database');
+const RenewalRequest = require('../models/RenewalRequest');
 const { authenticateToken, requireLibrarian } = require('../middleware/auth');
 const { getFinePerDay, getMaxBooksPerUser, getMaxRenewals } = require('../utils/settingsHelper');
 const { logAudit } = require('../utils/auditLog');
+const pool = require('../config/database');
 const router = express.Router();
 
 /**
@@ -96,13 +94,8 @@ router.put('/:id/return', authenticateToken, requireLibrarian, [
         }
 
         const loanId = req.params.id;
-        const loan = await Loan.findById(loanId);
 
-        if (!loan) {
-            return res.status(404).json({ error: 'Empréstimo não encontrado' });
-        }
-
-        // Calcular multa se houver atraso
+        // Calculate fine if overdue
         const finePerDay = getFinePerDay();
         const fineData = await Fine.calculateFine(loanId, finePerDay);
 
@@ -114,58 +107,17 @@ router.put('/:id/return', authenticateToken, requireLibrarian, [
             });
         }
 
-        // Marcar como devolvido
-        await Loan.returnLoan(loanId);
+        // Process loan return (handles all: status update, stock, reservation FIFO, email)
+        const returnResult = await Loan.returnLoan(loanId);
 
-        // Verificar se há reservas pendentes
-        const reservation = await Reservation.findPendingByBookId(loan.book_id);
-        if (reservation) {
-            await Reservation.markAsAvailable(reservation.id);
-
-            // Enviar notificação de email ao utilizador
-            try {
-                const emailService = require('../services/emailService');
-                const User = require('../models/User');
-                const pool = require('../config/database');
-
-                const user = await User.findById(reservation.user_id);
-
-                // Verificar se já enviou notificação nas últimas 24h (evitar duplicados)
-                const [existingNotification] = await pool.execute(
-                    `SELECT id FROM email_notification_log
-                     WHERE reservation_id = ? AND notification_type = 'reservation_available'
-                     AND sent_at > DATE_SUB(NOW(), INTERVAL 24 HOUR)`,
-                    [reservation.id]
-                );
-
-                if (existingNotification.length === 0) {
-                    // Enviar email
-                    await emailService.sendReservationAvailableEmail(
-                        user.email,
-                        user.nome,
-                        loan.titulo,
-                        user.language || 'pt'
-                    );
-
-                    // Registar no log de notificações
-                    await pool.execute(
-                        `INSERT INTO email_notification_log
-                         (reservation_id, user_id, notification_type, email, status)
-                         VALUES (?, ?, 'reservation_available', ?, 'sent')`,
-                        [reservation.id, user.id, user.email]
-                    );
-
-                    console.log(`✅ Email de reserva disponível enviado: ${user.email}`);
-                }
-            } catch (emailError) {
-                console.error('❌ Erro ao enviar email de reserva:', emailError);
-                // Não falhar a devolução se email falhar
-            }
+        if (!returnResult.success) {
+            return res.status(404).json({ error: returnResult.error });
         }
 
         res.json({
             message: 'Devolução registada com sucesso',
-            multa: fineData ? fineData.valor : 0
+            multa: fineData ? fineData.valor : 0,
+            reservationUpdated: returnResult.reservationUpdated
         });
     } catch (error) {
         console.error('Erro ao registar devolução:', error);

@@ -212,6 +212,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
     const [selectedBookForQueue, setSelectedBookForQueue] = useState<{ id: number; title: string } | null>(null);
     const [booksWithReservations, setBooksWithReservations] = useState<any[]>([]);
     const [showRenewalRequestModal, setShowRenewalRequestModal] = useState(false);
+    const [renewalRequestCount, setRenewalRequestCount] = useState(0);
 
     const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
@@ -702,6 +703,30 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
             announce(t('adminPanel.errorUpdatingUser'));
         }
     };
+
+    /**
+     * Fetches the count of pending renewal requests from the API.
+     * Updates the renewalRequestCount state.
+     */
+    const fetchRenewalRequestCount = async () => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/renewal-requests/admin/pending?limit=1&offset=0`, {
+                headers: getAuthHeaders()
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setRenewalRequestCount(data.total || 0);
+            }
+        } catch (error) {
+            console.error('Error fetching renewal request count:', error);
+        }
+    };
+
+    // Fetch renewal request count on component mount
+    useEffect(() => {
+        fetchRenewalRequestCount();
+    }, []);
 
     // Debounce search term
     useEffect(() => {
@@ -1838,9 +1863,18 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                             <div className="flex gap-2 flex-wrap sm:flex-nowrap">
                                 <button
                                     onClick={() => setShowRenewalRequestModal(true)}
-                                    className="flex items-center space-x-2 px-4 py-2 bg-isla-primary hover:bg-isla-primary-dark dark:bg-isla-accent dark:hover:bg-isla-accent-dark text-white rounded-lg transition-all text-sm whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-isla-primary dark:focus:ring-isla-accent"
+                                    className={`flex items-center space-x-2 px-4 py-2 text-white rounded-lg transition-all text-sm whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-offset-2 ${
+                                        renewalRequestCount > 0
+                                            ? 'bg-red-600 hover:bg-red-700 dark:bg-red-600 dark:hover:bg-red-700 shadow-lg shadow-red-500/50 dark:shadow-red-600/30 animate-pulse focus:ring-red-500 dark:focus:ring-red-400'
+                                            : 'bg-isla-primary hover:bg-isla-primary-dark dark:bg-isla-accent dark:hover:bg-isla-accent-dark focus:ring-isla-primary dark:focus:ring-isla-accent'
+                                    }`}
                                 >
-                                    <Clock size={20} />
+                                    <Clock size={20} className={renewalRequestCount > 0 ? 'animate-bounce' : ''} />
+                                    {renewalRequestCount > 0 && (
+                                        <span className="flex items-center justify-center min-w-6 h-6 bg-white text-red-600 rounded-full font-bold text-xs px-1">
+                                            {renewalRequestCount}
+                                        </span>
+                                    )}
                                     <span className="hidden sm:inline">{t('adminPanel.renewalRequests') || 'Pedidos de Renovação'}</span>
                                     <span className="sm:hidden">{t('adminPanel.renewalRequests') || 'Renovações'}</span>
                                 </button>
@@ -2388,7 +2422,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
             {/* Renewal Request Modal */}
             <RenewalRequestModal
                 isOpen={showRenewalRequestModal}
-                onClose={() => setShowRenewalRequestModal(false)}
+                onClose={() => {
+                    setShowRenewalRequestModal(false);
+                    fetchRenewalRequestCount();
+                }}
                 announce={announce}
             />
         </div>

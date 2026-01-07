@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
-import { Filter, X, ChevronDown, ChevronUp } from 'lucide-react';
+import { Filter, X, ChevronDown } from 'lucide-react';
 import { CustomCheckbox } from './CustomCheckbox';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useLanguageRefetch } from '../hooks/useLanguageRefetch';
