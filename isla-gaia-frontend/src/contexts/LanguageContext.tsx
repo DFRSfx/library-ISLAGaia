@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { translations } from '../locales';
 import { languageApi, getCookie, setCookie } from '../services/api';
+import { getStorageItem, setStorageItem } from '../utils/storage';
 
 type Language = 'pt' | 'en' | 'fr' | 'es';
 
@@ -30,7 +31,7 @@ export function LanguageProvider({ children }: LanguageProviderProps) {
         return cookieLang;
       }
 
-      const saved = localStorage.getItem('language') as Language;
+      const saved = getStorageItem('language') as Language;
       return saved || 'pt';
     }
     return 'pt';
@@ -39,7 +40,7 @@ export function LanguageProvider({ children }: LanguageProviderProps) {
   useEffect(() => {
     if (typeof window !== 'undefined') {
       // Keep localStorage for backward compatibility
-      localStorage.setItem('language', language);
+      setStorageItem('language', language);
       document.documentElement.lang = language;
     }
   }, [language]);

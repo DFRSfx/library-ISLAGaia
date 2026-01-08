@@ -105,9 +105,24 @@ router.post('/login', [
             { expiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '7d' }
         );
 
+        // Set JWT tokens as HTTP-only cookies
+        // Access token cookie (15 minutes default)
+        res.cookie('authToken', token, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: 'strict',
+            maxAge: (process.env.JWT_EXPIRES_IN_MS || 15 * 60 * 1000) // 15 minutes
+        });
+
+        // Refresh token cookie (7 days default)
+        res.cookie('refreshToken', refreshToken, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: 'strict',
+            maxAge: (process.env.JWT_REFRESH_EXPIRES_IN_MS || 7 * 24 * 60 * 60 * 1000) // 7 days
+        });
+
         res.json({
-            token,
-            refreshToken,
             user: {
                 id: user.id,
                 nome: user.nome,
@@ -225,7 +240,17 @@ router.get('/profile', authenticateToken, async (req, res) => {
  * }
  */
 router.post('/logout', (req, res) => {
-    // No caso de JWT, o logout é feito no cliente removendo o token
+    // Clear authentication cookies
+    res.clearCookie('authToken', {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'strict'
+    });
+    res.clearCookie('refreshToken', {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'strict'
+    });
     res.json({ message: 'Logout realizado com sucesso' });
 });
 
@@ -281,11 +306,16 @@ router.post('/logout', (req, res) => {
  *   "token": "eyJhbGciOiJIUzI1NiIs... (new access token)"
  * }
  */
-router.post('/refresh', [
-    body('refreshToken').notEmpty()
-], async (req, res) => {
+router.post('/refresh', async (req, res) => {
     try {
-        const { refreshToken } = req.body;
+        // Try to get refreshToken from:
+        // 1. Cookies (new way with HTTP-only cookies)
+        // 2. Request body (legacy, for backward compatibility)
+        const refreshToken = req.cookies.refreshToken || req.body?.refreshToken;
+
+        if (!refreshToken) {
+            return res.status(403).json({ error: 'Refresh token inválido' });
+        }
 
         const decoded = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
 
@@ -301,7 +331,15 @@ router.post('/refresh', [
             { expiresIn: process.env.JWT_EXPIRES_IN || '15m' }
         );
 
-        res.json({ token: newToken });
+        // Set new access token as HTTP-only cookie
+        res.cookie('authToken', newToken, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: 'strict',
+            maxAge: (process.env.JWT_EXPIRES_IN_MS || 15 * 60 * 1000) // 15 minutes
+        });
+
+        res.json({ message: 'Token refreshed successfully' });
     } catch (error) {
         return res.status(403).json({ error: 'Refresh token inválido' });
     }

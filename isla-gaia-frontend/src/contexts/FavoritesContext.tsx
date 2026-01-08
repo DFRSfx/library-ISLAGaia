@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { useToast } from '../hooks/useToast';
 import { useLanguage } from './LanguageContext';
+import { apiPost, apiDelete, apiFetch } from '../utils/api';
 
 interface FavoritesContextType {
   favorites: string[];
@@ -34,20 +35,9 @@ export const FavoritesProvider: React.FC<FavoritesProviderProps> = ({ children, 
   const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
   const fetchFavorites = async () => {
-    const token = localStorage.getItem('authToken');
-    if (!token) {
-      console.log('No auth token found');
-      return;
-    }
-
     setIsLoading(true);
     try {
-      const response = await fetch(`${API_BASE_URL}/favorites`, {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        }
-      });
+      const response = await apiFetch(`${API_BASE_URL}/favorites`);
 
       if (response.ok) {
         const data = await response.json();
@@ -75,14 +65,7 @@ export const FavoritesProvider: React.FC<FavoritesProviderProps> = ({ children, 
 
   const addFavorite = async (bookId: string, bookTitle?: string) => {
     const startTime = Date.now();
-    const token = localStorage.getItem('authToken');
-    console.log('[FRONTEND ADD] Started, token exists:', !!token, 'favorites:', favorites);
-
-    if (!token) {
-      console.error('No token found in localStorage');
-      toast.error(t('toast.loginRequired'));
-      throw new Error('User must be logged in to add favorites');
-    }
+    console.log('[FRONTEND ADD] Started, favorites:', favorites);
 
     // Check if already favorited
     if (favorites.includes(bookId)) {
@@ -98,18 +81,11 @@ export const FavoritesProvider: React.FC<FavoritesProviderProps> = ({ children, 
         : t('toast.favoriteAddedGeneric')
     );
     console.log(`[FRONTEND ADD] UI updated [${Date.now() - startTime}ms]`);
-    
+
     try {
       console.log('[FRONTEND ADD] Starting fetch...');
       const fetchStart = Date.now();
-      const response = await fetch(`${API_BASE_URL}/favorites`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ bookId })
-      });
+      const response = await apiPost(`${API_BASE_URL}/favorites`, { bookId });
 
       console.log(`[FRONTEND ADD] Fetch completed, status: ${response.status} [${Date.now() - fetchStart}ms total, ${Date.now() - startTime}ms from start]`);
 
@@ -132,14 +108,7 @@ export const FavoritesProvider: React.FC<FavoritesProviderProps> = ({ children, 
 
   const removeFavorite = async (bookId: string, bookTitle?: string) => {
     const startTime = Date.now();
-    const token = localStorage.getItem('authToken');
-    console.log('[FRONTEND REMOVE] Started, token exists:', !!token, 'favorites:', favorites);
-
-    if (!token) {
-      console.error('No token found in localStorage');
-      toast.error(t('toast.loginRequired'));
-      throw new Error('User must be logged in to remove favorites');
-    }
+    console.log('[FRONTEND REMOVE] Started, favorites:', favorites);
 
     // Optimistic update: remove from UI immediately and show toast
     setFavorites(prev => prev.filter(id => id !== bookId));
@@ -149,17 +118,11 @@ export const FavoritesProvider: React.FC<FavoritesProviderProps> = ({ children, 
         : t('toast.favoriteRemovedGeneric')
     );
     console.log(`[FRONTEND REMOVE] UI updated [${Date.now() - startTime}ms]`);
-    
+
     try {
       console.log('[FRONTEND REMOVE] Starting fetch...');
       const fetchStart = Date.now();
-      const response = await fetch(`${API_BASE_URL}/favorites/${bookId}`, {
-        method: 'DELETE',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        }
-      });
+      const response = await apiDelete(`${API_BASE_URL}/favorites/${bookId}`);
 
       console.log(`[FRONTEND REMOVE] Fetch completed, status: ${response.status} [${Date.now() - fetchStart}ms total, ${Date.now() - startTime}ms from start]`);
 

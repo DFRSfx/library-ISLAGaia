@@ -102,7 +102,7 @@ export const ReservationQueueModal: React.FC<ReservationQueueModalProps> = ({
                 console.log(`Notificação reenviada para ${userEmail}`);
             } else if (response.status === 400) {
                 if (data.alreadySent) {
-                    toast.info(t('admin.notificationAlreadySent') || 'A notificação já foi enviada hoje');
+                    toast(t('admin.notificationAlreadySent') || 'A notificação já foi enviada hoje');
                 } else {
                     toast.error(data.error || t('admin.errorSendingNotification') || 'Erro ao enviar notificação');
                 }
@@ -224,27 +224,29 @@ export const ReservationQueueModal: React.FC<ReservationQueueModalProps> = ({
 
                                     {/* Action Buttons */}
                                     <div className="flex items-center gap-2">
-                                        {/* Resend Notification Button */}
-                                        <button
-                                            onClick={() => resendNotification(item.id, item.email)}
-                                            disabled={sendingNotificationId === item.id}
-                                            className="flex items-center gap-2 px-3 py-1.5 text-white rounded-lg transition-all text-xs whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-offset-2 bg-isla-primary hover:bg-isla-primary-dark dark:bg-isla-accent dark:hover:bg-isla-accent-dark focus:ring-isla-primary dark:focus:ring-isla-accent disabled:opacity-50 disabled:cursor-not-allowed"
-                                            title={t('admin.resendNotification')}
-                                        >
-                                            {sendingNotificationId === item.id ? (
-                                                <>
-                                                    <div className="animate-spin">
+                                        {/* Resend Notification Button - Only for first in queue */}
+                                        {index === 0 && (
+                                            <button
+                                                onClick={() => resendNotification(item.id, item.email)}
+                                                disabled={sendingNotificationId === item.id}
+                                                className="flex items-center gap-2 px-3 py-1.5 text-white rounded-lg transition-all text-xs whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-offset-2 bg-isla-primary hover:bg-isla-primary-dark dark:bg-isla-accent dark:hover:bg-isla-accent-dark focus:ring-isla-primary dark:focus:ring-isla-accent disabled:opacity-50 disabled:cursor-not-allowed"
+                                                title={t('admin.resendNotification')}
+                                            >
+                                                {sendingNotificationId === item.id ? (
+                                                    <>
+                                                        <div className="animate-spin">
+                                                            <Send size={14} />
+                                                        </div>
+                                                        {t('common.sending') || 'Enviando...'}
+                                                    </>
+                                                ) : (
+                                                    <>
                                                         <Send size={14} />
-                                                    </div>
-                                                    {t('common.sending') || 'Enviando...'}
-                                                </>
-                                            ) : (
-                                                <>
-                                                    <Send size={14} />
-                                                    {t('admin.resendNotification') || 'Reenviar'}
-                                                </>
-                                            )}
-                                        </button>
+                                                        {t('admin.resendNotification') || 'Reenviar'}
+                                                    </>
+                                                )}
+                                            </button>
+                                        )}
 
                                         {/* Reorder Buttons */}
                                         <div className="flex flex-col gap-1">

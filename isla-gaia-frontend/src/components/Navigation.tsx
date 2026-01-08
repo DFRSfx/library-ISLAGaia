@@ -50,7 +50,6 @@ interface Category {
  * - Auto-scrolls active item into view on navigation
  */
 export const Navigation: React.FC<NavigationProps> = ({
-  currentView,
   announce,
   user
 }) => {

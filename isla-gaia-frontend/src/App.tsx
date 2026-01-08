@@ -16,12 +16,13 @@ import { PoliticaCookiesPage } from './pages/PoliticaCookiesPage';
 import { MapaSitePage } from './pages/MapaSitePage';
 import { FavoritesProvider } from './contexts/FavoritesContext';
 import { ROUTES } from './routes';
+import { getStorageItem, setStorageItem } from './utils/storage';
 
 function AppContent() {
   const navigate = useNavigate();
   const [darkMode, setDarkMode] = useState(() => {
     if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('theme');
+      const saved = getStorageItem('theme');
       return saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches);
     }
     return false;
@@ -75,44 +76,37 @@ function AppContent() {
     };
   };
 
-  // Refresh access token using refresh token
-  const refreshAccessToken = async (): Promise<string | null> => {
+  // Refresh access token using refresh token cookie
+  const refreshAccessToken = async (): Promise<boolean> => {
     try {
-      const refreshToken = localStorage.getItem('refreshToken');
-      if (!refreshToken) {
-        return null;
-      }
-
       const response = await fetch(`${API_BASE_URL}/auth/refresh`, {
         method: 'POST',
+        credentials: 'include', // Include cookies in request
         headers: {
           'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ refreshToken })
+        }
       });
 
       if (response.ok) {
-        const data = await response.json();
-        localStorage.setItem('authToken', data.token);
-        return data.token;
+        // Cookie was set by backend, no need to do anything else
+        return true;
       } else {
-        localStorage.removeItem('authToken');
-        localStorage.removeItem('refreshToken');
-        localStorage.removeItem('userData');
+        // Token refresh failed, user needs to login again
         setUser(null);
-        return null;
+        return false;
       }
     } catch (error) {
       console.error('Failed to refresh token:', error);
-      return null;
+      setUser(null);
+      return false;
     }
   };
 
-  const fetchUserProfile = async (token: string, isRetry = false) => {
+  const fetchUserProfile = async (isRetry = false) => {
     try {
       const response = await fetch(`${API_BASE_URL}/auth/profile`, {
+        credentials: 'include', // Include cookies in request
         headers: {
-          'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
         }
       });
@@ -121,21 +115,14 @@ function AppContent() {
         const data = await response.json();
         const normalizedUser = normalizeUserData(data.user || data);
         setUser(normalizedUser);
-        localStorage.setItem('userData', JSON.stringify(normalizedUser));
       } else if (response.status === 401 && !isRetry) {
-        const newToken = await refreshAccessToken();
-        if (newToken) {
-          return fetchUserProfile(newToken, true);
+        const refreshed = await refreshAccessToken();
+        if (refreshed) {
+          return fetchUserProfile(true);
         } else {
-          localStorage.removeItem('authToken');
-          localStorage.removeItem('refreshToken');
-          localStorage.removeItem('userData');
           setUser(null);
         }
       } else {
-        localStorage.removeItem('authToken');
-        localStorage.removeItem('refreshToken');
-        localStorage.removeItem('userData');
         setUser(null);
       }
     } catch (error) {
@@ -143,20 +130,27 @@ function AppContent() {
     }
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem('authToken');
-    localStorage.removeItem('refreshToken');
-    localStorage.removeItem('userData');
-    setUser(null);
-    navigate('/');
+  const handleLogout = async () => {
+    try {
+      // Call logout endpoint to clear cookies on backend
+      await fetch(`${API_BASE_URL}/auth/logout`, {
+        method: 'POST',
+        credentials: 'include'
+      });
+    } catch (error) {
+      console.error('Error during logout:', error);
+    } finally {
+      // Clear local state regardless of API response
+      setUser(null);
+      navigate('/');
+    }
   };
 
   // Check for existing authentication on app load
   useEffect(() => {
-    const token = localStorage.getItem('authToken');
-    if (token) {
-      fetchUserProfile(token);
-    }
+    // Try to fetch user profile using cookie if it exists
+    // If user is not authenticated, this will silently fail and user stays logged out
+    fetchUserProfile();
   }, []);
 
   // Check for book parameter in URL and redirect
@@ -207,10 +201,10 @@ function AppContent() {
   useEffect(() => {
     if (darkMode) {
       document.documentElement.classList.add('dark');
-      localStorage.setItem('theme', 'dark');
+      setStorageItem('theme', 'dark');
     } else {
       document.documentElement.classList.remove('dark');
-      localStorage.setItem('theme', 'light');
+      setStorageItem('theme', 'light');
     }
   }, [darkMode]);
 

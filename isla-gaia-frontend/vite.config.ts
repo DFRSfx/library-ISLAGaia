@@ -26,12 +26,16 @@ export default defineConfig({
           'admin': [
             'src/components/admin/AdminPanel.tsx',
             'src/components/admin/AddBookModal.tsx',
+            'src/components/admin/ViewBookModal.tsx',
             'src/components/admin/EditBookModal.tsx',
             'src/components/admin/AddUserModal.tsx',
             'src/components/admin/EditUserModal.tsx',
             'src/components/admin/AddLoanModal.tsx',
             'src/components/admin/OverdueLoansModal.tsx',
-            'src/components/admin/ReservationQueueModal.tsx'
+            'src/components/admin/OverdueLoansView.tsx',
+            'src/components/admin/RenewalRequestModal.tsx',
+            'src/components/admin/ReservationQueueModal.tsx',
+            'src/components/admin/GlobalSettingsTab.tsx'
           ],
 
           // Feature chunks - Auth

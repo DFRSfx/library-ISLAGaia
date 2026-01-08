@@ -15,8 +15,15 @@ const User = require('../models/User');
  * @throws {403} If token is invalid or expired
  */
 const authenticateToken = async (req, res, next) => {
-    const authHeader = req.headers['authorization'];
-    const token = authHeader && authHeader.split(' ')[1];
+    // Try to get token from:
+    // 1. HTTP-only cookie (new way)
+    // 2. Authorization header (legacy, for backward compatibility and tools like Postman)
+    let token = req.cookies?.authToken;
+
+    if (!token) {
+        const authHeader = req.headers['authorization'];
+        token = authHeader && authHeader.split(' ')[1];
+    }
 
     if (!token) {
         return res.status(401).json({ error: 'Token de acesso necessário' });

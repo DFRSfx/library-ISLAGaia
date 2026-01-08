@@ -47,11 +47,12 @@ class Reservation {
     }
 
     /**
-     * Retrieves all pending reservations for a specific user
+     * Retrieves all active reservations for a specific user
+     * Includes pending (waiting) and available (ready for pickup) reservations
      * Includes book details, author names, and queue position
      * Results are ordered by reservation date (earliest first)
      * @param {number} userId - The ID of the user
-     * @returns {Promise<Array<Object>>} Array of pending reservation objects with details
+     * @returns {Promise<Array<Object>>} Array of reservation objects with details
      * @property {string} titulo - Book title
      * @property {string} tipo - Resource type
      * @property {string} autores - Comma-separated list of author names
@@ -61,15 +62,15 @@ class Reservation {
         const [rows] = await pool.execute(
             `SELECT r.*, b.titulo, b.tipo,
                     GROUP_CONCAT(DISTINCT a.nome ORDER BY a.nome SEPARATOR ', ') as autores,
-                    (SELECT COUNT(*) + 1 FROM reservation r2 
-                     WHERE r2.book_id = r.book_id 
-                     AND r2.estado = 'pendente' 
+                    (SELECT COUNT(*) + 1 FROM reservation r2
+                     WHERE r2.book_id = r.book_id
+                     AND r2.estado IN ('pendente', 'disponível')
                      AND r2.data_reserva < r.data_reserva) as position
              FROM reservation r
              INNER JOIN books b ON r.book_id = b.id
              LEFT JOIN book_author ba ON b.id = ba.book_id
              LEFT JOIN authors a ON ba.author_id = a.id
-             WHERE r.user_id = ? AND r.estado = 'pendente'
+             WHERE r.user_id = ? AND r.estado IN ('pendente', 'disponível')
              GROUP BY r.id, b.titulo, b.tipo
              ORDER BY r.data_reserva ASC`,
             [userId]
@@ -183,7 +184,7 @@ class Reservation {
             SELECT r.*, u.nome as user_nome, u.email, u.numero_interno,
                    b.titulo, b.stock,
                    (SELECT COUNT(*) FROM reservation r2
-                    WHERE r2.book_id = r.book_id AND r2.estado = 'pendente'
+                    WHERE r2.book_id = r.book_id AND r2.estado IN ('pendente', 'disponível')
                     AND r2.data_reserva < r.data_reserva) as position
             FROM reservation r
             INNER JOIN users u ON r.user_id = u.id
@@ -209,18 +210,19 @@ class Reservation {
 
     /**
      * Retorna a fila de espera de um livro específico
+     * Includes both pending (waiting) and available (ready for pickup) reservations
      * @param {number} bookId
-     * @returns {Promise<Array>} Array ordenado de reservas pendentes
+     * @returns {Promise<Array>} Array ordenado de reservas ativas
      */
     static async getQueueByBook(bookId) {
         const [rows] = await pool.execute(
             `SELECT r.*, u.nome as user_nome, u.email, u.numero_interno,
                     (SELECT COUNT(*) + 1 FROM reservation r2
-                     WHERE r2.book_id = r.book_id AND r2.estado = 'pendente'
+                     WHERE r2.book_id = r.book_id AND r2.estado IN ('pendente', 'disponível')
                      AND r2.data_reserva < r.data_reserva) as position
              FROM reservation r
              INNER JOIN users u ON r.user_id = u.id
-             WHERE r.book_id = ? AND r.estado = 'pendente'
+             WHERE r.book_id = ? AND r.estado IN ('pendente', 'disponível')
              ORDER BY r.data_reserva ASC`,
             [bookId]
         );

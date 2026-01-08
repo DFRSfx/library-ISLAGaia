@@ -2,6 +2,7 @@ const express = require('express');
 const { body, param, query, validationResult } = require('express-validator');
 const RenewalRequest = require('../models/RenewalRequest');
 const Loan = require('../models/Loan');
+const pool = require('../config/database');
 const { authenticateToken } = require('../middleware/auth');
 const { logAudit } = require('../utils/auditLog');
 const router = express.Router();
@@ -199,7 +200,63 @@ router.put('/:id/approve', authenticateToken, requireAdminOrLibrarian, [
             const renewalResult = await Loan.renewLoan(request.loan_id);
 
             if (!renewalResult.success) {
-                // If renewal fails, revert the approval status
+                // Check if failure is due to pending reservations
+                if (renewalResult.error && renewalResult.error.includes('reservas pendentes')) {
+                    // Add user to reservation queue (FIFO) if not already reserved
+                    try {
+                        const Reservation = require('../models/Reservation');
+
+                        // Check if user already has a reservation for this book
+                        const existingReservation = await pool.execute(
+                            `SELECT id FROM reservation WHERE user_id = ? AND book_id = ? AND estado IN ('pendente', 'disponível')`,
+                            [request.user_id, request.book_id]
+                        );
+
+                        let reservationId;
+                        if (existingReservation[0].length > 0) {
+                            // User already has a reservation, use existing
+                            reservationId = existingReservation[0][0].id;
+                        } else {
+                            // Create new reservation
+                            reservationId = await Reservation.create({
+                                user_id: request.user_id,
+                                book_id: request.book_id
+                            });
+                        }
+
+                        // Reject the renewal request
+                        await pool.execute(
+                            `UPDATE renewal_request SET status = 'recusado', reason = ?, reviewed_by = ?, reviewed_at = NOW() WHERE id = ?`,
+                            ['Livro tem reservas pendentes. Utilizador adicionado/mantido na fila de espera.', req.user.id, requestId]
+                        );
+
+                        // Log audit
+                        await logAudit(req.user.id, 'RENEWAL_REQUEST_QUEUED', 'RENEWAL_REQUEST', requestId, {
+                            loan_id: request.loan_id,
+                            user_id: request.user_id,
+                            book_id: request.book_id,
+                            reservation_id: reservationId,
+                            reason: 'Livro tem reservas pendentes'
+                        });
+
+                        return res.json({
+                            message: 'Renovação recusada. Utilizador adicionado à fila de espera do livro.',
+                            reservation_id: reservationId,
+                            type: 'added_to_queue'
+                        });
+                    } catch (queueError) {
+                        console.error('Erro ao adicionar utilizador à fila:', queueError);
+                        await pool.execute(
+                            `UPDATE renewal_request SET status = 'pendente', reviewed_by = NULL, reviewed_at = NULL WHERE id = ?`,
+                            [requestId]
+                        );
+                        return res.status(409).json({
+                            error: 'Falha ao processar pedido de renovação'
+                        });
+                    }
+                }
+
+                // For other renewal errors, revert the approval status
                 await pool.execute(
                     `UPDATE renewal_request SET status = 'pendente', reviewed_by = NULL, reviewed_at = NULL WHERE id = ?`,
                     [requestId]
