@@ -218,14 +218,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
 
     /**
      * Generates authentication headers for API requests.
-     * Retrieves the JWT token from localStorage and constructs authorization headers.
-     * 
-     * @returns {Object} HTTP headers object with Authorization Bearer token and Content-Type
+     * NOTE: Authentication is now handled via HTTP-only cookies.
+     * No need to manually add Authorization header - use credentials: 'include' instead.
+     *
+     * @returns {Object} HTTP headers object with Content-Type
      */
     const getAuthHeaders = () => {
-        const token = localStorage.getItem('authToken');
         return {
-            'Authorization': `Bearer ${token}`,
             'Content-Type': 'application/json'
         };
     };
@@ -276,6 +275,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
             }, 500);
 
             const response = await fetch(`${API_BASE_URL}/admin/dashboard`, {
+                credentials: 'include',
                 headers: getAuthHeaders()
             });
 
@@ -309,6 +309,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
     const fetchBookStatistics = async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/admin/statistics/top-requested-books?limit=10`, {
+                credentials: 'include',
                 headers: getAuthHeaders()
             });
 
@@ -364,6 +365,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
             if (status) params.append('status', status);
 
             const response = await fetch(`${API_BASE_URL}/admin/users?${params}`, {
+                credentials: 'include',
                 headers: getAuthHeaders()
             });
 
@@ -403,6 +405,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
         try {
             const response = await fetch(`${API_BASE_URL}/admin/users/${userIdentifier}/reset-password`, {
                 method: 'POST',
+                credentials: 'include',
                 headers: getAuthHeaders()
             });
 
@@ -460,6 +463,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
             if (type) params.append('type', type);
 
             const response = await fetch(`${API_BASE_URL}/books?${params}`, {
+                credentials: 'include',
                 headers: getAuthHeaders()
             });
 
@@ -520,6 +524,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
             if (userId) params.append('userId', userId);
 
             const response = await fetch(`${API_BASE_URL}/admin/loans?${params}`, {
+                credentials: 'include',
                 headers: getAuthHeaders()
             });
 
@@ -579,6 +584,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
             if (targetType) params.append('targetType', targetType);
 
             const response = await fetch(`${API_BASE_URL}/admin/audit-logs?${params}`, {
+                credentials: 'include',
                 headers: getAuthHeaders()
             });
 
@@ -613,6 +619,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
             });
 
             const response = await fetch(`${API_BASE_URL}/admin/books-with-reservations?${params}`, {
+                credentials: 'include',
                 headers: getAuthHeaders()
             });
 
@@ -651,6 +658,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
         try {
             const response = await fetch(`${API_BASE_URL}/admin/loans/${loanId}/return`, {
                 method: 'POST',
+                credentials: 'include',
                 headers: getAuthHeaders(),
                 body: JSON.stringify({ notes: 'Returned via admin panel' })
             });
@@ -687,6 +695,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
             const newStatus = currentStatus === 'activo' ? 'suspenso' : 'activo';
             const response = await fetch(`${API_BASE_URL}/admin/users/${userIdentifier}`, {
                 method: 'PUT',
+                credentials: 'include',
                 headers: getAuthHeaders(),
                 body: JSON.stringify({ estado: newStatus })
             });
@@ -711,6 +720,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
     const fetchRenewalRequestCount = async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/renewal-requests/admin/pending?limit=1&offset=0`, {
+                credentials: 'include',
                 headers: getAuthHeaders()
             });
 

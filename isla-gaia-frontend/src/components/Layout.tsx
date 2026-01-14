@@ -17,7 +17,7 @@ interface LayoutProps {
   searchQuery: string;
   setSearchQuery: (query: string) => void;
   handleLogout: () => void;
-  fetchUserProfile: (token: string) => void;
+  fetchUserProfile: () => void;
 }
 
 /**
@@ -94,20 +94,20 @@ export const Layout: React.FC<LayoutProps> = ({
    * Handles successful user login
    *
    * @async
-   * @param {string} token - JWT authentication token
-   * @param {string} refreshToken - JWT refresh token
+   * @param {string} token - JWT authentication token (now stored in HTTP-only cookies on backend)
+   * @param {string} refreshToken - JWT refresh token (now stored in HTTP-only cookies on backend)
    * @returns {Promise<void>}
    *
    * @remarks
-   * - Stores tokens in localStorage for persistence
-   * - Fetches user profile data using provided token
+   * - Tokens are now automatically stored as HTTP-only cookies by backend
+   * - No longer need to store tokens in localStorage
+   * - Fetches user profile data using cookie-based authentication
    * - Closes login modal
    * - Announces successful login to screen readers
    */
   const handleLoginSuccess = async (token: string, refreshToken: string) => {
-    localStorage.setItem('authToken', token);
-    localStorage.setItem('refreshToken', refreshToken);
-    await fetchUserProfile(token);
+    // Tokens are now in HTTP-only cookies, no need to store in localStorage
+    await fetchUserProfile();
     setIsLoginModalOpen(false);
     announce(t('auth.loginSuccess'));
   };

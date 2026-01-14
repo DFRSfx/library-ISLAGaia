@@ -181,12 +181,12 @@ app.use(limiter);
  * Catalog-specific rate limiter
  * More restrictive limits to prevent web scraping and catalog abuse
  * Authenticated users (with valid Bearer token) bypass these limits
- * 
+ *
  * Limits:
  * - Development: 500 requests per 15 minutes
  * - Production: 50 requests per 15 minutes
  * - Authenticated users: No limit (skip function returns true)
- * 
+ *
  * @type {Function}
  */
 const catalogLimiter = rateLimit({
@@ -206,6 +206,34 @@ const catalogLimiter = rateLimit({
     }
 });
 app.use('/api/books', catalogLimiter);
+
+/**
+ * Authentication endpoints rate limiter
+ * Strict limits to prevent brute force attacks on login and token refresh
+ *
+ * Limits:
+ * - Development: 30 requests per 15 minutes per IP
+ * - Production: 10 requests per 15 minutes per IP
+ *
+ * Protects against:
+ * - Brute force password attacks
+ * - Token refresh abuse
+ *
+ * @type {Function}
+ */
+const authLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000, // 15 minutes
+    max: process.env.NODE_ENV === 'production' ? 10 : 30, // 30 em dev, 10 em prod
+    message: 'Demasiadas tentativas de autenticação. Tente novamente em 15 minutos.',
+    standardHeaders: true,
+    legacyHeaders: false,
+    keyGenerator: (req, res) => {
+        // Use IP address for rate limiting key
+        return req.ip;
+    }
+});
+app.use('/api/auth/login', authLimiter);
+app.use('/api/auth/refresh', authLimiter);
 
 /**
  * API Routes Registration

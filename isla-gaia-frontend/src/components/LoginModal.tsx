@@ -120,6 +120,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
         try {
             const response = await fetch(`${API_BASE_URL}/auth/login`, {
                 method: 'POST',
+                credentials: 'include', // Include cookies for HTTP-only cookie support
                 headers: {
                     'Content-Type': 'application/json',
                 },
@@ -136,7 +137,8 @@ export const LoginModal: React.FC<LoginModalProps> = ({
             }
 
             // Call onLoginSuccess with token and refreshToken
-            onLoginSuccess(data.token, data.refreshToken);
+            // Note: Tokens are now in HTTP-only cookies set by backend, not in the response body
+            onLoginSuccess(data.token || '', data.refreshToken || '');
             announce(t('login.success'));
             onClose();
         } catch (err: any) {

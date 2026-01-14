@@ -1,8 +1,10 @@
 const express = require('express');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
 const { body, validationResult } = require('express-validator');
 const User = require('../models/User');
+const TokenBlacklist = require('../models/TokenBlacklist');
 const { authenticateToken } = require('../middleware/auth');
 const router = express.Router();
 
@@ -110,7 +112,7 @@ router.post('/login', [
         res.cookie('authToken', token, {
             httpOnly: true,
             secure: process.env.NODE_ENV === 'production',
-            sameSite: 'strict',
+            sameSite: 'lax',
             maxAge: (process.env.JWT_EXPIRES_IN_MS || 15 * 60 * 1000) // 15 minutes
         });
 
@@ -118,7 +120,7 @@ router.post('/login', [
         res.cookie('refreshToken', refreshToken, {
             httpOnly: true,
             secure: process.env.NODE_ENV === 'production',
-            sameSite: 'strict',
+            sameSite: 'lax',
             maxAge: (process.env.JWT_REFRESH_EXPIRES_IN_MS || 7 * 24 * 60 * 60 * 1000) // 7 days
         });
 
@@ -207,31 +209,21 @@ router.get('/profile', authenticateToken, async (req, res) => {
 
 /**
  * @route POST /api/auth/logout
- * @desc Logs out a user (client-side operation for JWT-based auth)
+ * @desc Logs out a user and invalidates their tokens
  * @access Public
  *
  * @returns {Object} 200 - Logout successful
  * @returns {string} return.message - "Logout realizado com sucesso"
  *
- * @remarks
- * JWT-based authentication is stateless, so logout is handled entirely on the client side.
- * The client should:
- * 1. Remove the JWT token from storage (localStorage/sessionStorage/cookies)
- * 2. Remove the refresh token
- * 3. Clear any cached user data
- * 4. Redirect to login page
- *
- * The server does not maintain a token blacklist or session state.
- * If token revocation is needed, consider implementing a token blacklist in Redis.
- *
  * @sideEffects
- * - None on server side (stateless)
- * - Client is responsible for removing tokens
+ * - Clears authentication cookies
+ * - Blacklists current access and refresh tokens (if present)
+ * - Tokens cannot be reused after logout
  *
  * @security
- * - No server-side validation or token invalidation
- * - Tokens remain valid until expiration even after "logout"
- * - For enhanced security, consider implementing token blacklisting
+ * - Implements server-side token revocation
+ * - Blacklisted tokens are immediately invalidated
+ * - Prevents token replay attacks after logout
  *
  * @example
  * POST /api/auth/logout
@@ -239,31 +231,76 @@ router.get('/profile', authenticateToken, async (req, res) => {
  *   "message": "Logout realizado com sucesso"
  * }
  */
-router.post('/logout', (req, res) => {
-    // Clear authentication cookies
-    res.clearCookie('authToken', {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'strict'
-    });
-    res.clearCookie('refreshToken', {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'strict'
-    });
-    res.json({ message: 'Logout realizado com sucesso' });
+router.post('/logout', async (req, res) => {
+    try {
+        // Get tokens from cookies to blacklist them
+        const accessToken = req.cookies?.authToken;
+        const refreshToken = req.cookies?.refreshToken;
+
+        // Blacklist tokens if they exist
+        if (accessToken || refreshToken) {
+            try {
+                const tokenExp = 15 * 60; // 15 minutes default
+                const refreshExp = 7 * 24 * 60 * 60; // 7 days default
+
+                if (accessToken) {
+                    const decoded = jwt.decode(accessToken);
+                    if (decoded) {
+                        const expiresAt = new Date(decoded.exp * 1000);
+                        await TokenBlacklist.blacklistToken(
+                            crypto.createHash('sha256').update(accessToken).digest('hex'),
+                            decoded.userId,
+                            'access',
+                            expiresAt,
+                            'logout'
+                        );
+                    }
+                }
+
+                if (refreshToken) {
+                    const decoded = jwt.decode(refreshToken);
+                    if (decoded) {
+                        const expiresAt = new Date(decoded.exp * 1000);
+                        await TokenBlacklist.blacklistToken(
+                            crypto.createHash('sha256').update(refreshToken).digest('hex'),
+                            decoded.userId,
+                            'refresh',
+                            expiresAt,
+                            'logout'
+                        );
+                    }
+                }
+            } catch (error) {
+                console.error('Erro ao blacklist tokens:', error);
+                // Continue with logout even if blacklist fails
+            }
+        }
+
+        // Clear authentication cookies
+        res.clearCookie('authToken', {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: 'lax'
+        });
+        res.clearCookie('refreshToken', {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: 'lax'
+        });
+        res.json({ message: 'Logout realizado com sucesso' });
+    } catch (error) {
+        console.error('Erro no logout:', error);
+        res.status(500).json({ error: 'Erro interno do servidor' });
+    }
 });
 
 /**
  * @route POST /api/auth/refresh
- * @desc Generates a new access token using a valid refresh token
- * @access Public (requires valid refresh token in body)
- *
- * @param {Object} req.body - Refresh token payload
- * @param {string} req.body.refreshToken - Valid JWT refresh token (not expired)
+ * @desc Generates a new access token and refresh token using a valid refresh token
+ * @access Public (requires valid refresh token in cookie)
  *
  * @returns {Object} 200 - New access token generated
- * @returns {string} return.token - New JWT access token (expires in 15 minutes by default)
+ * @returns {string} return.message - "Token refreshed successfully"
  *
  * @returns {Object} 401 - User not found or inactive
  * @returns {string} return.error - "Utilizador não encontrado ou inativo"
@@ -273,47 +310,50 @@ router.post('/logout', (req, res) => {
  *
  * @sideEffects
  * - Verifies refresh token with JWT_REFRESH_SECRET
+ * - Checks if refresh token is blacklisted
  * - Queries database for user by ID
  * - Checks user account status
  * - Generates new access token with current user data
+ * - Generates new refresh token (token rotation)
+ * - Blacklists old refresh token
  *
  * @security
  * - Refresh token must be valid and not expired
+ * - Refresh token must not be blacklisted
  * - User account must exist and be active (estado = 'activo')
  * - New token includes fresh user data (role may have changed)
- * - Refresh token is NOT rotated (same refresh token can be reused)
+ * - Implements refresh token rotation (old token invalidated)
  *
  * @remarks
  * Token refresh flow:
  * 1. Client detects access token is expired
- * 2. Client sends refresh token to this endpoint
+ * 2. Client sends refresh token via cookie to this endpoint
  * 3. Server validates refresh token
- * 4. Server checks user is still active
- * 5. Server issues new access token with updated user data
- * 6. Client stores new access token and continues
- *
- * Consider implementing refresh token rotation for enhanced security:
- * - Issue a new refresh token with each refresh
- * - Invalidate old refresh token
- * - Store refresh tokens in database or Redis
+ * 4. Server checks if refresh token is blacklisted
+ * 5. Server checks user is still active
+ * 6. Server issues new access token with updated user data
+ * 7. Server issues new refresh token (old one is invalidated)
+ * 8. Client receives both tokens in cookies
  *
  * @example
  * POST /api/auth/refresh
- * Body: {
- *   "refreshToken": "eyJhbGciOiJIUzI1NiIs..."
- * }
  * Response: {
- *   "token": "eyJhbGciOiJIUzI1NiIs... (new access token)"
+ *   "message": "Token refreshed successfully"
  * }
  */
 router.post('/refresh', async (req, res) => {
     try {
-        // Try to get refreshToken from:
-        // 1. Cookies (new way with HTTP-only cookies)
-        // 2. Request body (legacy, for backward compatibility)
-        const refreshToken = req.cookies.refreshToken || req.body?.refreshToken;
+        // Only accept refresh token from cookies (HTTP-only)
+        const refreshToken = req.cookies?.refreshToken;
 
         if (!refreshToken) {
+            return res.status(403).json({ error: 'Refresh token inválido' });
+        }
+
+        // Check if refresh token is blacklisted
+        const tokenHash = crypto.createHash('sha256').update(refreshToken).digest('hex');
+        const isBlacklisted = await TokenBlacklist.isBlacklistedAndValid(tokenHash);
+        if (isBlacklisted) {
             return res.status(403).json({ error: 'Refresh token inválido' });
         }
 
@@ -325,22 +365,54 @@ router.post('/refresh', async (req, res) => {
             return res.status(401).json({ error: 'Utilizador não encontrado ou inativo' });
         }
 
-        const newToken = jwt.sign(
+        // Generate new access token
+        const newAccessToken = jwt.sign(
             { userId: user.id, email: user.email, role: user.role },
             process.env.JWT_SECRET,
             { expiresIn: process.env.JWT_EXPIRES_IN || '15m' }
         );
 
+        // Generate new refresh token (token rotation)
+        const newRefreshToken = jwt.sign(
+            { userId: user.id },
+            process.env.JWT_REFRESH_SECRET,
+            { expiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '7d' }
+        );
+
+        // Blacklist old refresh token
+        try {
+            const oldTokenExp = new Date(decoded.exp * 1000);
+            await TokenBlacklist.blacklistToken(
+                tokenHash,
+                user.id,
+                'refresh',
+                oldTokenExp,
+                'token-rotation'
+            );
+        } catch (error) {
+            console.error('Erro ao blacklist token antigo:', error);
+            // Continue even if blacklist fails
+        }
+
         // Set new access token as HTTP-only cookie
-        res.cookie('authToken', newToken, {
+        res.cookie('authToken', newAccessToken, {
             httpOnly: true,
             secure: process.env.NODE_ENV === 'production',
-            sameSite: 'strict',
+            sameSite: 'lax',
             maxAge: (process.env.JWT_EXPIRES_IN_MS || 15 * 60 * 1000) // 15 minutes
+        });
+
+        // Set new refresh token as HTTP-only cookie
+        res.cookie('refreshToken', newRefreshToken, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: 'lax',
+            maxAge: (process.env.JWT_REFRESH_EXPIRES_IN_MS || 7 * 24 * 60 * 60 * 1000) // 7 days
         });
 
         res.json({ message: 'Token refreshed successfully' });
     } catch (error) {
+        console.error('Erro ao refresh token:', error);
         return res.status(403).json({ error: 'Refresh token inválido' });
     }
 });

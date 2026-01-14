@@ -1,29 +1,25 @@
 const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
 const User = require('../models/User');
+const TokenBlacklist = require('../models/TokenBlacklist');
 
 /**
  * Authentication middleware to verify JWT tokens
  * Validates the token, checks user existence and account status
+ * Checks if token is blacklisted (revoked)
  * Attaches the authenticated user object to req.user for downstream use
  * @param {Object} req - Express request object
- * @param {Object} req.headers - Request headers
- * @param {string} req.headers.authorization - Authorization header with Bearer token
+ * @param {Object} req.cookies - Request cookies
+ * @param {string} req.cookies.authToken - HTTP-only cookie with JWT token
  * @param {Object} res - Express response object
  * @param {Function} next - Express next middleware function
  * @returns {void}
  * @throws {401} If token is missing, user not found, or account is suspended
- * @throws {403} If token is invalid or expired
+ * @throws {403} If token is invalid, expired, or blacklisted
  */
 const authenticateToken = async (req, res, next) => {
-    // Try to get token from:
-    // 1. HTTP-only cookie (new way)
-    // 2. Authorization header (legacy, for backward compatibility and tools like Postman)
-    let token = req.cookies?.authToken;
-
-    if (!token) {
-        const authHeader = req.headers['authorization'];
-        token = authHeader && authHeader.split(' ')[1];
-    }
+    // Only accept token from HTTP-only cookie (secure)
+    const token = req.cookies?.authToken;
 
     if (!token) {
         return res.status(401).json({ error: 'Token de acesso necessário' });
@@ -31,6 +27,13 @@ const authenticateToken = async (req, res, next) => {
 
     try {
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+        // Check if token is blacklisted
+        const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+        const isBlacklisted = await TokenBlacklist.isBlacklistedAndValid(tokenHash);
+        if (isBlacklisted) {
+            return res.status(403).json({ error: 'Token inválido ou expirado' });
+        }
 
         // Verificar se o utilizador ainda existe e está ativo
         const user = await User.findById(decoded.userId);
