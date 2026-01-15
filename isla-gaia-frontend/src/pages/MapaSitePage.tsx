@@ -224,3 +224,5 @@ export const MapaSitePage: React.FC = () => {
     </div>
   );
 };
+
+export default MapaSitePage;

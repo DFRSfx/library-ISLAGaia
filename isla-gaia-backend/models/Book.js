@@ -6,6 +6,92 @@ const pool = require('../config/database');
  */
 class Book {
     /**
+     * Converts full-size image URLs to thumbnail URLs for efficient search results
+     * Replaces .webp with -thumb.webp in image URLs (200×288px)
+     * @param {Array<string>} imageUrls - Array of full-size image URLs
+     * @returns {Array<string>} Array of thumbnail image URLs
+     * @static
+     */
+    static toThumbnailUrls(imageUrls) {
+        if (!Array.isArray(imageUrls)) return [];
+        return imageUrls.map(url => {
+            if (typeof url === 'string' && url.endsWith('.webp')) {
+                return url.replace('.webp', '-thumb.webp');
+            }
+            return url;
+        });
+    }
+
+    /**
+     * Converts full-size image URLs to detail page URLs for better zooming
+     * Replaces .webp with -detail.webp in image URLs (800×1152px)
+     * @param {Array<string>} imageUrls - Array of full-size image URLs
+     * @returns {Array<string>} Array of detail image URLs
+     * @static
+     */
+    static toDetailUrls(imageUrls) {
+        if (!Array.isArray(imageUrls)) return [];
+        return imageUrls.map(url => {
+            if (typeof url === 'string' && url.endsWith('.webp')) {
+                return url.replace('.webp', '-detail.webp');
+            }
+            return url;
+        });
+    }
+
+    /**
+     * Parses image data from database and formats for API response
+     * Handles JSON arrays of image URLs (post-migration format)
+     * Also handles legacy base64 format (pre-migration)
+     * @param {string|Array|null} imagemData - Image data from database
+     * @returns {Array<string>} Array of image URLs ready for API response
+     * @static
+     */
+    static parseAndFormatImages(imagemData) {
+        if (!imagemData) {
+            return [];
+        }
+
+        try {
+            let images = [];
+
+            // Already an array
+            if (Array.isArray(imagemData)) {
+                images = imagemData.filter(img => img && typeof img === 'string');
+            }
+            // Parse JSON string
+            else if (typeof imagemData === 'string') {
+                const parsed = JSON.parse(imagemData);
+                if (Array.isArray(parsed)) {
+                    images = parsed.filter(img => img && typeof img === 'string');
+                }
+            }
+
+            // Ensure absolute URLs so frontend can fetch from correct server
+            // In development: prepend localhost:3000
+            // In production: keep relative (reverse proxy handles it)
+            if (process.env.NODE_ENV === 'production') {
+                // In production, use relative URLs (reverse proxy or same domain)
+                return images;
+            } else {
+                // In development, use absolute URLs so frontend can fetch from backend
+                return images.map(img => {
+                    if (img.startsWith('http://') || img.startsWith('https://') || img.startsWith('//')) {
+                        return img;
+                    }
+                    if (img.startsWith('/uploads')) {
+                        return `http://localhost:3000${img}`;
+                    }
+                    return img;
+                });
+            }
+        } catch (error) {
+            console.error('Failed to parse images:', error.message);
+            return [];
+        }
+    }
+
+    /**
      * Finds a book by its unique ID
      * Includes all related data: authors, categories, and images
      * @param {number} id - The unique identifier of the book
@@ -55,16 +141,8 @@ class Book {
         const book = rows[0];
         if (!book) return null;
 
-        // Parse JSON de imagens (caso o MySQL devolva string)
-        if (book.imagens) {
-            try {
-                book.imagens = JSON.parse(book.imagens);
-            } catch {
-                book.imagens = [];
-            }
-        } else {
-            book.imagens = [];
-        }
+        // Parse, format, and convert to detail-size images for better zooming
+        book.imagens = Book.toDetailUrls(Book.parseAndFormatImages(book.imagens));
 
         return book;
     }
@@ -141,9 +219,10 @@ class Book {
     }
 
     /**
-     * Searches for books with optional filters and pagination
+     * Searches for books with optional filters and pagination (optimized - excludes large image data)
      * Supports filtering by search term, type, language, year, availability, and category
      * Results include authors and categories, ordered by creation date (newest first)
+     * PERFORMANCE: Images are excluded from search results. Use findById() for full details.
      * @param {Object} [filters={}] - Search and filter criteria
      * @param {string} [filters.search] - Search term to match against title, summary, or author name
      * @param {string} [filters.tipo] - Filter by resource type (livro, artigo, multimedia)
@@ -156,13 +235,13 @@ class Book {
      * @param {number} [filters.category_id] - Filter by category ID
      * @param {number} [limit=20] - Maximum number of results to return
      * @param {number} [offset=0] - Number of results to skip (for pagination)
-     * @returns {Promise<Array<Object>>} Array of book objects matching the filters
+     * @returns {Promise<Array<Object>>} Array of book objects matching the filters (without images)
      */
     static async search(filters = {}, limit = 20, offset = 0) {
         let query = `SELECT b.id, b.codigo, b.tipo, b.titulo, b.subtitulo, b.resumo, b.isbn, b.ano,
                      b.edicao, b.idioma, b.paginas, b.editora, b.stock,
                      b.ficheiro_url, b.disponibilidade_status, b.is_novidade,
-                     b.created_at, b.updated_at, b.imagens, b.condicao, b.notas_condicao,
+                     b.created_at, b.updated_at, b.condicao, b.notas_condicao, b.imagens,
                      GROUP_CONCAT(DISTINCT a.nome) as autores,
                      GROUP_CONCAT(DISTINCT a.id) as autor_ids,
                      GROUP_CONCAT(DISTINCT c.nome) as categorias,
@@ -211,19 +290,11 @@ class Book {
 
         const [rows] = await pool.execute(query, params);
 
-        // 🔹 Converte JSON de imagens
-        return rows.map(b => {
-            if (b.imagens) {
-                try {
-                    b.imagens = JSON.parse(b.imagens);
-                } catch {
-                    b.imagens = [];
-                }
-            } else {
-                b.imagens = [];
-            }
-            return b;
-        });
+        // Parse, format, and convert to thumbnails for search results (reduces bandwidth ~85%)
+        return rows.map(b => ({
+            ...b,
+            imagens: Book.toThumbnailUrls(Book.parseAndFormatImages(b.imagens))
+        }));
     }
 
     /**

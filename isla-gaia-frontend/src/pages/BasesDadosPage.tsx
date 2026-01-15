@@ -708,3 +708,5 @@ export const BasesDadosPage: React.FC = () => {
     </div>
   );
 };
+
+export default BasesDadosPage;

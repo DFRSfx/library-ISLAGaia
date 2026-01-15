@@ -77,16 +77,16 @@ export const Navigation: React.FC<NavigationProps> = ({
       // Use api service that sends cookies automatically
       const data = await api.get<any>('/categories');
 
-      // Get up to 6 categories (backend returns translated 'nome' and 'nome_original')
+      // Get up to 6 categories (backend returns 'nome' and 'nome_original')
       const categoriesArray = data.slice(0, 6).map((cat: any) => ({
         id: cat.id,
-        name: cat.nome, // Translated name (for display)
-        originalName: cat.nome_original // Original Portuguese name (for URL)
+        name: cat.nome || cat.name, // Translated name (for display)
+        originalName: cat.nome_original || cat.nome // Original Portuguese name (for URL) - fallback to nome if nome_original not present
       }));
 
       setCategories(categoriesArray);
     } catch (error) {
-      // Silently handle error
+      console.debug('Error fetching categories:', error);
     }
   }, []);
 
@@ -100,13 +100,20 @@ export const Navigation: React.FC<NavigationProps> = ({
 
   const baseNavItems = [
     { id: 'catalog', label: t('nav.catalog'), shortLabel: t('nav.catalog'), icon: BookOpen },
-    ...categories.map(cat => ({
-      id: `category-${cat.id}`,
-      label: cat.name, // Translated name for display
-      shortLabel: cat.name.split(' ')[0],
-      icon: FolderOpen,
-      category: cat.originalName // Original name for URL
-    })),
+    ...categories.map(cat => {
+      const categoryItem = {
+        id: `category-${cat.id}`,
+        label: cat.name, // Translated name for display
+        shortLabel: cat.name.split(' ')[0],
+        icon: FolderOpen,
+        category: cat.originalName // Original name for URL
+      };
+      // Debug: Log if originalName is missing
+      if (!cat.originalName) {
+        console.warn('Category missing originalName:', cat);
+      }
+      return categoryItem;
+    }),
     { id: 'databases', label: t('nav.databases'), shortLabel: t('nav.databases').split(' ')[0], icon: Database },
   ];
 

@@ -43,6 +43,7 @@ const settingsCache = require('./services/settingsCache');
 const FineService = require('./services/fineService');
 const notificationScheduler = require('./services/notificationScheduler');
 const { languageMiddleware } = require('./middleware/languageMiddleware');
+const { initializeRedis } = require('./config/redis');
 
 /**
  * Express application instance
@@ -150,6 +151,21 @@ app.use(express.urlencoded({ extended: true }));
  * Enables reading and writing cookies (used for language preferences)
  */
 app.use(cookieParser());
+
+/**
+ * Static file serving middleware with CORS headers
+ * Serves uploaded images, documents, and other static files
+ * Available at: http://host/uploads/*
+ * CORS headers allow frontend to fetch images from backend
+ */
+app.use('/uploads', (req, res, next) => {
+    // Set CORS headers to allow frontend to load images
+    res.header('Access-Control-Allow-Origin', '*');
+    res.header('Access-Control-Allow-Methods', 'GET, OPTIONS');
+    res.header('Access-Control-Allow-Headers', 'Content-Type');
+    res.header('Cache-Control', 'public, max-age=31536000'); // Cache images for 1 year
+    next();
+}, express.static('public/uploads'));
 
 /**
  * Language detection and internationalization middleware
@@ -306,6 +322,15 @@ app.use((error, req, res, next) => {
     res.status(error.status || 500).json({
         error: error.message || 'Erro interno do servidor'
     });
+});
+
+/**
+ * Initialize Redis Cache
+ * Connects to Redis for token blacklist, translations, and other caching needs
+ */
+initializeRedis().catch(err => {
+    console.warn('[WARN] Failed to initialize Redis (some features will be degraded):', err);
+    // Don't exit here - app can still work with database-only blacklist, but slower
 });
 
 /**

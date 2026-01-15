@@ -161,6 +161,15 @@ export const AreaPageWrapper: React.FC = () => {
   // ✅ Refetch books when language changes
   useLanguageRefetch(fetchData);
 
+  // Set the area filter when page loads
+  useEffect(() => {
+    // When navigating to /area/Contabilidade, automatically check the Contabilidade checkbox
+    setSelectedFilters(prev => ({
+      ...prev,
+      area: decodedAreaName
+    }));
+  }, [decodedAreaName]);
+
   // Initial fetch
   useEffect(() => {
     fetchData();

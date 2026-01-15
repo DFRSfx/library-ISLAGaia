@@ -392,3 +392,5 @@ export const PoliticaPrivacidadePage: React.FC = () => {
     </div>
   );
 };
+
+export default PoliticaPrivacidadePage;

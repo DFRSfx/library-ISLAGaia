@@ -43,7 +43,14 @@ export const apiFetch = (url: string, options: ApiFetchOptions = {}): Promise<Re
     };
   }
 
-  return fetch(url, fetchOptions);
+  return fetch(url, fetchOptions).catch((error) => {
+    // Network errors are logged, but 401/403 responses are normal when not authenticated
+    if (error instanceof TypeError && error.message.includes('Failed to fetch')) {
+      // Network error - could be CORS or connection issue
+      console.debug('[API] Network error (might be CORS or offline):', url);
+    }
+    throw error;
+  });
 };
 
 /**

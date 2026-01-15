@@ -2,7 +2,6 @@ const express = require('express');
 const { body, param, validationResult } = require('express-validator');
 const Category = require('../models/Category');
 const { authenticateToken, requireLibrarian } = require('../middleware/auth');
-const translationService = require('../services/translationService');
 const router = express.Router();
 
 /**
@@ -45,33 +44,16 @@ router.get('/', async (req, res) => {
     try {
         const categories = await Category.findAll();
 
-        // Get user's language from middleware
-        const targetLang = req.userLanguage;
-
-        // Translate categories if language is not Portuguese (default)
-        if (targetLang !== 'pt') {
-            
-            const translatedCategories = await translationService.translateObjects(
-                categories,
-                ['nome', 'descricao'],
-                targetLang,
-                'pt'
-            );
-
-            // Add original name (Portuguese) for URL routing
-            const categoriesWithOriginal = translatedCategories.map((cat, index) => ({
-                ...cat,
-                nome_original: categories[index].nome // Keep original Portuguese name
-            }));
-
-            return res.json(categoriesWithOriginal);
-        }
-
-        // Add nome_original even for Portuguese (same as nome)
+        // Add nome_original for URL routing (always the original Portuguese name)
         const categoriesWithOriginal = categories.map(cat => ({
             ...cat,
-            nome_original: cat.nome
+            nome_original: cat.nome  // Original name (Portuguese) used for URL routing
         }));
+
+        // Cache categories for 1 hour - they change infrequently
+        res.set('Cache-Control', 'public, max-age=3600');
+
+        // Return categories without translation - frontend handles i18n
         res.json(categoriesWithOriginal);
     } catch (error) {
         console.error('❌ [CATEGORIES] Erro ao buscar categorias:', error);
@@ -122,21 +104,14 @@ router.get('/:id', [
             return res.status(404).json({ error: 'Categoria não encontrada' });
         }
 
-        // Get user's language from middleware
-        const targetLang = req.userLanguage;
+        // Add nome_original for URL routing (always the original Portuguese name)
+        const categoryWithOriginal = {
+            ...category,
+            nome_original: category.nome  // Original name (Portuguese) used for URL routing
+        };
 
-        // Translate category if language is not Portuguese (default)
-        if (targetLang !== 'pt') {
-            const translatedCategory = await translationService.translateObject(
-                category,
-                ['nome', 'descricao'],
-                targetLang,
-                'pt'
-            );
-            return res.json(translatedCategory);
-        }
-
-        res.json(category);
+        // Return category without translation - frontend handles i18n
+        res.json(categoryWithOriginal);
     } catch (error) {
         console.error('Erro ao buscar categoria:', error);
         res.status(500).json({ error: 'Erro interno do servidor' });

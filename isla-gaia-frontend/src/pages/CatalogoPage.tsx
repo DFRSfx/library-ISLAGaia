@@ -42,8 +42,9 @@ export const CatalogoPage: React.FC = () => {
     setIsLoading(true);
 
     try {
-      // Use api service that sends cookies automatically
-      const data = await api.get<any>('/books');
+      // Use lightweight catalog endpoint - optimized for initial page load
+      // Excludes heavy fields (resumo) to reduce bandwidth on slow networks
+      const data = await api.get<any>('/books/catalog');
 
       if (data) {
 
@@ -127,11 +128,15 @@ export const CatalogoPage: React.FC = () => {
   // ✅ Refetch books when language changes
   useLanguageRefetch(fetchBooks);
 
-  // Initial fetch
+  // Defer initial fetch to after render to avoid blocking critical path
   useEffect(() => {
-    fetchBooks();
+    // Use setTimeout to defer to next macrotask, allowing page to render first
+    const timeoutId = setTimeout(() => {
+      fetchBooks();
+    }, 0);
 
     return () => {
+      clearTimeout(timeoutId);
       if (abortControllerRef.current) {
         abortControllerRef.current.abort();
       }

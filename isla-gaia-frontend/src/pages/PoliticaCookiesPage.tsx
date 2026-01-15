@@ -311,3 +311,5 @@ export const PoliticaCookiesPage: React.FC = () => {
     </div>
   );
 };
+
+export default PoliticaCookiesPage;

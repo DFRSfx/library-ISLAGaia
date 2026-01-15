@@ -284,3 +284,5 @@ export const TermosCondicoesPage: React.FC = () => {
     </div>
   );
 };
+
+export default TermosCondicoesPage;

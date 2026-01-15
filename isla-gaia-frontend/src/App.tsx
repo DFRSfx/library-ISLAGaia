@@ -1,22 +1,36 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { CatalogoPage } from './pages/CatalogoPage';
 import { NovidadesPage } from './pages/NovidadesPage';
 import { LivroPage } from './pages/LivroPage';
 import { PerfilPage } from './pages/PerfilPage';
-import { AdminPage } from './pages/AdminPage';
 import { AreaPageWrapper } from './pages/AreaPageWrapper';
-import { BasesDadosPage } from './pages/BasesDadosPage';
-import { AjudaPage } from './pages/AjudaPage';
-import { RecuperarSenhaPage } from './pages/RecuperarSenhaPage';
-import { TermosCondicoesPage } from './pages/TermosCondicoesPage';
-import { PoliticaPrivacidadePage } from './pages/PoliticaPrivacidadePage';
-import { PoliticaCookiesPage } from './pages/PoliticaCookiesPage';
-import { MapaSitePage } from './pages/MapaSitePage';
 import { FavoritesProvider } from './contexts/FavoritesContext';
 import { ROUTES } from './routes';
-import { getStorageItem, setStorageItem } from './utils/storage';
+import { getStorageItem, setStorageItem, removeStorageItem } from './utils/storage'; // Ensure removeStorageItem is imported or use localStorage
+
+// Lazy load heavy pages
+const AdminPage = lazy(() => import('./pages/AdminPage'));
+const BasesDadosPage = lazy(() => import('./pages/BasesDadosPage'));
+const AjudaPage = lazy(() => import('./pages/AjudaPage'));
+const RecuperarSenhaPage = lazy(() => import('./pages/RecuperarSenhaPage'));
+const TermosCondicoesPage = lazy(() => import('./pages/TermosCondicoesPage'));
+const PoliticaPrivacidadePage = lazy(() => import('./pages/PoliticaPrivacidadePage'));
+const PoliticaCookiesPage = lazy(() => import('./pages/PoliticaCookiesPage'));
+const MapaSitePage = lazy(() => import('./pages/MapaSitePage'));
+
+// Define the key used to track if we should attempt to fetch user data
+const AUTH_STORAGE_KEY = 'is_authenticated';
+
+const PageLoader = () => (
+  <div className="flex items-center justify-center min-h-[calc(100vh-200px)]">
+    <div className="text-center">
+      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+      <p className="text-gray-600 dark:text-gray-400">Carregando...</p>
+    </div>
+  </div>
+);
 
 function AppContent() {
   const navigate = useNavigate();
@@ -27,12 +41,14 @@ function AppContent() {
     }
     return false;
   });
+  
   const [user, setUser] = useState<any>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  // Add a loading state to prevent flash of content while checking auth
+  const [isAuthChecking, setIsAuthChecking] = useState(true);
 
   const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
-  // Map role types to translation keys (without translating)
   const mapRoles = (roles: string | string[]): string => {
     const roleKeyMap: { [key: string]: string } = {
       'ADMIN': 'admin',
@@ -44,7 +60,6 @@ function AppContent() {
       'RESEARCHER': 'researcher'
     };
 
-    // If roles is a string, split by comma or space
     let rolesArray: string[] = [];
     if (typeof roles === 'string') {
       rolesArray = roles.split(/[,\s]+/).map(r => r.trim().toUpperCase()).filter(r => r.length > 0);
@@ -52,22 +67,18 @@ function AppContent() {
       rolesArray = roles.map(r => r.trim().toUpperCase());
     }
 
-    // Map each role to its key
     const mappedRoles = rolesArray
       .map(role => {
         const key = roleKeyMap[role];
         return key || role.toLowerCase();
       })
-      .filter((value, index, self) => self.indexOf(value) === index); // Remove duplicates
+      .filter((value, index, self) => self.indexOf(value) === index);
 
-    // Join with '/'
     return mappedRoles.length > 0 ? mappedRoles.join('/') : 'student';
   };
 
-  // Normalize user data from backend to frontend format
   const normalizeUserData = (backendUser: any) => {
     if (!backendUser) return null;
-
     return {
       ...backendUser,
       name: backendUser.nome || backendUser.name,
@@ -76,27 +87,24 @@ function AppContent() {
     };
   };
 
-  // Refresh access token using refresh token cookie
   const refreshAccessToken = async (): Promise<boolean> => {
     try {
       const response = await fetch(`${API_BASE_URL}/auth/refresh`, {
         method: 'POST',
-        credentials: 'include', // Include cookies in request
-        headers: {
-          'Content-Type': 'application/json'
-        }
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' }
       });
 
       if (response.ok) {
-        // Cookie was set by backend, no need to do anything else
         return true;
       } else {
-        // Token refresh failed, user needs to login again
+        // Refresh failed, user session is definitely invalid
         setUser(null);
+        // Important: Remove the flag so we don't try again
+        localStorage.removeItem(AUTH_STORAGE_KEY);
         return false;
       }
     } catch (error) {
-      console.error('Failed to refresh token:', error);
       setUser(null);
       return false;
     }
@@ -105,34 +113,41 @@ function AppContent() {
   const fetchUserProfile = async (isRetry = false) => {
     try {
       const response = await fetch(`${API_BASE_URL}/auth/profile`, {
-        credentials: 'include', // Include cookies in request
-        headers: {
-          'Content-Type': 'application/json'
-        }
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' }
       });
 
       if (response.ok) {
         const data = await response.json();
         const normalizedUser = normalizeUserData(data.user || data);
         setUser(normalizedUser);
+        // Confirmed valid session, ensure flag is set
+        setStorageItem(AUTH_STORAGE_KEY, 'true');
       } else if (response.status === 401 && !isRetry) {
         const refreshed = await refreshAccessToken();
         if (refreshed) {
           return fetchUserProfile(true);
         } else {
           setUser(null);
+          // Token invalid and refresh failed: clear flag
+          localStorage.removeItem(AUTH_STORAGE_KEY);
         }
       } else {
+        // 401/403 or other errors: clear user and flag
         setUser(null);
+        localStorage.removeItem(AUTH_STORAGE_KEY);
       }
     } catch (error) {
-      console.error('Failed to fetch user profile:', error);
+      setUser(null);
+      // On network error, we generally don't remove the key immediately 
+      // in case it's just a temporary connection loss
+    } finally {
+      setIsAuthChecking(false);
     }
   };
 
   const handleLogout = async () => {
     try {
-      // Call logout endpoint to clear cookies on backend
       await fetch(`${API_BASE_URL}/auth/logout`, {
         method: 'POST',
         credentials: 'include'
@@ -140,40 +155,46 @@ function AppContent() {
     } catch (error) {
       console.error('Error during logout:', error);
     } finally {
-      // Clear local state regardless of API response
       setUser(null);
+      // Remove the auth flag
+      localStorage.removeItem(AUTH_STORAGE_KEY);
       navigate('/');
     }
   };
 
   // Check for existing authentication on app load
   useEffect(() => {
-    // Try to fetch user profile using cookie if it exists
-    // If user is not authenticated, this will silently fail and user stays logged out
-    fetchUserProfile();
+    // FIX: Only attempt to fetch profile if we have a hint that the user is logged in.
+    // This prevents 401/403 errors in the console for anonymous visitors.
+    const isLikelyAuthenticated = getStorageItem(AUTH_STORAGE_KEY);
+
+    if (isLikelyAuthenticated) {
+      fetchUserProfile();
+    } else {
+      setIsAuthChecking(false);
+      setUser(null);
+    }
   }, []);
 
-  // Check for book parameter in URL and redirect
+  // Check for book parameter in URL
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
     const bookId = urlParams.get('book');
-
     if (bookId) {
       navigate(`/livro/${bookId}`, { replace: true });
     }
   }, []);
 
-  // Auto logout after 15 minutes of inactivity
+  // Auto logout
   useEffect(() => {
     let inactivityTimeout: ReturnType<typeof setTimeout>;
-    const INACTIVITY_TIMEOUT = 15 * 60 * 1000; // 15 minutes
+    const INACTIVITY_TIMEOUT = 15 * 60 * 1000;
 
     const resetInactivityTimer = () => {
       clearTimeout(inactivityTimeout);
-
       inactivityTimeout = setTimeout(() => {
         if (user) {
-          console.log('User inactive for 15 minutes, logging out...');
+          console.log('User inactive, logging out...');
           handleLogout();
         }
       }, INACTIVITY_TIMEOUT);
@@ -181,23 +202,16 @@ function AppContent() {
 
     if (user) {
       const events = ['mousedown', 'mousemove', 'keypress', 'scroll', 'touchstart', 'click'];
-
-      events.forEach(event => {
-        window.addEventListener(event, resetInactivityTimer);
-      });
-
+      events.forEach(event => window.addEventListener(event, resetInactivityTimer));
       resetInactivityTimer();
-
       return () => {
         clearTimeout(inactivityTimeout);
-        events.forEach(event => {
-          window.removeEventListener(event, resetInactivityTimer);
-        });
+        events.forEach(event => window.removeEventListener(event, resetInactivityTimer));
       };
     }
   }, [user]);
 
-  // Apply dark mode class to body
+  // Dark mode
   useEffect(() => {
     if (darkMode) {
       document.documentElement.classList.add('dark');
@@ -220,22 +234,57 @@ function AppContent() {
             searchQuery={searchQuery}
             setSearchQuery={setSearchQuery}
             handleLogout={handleLogout}
-            fetchUserProfile={fetchUserProfile}
+            fetchUserProfile={fetchUserProfile} // You might need to check if Layout uses this
           />
         }>
           <Route index element={<CatalogoPage />} />
           <Route path={ROUTES.NOVIDADES} element={<NovidadesPage />} />
           <Route path={ROUTES.LIVRO} element={<LivroPage />} />
           <Route path={ROUTES.PERFIL} element={<PerfilPage />} />
-          <Route path={ROUTES.ADMIN} element={<AdminPage />} />
+          
+          {/* Protected Routes Wrapper could go here checking 'user' */}
+          <Route path={ROUTES.ADMIN} element={
+            <Suspense fallback={<PageLoader />}>
+              <AdminPage />
+            </Suspense>
+          } />
+          
           <Route path={ROUTES.AREA} element={<AreaPageWrapper />} />
-          <Route path={ROUTES.BASES_DADOS} element={<BasesDadosPage />} />
-          <Route path={ROUTES.AJUDA} element={<AjudaPage />} />
-          <Route path={ROUTES.RECUPERAR_SENHA} element={<RecuperarSenhaPage />} />
-          <Route path={ROUTES.TERMOS_CONDICOES} element={<TermosCondicoesPage />} />
-          <Route path={ROUTES.POLITICA_PRIVACIDADE} element={<PoliticaPrivacidadePage />} />
-          <Route path={ROUTES.POLITICA_COOKIES} element={<PoliticaCookiesPage />} />
-          <Route path={ROUTES.MAPA_SITE} element={<MapaSitePage />} />
+          <Route path={ROUTES.BASES_DADOS} element={
+            <Suspense fallback={<PageLoader />}>
+              <BasesDadosPage />
+            </Suspense>
+          } />
+          <Route path={ROUTES.AJUDA} element={
+            <Suspense fallback={<PageLoader />}>
+              <AjudaPage />
+            </Suspense>
+          } />
+          <Route path={ROUTES.RECUPERAR_SENHA} element={
+            <Suspense fallback={<PageLoader />}>
+              <RecuperarSenhaPage />
+            </Suspense>
+          } />
+          <Route path={ROUTES.TERMOS_CONDICOES} element={
+            <Suspense fallback={<PageLoader />}>
+              <TermosCondicoesPage />
+            </Suspense>
+          } />
+          <Route path={ROUTES.POLITICA_PRIVACIDADE} element={
+            <Suspense fallback={<PageLoader />}>
+              <PoliticaPrivacidadePage />
+            </Suspense>
+          } />
+          <Route path={ROUTES.POLITICA_COOKIES} element={
+            <Suspense fallback={<PageLoader />}>
+              <PoliticaCookiesPage />
+            </Suspense>
+          } />
+          <Route path={ROUTES.MAPA_SITE} element={
+            <Suspense fallback={<PageLoader />}>
+              <MapaSitePage />
+            </Suspense>
+          } />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

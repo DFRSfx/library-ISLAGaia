@@ -97,9 +97,13 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
   // ✅ Refetch automático quando idioma mudar
   useLanguageRefetch(fetchCategories);
 
-  // Fetch inicial
+  // Defer initial fetch to after render to avoid blocking
   useEffect(() => {
-    fetchCategories();
+    // Use setTimeout to defer to next macrotask
+    const timeoutId = setTimeout(() => {
+      fetchCategories();
+    }, 0);
+    return () => clearTimeout(timeoutId);
   }, [fetchCategories]);
 
   const types = [t('type.book'), t('type.article'), t('type.thesis'), 'Multimédia', t('type.document')];

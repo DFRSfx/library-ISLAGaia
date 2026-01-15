@@ -2,7 +2,6 @@ const express = require('express');
 const { body, param, query, validationResult } = require('express-validator');
 const Author = require('../models/Author');
 const { authenticateToken, requireLibrarian } = require('../middleware/auth');
-const translationService = require('../services/translationService');
 const router = express.Router();
 
 /**
@@ -49,20 +48,7 @@ router.get('/', [
             authors = await Author.findAll();
         }
 
-        // Get user's language from middleware
-        const targetLang = req.userLanguage;
-
-        // Translate authors if language is not Portuguese (default)
-        if (targetLang !== 'pt') {
-            const translatedAuthors = await translationService.translateObjects(
-                authors,
-                ['bio'],
-                targetLang,
-                'pt'
-            );
-            return res.json(translatedAuthors);
-        }
-
+        // Return authors without translation - frontend handles i18n
         res.json(authors);
     } catch (error) {
         console.error('Erro ao buscar autores:', error);
@@ -111,20 +97,7 @@ router.get('/:id', [
             return res.status(404).json({ error: 'Autor não encontrado' });
         }
 
-        // Get user's language from middleware
-        const targetLang = req.userLanguage;
-
-        // Translate author if language is not Portuguese (default)
-        if (targetLang !== 'pt') {
-            const translatedAuthor = await translationService.translateObject(
-                author,
-                ['bio'],
-                targetLang,
-                'pt'
-            );
-            return res.json(translatedAuthor);
-        }
-
+        // Return author without translation - frontend handles i18n
         res.json(author);
     } catch (error) {
         console.error('Erro ao buscar autor:', error);

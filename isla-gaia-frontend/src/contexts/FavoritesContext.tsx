@@ -35,6 +35,11 @@ export const FavoritesProvider: React.FC<FavoritesProviderProps> = ({ children, 
   const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
   const fetchFavorites = async () => {
+    if (!user) {
+      setFavorites([]);
+      return;
+    }
+
     setIsLoading(true);
     try {
       const response = await apiFetch(`${API_BASE_URL}/favorites`);
@@ -43,20 +48,32 @@ export const FavoritesProvider: React.FC<FavoritesProviderProps> = ({ children, 
         const data = await response.json();
         const favoriteIds = data.favorites.map((fav: any) => fav.book_id.toString());
         setFavorites(favoriteIds);
+      } else if (response.status === 401 || response.status === 403) {
+        // Expected authentication error - user not authenticated or token invalid
+        // This can happen if called before authentication is fully established
+        setFavorites([]);
       } else {
+        // Other errors
         setFavorites([]);
       }
     } catch (error) {
+      // Silent catch for network errors during deferred fetch
+      // This is expected in some cases (CORS, offline, etc.)
       setFavorites([]);
     } finally {
       setIsLoading(false);
     }
   };
 
-  // Fetch user's favorites when user logs in
+  // Defer fetching favorites to after initial render
+  // Only fetch when user is available (logged in)
   useEffect(() => {
     if (user) {
-      fetchFavorites();
+      // Use setTimeout to push this to a macrotask, after initial render
+      const timeoutId = setTimeout(() => {
+        fetchFavorites();
+      }, 0);
+      return () => clearTimeout(timeoutId);
     } else {
       // Clear favorites when user logs out
       setFavorites([]);
@@ -92,6 +109,13 @@ export const FavoritesProvider: React.FC<FavoritesProviderProps> = ({ children, 
       if (!response.ok) {
         // Revert optimistic update on failure
         setFavorites(prev => prev.filter(id => id !== bookId));
+
+        // Handle authentication errors silently
+        if (response.status === 401 || response.status === 403) {
+          console.log('Authentication required to add favorite');
+          throw new Error('Authentication required');
+        }
+
         const errorData = await response.json().catch(() => ({}));
         console.error('Failed to add favorite, status:', response.status, 'data:', errorData);
         toast.error(t('toast.favoriteAddError'));
@@ -100,8 +124,12 @@ export const FavoritesProvider: React.FC<FavoritesProviderProps> = ({ children, 
     } catch (error) {
       // Revert optimistic update on error
       setFavorites(prev => prev.filter(id => id !== bookId));
-      console.error('Failed to add favorite:', error);
-      toast.error(t('toast.favoriteAddError'));
+
+      // Suppress auth errors from showing toast
+      if (error instanceof Error && error.message !== 'Authentication required') {
+        console.error('Failed to add favorite:', error);
+        toast.error(t('toast.favoriteAddError'));
+      }
       throw error;
     }
   };
@@ -129,6 +157,13 @@ export const FavoritesProvider: React.FC<FavoritesProviderProps> = ({ children, 
       if (!response.ok) {
         // Revert optimistic update on failure
         setFavorites(prev => [...prev, bookId]);
+
+        // Handle authentication errors silently
+        if (response.status === 401 || response.status === 403) {
+          console.log('Authentication required to remove favorite');
+          throw new Error('Authentication required');
+        }
+
         const errorData = await response.json().catch(() => ({}));
         console.error('Failed to remove favorite, status:', response.status, 'data:', errorData);
         toast.error(t('toast.favoriteRemoveError'));
@@ -137,8 +172,12 @@ export const FavoritesProvider: React.FC<FavoritesProviderProps> = ({ children, 
     } catch (error) {
       // Revert optimistic update on error
       setFavorites(prev => [...prev, bookId]);
-      console.error('Failed to remove favorite:', error);
-      toast.error(t('toast.favoriteRemoveError'));
+
+      // Suppress auth errors from showing toast
+      if (error instanceof Error && error.message !== 'Authentication required') {
+        console.error('Failed to remove favorite:', error);
+        toast.error(t('toast.favoriteRemoveError'));
+      }
       throw error;
     }
   };

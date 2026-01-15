@@ -404,3 +404,5 @@ export const RecuperarSenhaPage: React.FC = () => {
         </div>
     );
 };
+
+export default RecuperarSenhaPage;

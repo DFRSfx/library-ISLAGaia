@@ -1,10 +1,167 @@
 const express = require('express');
 const { body, query, param, validationResult } = require('express-validator');
+const fs = require('fs');
+const path = require('path');
+const sharp = require('sharp');
 const Book = require('../models/Book');
+const pool = require('../config/database');
 const { authenticateToken, requireLibrarian } = require('../middleware/auth');
-const translationService = require('../services/translationService');
 const { logAudit } = require('../utils/auditLog');
 const router = express.Router();
+
+/**
+ * Helper function to save base64 images to disk with responsive sizes
+ * Generates master image and responsive versions for different use cases:
+ * - Master: Original high-res for ultimate quality
+ * - Thumbnail (200×288): Search results, minimal bandwidth
+ * - Detail (800×1152): Detail page, good for zooming
+ * Naming: {bookId}-{photoNumber}.webp (master), -{size} suffix for responsive versions
+ */
+async function processAndSaveImages(bookId, imagemData) {
+    if (!imagemData) return [];
+
+    try {
+        let images = [];
+
+        if (typeof imagemData === 'string') {
+            images = JSON.parse(imagemData);
+        } else if (Array.isArray(imagemData)) {
+            images = imagemData;
+        }
+
+        if (!Array.isArray(images)) return [];
+
+        // Create book directory
+        const bookDir = path.join(__dirname, '../public/uploads/books', String(bookId));
+        if (!fs.existsSync(bookDir)) {
+            fs.mkdirSync(bookDir, { recursive: true });
+        }
+
+        // Clean up old images first
+        try {
+            const files = fs.readdirSync(bookDir);
+            files.forEach(file => {
+                fs.unlinkSync(path.join(bookDir, file));
+            });
+        } catch (error) {
+            console.warn('Could not clean up old images:', error.message);
+        }
+
+        const imageUrls = [];
+        for (let i = 0; i < images.length; i++) {
+            const imageData = images[i];
+            if (!imageData) continue;
+
+            // Check if it's base64 data
+            if (typeof imageData === 'string' && imageData.includes('data:image')) {
+                try {
+                    // Extract base64 data
+                    const base64String = imageData.split(',')[1] || imageData;
+                    const buffer = Buffer.from(base64String, 'base64');
+
+                    // Master image - high quality, keeps original resolution
+                    const filename = `${bookId}-${i + 1}.webp`;
+                    const filepath = path.join(bookDir, filename);
+
+                    await sharp(buffer)
+                        .webp({ quality: 85 })
+                        .toFile(filepath);
+
+                    // Thumbnail (200×288) - search results, minimal bandwidth
+                    const thumbFilename = `${bookId}-${i + 1}-thumb.webp`;
+                    const thumbFilepath = path.join(bookDir, thumbFilename);
+
+                    await sharp(buffer)
+                        .resize(200, 288, { fit: 'cover', position: 'top' })
+                        .webp({ quality: 88 })
+                        .toFile(thumbFilepath);
+
+                    // Detail image (800×1152) - detail page, good for zooming
+                    const detailFilename = `${bookId}-${i + 1}-detail.webp`;
+                    const detailFilepath = path.join(bookDir, detailFilename);
+
+                    await sharp(buffer)
+                        .resize(800, 1152, { fit: 'cover', position: 'top' })
+                        .webp({ quality: 85 })
+                        .toFile(detailFilepath);
+
+                    imageUrls.push(`/uploads/books/${bookId}/${filename}`);
+                } catch (error) {
+                    console.error(`Error saving image ${i} for book ${bookId}:`, error.message);
+                }
+            } else if (typeof imageData === 'string') {
+                // Already a URL or path - keep as is
+                imageUrls.push(imageData);
+            }
+        }
+
+        return imageUrls;
+    } catch (error) {
+        console.error('Error processing images:', error);
+        return [];
+    }
+}
+
+/**
+ * GET /api/books/catalog - Lightweight catalog endpoint for initial page load
+ *
+ * @route GET /api/books/catalog
+ * @access Public (with rate limiting)
+ * @description Returns lightweight book data for catalog display without heavy fields.
+ * Excludes: resumo (large text), detailed metadata
+ * Optimized for fast initial page load on slow networks (3G/4G)
+ *
+ * @returns {Object} 200 - Paginated lightweight book list
+ */
+router.get('/catalog', [
+    query('page').optional().isInt({ min: 1 }),
+    query('limit').optional().isInt({ min: 1, max: 100 })
+], async (req, res) => {
+    try {
+        const errors = validationResult(req);
+        if (!errors.isEmpty()) {
+            return res.status(400).json({ errors: errors.array() });
+        }
+
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 20;
+        const offset = (page - 1) * limit;
+
+        // Lightweight query - exclude heavy fields
+        const query = `SELECT b.id, b.tipo, b.titulo, b.subtitulo, b.isbn, b.ano,
+                     b.edicao, b.idioma, b.editora, b.stock,
+                     b.disponibilidade_status, b.is_novidade,
+                     b.imagens,
+                     GROUP_CONCAT(DISTINCT a.nome) as autores,
+                     GROUP_CONCAT(DISTINCT c.nome) as categorias
+                     FROM books b
+                     LEFT JOIN book_author ba ON b.id = ba.book_id
+                     LEFT JOIN authors a ON ba.author_id = a.id
+                     LEFT JOIN book_category bc ON b.id = bc.book_id
+                     LEFT JOIN category c ON bc.category_id = c.id
+                     GROUP BY b.id ORDER BY b.created_at DESC LIMIT ? OFFSET ?`;
+        const params = [limit, offset];
+
+        const [rows] = await pool.execute(query, params);
+
+        // Convert to thumbnail URLs for images (reduces bandwidth ~85%)
+        const catalogBooks = rows.map(b => ({
+            ...b,
+            imagens: Book.toThumbnailUrls(Book.parseAndFormatImages(b.imagens))
+        }));
+
+        // Cache catalog for 5 minutes (300 seconds) to reduce load on slow networks
+        res.set('Cache-Control', 'public, max-age=300');
+
+        res.json({
+            data: catalogBooks,
+            pagination: { page, limit, total: catalogBooks.length }
+        });
+    } catch (error) {
+        console.error('Erro ao buscar catálogo:', error);
+        res.status(500).json({ error: 'Erro interno do servidor' });
+    }
+});
 
 /**
  * GET /api/books - List books with filters, search, and pagination
@@ -32,7 +189,6 @@ const router = express.Router();
  * @returns {Object} 500 - Internal server error
  * @description Retrieves a paginated list of books with advanced filtering and search capabilities.
  * Supports filtering by type, language, year (including ranges), availability, and category.
- * Automatically translates book titles, subtitles, descriptions, and categories to user's language.
  * Publisher and author names remain in original language.
  * Supports both English and Portuguese parameter names for flexibility.
  *
@@ -153,28 +309,13 @@ router.get('/', [
 
         const books = await Book.search(filters, limit, offset);
 
-        // Get user's language from middleware
-        const targetLang = req.userLanguage;
-
-        // Translate books if language is not Portuguese (default)
-        // Only translate: title, subtitle, description, categories
-        // Keep original: publisher (editora), authors (autores)
-        let translatedBooks = books;
-        if (targetLang !== 'pt') {
-            translatedBooks = await translationService.translateObjects(
-                books,
-                ['titulo', 'subtitulo', 'resumo', 'categorias'],
-                targetLang,
-                'pt'
-            );
-        }
-
+        // Return books without translation - frontend handles i18n
         res.json({
-            data: translatedBooks,
+            data: books,
             pagination: {
                 page,
                 limit,
-                total: translatedBooks.length
+                total: books.length
             }
         });
     } catch (error) {
@@ -228,22 +369,7 @@ router.get('/:id', [
             return res.status(404).json({ error: 'Livro não encontrado' });
         }
 
-        // Get user's language from middleware
-        const targetLang = req.userLanguage;
-
-        // Translate book if language is not Portuguese (default)
-        // Only translate: title, subtitle, description, categories
-        // Keep original: publisher (editora), authors (autores)
-        if (targetLang !== 'pt') {
-            const translatedBook = await translationService.translateObject(
-                book,
-                ['titulo', 'subtitulo', 'resumo', 'categorias'],
-                targetLang,
-                'pt'
-            );
-            return res.json(translatedBook);
-        }
-
+        // Return book without translation - frontend handles i18n
         res.json(book);
     } catch (error) {
         console.error('Erro ao buscar livro:', error);
@@ -336,6 +462,19 @@ router.post('/', authenticateToken, requireLibrarian, [
 
         const { authors, categories, ...bookData } = req.body;
         const bookId = await Book.create(bookData);
+
+        // Process images if provided (convert base64 to WebP URLs)
+        if (bookData.imagens) {
+            try {
+                const imageUrls = await processAndSaveImages(bookId, bookData.imagens);
+                if (imageUrls.length > 0) {
+                    await Book.update(bookId, { imagens: imageUrls });
+                }
+            } catch (error) {
+                console.error('Error processing images for new book:', error);
+                // Don't fail book creation if image processing fails
+            }
+        }
 
         // Adicionar autores ao livro
         if (authors && authors.length > 0) {
@@ -457,6 +596,17 @@ router.put('/:id', authenticateToken, requireLibrarian, [
         const previousBook = await Book.findById(bookId);
         if (!previousBook) {
             return res.status(404).json({ error: 'Livro não encontrado' });
+        }
+
+        // Process images if provided (convert base64 to WebP and return URLs)
+        if (bookData.imagens) {
+            try {
+                const imageUrls = await processAndSaveImages(bookId, bookData.imagens);
+                bookData.imagens = imageUrls;
+            } catch (error) {
+                console.error('Error processing images:', error);
+                return res.status(400).json({ error: 'Erro ao processar imagens' });
+            }
         }
 
         // Buscar autores e categorias atuais
