@@ -186,7 +186,7 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
             images: images,
             condicao: (book as any).condicao || 'bom',
             notas_condicao: (book as any).notas_condicao || '',
-            is_novidade: (book as any).is_novidade || false
+            is_novidade: Boolean((book as any).is_novidade)
         });
 
         setImagePreviews(images);

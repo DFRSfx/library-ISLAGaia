@@ -149,9 +149,9 @@ async function processAndSaveImages(bookId, imagemData) {
  *
  * @route GET /api/books/catalog
  * @access Public (with rate limiting)
- * @description Returns lightweight book data for catalog display without heavy fields.
- * Excludes: resumo (large text), detailed metadata
- * Optimized for fast initial page load on slow networks (3G/4G)
+ * @description Returns book data for catalog display with summary for search results.
+ * Includes: resumo for display in search results (truncated by frontend)
+ * Optimized for fast page load with smart image optimization (thumbnail URLs)
  *
  * @returns {Object} 200 - Paginated lightweight book list
  */
@@ -169,8 +169,8 @@ router.get('/catalog', [
         const limit = parseInt(req.query.limit) || 20;
         const offset = (page - 1) * limit;
 
-        // Lightweight query - exclude heavy fields
-        const query = `SELECT b.id, b.tipo, b.titulo, b.subtitulo, b.isbn, b.ano,
+        // Query includes resumo for search results display (truncated by frontend with line-clamp-3)
+        const query = `SELECT b.id, b.tipo, b.titulo, b.subtitulo, b.resumo, b.isbn, b.ano,
                      b.edicao, b.idioma, b.editora, b.stock,
                      b.disponibilidade_status, b.is_novidade,
                      b.imagens,
@@ -642,6 +642,31 @@ router.put('/:id', authenticateToken, requireLibrarian, [
             return res.status(404).json({ error: 'Livro não encontrado' });
         }
 
+        // Normalize boolean fields for accurate comparison
+        if (previousBook.is_novidade !== undefined && previousBook.is_novidade !== null) {
+            previousBook.is_novidade = Boolean(previousBook.is_novidade);
+        }
+        if (bookData.is_novidade !== undefined && bookData.is_novidade !== null) {
+            bookData.is_novidade = Boolean(bookData.is_novidade);
+        }
+
+        // Normalize previous book images for accurate comparison
+        if (previousBook.imagens) {
+            let previousImages = previousBook.imagens;
+            if (typeof previousImages === 'string') {
+                try {
+                    previousImages = JSON.parse(previousImages);
+                } catch (e) {
+                    previousImages = [previousImages];
+                }
+            }
+            if (Array.isArray(previousImages)) {
+                previousBook.imagens = previousImages.map(img =>
+                    typeof img === 'string' ? normalizeImageUrl(img) : img
+                );
+            }
+        }
+
         // Process images if provided (convert base64 to WebP and return URLs)
         if (bookData.imagens) {
             try {
@@ -707,10 +732,22 @@ router.put('/:id', authenticateToken, requireLibrarian, [
         // Preparar objeto de mudanças para o log
         const changes = {};
         Object.keys(bookData).forEach(key => {
-            if (bookData[key] !== previousBook[key]) {
+            // For arrays (like imagens), compare JSON strings for proper equality
+            let currentValue = bookData[key];
+            let previousValue = previousBook[key];
+
+            if (Array.isArray(currentValue) && Array.isArray(previousValue)) {
+                // Compare arrays as JSON strings
+                if (JSON.stringify(currentValue) !== JSON.stringify(previousValue)) {
+                    changes[key] = {
+                        from: previousValue,
+                        to: currentValue
+                    };
+                }
+            } else if (currentValue !== previousValue) {
                 changes[key] = {
-                    from: previousBook[key],
-                    to: bookData[key]
+                    from: previousValue,
+                    to: currentValue
                 };
             }
         });

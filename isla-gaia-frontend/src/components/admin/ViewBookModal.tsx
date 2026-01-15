@@ -452,7 +452,7 @@ export const ViewBookModal: React.FC<ViewBookModalProps> = ({ isOpen, onClose, b
                             )}
 
                             {/* Novidade Badge */}
-                            {book.is_novidade && (
+                            {Boolean(book.is_novidade) && (
                                 <div className="bg-gradient-to-r from-isla-primary/10 to-isla-secondary/10 dark:from-isla-primary/20 dark:to-isla-secondary/20 rounded-xl p-5 border border-isla-primary/30 dark:border-isla-primary/40">
                                     <div className="flex items-center justify-between">
                                         <div className="flex items-center gap-3">

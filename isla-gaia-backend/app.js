@@ -43,7 +43,6 @@ const settingsCache = require('./services/settingsCache');
 const FineService = require('./services/fineService');
 const notificationScheduler = require('./services/notificationScheduler');
 const { languageMiddleware } = require('./middleware/languageMiddleware');
-const { initializeRedis } = require('./config/redis');
 
 /**
  * Express application instance
@@ -325,13 +324,10 @@ app.use((error, req, res, next) => {
 });
 
 /**
- * Initialize Redis Cache
- * Connects to Redis for token blacklist, translations, and other caching needs
+ * Token Blacklist Cache
+ * Now uses in-memory NodeCache
+ * Automatically initialized on app startup
  */
-initializeRedis().catch(err => {
-    console.warn('[WARN] Failed to initialize Redis (some features will be degraded):', err);
-    // Don't exit here - app can still work with database-only blacklist, but slower
-});
 
 /**
  * Initialize Settings Cache

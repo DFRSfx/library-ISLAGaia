@@ -1,13 +1,13 @@
 const pool = require('../config/database');
-const { getRedisClient } = require('../config/redis');
+const tokenBlacklistCache = require('../services/tokenBlacklistCache');
 
 /**
  * TokenBlacklist model for managing revoked JWT tokens
- * Uses Redis for fast in-memory blacklist checks
+ * Uses in-memory NodeCache for fast blacklist checks
  * Falls back to database for audit trail and recovery
  *
- * Redis Key Format: token:blacklist:{tokenHash}
- * Expires: Automatically via Redis TTL (matches token expiration)
+ * Automatic TTL-based expiration (matches token expiration)
+ * No external Redis server required
  */
 class TokenBlacklist {
     /**
@@ -21,16 +21,11 @@ class TokenBlacklist {
      */
     static async blacklistToken(jti, userId, tokenType, expiresAt, reason = 'logout') {
         try {
-            // Add to Redis with TTL (time until token expires)
+            // Add to cache with TTL (time until token expires)
             const ttl = Math.max(1, Math.floor((expiresAt - new Date()) / 1000));
-            const redisClient = await getRedisClient();
-            const redisKey = `token:blacklist:${jti}`;
+            const metadata = { userId, tokenType, reason, blacklistedAt: new Date().toISOString() };
 
-            await redisClient.setEx(
-                redisKey,
-                ttl,
-                JSON.stringify({ userId, tokenType, reason, blacklistedAt: new Date().toISOString() })
-            );
+            tokenBlacklistCache.blacklist(jti, ttl, metadata);
 
             // Log to database for audit trail (ignore duplicates)
             try {
@@ -55,13 +50,10 @@ class TokenBlacklist {
      */
     static async isBlacklisted(jti) {
         try {
-            const redisClient = await getRedisClient();
-            const redisKey = `token:blacklist:${jti}`;
-            const exists = await redisClient.exists(redisKey);
-            return exists === 1;
+            return tokenBlacklistCache.isBlacklisted(jti);
         } catch (error) {
-            console.error('Redis check failed, falling back to conservative approach:', error);
-            // On Redis failure, assume token is blacklisted (conservative/secure approach)
+            console.error('Cache check failed, falling back to conservative approach:', error);
+            // On cache failure, assume token is blacklisted (conservative/secure approach)
             return true;
         }
     }
@@ -103,16 +95,9 @@ class TokenBlacklist {
      */
     static async blacklistAllUserTokens(userId, reason = 'security-event') {
         try {
-            const redisClient = await getRedisClient();
-            // Create a marker in Redis for all user tokens
-            const redisKey = `token:blacklist:user:${userId}`;
-            const ttl = 7 * 24 * 60 * 60; // 7 days
-
-            await redisClient.setEx(
-                redisKey,
-                ttl,
-                JSON.stringify({ reason, blacklistedAt: new Date().toISOString() })
-            );
+            // Create a marker in cache for all user tokens
+            const metadata = { reason, blacklistedAt: new Date().toISOString() };
+            tokenBlacklistCache.blacklistUserTokens(userId, metadata);
 
             // Log to database
             try {
