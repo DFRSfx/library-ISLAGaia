@@ -299,4 +299,79 @@ router.put('/:id/renew', authenticateToken, [
     }
 });
 
+/**
+ * Retrieves loan/circulation history for a specific book
+ * Shows all loans for all copies of a book
+ * @route GET /loans/book/:bookId
+ * @middleware authenticateToken - Verifies JWT token
+ * @param {number} req.params.bookId - The ID of the book
+ * @query {number} limit - Number of records to return (default: 10)
+ * @returns {200} Array of loan history with user and copy details
+ * @returns {404} Book not found
+ * @returns {500} Internal server error
+ */
+router.get('/book/:bookId', authenticateToken, [
+    param('bookId').isInt()
+], async (req, res) => {
+    try {
+        const errors = validationResult(req);
+        if (!errors.isEmpty()) {
+            return res.status(400).json({ errors: errors.array() });
+        }
+
+        const { bookId } = req.params;
+        const limit = Math.min(parseInt(req.query.limit) || 10, 50); // Max 50 records
+
+        console.log(`Fetching circulation history for book ID: ${bookId}`);
+
+        // Query to get loan history for all copies of a book
+        const [history] = await pool.execute(`
+            SELECT
+                l.id,
+                l.user_id,
+                l.copy_id,
+                l.data_inicio,
+                l.data_devolucao,
+                l.data_fim_prevista,
+                l.estado,
+                u.numero_interno,
+                u.email,
+                u.nome,
+                c.codigo_exemplar
+            FROM loan l
+            INNER JOIN users u ON l.user_id = u.id
+            INNER JOIN copy c ON l.copy_id = c.id
+            WHERE c.book_id = ?
+            ORDER BY l.data_inicio DESC
+            LIMIT ?
+        `, [bookId, limit]);
+
+        console.log(`Found ${history.length} loan records for book ${bookId}`);
+
+        if (history.length === 0) {
+            return res.json([]);
+        }
+
+        // Format the response
+        const formattedHistory = history.map(item => ({
+            id: item.id,
+            user: `${item.nome} (${item.numero_interno})`,
+            email: item.email,
+            action: item.estado === 'devolvido' ? 'Devolvido' : 'Emprestado',
+            date: item.data_devolucao ? new Date(item.data_devolucao).toLocaleDateString('pt-PT') :
+                  new Date(item.data_inicio).toLocaleDateString('pt-PT'),
+            status: item.estado === 'devolvido' ? 'returned' : 'loaned',
+            loanDate: new Date(item.data_inicio).toLocaleDateString('pt-PT'),
+            expectedReturnDate: item.data_fim_prevista ? new Date(item.data_fim_prevista).toLocaleDateString('pt-PT') : null,
+            actualReturnDate: item.data_devolucao ? new Date(item.data_devolucao).toLocaleDateString('pt-PT') : null
+        }));
+
+        res.json(formattedHistory);
+    } catch (error) {
+        console.error('Erro ao obter histórico de circulação do livro:', error);
+        console.error('Stack trace:', error.stack);
+        res.status(500).json({ error: 'Erro interno do servidor', details: error.message });
+    }
+});
+
 module.exports = router;

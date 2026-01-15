@@ -140,10 +140,11 @@ app.use(cors({
 
 /**
  * Request body parser middleware
- * Parses JSON and URL-encoded bodies with 10MB size limit for file uploads
+ * Parses JSON and URL-encoded bodies with 50MB size limit for file uploads
+ * Increased from 10MB to accommodate large image uploads from mobile clients
  */
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '50mb' }));
+app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
 /**
  * Cookie parser middleware

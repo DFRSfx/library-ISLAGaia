@@ -63,7 +63,7 @@ export const LoanHistoryModal: React.FC<LoanHistoryModalProps> = ({ isOpen, onCl
    *
    * @remarks
    * - Fetches paginated loan data with current page and items per page
-   * - Requires authentication token from localStorage
+   * - Uses HTTP-only cookies for authentication
    * - Updates history state with loan records
    * - Calculates total pages from pagination data
    * - Sets loading state during fetch operation
@@ -72,14 +72,13 @@ export const LoanHistoryModal: React.FC<LoanHistoryModalProps> = ({ isOpen, onCl
   const fetchLoanHistory = async () => {
     setIsLoading(true);
     try {
-      const token = localStorage.getItem('authToken');
       const response = await fetch(
         `${API_BASE_URL}/loans/history?page=${currentPage}&limit=${itemsPerPage}`,
         {
           headers: {
-            'Authorization': `Bearer ${token}`,
             'Content-Type': 'application/json'
-          }
+          },
+          credentials: 'include'
         }
       );
 

@@ -94,17 +94,19 @@ export const PerfilPage: React.FC = () => {
   const fetchUserData = async () => {
     setIsLoadingData(true);
     try {
-      const token = localStorage.getItem('authToken');
       const headers = {
-        'Authorization': `Bearer ${token}`,
         'Content-Type': 'application/json'
+      };
+      const fetchOptions = {
+        headers,
+        credentials: 'include' as const
       };
 
       // Fetch all data in parallel
       const [loansRes, reservationsRes, statsRes] = await Promise.all([
-        fetch(`${API_BASE_URL}/loans/my-loans`, { headers }),
-        fetch(`${API_BASE_URL}/reservations/my-reservations`, { headers }),
-        fetch(`${API_BASE_URL}/users/stats`, { headers })
+        fetch(`${API_BASE_URL}/loans/my-loans`, fetchOptions),
+        fetch(`${API_BASE_URL}/reservations/my-reservations`, fetchOptions),
+        fetch(`${API_BASE_URL}/users/stats`, fetchOptions)
       ]);
 
       if (loansRes.ok) {
@@ -137,12 +139,11 @@ export const PerfilPage: React.FC = () => {
   const fetchFavoriteBooks = async () => {
     setIsLoadingFavorites(true);
     try {
-      const token = localStorage.getItem('authToken');
       const response = await fetch(`${API_BASE_URL}/favorites`, {
         headers: {
-          'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
-        }
+        },
+        credentials: 'include'
       });
 
       if (response.ok) {
@@ -159,16 +160,14 @@ export const PerfilPage: React.FC = () => {
   const fetchReadingStatistics = async () => {
     setIsLoadingStats(true);
     try {
-      const token = localStorage.getItem('authToken');
-
       // Fetch complete loan history
       const response = await fetch(
         `${API_BASE_URL}/loans/history?page=1&limit=1000`,
         {
           headers: {
-            'Authorization': `Bearer ${token}`,
             'Content-Type': 'application/json'
-          }
+          },
+          credentials: 'include'
         }
       );
 
@@ -240,9 +239,9 @@ export const PerfilPage: React.FC = () => {
             try {
               const bookRes = await fetch(`${API_BASE_URL}/books/${bookData.bookId}`, {
                 headers: {
-                  'Authorization': `Bearer ${token}`,
                   'Content-Type': 'application/json'
-                }
+                },
+                credentials: 'include'
               });
 
               if (bookRes.ok) {
@@ -317,12 +316,11 @@ export const PerfilPage: React.FC = () => {
     try {
       await removeFavorite(bookId, title);
       // Refetch stats after removing favorite
-      const token = localStorage.getItem('authToken');
       const statsRes = await fetch(`${API_BASE_URL}/users/stats`, {
         headers: {
-          'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
-        }
+        },
+        credentials: 'include'
       });
       if (statsRes.ok) {
         const statsData = await statsRes.json();
@@ -350,13 +348,12 @@ export const PerfilPage: React.FC = () => {
 
     setIsCancellingReservation(true);
     try {
-      const token = localStorage.getItem('authToken');
       const response = await fetch(`${API_BASE_URL}/reservations/${reservationToCancel.id}/cancel`, {
         method: 'PUT',
         headers: {
-          'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
-        }
+        },
+        credentials: 'include'
       });
 
       if (response.ok) {
@@ -379,13 +376,12 @@ export const PerfilPage: React.FC = () => {
   const handleRenewLoan = async (loanId: number) => {
     setIsRenewing(loanId);
     try {
-      const token = localStorage.getItem('authToken');
       const response = await fetch(`${API_BASE_URL}/loans/${loanId}/renew`, {
         method: 'PUT',
         headers: {
-          'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
-        }
+        },
+        credentials: 'include'
       });
 
       if (response.ok) {

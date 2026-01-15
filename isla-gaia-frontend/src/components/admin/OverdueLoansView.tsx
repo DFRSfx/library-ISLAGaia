@@ -45,9 +45,7 @@ export const OverdueLoansView: React.FC = () => {
      * @returns {string} return.Content-Type - Set to 'application/json'
      */
     const getAuthHeaders = () => {
-        const token = localStorage.getItem('authToken');
         return {
-            'Authorization': `Bearer ${token}`,
             'Content-Type': 'application/json'
         };
     };
@@ -81,7 +79,8 @@ export const OverdueLoansView: React.FC = () => {
         try {
             const response = await fetch(
                 `${API_BASE_URL}/secretary/overdue-users?page=${page}&limit=20&sort=${sortBy}`,
-                { headers: getAuthHeaders() }
+                { headers: getAuthHeaders(),
+                credentials: 'include' }
             );
 
             if (response.ok) {
@@ -120,7 +119,8 @@ export const OverdueLoansView: React.FC = () => {
     const exportList = async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/secretary/overdue-users/export/list`, {
-                headers: getAuthHeaders()
+                headers: getAuthHeaders(),
+                credentials: 'include'
             });
 
             if (response.ok) {

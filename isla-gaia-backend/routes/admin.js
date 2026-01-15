@@ -412,9 +412,27 @@ router.get('/users', authenticateToken, requireAdminOrLibrarian, [
             params.push(status);
         }
 
-        // Contar total
-        const countQuery = `SELECT COUNT(*) as count FROM (${query}) as count_query`;
-        const [countResult] = await db.query(countQuery, params);
+        // Contar total - use same WHERE conditions without subquery
+        const countQuery = `SELECT COUNT(*) as count FROM users WHERE 1=1`;
+        let countParams = [];
+
+        if (search) {
+            countQuery += ` AND (id = ? OR nome LIKE ? OR email LIKE ? OR numero_interno LIKE ?)`;
+            const searchId = !isNaN(search) ? parseInt(search) : 0;
+            countParams = [searchId, `%${search}%`, `%${search}%`, `%${search}%`];
+        }
+
+        if (accountType) {
+            countQuery += ` AND role = ?`;
+            countParams.push(accountType.toUpperCase());
+        }
+
+        if (status) {
+            countQuery += ` AND estado = ?`;
+            countParams.push(status);
+        }
+
+        const [countResult] = await db.query(countQuery, countParams);
         const total = parseInt(countResult[0].count);
 
         // Adicionar ordenação e paginação
@@ -899,9 +917,26 @@ router.get('/loans', authenticateToken, requireAdminOrLibrarian, [
         query += ` GROUP BY l.id, l.data_inicio, l.data_fim_prevista, l.data_devolucao, l.estado,
                    u.nome, u.email, u.role, b.titulo, b.tipo`;
 
-        // Contar total
-        const countQuery = `SELECT COUNT(*) as count FROM (${query}) as count_query`;
-        const [countResult] = await db.query(countQuery, params);
+        // Contar total - use simple count without subquery
+        let countQuery = `SELECT COUNT(DISTINCT l.id) as count FROM loan l WHERE 1=1`;
+        let countParams = [];
+
+        if (status) {
+            let dbEstado = status;
+            if (status === 'active') dbEstado = 'activo';
+            if (status === 'overdue') dbEstado = 'atrasado';
+            if (status === 'returned') dbEstado = 'devolvido';
+
+            countQuery += ` AND l.estado = ?`;
+            countParams.push(dbEstado);
+        }
+
+        if (userId) {
+            countQuery += ` AND l.user_id = ?`;
+            countParams.push(userId);
+        }
+
+        const [countResult] = await db.query(countQuery, countParams);
         const total = parseInt(countResult[0].count);
 
         // Adicionar ordenação e paginação

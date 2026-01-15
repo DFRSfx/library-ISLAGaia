@@ -54,9 +54,7 @@ export const GlobalSettingsTab: React.FC<GlobalSettingsTabProps> = ({ announce }
     const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
     const getAuthHeaders = () => {
-        const token = localStorage.getItem('authToken');
         return {
-            'Authorization': `Bearer ${token}`,
             'Content-Type': 'application/json'
         };
     };
@@ -65,7 +63,8 @@ export const GlobalSettingsTab: React.FC<GlobalSettingsTabProps> = ({ announce }
     const fetchSettings = async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/settings/admin/settings`, {
-                headers: getAuthHeaders()
+                headers: getAuthHeaders(),
+                credentials: 'include'
             });
 
             if (!response.ok) {
@@ -101,6 +100,7 @@ export const GlobalSettingsTab: React.FC<GlobalSettingsTabProps> = ({ announce }
             const response = await fetch(`${API_BASE_URL}/settings/admin/settings/${key}`, {
                 method: 'PUT',
                 headers: getAuthHeaders(),
+                credentials: 'include',
                 body: JSON.stringify({
                     value: edited.value,
                     updated_at: setting.updated_at

@@ -48,15 +48,14 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({ isOpen, onClose, onS
     const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
     /**
-     * Generates authentication headers for API requests.
-     * Retrieves the JWT token from localStorage and constructs authorization headers.
-     * 
-     * @returns {Object} HTTP headers object with Authorization Bearer token and Content-Type
+     * Generates headers for API requests.
+     * NOTE: Authentication is handled via HTTP-only cookies.
+     * No need to manually add Authorization header - use credentials: 'include' instead.
+     *
+     * @returns {Object} HTTP headers object with Content-Type
      */
     const getAuthHeaders = () => {
-        const token = localStorage.getItem('authToken');
         return {
-            'Authorization': `Bearer ${token}`,
             'Content-Type': 'application/json'
         };
     };
@@ -86,20 +85,26 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({ isOpen, onClose, onS
         setIsSubmitting(true);
 
         try {
+            // Build request body with only defined fields
+            const requestBody: any = {
+                email: formData.email,
+                password: formData.password,
+                first_name: formData.firstName,
+                account_type: formData.accountType,
+                is_active: formData.isActive
+            };
+
+            // Add optional fields only if they have values
+            if (formData.studentNumber) requestBody.student_number = formData.studentNumber;
+            if (formData.employeeNumber) requestBody.employee_number = formData.employeeNumber;
+            if (formData.phone) requestBody.phonenumber = formData.phone;
+            if (formData.course) requestBody.course = formData.course;
+
             const response = await fetch(`${API_BASE_URL}/admin/users`, {
                 method: 'POST',
                 headers: getAuthHeaders(),
-                body: JSON.stringify({
-                    email: formData.email,
-                    password: formData.password,
-                    first_name: formData.firstName,
-                    account_type: formData.accountType,
-                    student_number: formData.studentNumber || undefined,
-                    employee_number: formData.employeeNumber || undefined,
-                    phonenumber: formData.phone || undefined,
-                    course: formData.course || undefined,
-                    is_active: formData.isActive
-                })
+                credentials: 'include',
+                body: JSON.stringify(requestBody)
             });
 
             if (response.ok) {
@@ -108,14 +113,17 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({ isOpen, onClose, onS
                 onSuccess();
                 resetForm();
             } else {
-                const error = await response.json();
-                toast.error(error.error || t('adminPanel.errorCreatingUser') || 'Erro ao criar utilizador');
-                announce(t('adminPanel.errorCreatingUser') || 'Erro ao criar utilizador');
+                const errorData = await response.json();
+                const errorMessage = errorData.error || errorData.errors?.[0]?.msg || t('adminPanel.errorCreatingUser') || 'Erro ao criar utilizador';
+                console.error('Error response:', errorData);
+                toast.error(errorMessage);
+                announce(errorMessage);
             }
         } catch (error) {
             console.error('Error creating user:', error);
-            toast.error(t('adminPanel.errorCreatingUser') || 'Erro ao criar utilizador');
-            announce(t('adminPanel.errorCreatingUser') || 'Erro ao criar utilizador');
+            const errorMessage = error instanceof Error ? error.message : t('adminPanel.errorCreatingUser') || 'Erro ao criar utilizador';
+            toast.error(errorMessage);
+            announce(errorMessage);
         } finally {
             setIsSubmitting(false);
         }
@@ -307,21 +315,20 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({ isOpen, onClose, onS
                                             </label>
                                             <div className="relative">
                                                 <GraduationCap className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
-                                                <div className="absolute left-11 top-1/2 transform -translate-y-1/2 text-gray-500 font-medium">
-                                                    {formData.accountType === 'professor' ? 'p' : 'a'}
-                                                </div>
                                                 <input
                                                     type="text"
                                                     id="user-studentNumber"
                                                     name="studentNumber"
-                                                    value={formData.studentNumber.substring(1)}
+                                                    value={formData.studentNumber}
                                                     onChange={(e) => {
                                                         const prefix = formData.accountType === 'professor' ? 'p' : 'a';
-                                                        const value = e.target.value.replace(/[^0-9]/g, '');
-                                                        setFormData({ ...formData, studentNumber: prefix + value });
+                                                        const inputValue = e.target.value;
+                                                        // Allow input with or without prefix, but store with prefix
+                                                        const numericValue = inputValue.replace(/[^0-9pPaA]/g, '').replace(/^[pPaA]/, '');
+                                                        setFormData({ ...formData, studentNumber: prefix + numericValue });
                                                     }}
-                                                    placeholder="123456"
-                                                    className="w-full pl-16 pr-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
+                                                    placeholder={formData.accountType === 'professor' ? 'p123456' : 'a123456'}
+                                                    className="w-full pl-11 pr-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
                                                 />
                                             </div>
                                             <p className="mt-2 text-xs text-gray-500 dark:text-dark-text-muted">
@@ -365,29 +372,31 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({ isOpen, onClose, onS
                                                 value={formData.employeeNumber}
                                                 onChange={(e) => setFormData({ ...formData, employeeNumber: e.target.value })}
                                                 className="w-full pl-11 pr-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
-                                                placeholder="Número de funcionário"
+                                                placeholder="Número"
                                             />
                                         </div>
                                     </div>
                                 )}
 
-                                <div>
-                                    <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
-                                        {t('adminPanel.phone') || 'Telefone'}
-                                    </label>
-                                    <div className="relative">
-                                        <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
-                                        <input
-                                            type="tel"
-                                            id="user-phone"
-                                            name="phone"
-                                            value={formData.phone}
-                                            onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                                            className="w-full pl-11 pr-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
-                                            placeholder="+351 912 345 678"
-                                        />
+                                {formData.accountType === 'student' && (
+                                    <div>
+                                        <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
+                                            {t('adminPanel.phone') || 'Telefone'}
+                                        </label>
+                                        <div className="relative">
+                                            <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
+                                            <input
+                                                type="tel"
+                                                id="user-phone"
+                                                name="phone"
+                                                value={formData.phone}
+                                                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                                                className="w-full pl-11 pr-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
+                                                placeholder="+351 912 345 678"
+                                            />
+                                        </div>
                                     </div>
-                                </div>
+                                )}
 
                                 <div className="flex items-center space-x-3 pt-2">
                                     <input

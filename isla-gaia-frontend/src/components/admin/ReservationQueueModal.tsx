@@ -44,12 +44,11 @@ export const ReservationQueueModal: React.FC<ReservationQueueModalProps> = ({
     const fetchQueue = async () => {
         setIsLoading(true);
         try {
-            const token = localStorage.getItem('authToken');
             const response = await fetch(`${API_BASE_URL}/admin/reservations/queue/${bookId}`, {
                 headers: {
-                    'Authorization': `Bearer ${token}`,
                     'Content-Type': 'application/json'
-                }
+                },
+                credentials: 'include'
             });
 
             if (response.ok) {
@@ -86,13 +85,12 @@ export const ReservationQueueModal: React.FC<ReservationQueueModalProps> = ({
     const resendNotification = async (reservationId: number, userEmail: string) => {
         setSendingNotificationId(reservationId);
         try {
-            const token = localStorage.getItem('authToken');
             const response = await fetch(`${API_BASE_URL}/reservations/${reservationId}/resend-notification`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${token}`,
                     'Content-Type': 'application/json'
-                }
+                },
+                credentials: 'include'
             });
 
             const data = await response.json();
@@ -120,13 +118,12 @@ export const ReservationQueueModal: React.FC<ReservationQueueModalProps> = ({
     const saveChanges = async () => {
         setIsSaving(true);
         try {
-            const token = localStorage.getItem('authToken');
             const response = await fetch(`${API_BASE_URL}/admin/reservations/reorder`, {
                 method: 'PUT',
                 headers: {
-                    'Authorization': `Bearer ${token}`,
                     'Content-Type': 'application/json'
                 },
+                credentials: 'include',
                 body: JSON.stringify({
                     bookId,
                     newOrder: queue.map((item, index) => ({

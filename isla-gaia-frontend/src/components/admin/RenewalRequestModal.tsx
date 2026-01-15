@@ -37,8 +37,6 @@ export const RenewalRequestModal: React.FC<RenewalRequestModalProps> = ({ isOpen
     const [pagination, setPagination] = useState({ limit: 10, offset: 0 });
     const [totalRequests, setTotalRequests] = useState(0);
 
-    const authToken = localStorage.getItem('authToken');
-
     // Fetch pending renewal requests
     const fetchRequests = async () => {
         setLoading(true);
@@ -48,8 +46,9 @@ export const RenewalRequestModal: React.FC<RenewalRequestModalProps> = ({ isOpen
                 `/api/renewal-requests/admin/pending?limit=${pagination.limit}&offset=${pagination.offset}`,
                 {
                     headers: {
-                        'Authorization': `Bearer ${authToken}`
-                    }
+                        'Content-Type': 'application/json'
+                    },
+                    credentials: 'include'
                 }
             );
 
@@ -84,9 +83,9 @@ export const RenewalRequestModal: React.FC<RenewalRequestModalProps> = ({ isOpen
             const response = await fetch(`/api/renewal-requests/${requestId}/approve`, {
                 method: 'PUT',
                 headers: {
-                    'Authorization': `Bearer ${authToken}`,
                     'Content-Type': 'application/json'
-                }
+                },
+                credentials: 'include'
             });
 
             if (!response.ok) {
@@ -131,9 +130,9 @@ export const RenewalRequestModal: React.FC<RenewalRequestModalProps> = ({ isOpen
             const response = await fetch(`/api/renewal-requests/${selectedRequest.id}/reject`, {
                 method: 'PUT',
                 headers: {
-                    'Authorization': `Bearer ${authToken}`,
                     'Content-Type': 'application/json'
                 },
+                credentials: 'include',
                 body: JSON.stringify({ reason: rejectReason })
             });
 

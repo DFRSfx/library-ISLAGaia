@@ -84,15 +84,14 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
     const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
     /**
-     * Generates authentication headers for API requests.
-     * Retrieves the JWT token from localStorage and constructs authorization headers.
-     * 
-     * @returns {Object} HTTP headers object with Authorization Bearer token and Content-Type
+     * Generates headers for API requests.
+     * NOTE: Authentication is handled via HTTP-only cookies.
+     * No need to manually add Authorization header - use credentials: 'include' instead.
+     *
+     * @returns {Object} HTTP headers object with Content-Type
      */
     const getAuthHeaders = () => {
-        const token = localStorage.getItem('authToken');
         return {
-            'Authorization': `Bearer ${token}`,
             'Content-Type': 'application/json'
         };
     };
@@ -118,7 +117,8 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
     const fetchCategories = async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/categories`, {
-                headers: getAuthHeaders()
+                headers: getAuthHeaders(),
+                credentials: 'include'
             });
             if (response.ok) {
                 const data = await response.json();
@@ -143,7 +143,8 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
     const fetchAuthors = async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/authors`, {
-                headers: getAuthHeaders()
+                headers: getAuthHeaders(),
+                credentials: 'include'
             });
             if (response.ok) {
                 const data = await response.json();
@@ -363,6 +364,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
             const response = await fetch(`${API_BASE_URL}/books`, {
                 method: 'POST',
                 headers: getAuthHeaders(),
+                credentials: 'include',
                 body: JSON.stringify(bookData)
             });
 
@@ -1212,6 +1214,7 @@ const NewCategoryModal: React.FC<NewCategoryModalProps> = ({ onClose, onSuccess,
             const response = await fetch(`${API_BASE_URL}/categories`, {
                 method: 'POST',
                 headers: getAuthHeaders(),
+                credentials: 'include',
                 body: JSON.stringify(formData)
             });
 
@@ -1378,6 +1381,7 @@ const NewAuthorModal: React.FC<NewAuthorModalProps> = ({ onClose, onSuccess, ann
             const response = await fetch(`${API_BASE_URL}/authors`, {
                 method: 'POST',
                 headers: getAuthHeaders(),
+                credentials: 'include',
                 body: JSON.stringify(formData)
             });
 

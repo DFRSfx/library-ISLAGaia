@@ -229,6 +229,52 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
         };
     };
 
+    /**
+     * Handle opening edit book modal with selected book
+     */
+    const handleOpenEditBookModal = (book: BookItem) => {
+        setSelectedBook(book);
+        setShowViewBookModal(false);
+        setShowEditBookModal(true);
+    };
+
+    /**
+     * Handle opening create loan modal with selected book
+     */
+    const handleOpenCreateLoanModal = (book: BookItem) => {
+        setSelectedBook(book);
+        setShowViewBookModal(false);
+        setShowAddLoanModal(true);
+    };
+
+    /**
+     * Handle removing/deleting a book
+     */
+    const handleRemoveBook = async (bookId: number) => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/books/${bookId}`, {
+                method: 'DELETE',
+                headers: getAuthHeaders(),
+                credentials: 'include'
+            });
+
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.error || 'Erro ao abater recurso');
+            }
+
+            // Refresh the books list
+            setBooks(books.filter(b => b.id !== bookId));
+            toast.success('Recurso abatido com sucesso');
+            announce('Recurso abatido com sucesso');
+        } catch (error) {
+            const message = error instanceof Error ? error.message : 'Erro ao abater recurso';
+            toast.error(message);
+            announce(`Erro: ${message}`);
+            throw error;
+        }
+    };
+
     // Check if user is admin or librarian
     const isAdminOrLibrarian =
         user?.accountType?.toUpperCase() === 'ADMIN' ||
@@ -1339,7 +1385,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                     <button
                                         onClick={() => fetchUsers(currentPage, debouncedSearchTerm, filterType, filterStatus)}
                                         disabled={isLoading}
-                                        className="p-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark disabled:opacity-50 transition-colors flex-shrink-0"
+                                        className="p-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark disabled:opacity-50 transition-colors flex-shrink-0 flex items-center justify-center"
                                         aria-label="Refresh"
                                     >
                                         <RefreshCw size={16} className={isLoading ? 'animate-spin' : ''} />
@@ -1616,7 +1662,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                 <button
                                     onClick={() => fetchBooks(currentPage, debouncedSearchTerm, filterType)}
                                     disabled={isLoading}
-                                    className="p-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark disabled:opacity-50 transition-colors flex-shrink-0"
+                                    className="p-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark disabled:opacity-50 transition-colors flex-shrink-0 flex items-center justify-center" 
                                     aria-label="Refresh"
                                 >
                                     <RefreshCw size={16} className={isLoading ? 'animate-spin' : ''} />
@@ -1628,7 +1674,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                 >
                                     <Plus size={20} />
                                     <span className="hidden sm:inline">{t('adminPanel.addBook') || 'Adicionar Livro'}</span>
-                                    <span className="sm:hidden">{t('common.add') || 'Adicionar'}</span>
+                                    <span className="sm:hidden">{t('adminPanel.actionCreateBook') || 'Adicionar'}</span>
                                 </button>
                             </div>
                         </div>
@@ -1863,7 +1909,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                 <button
                                     onClick={() => fetchLoans(currentPage, filterType)}
                                     disabled={isLoading}
-                                    className="p-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark disabled:opacity-50 transition-colors flex-shrink-0"
+                                    className="p-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark disabled:opacity-50 transition-colors flex-shrink-0 flex items-center justify-center"
                                     aria-label="Refresh"
                                 >
                                     <RefreshCw size={16} className={isLoading ? 'animate-spin' : ''} />
@@ -2062,7 +2108,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                 <button
                                     onClick={() => fetchAuditLogs(currentPage, filterAction, filterType)}
                                     disabled={isLoading}
-                                    className="p-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark disabled:opacity-50 transition-colors flex-shrink-0"
+                                    className="p-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark disabled:opacity-50 transition-colors flex-shrink-0 flex items-center justify-center"
                                     aria-label="Refresh"
                                 >
                                     <RefreshCw size={16} className={isLoading ? 'animate-spin' : ''} />
@@ -2350,6 +2396,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                     setSelectedBook(null);
                 }}
                 book={selectedBook}
+                onOpenEditBookModal={handleOpenEditBookModal}
+                onOpenCreateLoanModal={handleOpenCreateLoanModal}
+                onRemoveBook={handleRemoveBook}
             />
 
             {/* Edit Book Modal */}
@@ -2407,15 +2456,20 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
             {/* Add Loan Modal */}
             <AddLoanModal
                 isOpen={showAddLoanModal}
-                onClose={() => setShowAddLoanModal(false)}
+                onClose={() => {
+                    setShowAddLoanModal(false);
+                    setSelectedBook(null);
+                }}
                 onSuccess={() => {
                     setShowAddLoanModal(false);
+                    setSelectedBook(null);
                     // Refresh loans list
                     if (activeTab === 'loans') {
                         fetchLoans(currentPage, filterType);
                     }
                 }}
                 announce={announce}
+                preSelectedBook={selectedBook}
             />
 
             {/* Reservation Queue Modal */}

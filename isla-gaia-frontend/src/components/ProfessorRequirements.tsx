@@ -82,9 +82,7 @@ export const ProfessorRequirements: React.FC = () => {
     const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
     const getAuthHeaders = () => {
-        const token = localStorage.getItem('authToken');
         return {
-            'Authorization': `Bearer ${token}`,
             'Content-Type': 'application/json'
         };
     };
@@ -97,7 +95,8 @@ export const ProfessorRequirements: React.FC = () => {
         try {
             const params = statusFilter !== 'all' ? `?status=${statusFilter}` : '';
             const response = await fetch(`${API_BASE_URL}/course-requirements/my-requirements${params}`, {
-                headers: getAuthHeaders()
+                headers: getAuthHeaders(),
+                credentials: 'include'
             });
 
             if (response.ok) {
@@ -120,7 +119,8 @@ export const ProfessorRequirements: React.FC = () => {
 
         try {
             const response = await fetch(`${API_BASE_URL}/books?search=${encodeURIComponent(query)}&limit=10`, {
-                headers: getAuthHeaders()
+                headers: getAuthHeaders(),
+                credentials: 'include'
             });
 
             if (response.ok) {
@@ -155,6 +155,7 @@ export const ProfessorRequirements: React.FC = () => {
             const response = await fetch(url, {
                 method,
                 headers: getAuthHeaders(),
+                credentials: 'include',
                 body: JSON.stringify(payload)
             });
 
@@ -184,7 +185,8 @@ export const ProfessorRequirements: React.FC = () => {
         try {
             const response = await fetch(`${API_BASE_URL}/course-requirements/${id}`, {
                 method: 'DELETE',
-                headers: getAuthHeaders()
+                headers: getAuthHeaders(),
+                credentials: 'include'
             });
 
             if (response.ok) {

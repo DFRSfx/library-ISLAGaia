@@ -136,14 +136,12 @@ export const AccountSettingsModal: React.FC<AccountSettingsModalProps> = ({
         const base64Image = e.target?.result as string;
 
         try {
-          const token = localStorage.getItem('authToken');
-
           const response = await fetch(`${API_BASE_URL}/users/profile-image`, {
             method: 'POST',
             headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${token}`
+              'Content-Type': 'application/json'
             },
+            credentials: 'include',
             body: JSON.stringify({ image: base64Image })
           });
 
@@ -199,12 +197,12 @@ export const AccountSettingsModal: React.FC<AccountSettingsModalProps> = ({
     setIsUploading(true);
 
     try {
-      const token = localStorage.getItem('authToken');
       const response = await fetch(`${API_BASE_URL}/users/profile-image`, {
         method: 'DELETE',
         headers: {
-          'Authorization': `Bearer ${token}`
-        }
+          'Content-Type': 'application/json'
+        },
+        credentials: 'include'
       });
 
       if (!response.ok) {

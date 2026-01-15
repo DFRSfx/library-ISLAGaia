@@ -8,6 +8,7 @@ interface AddLoanModalProps {
     onClose: () => void;
     onSuccess: () => void;
     announce: (message: string) => void;
+    preSelectedBook?: Book | null;
 }
 
 interface User {
@@ -43,7 +44,7 @@ interface Book {
  * 
  * @returns {JSX.Element | null} Modal for creating loans or null if not open
  */
-export const AddLoanModal: React.FC<AddLoanModalProps> = ({ isOpen, onClose, onSuccess, announce }) => {
+export const AddLoanModal: React.FC<AddLoanModalProps> = ({ isOpen, onClose, onSuccess, announce, preSelectedBook }) => {
     const { t } = useLanguage();
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [users, setUsers] = useState<User[]>([]);
@@ -53,9 +54,10 @@ export const AddLoanModal: React.FC<AddLoanModalProps> = ({ isOpen, onClose, onS
     const [reservationQueue, setReservationQueue] = useState<any[]>([]);
     const [hasReservations, setHasReservations] = useState(false);
     const [isLoadingReservations, setIsLoadingReservations] = useState(false);
+    const [selectedBookDisplay, setSelectedBookDisplay] = useState<Book | null>(preSelectedBook || null);
     const [formData, setFormData] = useState({
         userId: '',
-        resourceId: '',
+        resourceId: preSelectedBook?.id?.toString() || '',
         dueDate: '',
         notes: ''
     });
@@ -228,7 +230,7 @@ export const AddLoanModal: React.FC<AddLoanModalProps> = ({ isOpen, onClose, onS
     const resetForm = () => {
         setFormData({
             userId: '',
-            resourceId: '',
+            resourceId: preSelectedBook?.id?.toString() || '',
             dueDate: '',
             notes: ''
         });
@@ -239,6 +241,7 @@ export const AddLoanModal: React.FC<AddLoanModalProps> = ({ isOpen, onClose, onS
         setReservationQueue([]);
         setHasReservations(false);
         setIsLoadingReservations(false);
+        setSelectedBookDisplay(preSelectedBook || null);
     };
 
     /**
@@ -267,6 +270,17 @@ export const AddLoanModal: React.FC<AddLoanModalProps> = ({ isOpen, onClose, onS
             }));
         }
     }, [isOpen]);
+
+    // Handle pre-selected book
+    useEffect(() => {
+        if (isOpen && preSelectedBook) {
+            setSelectedBookDisplay(preSelectedBook);
+            setFormData(prev => ({
+                ...prev,
+                resourceId: preSelectedBook.id.toString()
+            }));
+        }
+    }, [isOpen, preSelectedBook]);
 
     if (!isOpen) return null;
 
@@ -305,12 +319,52 @@ export const AddLoanModal: React.FC<AddLoanModalProps> = ({ isOpen, onClose, onS
                                     type="text"
                                     id="loan-bookSearch"
                                     name="bookSearch"
-                                    value={bookSearch}
-                                    onChange={(e) => setBookSearch(e.target.value)}
+                                    value={bookSearch || (selectedBookDisplay ? selectedBookDisplay.titulo : '')}
+                                    onChange={(e) => {
+                                        if (selectedBookDisplay) {
+                                            // Clear selection if user starts typing
+                                            setSelectedBookDisplay(null);
+                                            setFormData({ ...formData, resourceId: '' });
+                                        }
+                                        setBookSearch(e.target.value);
+                                    }}
                                     placeholder={t('adminPanel.searchBookPlaceholder') || 'Digite título ou autor...'}
                                     className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
+                                    disabled={!!selectedBookDisplay && !!preSelectedBook}
                                 />
                             </div>
+
+                            {/* Selected Book Display */}
+                            {selectedBookDisplay && (
+                                <div className="mt-2 p-3 bg-isla-primary/10 dark:bg-isla-primary/20 border border-isla-primary rounded-lg">
+                                    <div className="flex items-center justify-between">
+                                        <div className="flex items-center space-x-2">
+                                            <BookOpen size={16} className="text-isla-primary" />
+                                            <div>
+                                                <p className="text-sm font-medium text-gray-900 dark:text-dark-text">
+                                                    {selectedBookDisplay.titulo}
+                                                </p>
+                                                <p className="text-xs text-gray-600 dark:text-dark-text-secondary">
+                                                    {selectedBookDisplay.autores || t('bookDetail.unknownAuthor')} • {selectedBookDisplay.tipo}
+                                                </p>
+                                            </div>
+                                        </div>
+                                        {!preSelectedBook && (
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setSelectedBookDisplay(null);
+                                                    setFormData({ ...formData, resourceId: '' });
+                                                    setBookSearch('');
+                                                }}
+                                                className="text-gray-400 hover:text-gray-600"
+                                            >
+                                                <X size={16} />
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
+                            )}
 
                             {/* Book Results */}
                             {books.length > 0 && (

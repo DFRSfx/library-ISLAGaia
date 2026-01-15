@@ -35,17 +35,14 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, onClose, o
     const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
     /**
-     * Constructs authentication headers for API requests.
-     * Retrieves the auth token from localStorage and formats it as a Bearer token.
+     * Constructs headers for API requests.
+     * NOTE: Authentication is handled via HTTP-only cookies.
+     * No need to manually add Authorization header - use credentials: 'include' instead.
      *
-     * @returns {Object} Headers object with Authorization and Content-Type
-     * @returns {string} return.Authorization - Bearer token for authentication
-     * @returns {string} return.Content-Type - Set to 'application/json'
+     * @returns {Object} Headers object with Content-Type
      */
     const getAuthHeaders = () => {
-        const token = localStorage.getItem('authToken');
         return {
-            'Authorization': `Bearer ${token}`,
             'Content-Type': 'application/json'
         };
     };
@@ -95,6 +92,7 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, onClose, o
             const response = await fetch(`${API_BASE_URL}/admin/users/${userIdentifier}`, {
                 method: 'PUT',
                 headers: getAuthHeaders(),
+                credentials: 'include',
                 body: JSON.stringify({
                     email: formData.email,
                     nome: formData.nome,

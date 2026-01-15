@@ -259,18 +259,12 @@ export const LivroPage: React.FC = () => {
   };
 
   const checkUserReservation = async () => {
-    const token = localStorage.getItem('authToken');
-    if (!token) {
-      setHasReservation(false);
-      return;
-    }
-
     try {
       const response = await fetch(`${API_BASE_URL}/reservations/my-reservations`, {
         headers: {
-          'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
-        }
+        },
+        credentials: 'include'
       });
 
       if (response.ok) {
@@ -285,12 +279,6 @@ export const LivroPage: React.FC = () => {
   };
 
   const handleCreateReservation = async () => {
-    const token = localStorage.getItem('authToken');
-    if (!token) {
-      toast.error(t('message.loginRequired') || 'É necessário fazer login para reservar');
-      return;
-    }
-
     if (!book) return;
 
     setIsCreatingReservation(true);
@@ -298,9 +286,9 @@ export const LivroPage: React.FC = () => {
       const response = await fetch(`${API_BASE_URL}/reservations`, {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
         },
+        credentials: 'include',
         body: JSON.stringify({
           book_id: parseInt(bookId)
         })
