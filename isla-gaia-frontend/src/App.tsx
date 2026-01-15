@@ -8,7 +8,7 @@ import { PerfilPage } from './pages/PerfilPage';
 import { AreaPageWrapper } from './pages/AreaPageWrapper';
 import { FavoritesProvider } from './contexts/FavoritesContext';
 import { ROUTES } from './routes';
-import { getStorageItem, setStorageItem, removeStorageItem } from './utils/storage'; // Ensure removeStorageItem is imported or use localStorage
+import { getStorageItem, setStorageItem } from './utils/storage';
 
 // Lazy load heavy pages
 const AdminPage = lazy(() => import('./pages/AdminPage'));
@@ -45,7 +45,7 @@ function AppContent() {
   const [user, setUser] = useState<any>(null);
   const [searchQuery, setSearchQuery] = useState('');
   // Add a loading state to prevent flash of content while checking auth
-  const [isAuthChecking, setIsAuthChecking] = useState(true);
+  const [, setIsAuthChecking] = useState(true);
 
   const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
@@ -169,7 +169,11 @@ function AppContent() {
     const isLikelyAuthenticated = getStorageItem(AUTH_STORAGE_KEY);
 
     if (isLikelyAuthenticated) {
-      fetchUserProfile();
+      // Refresh token first to ensure it's valid before fetching profile
+      // This prevents the initial 401 error on page load
+      refreshAccessToken().then(() => {
+        fetchUserProfile();
+      });
     } else {
       setIsAuthChecking(false);
       setUser(null);

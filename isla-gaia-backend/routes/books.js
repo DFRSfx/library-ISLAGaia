@@ -17,6 +17,29 @@ const router = express.Router();
  * - Detail (800×1152): Detail page, good for zooming
  * Naming: {bookId}-{photoNumber}.webp (master), -{size} suffix for responsive versions
  */
+/**
+ * Normalizes image URLs by removing thumbnail/detail suffixes
+ * Converts: "/uploads/books/8/8-1-thumb.webp" → "/uploads/books/8/8-1.webp"
+ * Converts: "/uploads/books/8/8-1-detail.webp" → "/uploads/books/8/8-1.webp"
+ * Also removes full URLs and keeps only the path part
+ */
+function normalizeImageUrl(url) {
+    if (!url || typeof url !== 'string') return url;
+
+    // Remove full URL prefix (e.g., http://localhost:3000) and keep only the path
+    let path = url;
+    if (url.includes('://')) {
+        const urlObj = new URL(url);
+        path = urlObj.pathname;
+    }
+
+    // Remove -thumb and -detail suffixes before .webp
+    path = path.replace(/-thumb\.webp$/, '.webp')
+              .replace(/-detail\.webp$/, '.webp');
+
+    return path;
+}
+
 async function processAndSaveImages(bookId, imagemData) {
     if (!imagemData) return [];
 
@@ -37,11 +60,30 @@ async function processAndSaveImages(bookId, imagemData) {
             fs.mkdirSync(bookDir, { recursive: true });
         }
 
-        // Clean up old images first
+        // Identify which image slots are being replaced with new base64 data
+        const slotsWithNewImages = [];
+        for (let i = 0; i < images.length; i++) {
+            const imageData = images[i];
+            if (typeof imageData === 'string' && imageData.includes('data:image')) {
+                slotsWithNewImages.push(i);
+            }
+        }
+
+        // Only delete old files for slots that are being replaced with new images
         try {
             const files = fs.readdirSync(bookDir);
             files.forEach(file => {
-                fs.unlinkSync(path.join(bookDir, file));
+                // Check if this file belongs to a slot being replaced
+                for (let slotIndex of slotsWithNewImages) {
+                    const slotNumber = slotIndex + 1;
+                    // Delete all variations of this slot (master, thumb, detail)
+                    if (file.startsWith(`${bookId}-${slotNumber}.webp`) ||
+                        file.startsWith(`${bookId}-${slotNumber}-thumb`) ||
+                        file.startsWith(`${bookId}-${slotNumber}-detail`)) {
+                        fs.unlinkSync(path.join(bookDir, file));
+                        break;
+                    }
+                }
             });
         } catch (error) {
             console.warn('Could not clean up old images:', error.message);
@@ -468,7 +510,9 @@ router.post('/', authenticateToken, requireLibrarian, [
             try {
                 const imageUrls = await processAndSaveImages(bookId, bookData.imagens);
                 if (imageUrls.length > 0) {
-                    await Book.update(bookId, { imagens: imageUrls });
+                    // Normalize URLs to remove any -thumb or -detail suffixes
+                    const normalizedUrls = imageUrls.map(url => normalizeImageUrl(url));
+                    await Book.update(bookId, { imagens: normalizedUrls });
                 }
             } catch (error) {
                 console.error('Error processing images for new book:', error);
@@ -601,8 +645,45 @@ router.put('/:id', authenticateToken, requireLibrarian, [
         // Process images if provided (convert base64 to WebP and return URLs)
         if (bookData.imagens) {
             try {
-                const imageUrls = await processAndSaveImages(bookId, bookData.imagens);
-                bookData.imagens = imageUrls;
+                // Parse images to check for base64 data
+                let imagesToProcess = bookData.imagens;
+                if (typeof imagesToProcess === 'string') {
+                    imagesToProcess = JSON.parse(imagesToProcess);
+                }
+
+                // Separate base64 images from existing URLs
+                const processedImages = [];
+                const base64Images = [];
+
+                if (Array.isArray(imagesToProcess)) {
+                    imagesToProcess.forEach((img, index) => {
+                        if (typeof img === 'string' && img.includes('data:image')) {
+                            base64Images.push({ img, index });
+                        } else if (typeof img === 'string') {
+                            // Normalize existing URLs (remove -thumb, -detail suffixes and full URL prefix)
+                            processedImages[index] = normalizeImageUrl(img);
+                        }
+                    });
+                }
+
+                // Only call processAndSaveImages if there are base64 images
+                if (base64Images.length > 0) {
+                    const imageUrls = await processAndSaveImages(bookId, imagesToProcess);
+                    // Merge processed images with kept URLs
+                    imageUrls.forEach((url, index) => {
+                        processedImages[index] = url;
+                    });
+                }
+
+                // Store the final processed images (mix of new and existing)
+                if (processedImages.length > 0) {
+                    bookData.imagens = processedImages;
+                } else if (Array.isArray(imagesToProcess) && imagesToProcess.length > 0) {
+                    // If all images are existing URLs with no base64, normalize and keep them
+                    bookData.imagens = imagesToProcess.map(img =>
+                        typeof img === 'string' ? normalizeImageUrl(img) : img
+                    );
+                }
             } catch (error) {
                 console.error('Error processing images:', error);
                 return res.status(400).json({ error: 'Erro ao processar imagens' });
