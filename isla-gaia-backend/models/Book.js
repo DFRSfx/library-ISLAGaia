@@ -68,23 +68,24 @@ class Book {
             }
 
             // Ensure absolute URLs so frontend can fetch from correct server
-            // In development: prepend localhost:3000
-            // In production: keep relative (reverse proxy handles it)
-            if (process.env.NODE_ENV === 'production') {
-                // In production, use relative URLs (reverse proxy or same domain)
-                return images;
-            } else {
-                // In development, use absolute URLs so frontend can fetch from backend
-                return images.map(img => {
-                    if (img.startsWith('http://') || img.startsWith('https://') || img.startsWith('//')) {
-                        return img;
-                    }
-                    if (img.startsWith('/uploads')) {
-                        return `http://localhost:3000${img}`;
-                    }
+            // Use BACKEND_URL if configured, otherwise use relative URLs for reverse proxy
+            const backendUrl = process.env.BACKEND_URL;
+
+            return images.map(img => {
+                // Already an absolute URL
+                if (img.startsWith('http://') || img.startsWith('https://') || img.startsWith('//')) {
                     return img;
-                });
-            }
+                }
+                // Relative path - prepend BACKEND_URL if available
+                if (img.startsWith('/uploads')) {
+                    if (backendUrl) {
+                        return `${backendUrl}${img}`;
+                    }
+                    // Fallback to relative URL for reverse proxy
+                    return img;
+                }
+                return img;
+            });
         } catch (error) {
             console.error('Failed to parse images:', error.message);
             return [];
