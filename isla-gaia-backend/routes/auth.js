@@ -6,6 +6,8 @@ const { body, validationResult } = require('express-validator');
 const User = require('../models/User');
 const TokenBlacklist = require('../models/TokenBlacklist');
 const { authenticateToken } = require('../middleware/auth');
+const emailService = require('../services/emailService');
+const { logAudit } = require('../utils/auditLog');
 const router = express.Router();
 
 /**
@@ -93,6 +95,7 @@ router.post('/login', [
             return res.status(401).json({ error: 'Credenciais inválidas' });
         }
 
+
         // Gerar JWT token
         const token = jwt.sign(
             { userId: user.id, email: user.email, role: user.role },
@@ -106,6 +109,10 @@ router.post('/login', [
             process.env.JWT_REFRESH_SECRET,
             { expiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '7d' }
         );
+
+
+        // Log the login action
+        await logAudit(user.id, 'LOGIN', 'USER', user.id);
 
         // Set JWT tokens as HTTP-only cookies
         // Access token cookie (15 minutes default)

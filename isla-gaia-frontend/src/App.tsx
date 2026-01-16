@@ -128,8 +128,8 @@ function AppContent() {
         if (refreshed) {
           return fetchUserProfile(true);
         } else {
+          // 401 after refresh failed: clear user and flag
           setUser(null);
-          // Token invalid and refresh failed: clear flag
           localStorage.removeItem(AUTH_STORAGE_KEY);
         }
       } else {
@@ -162,6 +162,7 @@ function AppContent() {
     }
   };
 
+
   // Check for existing authentication on app load
   useEffect(() => {
     // FIX: Only attempt to fetch profile if we have a hint that the user is logged in.
@@ -189,7 +190,9 @@ function AppContent() {
     }
   }, []);
 
-  // Auto logout
+  // Auto logout on inactivity
+  // Concurrent login detection happens via the refreshAccessToken and fetchUserProfile flow
+  // when tokens expire and refresh fails with 401
   useEffect(() => {
     let inactivityTimeout: ReturnType<typeof setTimeout>;
     const INACTIVITY_TIMEOUT = 15 * 60 * 1000;
@@ -238,7 +241,7 @@ function AppContent() {
             searchQuery={searchQuery}
             setSearchQuery={setSearchQuery}
             handleLogout={handleLogout}
-            fetchUserProfile={fetchUserProfile} // You might need to check if Layout uses this
+            fetchUserProfile={fetchUserProfile}
           />
         }>
           <Route index element={<CatalogoPage />} />

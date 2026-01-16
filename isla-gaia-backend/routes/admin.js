@@ -716,8 +716,17 @@ router.put('/users/:identifier', authenticateToken, requireAdminOrLibrarian, [
 
             await db.query(updateQuery, updateParams);
 
-            // Log de auditoria
-            const action = changes.estado ? 'SUSPEND_USER' : 'UPDATE_USER';
+            // Log de auditoria - determine action based on what changed
+            let action = 'UPDATE_USER';
+            if (changes.estado) {
+                // Check if estado changed to 'suspenso'
+                if (changes.estado.to === 'suspenso') {
+                    action = 'SUSPEND_USER';
+                } else if (changes.estado.to === 'activo' && changes.estado.from === 'suspenso') {
+                    action = 'ACTIVATE_USER';
+                }
+            }
+
             await logAudit(req.user.id, action, 'USER', userId, {
                 user_email: previousUser.email,
                 user_name: previousUser.nome,

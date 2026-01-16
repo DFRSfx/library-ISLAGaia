@@ -27,7 +27,7 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, onClose, o
         email: '',
         nome: '',
         role: 'STUDENT',
-        numero_estudante: '',
+        numero_interno: '',
         phonenumber: '',
         estado: 'activo'
     });
@@ -53,7 +53,7 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, onClose, o
                 email: user.email || '',
                 nome: user.nome || '',
                 role: user.role || 'STUDENT',
-                numero_estudante: user.numero_estudante || '',
+                numero_interno: user.numero_estudante || '',
                 phonenumber: user.phonenumber?.toString() || '',
                 estado: user.estado || 'activo'
             });
@@ -88,7 +88,7 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, onClose, o
 
         try {
             const userIdentifier = user.numero_estudante || user.id;
-            
+
             const response = await fetch(`${API_BASE_URL}/admin/users/${userIdentifier}`, {
                 method: 'PUT',
                 headers: getAuthHeaders(),
@@ -97,7 +97,7 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, onClose, o
                     email: formData.email,
                     nome: formData.nome,
                     role: formData.role,
-                    numero_estudante: formData.numero_estudante || undefined,
+                    numero_interno: formData.numero_interno || undefined,
                     phonenumber: formData.phonenumber ? parseInt(formData.phonenumber) : undefined,
                     estado: formData.estado
                 })
@@ -213,11 +213,11 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, onClose, o
                                         onChange={(e) => {
                                             const newRole = e.target.value;
                                             const prefix = newRole === 'PROFESSOR' ? 'p' : newRole === 'STUDENT' ? 'a' : '';
-                                            const currentNumber = formData.numero_estudante.substring(1);
+                                            const currentNumber = formData.numero_interno.substring(1);
                                             setFormData({
                                                 ...formData,
                                                 role: newRole,
-                                                numero_estudante: currentNumber && prefix ? prefix + currentNumber : formData.numero_estudante
+                                                numero_interno: currentNumber && prefix ? prefix + currentNumber : formData.numero_interno
                                             });
                                         }}
                                         className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
@@ -269,11 +269,11 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, onClose, o
                                             </div>
                                             <input
                                                 type="text"
-                                                value={formData.numero_estudante.substring(1)}
+                                                value={formData.numero_interno.substring(1)}
                                                 onChange={(e) => {
                                                     const prefix = formData.role === 'PROFESSOR' ? 'p' : 'a';
                                                     const value = e.target.value.replace(/[^0-9]/g, '');
-                                                    setFormData({ ...formData, numero_estudante: prefix + value });
+                                                    setFormData({ ...formData, numero_interno: prefix + value });
                                                 }}
                                                 placeholder="123456"
                                                 className="w-full pl-16 pr-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
