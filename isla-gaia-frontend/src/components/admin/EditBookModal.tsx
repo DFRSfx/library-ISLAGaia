@@ -57,6 +57,7 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
     const [dragActive, setDragActive] = useState(false);
     const [isTypeSelectOpen, setIsTypeSelectOpen] = useState(false);
     const [draggedImageIndex, setDraggedImageIndex] = useState<number | null>(null);
+    const [touchStartIndex, setTouchStartIndex] = useState<number | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     const [formData, setFormData] = useState({
@@ -278,7 +279,7 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
     /**
      * Processes and validates an image file for upload.
      * Converts image to base64 string and updates form data.
-     * Validates file type (must be image) and size (max 5MB).
+     * Validates file type (must be image) and size (max 20MB).
      * @param file - Image file to process
      * @param index - Position in the images array (0-2)
      */
@@ -288,9 +289,9 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
             announce(t('adminPanel.invalidImageFile') || 'Por favor selecione um arquivo de imagem válido');
             return;
         }
-        // Validate file size (max 5MB)
-        if (file.size > 5 * 1024 * 1024) {
-            announce(t('adminPanel.imageTooLarge') || 'A imagem deve ter no máximo 5MB');
+        // Validate file size (max 20MB)
+        if (file.size > 20 * 1024 * 1024) {
+            announce(t('adminPanel.imageTooLarge') || 'A imagem deve ter no máximo 20MB');
             return;
         }
 
@@ -363,27 +364,31 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
      */
     const handleImageDragOver = (e: React.DragEvent, index: number) => {
         e.preventDefault();
+        e.stopPropagation();
+
         if (draggedImageIndex === null || draggedImageIndex === index) return;
 
         const newPreviews = [...imagePreviews];
         const newImages = [...formData.images];
 
-        // Remove dragged item
-        const draggedPreview = newPreviews[draggedImageIndex];
-        const draggedImage = newImages[draggedImageIndex];
-        newPreviews.splice(draggedImageIndex, 1);
-        newImages.splice(draggedImageIndex, 1);
+        // Remove dragged item from original position
+        const draggedPreview = newPreviews.splice(draggedImageIndex, 1)[0];
+        const draggedImage = newImages.splice(draggedImageIndex, 1)[0];
+
+        // Calculate new index based on current drag position
+        const newIndex = index > draggedImageIndex ? index - 1 : index;
 
         // Insert at new position
-        newPreviews.splice(index, 0, draggedPreview);
-        newImages.splice(index, 0, draggedImage);
+        newPreviews.splice(newIndex, 0, draggedPreview);
+        newImages.splice(newIndex, 0, draggedImage);
 
         setImagePreviews(newPreviews);
         setFormData(prev => ({
             ...prev,
             images: newImages
         }));
-        setDraggedImageIndex(index);
+        // Keep track of the original dragged index
+        setDraggedImageIndex(newIndex);
     };
 
     /**
@@ -395,6 +400,70 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
      */
     const handleImageDragEnd = () => {
         setDraggedImageIndex(null);
+    };
+
+    /**
+     * Initiates touch operation for mobile image reordering.
+     * Stores the index of the image being touched.
+     * @param index - Index of image being touched
+     */
+    const handleImageTouchStart = (index: number) => {
+        setTouchStartIndex(index);
+    };
+
+    /**
+     * Handles touch move event for mobile image reordering.
+     * Reorders images based on touch position by finding element at touch coordinates.
+     * @param e - React touch event
+     * @param hoverIndex - Index of image being hovered over
+     */
+    const handleImageTouchMove = (e: React.TouchEvent, hoverIndex: number) => {
+        if (touchStartIndex === null) return;
+
+        e.preventDefault();
+
+        const touch = e.touches[0];
+        if (!touch) return;
+
+        // Find which image element the touch is currently over
+        const elementAtTouch = document.elementFromPoint(touch.clientX, touch.clientY);
+        if (!elementAtTouch) return;
+
+        // Get the parent image container
+        const imageContainer = elementAtTouch.closest('[data-image-index]') as HTMLElement | null;
+        if (!imageContainer) return;
+
+        const currentIndex = parseInt(imageContainer.getAttribute('data-image-index') || '-1');
+        if (currentIndex === -1 || currentIndex === touchStartIndex) return;
+
+        const newPreviews = [...imagePreviews];
+        const newImages = [...formData.images];
+
+        // Remove touched item from original position
+        const touchedPreview = newPreviews.splice(touchStartIndex, 1)[0];
+        const touchedImage = newImages.splice(touchStartIndex, 1)[0];
+
+        // Calculate new index based on current position
+        const newIndex = currentIndex > touchStartIndex ? currentIndex - 1 : currentIndex;
+
+        // Insert at new position
+        newPreviews.splice(newIndex, 0, touchedPreview);
+        newImages.splice(newIndex, 0, touchedImage);
+
+        setImagePreviews(newPreviews);
+        setFormData(prev => ({
+            ...prev,
+            images: newImages
+        }));
+        setTouchStartIndex(newIndex);
+    };
+
+    /**
+     * Handles the end of a touch operation.
+     * Clears the touch start index to reset touch state.
+     */
+    const handleImageTouchEnd = () => {
+        setTouchStartIndex(null);
     };
 
     /**
@@ -902,7 +971,7 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
                                         {dragActive ? 'Solte as imagens aqui!' : 'Arraste imagens ou clique para selecionar'}
                                     </p>
                                     <p className="text-sm text-gray-500 dark:text-dark-text-muted">
-                                        PNG, JPG, JPEG até 5MB cada • Máximo 3 imagens
+                                        PNG, JPG, JPEG até 20MB cada • Máximo 3 imagens
                                     </p>
                                 </div>
 
@@ -917,13 +986,18 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
                                             {imagePreviews.map((preview, index) => (
                                                 <div
                                                     key={index}
+                                                    data-image-index={index}
                                                     draggable
                                                     onDragStart={() => handleImageDragStart(index)}
                                                     onDragOver={(e) => handleImageDragOver(e, index)}
                                                     onDragEnd={handleImageDragEnd}
+                                                    onTouchStart={() => handleImageTouchStart(index)}
+                                                    onTouchMove={(e) => handleImageTouchMove(e, index)}
+                                                    onTouchEnd={handleImageTouchEnd}
                                                     className={`relative group cursor-move ${
-                                                        draggedImageIndex === index ? 'opacity-50 scale-95' : ''
+                                                        draggedImageIndex === index || touchStartIndex === index ? 'opacity-50 scale-95' : ''
                                                     } transition-all duration-200`}
+                                                    style={{ touchAction: 'none' }}
                                                 >
                                                     <div className="aspect-[3/4] rounded-xl overflow-hidden border-2 border-gray-200 dark:border-dark-border bg-gray-100 dark:bg-dark-bg">
                                                         <img

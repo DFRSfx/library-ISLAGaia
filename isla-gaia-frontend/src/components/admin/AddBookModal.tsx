@@ -216,21 +216,21 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
     /**
      * Processes and validates an image file for upload.
      * Validates file type and size, then converts to base64 for preview and storage.
-     * 
+     *
      * Validation:
      * - File must be an image type (MIME type starts with 'image/')
-     * - File size must not exceed 5MB (5 * 1024 * 1024 bytes)
-     * 
+     * - File size must not exceed 20MB (20 * 1024 * 1024 bytes)
+     *
      * Logic:
      * - Uses FileReader API to read file as Data URL (base64)
      * - Updates both imagePreviews (for UI) and formData.images (for submission)
      * - Announces validation errors to screen readers
-     * 
+     *
      * Side effects:
      * - Updates imagePreviews state at specified index
      * - Updates formData.images state at specified index
      * - Calls announce function if validation fails
-     * 
+     *
      * @param {File} file - The image file to process
      * @param {number} index - Position index (0-2) where image should be stored
      * @returns {void}
@@ -241,9 +241,9 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
             announce(t('adminPanel.invalidImageFile') || 'Por favor selecione um arquivo de imagem válido');
             return;
         }
-        // Validate file size (max 5MB)
-        if (file.size > 5 * 1024 * 1024) {
-            announce(t('adminPanel.imageTooLarge') || 'A imagem deve ter no máximo 5MB');
+        // Validate file size (max 20MB)
+        if (file.size > 20 * 1024 * 1024) {
+            announce(t('adminPanel.imageTooLarge') || 'A imagem deve ter no máximo 20MB');
             return;
         }
 
@@ -872,7 +872,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                                         {dragActive ? 'Solte as imagens aqui!' : 'Arraste imagens ou clique para selecionar'}
                                     </p>
                                     <p className="text-sm text-gray-500 dark:text-dark-text-muted">
-                                        PNG, JPG, JPEG até 5MB cada • Máximo 3 imagens
+                                        PNG, JPG, JPEG até 20MB cada • Máximo 3 imagens
                                     </p>
                                 </div>
 
