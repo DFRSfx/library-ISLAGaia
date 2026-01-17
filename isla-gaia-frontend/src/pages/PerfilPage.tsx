@@ -7,7 +7,7 @@ import { AccountSettingsModal } from '../components/AccountSettingsModal';
 import { ProfessorRequirementsModal } from '../components/ProfessorRequirementsModal';
 import { OverdueLoansModal } from '../components/admin/OverdueLoansModal';
 import { AdminRequirementsModal } from '../components/admin/AdminRequirementsModal';
-import { ForgotPasswordModal } from '../components/ForgotPasswordModal';
+import { ChangePasswordModal } from '../components/ChangePasswordModal';
 import { DueDateBadge } from '../components/DueDateBadge';
 import { calculateDaysRemaining } from '../utils/dateUtils';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -41,7 +41,7 @@ export const PerfilPage: React.FC = () => {
   const [isLoadingData, setIsLoadingData] = useState(false);
   const [isLoanHistoryOpen, setIsLoanHistoryOpen] = useState(false);
   const [isAccountSettingsOpen, setIsAccountSettingsOpen] = useState(false);
-  const [isForgotPasswordOpen, setIsForgotPasswordOpen] = useState(false);
+  const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
   const [isProfessorRequirementsOpen, setIsProfessorRequirementsOpen] = useState(false);
   const [isOverdueLoansOpen, setIsOverdueLoansOpen] = useState(false);
   const [isAdminRequirementsOpen, setIsAdminRequirementsOpen] = useState(false);
@@ -939,12 +939,13 @@ export const PerfilPage: React.FC = () => {
         announce={announce}
         user={user}
         onUpdateUser={setUser}
-        onOpenForgotPassword={() => setIsForgotPasswordOpen(true)}
+        onOpenChangePassword={() => setIsChangePasswordOpen(true)}
       />
-      <ForgotPasswordModal
-        isOpen={isForgotPasswordOpen}
-        onClose={() => setIsForgotPasswordOpen(false)}
+      <ChangePasswordModal
+        isOpen={isChangePasswordOpen}
+        onClose={() => setIsChangePasswordOpen(false)}
         announce={announce}
+        userEmail={user?.email}
       />
       <ProfessorRequirementsModal
         isOpen={isProfessorRequirementsOpen}

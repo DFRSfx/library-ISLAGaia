@@ -60,33 +60,36 @@ export const Navigation: React.FC<NavigationProps> = ({
   const { t } = useLanguage();
 
   /**
-   * Fetches categories from backend with automatic translation
+   * Fetches top categories from backend sorted by book count
    *
    * @async
    * @returns {Promise<void>}
    *
    * @remarks
-   * - Fetches first 6 categories from API
+   * - Fetches top 6 categories by number of books from `/categories/top` API endpoint
    * - Backend returns both translated name (nome) and original Portuguese name (nome_original)
    * - Uses translated name for display, original for URL routing
+   * - Includes book_count field showing how many books are in each category
    * - Errors are handled silently to avoid disrupting UI
    * - Called on mount and when language changes via useLanguageRefetch hook
    */
   const fetchCategories = useCallback(async () => {
     try {
       // Use api service that sends cookies automatically
-      const data = await api.get<any>('/categories');
+      // Fetch from /top endpoint to get categories sorted by book count
+      const data = await api.get<any>('/categories/top');
 
-      // Get up to 6 categories (backend returns 'nome' and 'nome_original')
-      const categoriesArray = data.slice(0, 6).map((cat: any) => ({
+      // Map categories with book count information (backend returns 'nome' and 'nome_original')
+      const categoriesArray = data.map((cat: any) => ({
         id: cat.id,
         name: cat.nome || cat.name, // Translated name (for display)
-        originalName: cat.nome_original || cat.nome // Original Portuguese name (for URL) - fallback to nome if nome_original not present
+        originalName: cat.nome_original || cat.nome, // Original Portuguese name (for URL) - fallback to nome if nome_original not present
+        bookCount: cat.book_count // Number of books in this category
       }));
 
       setCategories(categoriesArray);
     } catch (error) {
-      console.debug('Error fetching categories:', error);
+      console.debug('Error fetching top categories:', error);
     }
   }, []);
 

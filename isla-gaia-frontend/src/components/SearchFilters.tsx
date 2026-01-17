@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import { Filter, X, ChevronDown } from 'lucide-react';
 import { CustomCheckbox } from './CustomCheckbox';
+import { SearchableDropdown } from './SearchableDropdown';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useLanguageRefetch } from '../hooks/useLanguageRefetch';
 import api from '../services/api';
@@ -40,9 +41,9 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
   const [areas, setAreas] = useState<CategoryOption[]>(fallbackAreas);
 
   /**
-   * Fetches categories from the API and updates the areas state.
+   * Fetches all categories from the API and updates the areas state.
    * This function is called on component mount and when the language changes.
-   * Fetches up to 5 unique categories from the backend, which automatically
+   * Fetches all unique categories from the backend, which automatically
    * returns translated category names based on the current language cookie.
    * Falls back to predefined categories if the API request fails.
    *
@@ -76,10 +77,6 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
           label
         });
         seenLabels.add(label);
-
-        if (uniqueCategories.length >= 5) {
-          break;
-        }
       }
 
       if (uniqueCategories.length) {
@@ -87,12 +84,12 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
         return;
       }
     } catch (error) {
-      // Silently handle error and use fallback
+      console.error('Error fetching categories:', error);
     }
 
     // Fallback se não conseguir buscar
     setAreas(fallbackAreas);
-  }, []); // fallbackAreas is in scope, no need as dependency
+  }, [fallbackAreas]);
 
   // ✅ Refetch automático quando idioma mudar
   useLanguageRefetch(fetchCategories);
@@ -264,25 +261,21 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
             : 'hidden opacity-0 max-h-0 -translate-y-4 lg:opacity-100 lg:max-h-none lg:translate-y-0'
         }`}
       >
-        {/* Area Filter */}
+        {/* Area Filter - Searchable Dropdown */}
         <div>
           <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-dark-text-secondary mb-3 flex items-center">
             <span className="w-1 h-4 bg-isla-primary rounded-full mr-2"></span>
             {t('filters.area')}
           </h3>
-          <div className="space-y-2">
-            {areas.map((areaOption) => (
-              <CustomCheckbox
-                key={areaOption.id}
-                id={`filter-area-${areaOption.id}`}
-                name={`area-${areaOption.id}`}
-                checked={selectedFilters.area === areaOption.label}
-                onChange={() => handleFilterChange('area', areaOption.label, areaOption.label)}
-                label={areaOption.label}
-                aria-label={`Filtrar por ${areaOption.label}`}
-              />
-            ))}
-          </div>
+          <SearchableDropdown
+            options={areas}
+            selectedValue={selectedFilters.area}
+            onSelect={(value) => handleFilterChange('area', value, value)}
+            placeholder={t('filters.all')}
+            searchPlaceholder={t('filters.searchPlaceholder') || 'Procurar categorias...'}
+            ariaLabel={`Filtrar por ${t('filters.area')}`}
+            id="filter-area"
+          />
         </div>
 
         {/* Type Filter */}

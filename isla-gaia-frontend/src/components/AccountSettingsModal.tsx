@@ -10,7 +10,7 @@ interface AccountSettingsModalProps {
   announce: (message: string) => void;
   user: any;
   onUpdateUser: (user: any) => void;
-  onOpenForgotPassword: () => void;
+  onOpenChangePassword: () => void;
 }
 
 /**
@@ -30,7 +30,7 @@ interface AccountSettingsModalProps {
  * @param props.announce - Function to announce messages to screen readers
  * @param props.user - Current user object containing profile data
  * @param props.onUpdateUser - Callback to update user data in parent component
- * @param props.onOpenForgotPassword - Callback to open forgot password modal
+ * @param props.onOpenChangePassword - Callback to open change password modal
  *
  * @returns Modal component with tabbed interface for account settings
  */
@@ -40,7 +40,7 @@ export const AccountSettingsModal: React.FC<AccountSettingsModalProps> = ({
   announce,
   user,
   onUpdateUser,
-  onOpenForgotPassword
+  onOpenChangePassword
 }) => {
   const { t } = useLanguage();
   useLockBodyScroll(isOpen);
@@ -85,14 +85,14 @@ export const AccountSettingsModal: React.FC<AccountSettingsModalProps> = ({
   };
 
   /**
-   * Navigates user to password reset flow.
-   * Closes current modal and triggers forgot password modal.
+   * Navigates user to password change flow.
+   * Closes current modal and triggers change password modal.
    * Used when user wants to change their password via email link.
    */
-  const handleGoToPasswordReset = () => {
+  const handleGoToPasswordChange = () => {
     handleClose();
-    // Open the forgot password modal
-    onOpenForgotPassword();
+    // Open the change password modal
+    onOpenChangePassword();
   };
 
   /**
@@ -379,10 +379,10 @@ export const AccountSettingsModal: React.FC<AccountSettingsModalProps> = ({
                         {t('accountSettings.passwordChangeInfo')}
                       </p>
                       <button
-                        onClick={handleGoToPasswordReset}
+                        onClick={handleGoToPasswordChange}
                         className="px-4 py-2 bg-isla-primary text-white rounded-md hover:bg-isla-primary-dark transition-colors text-sm font-medium focus:outline-none focus:ring-2 focus:ring-isla-primary"
                       >
-                        {t('forgotPassword.title')}
+                        {t('changePassword.title') || 'Alterar Palavra-passe'}
                       </button>
                     </div>
                   </div>

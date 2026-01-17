@@ -1128,6 +1128,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                     onClose={() => setShowNewCategoryModal(false)}
                     onSuccess={handleNewCategoryCreated}
                     announce={announce}
+                    categories={categories}
                 />
             )}
 
@@ -1148,6 +1149,7 @@ interface NewCategoryModalProps {
     onClose: () => void;
     onSuccess: (newCategoryId?: number) => void;
     announce: (message: string) => void;
+    categories: Category[];
 }
 
 /**
@@ -1167,9 +1169,10 @@ interface NewCategoryModalProps {
  * 
  * @returns {JSX.Element} Modal dialog for creating new category
  */
-const NewCategoryModal: React.FC<NewCategoryModalProps> = ({ onClose, onSuccess, announce }) => {
+const NewCategoryModal: React.FC<NewCategoryModalProps> = ({ onClose, onSuccess, announce, categories }) => {
     const { t } = useLanguage();
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [error, setError] = useState('');
     const [formData, setFormData] = useState({
         nome: '',
         descricao: ''
@@ -1208,6 +1211,20 @@ const NewCategoryModal: React.FC<NewCategoryModalProps> = ({ onClose, onSuccess,
      */
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        setError('');
+
+        // Check if category with same name already exists (case-insensitive)
+        const categoryNameExists = categories.some(
+            (cat) => cat.nome.toLowerCase() === formData.nome.toLowerCase()
+        );
+
+        if (categoryNameExists) {
+            const errorMsg = `Categoria "${formData.nome}" já existe no sistema`;
+            setError(errorMsg);
+            announce(errorMsg);
+            return;
+        }
+
         setIsSubmitting(true);
 
         try {
@@ -1261,6 +1278,11 @@ const NewCategoryModal: React.FC<NewCategoryModalProps> = ({ onClose, onSuccess,
                 </div>
 
                 <form onSubmit={handleSubmit} className="p-6 space-y-4">
+                    {error && (
+                        <div className="p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-700 rounded-lg text-sm text-red-800 dark:text-red-300">
+                            {error}
+                        </div>
+                    )}
                     <div>
                         <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
                             Nome da Categoria *
@@ -1268,7 +1290,10 @@ const NewCategoryModal: React.FC<NewCategoryModalProps> = ({ onClose, onSuccess,
                         <input
                             type="text"
                             value={formData.nome}
-                            onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
+                            onChange={(e) => {
+                                setFormData({ ...formData, nome: e.target.value });
+                                setError('');
+                            }}
                             className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
                             placeholder="Ex: Ficção Científica"
                             required

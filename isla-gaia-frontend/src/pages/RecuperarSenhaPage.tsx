@@ -174,7 +174,7 @@ export const RecuperarSenhaPage: React.FC = () => {
 
     if (isValidating) {
         return (
-            <div className="min-h-screen bg-gray-50 dark:bg-dark-bg-primary flex items-center justify-center p-4">
+            <div className="min-h-screen bg-white dark:bg-dark-bg-primary flex items-center justify-center p-4">
                 <div className="text-center">
                     <div className="w-12 h-12 border-4 border-isla-primary border-t-transparent rounded-full animate-spin mx-auto mb-4" />
                     <p className="text-gray-600 dark:text-dark-text-secondary">{t('resetPassword.validatingToken')}</p>
@@ -185,7 +185,7 @@ export const RecuperarSenhaPage: React.FC = () => {
 
     if (!tokenValid) {
         return (
-            <div className="min-h-screen bg-gray-50 dark:bg-dark-bg-primary flex items-center justify-center p-4">
+            <div className="min-h-screen bg-white dark:bg-dark-bg-primary flex items-center justify-center p-4">
                 <div className="w-full max-w-md bg-white dark:bg-dark-bg-secondary rounded-lg shadow-xl border border-gray-200 dark:border-dark-border p-8">
                     <div className="text-center mb-6">
                         <div className="inline-flex items-center justify-center w-16 h-16 bg-isla-primary/10 dark:bg-isla-primary/20 rounded-full mb-4">
@@ -213,7 +213,7 @@ export const RecuperarSenhaPage: React.FC = () => {
 
     if (success) {
         return (
-            <div className="min-h-screen bg-gray-50 dark:bg-dark-bg-primary flex items-center justify-center p-4">
+            <div className="min-h-screen bg-white dark:bg-dark-bg-primary flex items-center justify-center p-4">
                 <div className="w-full max-w-md bg-white dark:bg-dark-bg-secondary rounded-lg shadow-xl border border-gray-200 dark:border-dark-border p-8">
                     <div className="text-center">
                         <div className="inline-flex items-center justify-center w-16 h-16 bg-green-100 dark:bg-green-800/30 rounded-full mb-4">
@@ -239,7 +239,7 @@ export const RecuperarSenhaPage: React.FC = () => {
     }
 
     return (
-        <div className="min-h-screen bg-gray-50 dark:bg-dark-bg-primary flex items-center justify-center p-4">
+        <div className="min-h-screen bg-white dark:bg-dark-bg-primary flex items-center justify-center p-4">
             <div className="w-full max-w-md bg-white dark:bg-dark-bg-secondary rounded-lg shadow-xl border border-gray-200 dark:border-dark-border">
                 {/* Header */}
                 <div className="p-6 border-b border-gray-200 dark:border-dark-border">
@@ -345,7 +345,7 @@ export const RecuperarSenhaPage: React.FC = () => {
                         </div>
 
                         {/* Requisitos de Senha */}
-                        <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
+                        <div className="bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-700/50 rounded-lg p-4">
                             <div className="flex items-start mb-2">
                                 <Shield size={16} className="text-blue-600 dark:text-blue-400 mr-2 flex-shrink-0 mt-0.5" />
                                 <h4 className="text-sm font-semibold text-blue-800 dark:text-blue-300">

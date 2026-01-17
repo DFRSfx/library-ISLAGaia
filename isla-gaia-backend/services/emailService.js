@@ -354,7 +354,7 @@ class EmailService {
      */
     async sendPasswordResetEmail(email, resetToken, userName, language = 'pt') {
         const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
-        const resetUrl = `${frontendUrl}/recuperar-senha?token=${resetToken}`;
+        const resetUrl = `${frontendUrl}/?token=${resetToken}`;
         const imageBaseUrl = `${frontendUrl}/images/email`;
         const t = emailTranslations[language] || emailTranslations.pt;
         const content = t.resetPassword;

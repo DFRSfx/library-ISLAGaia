@@ -40,6 +40,30 @@ class Category {
     }
 
     /**
+     * Retrieves top categories sorted by number of associated books
+     * Used for navigation display to show most popular categories
+     * @param {number} limit - Maximum number of categories to return (default: 6)
+     * @returns {Promise<Array<Object>>} Array of top categories with book counts
+     * @property {number} id - Category's unique identifier
+     * @property {string} nome - Category name
+     * @property {string|null} descricao - Category description
+     * @property {number|null} parent_id - ID of parent category
+     * @property {number} book_count - Number of books in this category
+     */
+    static async findTopByBookCount(limit = 6) {
+        const [rows] = await pool.execute(
+            `SELECT c.id, c.nome, c.descricao, c.parent_id, COUNT(bc.book_id) as book_count
+             FROM category c
+             LEFT JOIN book_category bc ON c.id = bc.category_id
+             GROUP BY c.id, c.nome, c.descricao, c.parent_id
+             ORDER BY book_count DESC, c.nome ASC
+             LIMIT ?`,
+            [limit]
+        );
+        return rows;
+    }
+
+    /**
      * Creates a new category in the database
      * Supports creating both top-level and child categories via parent_id
      * @param {Object} categoryData - The category data to create

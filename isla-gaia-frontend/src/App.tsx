@@ -1,6 +1,7 @@
 import { useState, useEffect, lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { Layout } from './components/Layout';
+import { ResetPasswordModal } from './components/ResetPasswordModal';
 import { CatalogoPage } from './pages/CatalogoPage';
 import { NovidadesPage } from './pages/NovidadesPage';
 import { LivroPage } from './pages/LivroPage';
@@ -14,7 +15,8 @@ import { getStorageItem, setStorageItem } from './utils/storage';
 const AdminPage = lazy(() => import('./pages/AdminPage'));
 const BasesDadosPage = lazy(() => import('./pages/BasesDadosPage'));
 const AjudaPage = lazy(() => import('./pages/AjudaPage'));
-const RecuperarSenhaPage = lazy(() => import('./pages/RecuperarSenhaPage'));
+// RecuperarSenhaPage is no longer used - password reset is now handled by ResetPasswordModal
+// const RecuperarSenhaPage = lazy(() => import('./pages/RecuperarSenhaPage'));
 const TermosCondicoesPage = lazy(() => import('./pages/TermosCondicoesPage'));
 const PoliticaPrivacidadePage = lazy(() => import('./pages/PoliticaPrivacidadePage'));
 const PoliticaCookiesPage = lazy(() => import('./pages/PoliticaCookiesPage'));
@@ -44,6 +46,8 @@ function AppContent() {
   
   const [user, setUser] = useState<any>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [isResetPasswordOpen, setIsResetPasswordOpen] = useState(false);
+  const [resetToken, setResetToken] = useState<string>('');
   // Add a loading state to prevent flash of content while checking auth
   const [, setIsAuthChecking] = useState(true);
 
@@ -190,6 +194,16 @@ function AppContent() {
     }
   }, []);
 
+  // Check for password reset token in URL
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const token = urlParams.get('token');
+    if (token) {
+      setResetToken(token);
+      setIsResetPasswordOpen(true);
+    }
+  }, []);
+
   // Auto logout on inactivity
   // Concurrent login detection happens via the refreshAccessToken and fetchUserProfile flow
   // when tokens expire and refresh fails with 401
@@ -231,6 +245,16 @@ function AppContent() {
 
   return (
     <FavoritesProvider user={user}>
+      <ResetPasswordModal
+        isOpen={isResetPasswordOpen}
+        token={resetToken}
+        onClose={() => {
+          setIsResetPasswordOpen(false);
+          setResetToken('');
+          // Clean up URL
+          window.history.replaceState({}, document.title, window.location.pathname);
+        }}
+      />
       <Routes>
         <Route path="/" element={
           <Layout
@@ -267,11 +291,12 @@ function AppContent() {
               <AjudaPage />
             </Suspense>
           } />
-          <Route path={ROUTES.RECUPERAR_SENHA} element={
+          {/* RECUPERAR_SENHA route no longer needed - handled by ResetPasswordModal modal on URL token detection */}
+          {/* <Route path={ROUTES.RECUPERAR_SENHA} element={
             <Suspense fallback={<PageLoader />}>
               <RecuperarSenhaPage />
             </Suspense>
-          } />
+          } /> */}
           <Route path={ROUTES.TERMOS_CONDICOES} element={
             <Suspense fallback={<PageLoader />}>
               <TermosCondicoesPage />

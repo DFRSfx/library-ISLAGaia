@@ -62,6 +62,63 @@ router.get('/', async (req, res) => {
 });
 
 /**
+ * GET /api/categories/top - Get top categories sorted by number of books
+ *
+ * @route GET /api/categories/top
+ * @access Public
+ * @param {Object} req - Express request object
+ * @param {number} [req.query.limit] - Maximum number of categories to return (default: 6, max: 50)
+ * @param {Object} res - Express response object
+ * @returns {Object} 200 - Array of top categories with book count
+ * @returns {Object} 500 - Internal server error
+ * @description Retrieves the top categories by number of associated books.
+ * Used primarily for navigation display to show the most popular categories.
+ * Each category includes a book_count field indicating how many books are in that category.
+ * Results are sorted by book count in descending order, with ties broken alphabetically.
+ * Supports optional limit parameter to customize number of results.
+ *
+ * @example
+ * // Request: GET /api/categories/top?limit=6
+ * // Response:
+ * [
+ *   {
+ *     "id": 7,
+ *     "nome": "Gestão",
+ *     "descricao": null,
+ *     "parent_id": null,
+ *     "book_count": 45
+ *   },
+ *   {
+ *     "id": 6,
+ *     "nome": "Direito",
+ *     "descricao": null,
+ *     "parent_id": null,
+ *     "book_count": 38
+ *   }
+ * ]
+ */
+router.get('/top', async (req, res) => {
+    try {
+        const limit = Math.min(Math.max(parseInt(req.query.limit) || 6, 1), 50);
+        const categories = await Category.findTopByBookCount(limit);
+
+        // Add nome_original for URL routing (always the original Portuguese name)
+        const categoriesWithOriginal = categories.map(cat => ({
+            ...cat,
+            nome_original: cat.nome
+        }));
+
+        // Cache categories for 1 hour - they change infrequently
+        res.set('Cache-Control', 'public, max-age=3600');
+
+        res.json(categoriesWithOriginal);
+    } catch (error) {
+        console.error('❌ [CATEGORIES] Erro ao buscar categorias principais:', error);
+        res.status(500).json({ error: 'Erro interno do servidor' });
+    }
+});
+
+/**
  * GET /api/categories/:id - Retrieve a specific category by ID
  *
  * @route GET /api/categories/:id
