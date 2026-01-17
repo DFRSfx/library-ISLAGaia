@@ -42,7 +42,7 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
   const [sortBy, setSortBy] = useState('relevance');
   const [citationModalOpen, setCitationModalOpen] = useState(false);
   const [selectedBookForCitation, setSelectedBookForCitation] = useState<ResourceItem | null>(null);
-  const itemsPerPage = 10;
+  const itemsPerPage = 6;
 
   /**
    * Sorts search results based on the current sort criteria.
@@ -212,15 +212,22 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
    * @sideEffects
    * - Updates currentPage state
    * - Announces page change to screen readers
-   * - Scrolls the search results container into view with smooth behavior
+   * - Scrolls to the top of the search results container with smooth behavior
    */
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
     announce(`${t('action.page')} ${page} ${t('results.of')} ${totalPages}`);
 
-    // Scroll to top of results
-    const resultsContainer = document.getElementById('search-results');
-    resultsContainer?.scrollIntoView({ behavior: 'smooth' });
+    // Scroll to top of results with a small delay to ensure DOM update
+    setTimeout(() => {
+      const resultsContainer = document.getElementById('search-results');
+      if (resultsContainer) {
+        window.scrollTo({
+          top: resultsContainer.offsetTop - 20,
+          behavior: 'smooth'
+        });
+      }
+    }, 0);
   };
 
   /**
