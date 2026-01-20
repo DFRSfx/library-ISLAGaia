@@ -644,50 +644,69 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
       {/* Pagination */}
       {totalPages > 1 && (
         <nav
-          className="pagination mt-8 flex flex-col items-center space-y-4 md:flex-row md:justify-center md:space-y-0"
+          className="mt-8 flex flex-col items-center gap-3"
           aria-label="Navegação de páginas"
         >
-          <div className="flex items-center space-x-2">
+          {/* Container dos Botões */}
+          <div className="flex items-center justify-center gap-2">
+            
+            {/* Botão Anterior */}
             <button
               onClick={() => handlePageChange(currentPage - 1)}
               disabled={currentPage === 1}
-              className="p-2 text-gray-500 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-isla-primary rounded transition-colors"
+              className={`flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 dark:border-dark-border transition-colors ${
+                currentPage === 1
+                  ? 'cursor-not-allowed opacity-50 bg-gray-50 dark:bg-dark-bg-tertiary text-gray-400'
+                  : 'bg-white dark:bg-dark-bg-secondary text-gray-700 dark:text-dark-text hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary hover:border-isla-primary dark:hover:border-isla-accent'
+              }`}
               aria-label={t('action.previousPage')}
             >
-              <ChevronLeft size={16} />
+              <ChevronLeft size={20} />
             </button>
 
-            {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-              const page = i + 1;
-              return (
-                <button
-                  key={page}
-                  onClick={() => handlePageChange(page)}
-                  className={`px-3 py-2 text-sm font-medium rounded transition-colors ${currentPage === page
-                    ? 'bg-isla-primary text-white'
-                    : 'text-gray-700 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent focus:text-isla-primary dark:focus:text-isla-accent'
-                    } focus:outline-none focus:ring-2 focus:ring-isla-primary`}
-                  aria-label={`${t('action.page')} ${page}`}
-                  aria-current={currentPage === page ? 'page' : undefined}
-                >
-                  {page}
-                </button>
-              );
-            })}
+            {/* Números das Páginas */}
+            <div className="flex items-center gap-1">
+              {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                const page = i + 1;
+                // Lógica simples para mostrar páginas próximas se houver muitas
+                // (Podes manter a tua lógica original de loop se preferires, aqui ajustei o estilo)
+                return (
+                  <button
+                    key={page}
+                    onClick={() => handlePageChange(page)}
+                    aria-current={currentPage === page ? 'page' : undefined}
+                    aria-label={`${t('action.page')} ${page}`}
+                    className={`flex h-10 w-10 items-center justify-center rounded-lg text-sm font-medium transition-all ${
+                      currentPage === page
+                        ? 'bg-isla-primary text-white shadow-md transform scale-105'
+                        : 'bg-white dark:bg-dark-bg-secondary text-gray-700 dark:text-dark-text border border-transparent hover:border-gray-200 dark:hover:border-dark-border hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary'
+                    }`}
+                  >
+                    {page}
+                  </button>
+                );
+              })}
+            </div>
 
+            {/* Botão Próximo */}
             <button
               onClick={() => handlePageChange(currentPage + 1)}
               disabled={currentPage === totalPages}
-              className="p-2 text-gray-500 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-isla-primary rounded transition-colors"
+              className={`flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 dark:border-dark-border transition-colors ${
+                currentPage === totalPages
+                  ? 'cursor-not-allowed opacity-50 bg-gray-50 dark:bg-dark-bg-tertiary text-gray-400'
+                  : 'bg-white dark:bg-dark-bg-secondary text-gray-700 dark:text-dark-text hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary hover:border-isla-primary dark:hover:border-isla-accent'
+              }`}
               aria-label={t('action.nextPage')}
             >
-              <ChevronRight size={16} />
+              <ChevronRight size={20} />
             </button>
           </div>
 
-          <p className="text-sm text-gray-600 dark:text-dark-text-secondary md:ml-4">
+          {/* Texto Informativo */}
+          <span className="text-xs font-medium text-gray-500 dark:text-dark-text-secondary">
             {t('action.page')} {currentPage} {t('results.of')} {totalPages}
-          </p>
+          </span>
         </nav>
       )}
 

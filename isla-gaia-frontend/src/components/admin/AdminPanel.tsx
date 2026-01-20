@@ -219,7 +219,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
     /**
      * Normalize profile image URL to use correct backend port
      */
-    const getNormalizedImageUrl = (imageUrl: string | null): string | null => {
+    const getNormalizedImageUrl = (imageUrl: string | null | undefined): string | null => {
         if (!imageUrl) return null;
         // If it's a relative path starting with /uploads, prepend backend URL
         if (imageUrl.startsWith('/uploads/')) {
@@ -2173,16 +2173,16 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
             {activeTab === 'logs' && (
                 <div className="space-y-6">
                     {/* Filters */}
-                    <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
-                        <div className="flex flex-wrap items-center justify-between gap-4">
-                            <div className="flex flex-wrap items-center gap-3">
+                    <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-4 md:p-6">
+                        <div className="flex flex-col md:flex-row gap-4">
+                            <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <select
                                     value={filterAction}
                                     onChange={(e) => {
                                         setFilterAction(e.target.value);
                                         setCurrentPage(1);
                                     }}
-                                    className="px-3 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary text-sm"
+                                    className="w-full px-3 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary text-sm"
                                 >
                                     <option value="">{t('adminPanel.allActions')}</option>
                                     <option value="CREATE_BOOK">{t('adminPanel.actionCreateBook')}</option>
@@ -2201,7 +2201,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                         setFilterType(e.target.value);
                                         setCurrentPage(1);
                                     }}
-                                    className="px-3 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary text-sm"
+                                    className="w-full px-3 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary text-sm"
                                 >
                                     <option value="">{t('adminPanel.allTypes')}</option>
                                     <option value="USER">{t('adminPanel.targetTypeUser')}</option>
@@ -2209,11 +2209,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                     <option value="LOAN">{t('adminPanel.targetTypeLoan')}</option>
                                     <option value="RESERVATION">{t('adminPanel.targetTypeReservation')}</option>
                                 </select>
+                            </div>
 
+                            <div className="flex justify-end">
                                 <button
                                     onClick={() => fetchAuditLogs(currentPage, filterAction, filterType)}
                                     disabled={isLoading}
-                                    className="p-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark disabled:opacity-50 transition-colors flex-shrink-0 flex items-center justify-center"
+                                    className="p-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark disabled:opacity-50 transition-colors flex items-center justify-center shadow-sm w-full md:w-auto"
                                     aria-label="Refresh"
                                 >
                                     <RefreshCw size={16} className={isLoading ? 'animate-spin' : ''} />
@@ -2222,8 +2224,87 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                         </div>
                     </div>
 
-                    {/* Logs Table */}
-                    <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border overflow-hidden">
+                    {/* VIEW 1: Mobile Cards (Visible on mobile, hidden on desktop) */}
+                    <div className="grid grid-cols-1 gap-4 md:hidden">
+                        {auditLogs.length === 0 ? (
+                            <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-8 text-center">
+                                <div className="text-gray-500 dark:text-dark-text-muted font-medium">
+                                    {isLoading ? (t('common.loading') || 'A carregar...') : t('adminPanel.logNoLogs')}
+                                </div>
+                            </div>
+                        ) : (
+                            auditLogs.map((log) => (
+                                <div key={log.id} className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-4 space-y-3">
+                                    {/* Header: Time & Action */}
+                                    <div className="flex justify-between items-start gap-2">
+                                        <span className="text-xs font-mono text-gray-500 dark:text-dark-text-muted bg-gray-100 dark:bg-dark-bg-tertiary px-2 py-1 rounded">
+                                            {formatDateTime(log.created_at)}
+                                        </span>
+                                        <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold border uppercase tracking-wide ${
+                                            log.action.includes('CREATE') ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 border-green-200 dark:border-green-800' :
+                                            log.action.includes('UPDATE') || log.action.includes('SUSPEND') ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800' :
+                                            log.action.includes('DELETE') ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 border-red-200 dark:border-red-800' :
+                                            log.action.includes('LOGIN') ? 'bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800' :
+                                            log.action.includes('RETURN') ? 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-300 border-yellow-200 dark:border-yellow-800' :
+                                            log.action.includes('RESET') ? 'bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-300 border-orange-200 dark:border-orange-800' :
+                                            'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700'
+                                        }`}>
+                                            {getActionLabel(log.action)}
+                                        </span>
+                                    </div>
+
+                                    {/* User Info */}
+                                    <div className="flex items-center gap-2">
+                                        <div className="w-8 h-8 rounded-full bg-gray-200 dark:bg-dark-bg-tertiary flex items-center justify-center text-xs font-bold text-gray-600 dark:text-dark-text">
+                                            {(log.user_name || 'S').charAt(0)}
+                                        </div>
+                                        <div className="flex-1 min-w-0">
+                                            <p className="text-sm font-semibold text-gray-900 dark:text-dark-text truncate">
+                                                {log.user_name || 'Sistema'}
+                                            </p>
+                                            {log.user_email && (
+                                                <p className="text-xs text-gray-500 dark:text-dark-text-muted truncate">
+                                                    {log.user_email}
+                                                </p>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    {/* Target Info */}
+                                    <div className="text-xs text-gray-600 dark:text-dark-text-secondary border-t border-gray-100 dark:border-dark-border pt-2 flex gap-4">
+                                        <div>
+                                            <span className="font-semibold text-gray-500 dark:text-dark-text-muted">Alvo: </span>
+                                            {getTargetTypeLabel(log.target_type)}
+                                        </div>
+                                        <div>
+                                            <span className="font-semibold text-gray-500 dark:text-dark-text-muted">ID: </span>
+                                            <span className="font-mono">{log.target_id ? `#${log.target_id}` : '-'}</span>
+                                        </div>
+                                    </div>
+
+                                    {/* Log Details */}
+                                    {(() => {
+                                        const formattedDetails = formatLogDetails(log);
+                                        if (formattedDetails && formattedDetails.length > 0) {
+                                            return (
+                                                <div className="bg-gray-50 dark:bg-dark-bg-tertiary/30 rounded p-2 text-xs space-y-1">
+                                                    {formattedDetails.map((detail, idx) => (
+                                                        <div key={idx} className="text-gray-700 dark:text-dark-text-secondary leading-relaxed">
+                                                            • {detail}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            );
+                                        }
+                                        return null;
+                                    })()}
+                                </div>
+                            ))
+                        )}
+                    </div>
+
+                    {/* VIEW 2: Desktop Table (Hidden on mobile, visible on desktop) */}
+                    <div className="hidden md:block bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border overflow-hidden">
                         <div className="px-6 py-4 border-b border-gray-200 dark:border-dark-border">
                             <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text">
                                 {t('adminPanel.auditLogs')}
@@ -2328,34 +2409,34 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                 </tbody>
                             </table>
                         </div>
+                    </div>
 
-                        {/* Pagination */}
-                        {totalPages > 1 && (
-                            <div className="px-6 py-4 border-t border-gray-200 dark:border-dark-border">
-                                <div className="flex items-center justify-between">
-                                    <div className="text-sm text-gray-500 dark:text-dark-text-muted">
-                                        {t('adminPanel.page')} {currentPage} {t('adminPanel.of')} {totalPages}
-                                    </div>
-                                    <div className="flex space-x-2">
-                                        <button
-                                            onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-                                            disabled={currentPage === 1}
-                                            className="px-3 py-1 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-200 dark:hover:bg-dark-bg transition-colors"
-                                        >
-                                            {t('adminPanel.previous')}
-                                        </button>
-                                        <button
-                                            onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-                                            disabled={currentPage === totalPages}
-                                            className="px-3 py-1 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-200 dark:hover:bg-dark-bg transition-colors"
-                                        >
-                                            {t('adminPanel.next')}
-                                        </button>
-                                    </div>
+                    {/* Pagination */}
+                    {totalPages > 1 && (
+                        <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-4 md:p-6">
+                            <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+                                <div className="text-sm text-gray-500 dark:text-dark-text-muted">
+                                    {t('adminPanel.page')} {currentPage} {t('adminPanel.of')} {totalPages}
+                                </div>
+                                <div className="flex space-x-2 w-full sm:w-auto justify-center">
+                                    <button
+                                        onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                                        disabled={currentPage === 1}
+                                        className="flex-1 sm:flex-none px-3 py-2 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-200 dark:hover:bg-dark-bg transition-colors"
+                                    >
+                                        {t('adminPanel.previous')}
+                                    </button>
+                                    <button
+                                        onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                                        disabled={currentPage === totalPages}
+                                        className="flex-1 sm:flex-none px-3 py-2 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-200 dark:hover:bg-dark-bg transition-colors"
+                                    >
+                                        {t('adminPanel.next')}
+                                    </button>
                                 </div>
                             </div>
-                        )}
-                    </div>
+                        </div>
+                    )}
                 </div>
             )}
 
