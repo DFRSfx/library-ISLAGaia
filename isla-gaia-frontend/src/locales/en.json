@@ -105,6 +105,7 @@
   "adminPanel.notesPlaceholder": "Observations about the loan...",
   "adminPanel.noAuthors": "No authors available",
   "adminPanel.noBooksFound": "No books found",
+  "adminPanel.noLoansFound": "No loans found",
   "adminPanel.noCategories": "No categories available",
   "adminPanel.of": "of",
   "adminPanel.overdueLoans": "Overdue Loans",

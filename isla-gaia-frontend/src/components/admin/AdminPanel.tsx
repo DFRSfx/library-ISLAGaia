@@ -217,6 +217,22 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
     const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
     /**
+     * Normalize profile image URL to use correct backend port
+     */
+    const getNormalizedImageUrl = (imageUrl: string | null): string | null => {
+        if (!imageUrl) return null;
+        // If it's a relative path starting with /uploads, prepend backend URL
+        if (imageUrl.startsWith('/uploads/')) {
+            return `http://localhost:3000${imageUrl}`;
+        }
+        // If it has wrong port (5173), replace with backend port (3000)
+        if (imageUrl.includes('localhost:5173')) {
+            return imageUrl.replace('localhost:5173', 'localhost:3000');
+        }
+        return imageUrl;
+    };
+
+    /**
      * Generates authentication headers for API requests.
      * NOTE: Authentication is now handled via HTTP-only cookies.
      * No need to manually add Authorization header - use credentials: 'include' instead.
@@ -1078,65 +1094,68 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
             {/* Dashboard Tab */}
             {activeTab === 'dashboard' && (
                 <div className="space-y-6">
-                    {/* Stats Cards */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                        <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
-                            <div className="flex items-center">
-                                <Users className="h-8 w-8 text-isla-primary" />
-                                <div className="ml-4">
-                                    <p className="text-sm font-medium text-gray-600 dark:text-dark-text-secondary">
+                   {/* Stats Cards */}
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-6">
+                        {/* Card 1: Total Users */}
+                        <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-4 md:p-6">
+                            <div className="flex flex-col sm:flex-row items-start sm:items-center">
+                                <Users className="h-6 w-6 md:h-8 md:w-8 text-isla-primary mb-2 sm:mb-0" />
+                                <div className="sm:ml-4">
+                                    <p className="text-xs md:text-sm font-medium text-gray-600 dark:text-dark-text-secondary">
                                         {t('adminPanel.totalUsers')}
                                     </p>
-                                    <p className="text-2xl font-bold text-gray-900 dark:text-dark-text">
+                                    <p className="text-xl md:text-2xl font-bold text-gray-900 dark:text-dark-text">
                                         {stats ? Object.values(stats.users).reduce((a, b) => a + b, 0) : 0}
                                     </p>
                                 </div>
                             </div>
                         </div>
 
-                        <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
-                            <div className="flex items-center">
-                                <BookOpen className="h-8 w-8 text-isla-primary" />
-                                <div className="ml-4">
-                                    <p className="text-sm font-medium text-gray-600 dark:text-dark-text-secondary">
+                        {/* Card 2: Total Resources */}
+                        <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-4 md:p-6">
+                            <div className="flex flex-col sm:flex-row items-start sm:items-center">
+                                <BookOpen className="h-6 w-6 md:h-8 md:w-8 text-isla-primary mb-2 sm:mb-0" />
+                                <div className="sm:ml-4">
+                                    <p className="text-xs md:text-sm font-medium text-gray-600 dark:text-dark-text-secondary">
                                         {t('adminPanel.totalResources')}
                                     </p>
-                                    <p className="text-2xl font-bold text-gray-900 dark:text-dark-text">
+                                    <p className="text-xl md:text-2xl font-bold text-gray-900 dark:text-dark-text">
                                         {stats ? Object.values(stats.resources).reduce((a, b) => a + b, 0) : 0}
                                     </p>
                                 </div>
                             </div>
                         </div>
 
-                        <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
-                            <div className="flex items-center">
-                                <Calendar className="h-8 w-8 text-green-600" />
-                                <div className="ml-4">
-                                    <p className="text-sm font-medium text-gray-600 dark:text-dark-text-secondary">
+                        {/* Card 3: Active Loans */}
+                        <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-4 md:p-6">
+                            <div className="flex flex-col sm:flex-row items-start sm:items-center">
+                                <Calendar className="h-6 w-6 md:h-8 md:w-8 text-green-600 mb-2 sm:mb-0" />
+                                <div className="sm:ml-4">
+                                    <p className="text-xs md:text-sm font-medium text-gray-600 dark:text-dark-text-secondary">
                                         {t('adminPanel.activeLoans')}
                                     </p>
-                                    <p className="text-2xl font-bold text-gray-900 dark:text-dark-text">
+                                    <p className="text-xl md:text-2xl font-bold text-gray-900 dark:text-dark-text">
                                         {stats?.activeLoans || 0}
                                     </p>
                                 </div>
                             </div>
                         </div>
 
-                        <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
-                            <div className="flex items-center">
-                                <AlertTriangle className="h-8 w-8 text-red-600" />
-                                <div className="ml-4">
-                                    <p className="text-sm font-medium text-gray-600 dark:text-dark-text-secondary">
+                        {/* Card 4: Overdue Loans */}
+                        <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-4 md:p-6">
+                            <div className="flex flex-col sm:flex-row items-start sm:items-center">
+                                <AlertTriangle className="h-6 w-6 md:h-8 md:w-8 text-red-600 mb-2 sm:mb-0" />
+                                <div className="sm:ml-4">
+                                    <p className="text-xs md:text-sm font-medium text-gray-600 dark:text-dark-text-secondary">
                                         {t('adminPanel.overdueLoans')}
                                     </p>
-                                    <p className="text-2xl font-bold text-gray-900 dark:text-dark-text">
+                                    <p className="text-xl md:text-2xl font-bold text-gray-900 dark:text-dark-text">
                                         {stats?.overdueLoans || 0}
                                     </p>
                                 </div>
                             </div>
                         </div>
                     </div>
-
                     {/* User Type Breakdown */}
                     {stats && (
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -1331,87 +1350,88 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                 </div>
             )}
 
-            {/* Users Tab */}
-            {activeTab === 'users' && (
-                <div className="space-y-6">
-                    {/* Search and Filters */}
-                    <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
-                        <div className="flex flex-col space-y-4">
-                            <div className="flex flex-col md:flex-row md:items-center md:justify-between space-y-4 md:space-y-0">
-                                <div className="flex-1 max-w-md">
-                                    <div className="relative">
-                                        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
-                                        <input
-                                            type="search"
-                                            placeholder={t('adminPanel.searchUsers') || 'Pesquisar por ID, nome ou email...'}
-                                            value={searchTerm}
-                                            onChange={(e) => {
-                                                setSearchTerm(e.target.value);
-                                                setCurrentPage(1);
-                                            }}
-                                            className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
-                                        />
-                                    </div>
-                                </div>
+        {/* Users Tab */}
+        {activeTab === 'users' && (
+        <div className="space-y-6">
+            {/* Search and Filters */}
+            <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-4 md:p-6">
+                <div className="flex flex-col space-y-4">
+                    {/* Changed to a grid layout for better stacking on mobile */}
+                    <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+                        {/* Search Bar - Takes full width on mobile, 4 columns on desktop */}
+                        <div className="md:col-span-4 lg:col-span-5 relative">
+                            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
+                            <input
+                                type="search"
+                                placeholder={t('adminPanel.searchUsers') || 'Pesquisar...'}
+                                value={searchTerm}
+                                onChange={(e) => {
+                                    setSearchTerm(e.target.value);
+                                    setCurrentPage(1);
+                                }}
+                                className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
+                            />
+                        </div>
 
-                                <div className="flex flex-wrap items-center gap-3">
-                                    <select
-                                        value={filterType}
-                                        onChange={(e) => {
-                                            setFilterType(e.target.value);
-                                            setCurrentPage(1);
-                                        }}
-                                        className="px-3 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary text-sm"
-                                    >
-                                        <option value="">{t('adminPanel.allTypes') || 'Todos os Tipos'}</option>
-                                        <option value="STUDENT">{t('adminPanel.students') || 'Estudantes'}</option>
-                                        <option value="LIBRARIAN">{t('userType.librarian') || 'Bibliotecários'}</option>
-                                        <option value="ADMIN">{t('adminPanel.administrators') || 'Administradores'}</option>
-                                    </select>
+                        {/* Filters & Actions - Wraps naturally on mobile, aligns right on desktop */}
+                        <div className="md:col-span-8 lg:col-span-7 flex flex-col sm:flex-row flex-wrap items-center gap-2 md:justify-end">
+                            <select
+                                value={filterType}
+                                onChange={(e) => {
+                                    setFilterType(e.target.value);
+                                    setCurrentPage(1);
+                                }}
+                                className="w-full sm:w-auto flex-1 md:flex-none px-3 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary text-sm"
+                            >
+                                <option value="">{t('adminPanel.allTypes') || 'Todos os Tipos'}</option>
+                                <option value="STUDENT">{t('adminPanel.students') || 'Estudantes'}</option>
+                                <option value="LIBRARIAN">{t('userType.librarian') || 'Bibliotecários'}</option>
+                                <option value="ADMIN">{t('adminPanel.administrators') || 'Admins'}</option>
+                            </select>
 
-                                    <select
-                                        value={filterStatus}
-                                        onChange={(e) => {
-                                            setFilterStatus(e.target.value);
-                                            setCurrentPage(1);
-                                        }}
-                                        className="px-3 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary text-sm"
-                                    >
-                                        <option value="">{t('adminPanel.allStatuses') || 'Todos os Estados'}</option>
-                                        <option value="activo">{t('adminPanel.active') || 'Ativo'}</option>
-                                        <option value="suspenso">{t('adminPanel.suspended') || 'Suspenso'}</option>
-                                    </select>
+                            <select
+                                value={filterStatus}
+                                onChange={(e) => {
+                                    setFilterStatus(e.target.value);
+                                    setCurrentPage(1);
+                                }}
+                                className="w-full sm:w-auto flex-1 md:flex-none px-3 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary text-sm"
+                            >
+                                <option value="">{t('adminPanel.allStatuses') || 'Todos os Estados'}</option>
+                                <option value="activo">{t('adminPanel.active') || 'Ativo'}</option>
+                                <option value="suspenso">{t('adminPanel.suspended') || 'Suspenso'}</option>
+                            </select>
 
-                                    <button
-                                        onClick={() => fetchUsers(currentPage, debouncedSearchTerm, filterType, filterStatus)}
-                                        disabled={isLoading}
-                                        className="p-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark disabled:opacity-50 transition-colors flex-shrink-0 flex items-center justify-center"
-                                        aria-label="Refresh"
-                                    >
-                                        <RefreshCw size={16} className={isLoading ? 'animate-spin' : ''} />
-                                    </button>
+                            <div className="flex w-full sm:w-auto gap-2">
+                                <button
+                                    onClick={() => fetchUsers(currentPage, debouncedSearchTerm, filterType, filterStatus)}
+                                    disabled={isLoading}
+                                    className="flex-1 sm:flex-none p-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark disabled:opacity-50 transition-colors flex items-center justify-center"
+                                    aria-label="Refresh"
+                                >
+                                    <RefreshCw size={16} className={isLoading ? 'animate-spin' : ''} />
+                                </button>
 
-                                    <button
-                                        onClick={() => setShowAddUserModal(true)}
-                                        className="flex items-center space-x-2 px-4 py-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark transition-colors text-sm whitespace-nowrap"
-                                    >
-                                        <Plus size={20} />
-                                        <span className="hidden sm:inline">{t('adminPanel.createUser') || 'Criar Utilizador'}</span>
-                                        <span className="sm:hidden">{t('adminPanel.createUser') || 'Criar'}</span>
-                                    </button>
-                                </div>
+                                <button
+                                    onClick={() => setShowAddUserModal(true)}
+                                    className="flex-1 sm:flex-none flex items-center justify-center space-x-2 px-4 py-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark transition-colors text-sm whitespace-nowrap"
+                                >
+                                    <Plus size={20} />
+                                    <span className="inline">{t('adminPanel.createUser') || 'Criar'}</span>
+                                </button>
                             </div>
                         </div>
                     </div>
+                </div>
+            </div>
 
-                    {/* Users Grid View */}
+                    {/* Users Grid View - Optimized for List View on Mobile */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 items-start">
                         {users.map((user) => {
                             const isDropdownOpen = expandedUserIds.has(user.id);
                             const studentType = getUserTypeFromNumero(user.numero_estudante);
                             const roleType = getAccountTypeLabel(user.role);
 
-                            // Build display type: show both role and student type if both exist and are different
                             let displayType = '';
                             if (roleType && studentType && roleType !== studentType) {
                                 displayType = `${roleType} / ${studentType}`;
@@ -1419,40 +1439,19 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                 displayType = studentType || roleType;
                             }
                             
-                            // Generate avatar initials
                             const getInitials = (name: string) => {
-                                return name
-                                    .split(' ')
-                                    .map(n => n[0])
-                                    .join('')
-                                    .toUpperCase()
-                                    .slice(0, 2);
+                                return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
                             };
 
-                            // Generate color based on user ID
-                            const avatarColors = [
-                                'bg-blue-500',
-                                'bg-purple-500',
-                                'bg-pink-500',
-                                'bg-green-500',
-                                'bg-yellow-500',
-                                'bg-red-500',
-                                'bg-indigo-500',
-                                'bg-teal-500'
-                            ];
+                            const avatarColors = ['bg-blue-500', 'bg-purple-500', 'bg-pink-500', 'bg-green-500', 'bg-yellow-500', 'bg-red-500', 'bg-indigo-500', 'bg-teal-500'];
                             const avatarColor = avatarColors[user.id % avatarColors.length];
-
-                            // Get user profile image from backend
-                            const userImageUrl = user.profile_img;
+                            const userImageUrl = getNormalizedImageUrl(user.profile_img);
 
                             const toggleDropdown = () => {
                                 setExpandedUserIds(prev => {
                                     const newSet = new Set(prev);
-                                    if (newSet.has(user.id)) {
-                                        newSet.delete(user.id);
-                                    } else {
-                                        newSet.add(user.id);
-                                    }
+                                    if (newSet.has(user.id)) newSet.delete(user.id);
+                                    else newSet.add(user.id);
                                     return newSet;
                                 });
                             };
@@ -1462,15 +1461,23 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                     key={user.id}
                                     className="bg-white dark:bg-dark-bg-secondary rounded-xl shadow-sm border border-gray-200 dark:border-dark-border hover:shadow-lg transition-all duration-200 overflow-hidden"
                                 >
-                                    {/* Card Content */}
-                                    <div className="p-4 flex flex-col items-center text-center">
+                                    {/* Card Content - Horizontal on Mobile, Vertical on Desktop */}
+                                    <div className="p-4 flex flex-row md:flex-col items-center md:text-center gap-4 md:gap-0">
+                                        
                                         {/* Avatar */}
-                                        <div className={`w-16 h-16 ${avatarColor} rounded-full flex items-center justify-center shadow-lg mb-3 overflow-hidden relative`}>
+                                        <div className={`flex-shrink-0 w-12 h-12 md:w-16 md:h-16 ${avatarColor} rounded-full flex items-center justify-center shadow-lg md:mb-3 overflow-hidden relative`}>
                                             {userImageUrl ? (
-                                                <img 
-                                                    src={userImageUrl} 
+                                                <img
+                                                    src={userImageUrl}
                                                     alt={user.nome}
-                                                    className="w-full h-full object-cover"
+                                                    className="w-full h-full object-cover relative z-10"
+                                                    onLoad={(e) => {
+                                                        const parent = e.currentTarget.parentElement;
+                                                        if (parent) {
+                                                            const span = parent.querySelector('span');
+                                                            if (span) span.classList.add('hidden');
+                                                        }
+                                                    }}
                                                     onError={(e) => {
                                                         e.currentTarget.style.display = 'none';
                                                         const parent = e.currentTarget.parentElement;
@@ -1481,28 +1488,41 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                                     }}
                                                 />
                                             ) : null}
-                                            <span className={`text-white font-bold text-lg absolute inset-0 flex items-center justify-center ${userImageUrl ? 'hidden' : ''}`}>
+                                            <span className={`text-white font-bold text-sm md:text-lg absolute inset-0 flex items-center justify-center ${userImageUrl ? 'hidden' : ''}`}>
                                                 {getInitials(user.nome)}
                                             </span>
                                         </div>
 
-                                        {/* User Info */}
-                                        <h3 className="text-sm font-semibold text-gray-900 dark:text-dark-text mb-1 line-clamp-2 leading-tight">
-                                            {user.nome}
-                                        </h3>
-                                        <p className="text-xs text-gray-600 dark:text-dark-text-secondary mb-2 line-clamp-1">
-                                            {user.numero_estudante || `#${user.id}`}
-                                        </p>
+                                        {/* User Info - Flex grow on mobile to push content */}
+                                        <div className="flex-1 md:w-full min-w-0">
+                                            <h3 className="text-sm font-semibold text-gray-900 dark:text-dark-text mb-1 truncate leading-tight text-left md:text-center">
+                                                {user.nome}
+                                            </h3>
+                                            <p className="text-xs text-gray-600 dark:text-dark-text-secondary mb-1 md:mb-2 truncate text-left md:text-center">
+                                                {user.numero_estudante || `#${user.id}`}
+                                            </p>
 
-                                        {/* Status Badge */}
-                                        <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium mb-3 ${user.estado === 'activo'
-                                            ? 'bg-green-100 dark:bg-green-900/20 text-green-800 dark:text-green-400'
-                                            : 'bg-red-100 dark:bg-red-900/20 text-red-800 dark:text-red-400'
-                                        }`}>
-                                            {user.estado === 'activo' ? 'Ativo ✓' : 'Suspenso ✗'}
-                                        </span>
+                                            <div className="flex justify-start md:justify-center">
+                                                <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] md:text-xs font-medium md:mb-3 ${user.estado === 'activo'
+                                                    ? 'bg-green-100 dark:bg-green-900/20 text-green-800 dark:text-green-400'
+                                                    : 'bg-red-100 dark:bg-red-900/20 text-red-800 dark:text-red-400'
+                                                }`}>
+                                                    {user.estado === 'activo' ? 'Ativo ✓' : 'Suspenso ✗'}
+                                                </span>
+                                            </div>
+                                        </div>
 
-                                        {/* Expand Button */}
+                                        {/* Mobile Toggle Arrow (Optional visual cue) */}
+                                        <button 
+                                            onClick={toggleDropdown}
+                                            className="md:hidden p-2 text-gray-400 hover:text-gray-600"
+                                        >
+                                            <ChevronDown size={20} className={`transition-transform duration-200 ${isDropdownOpen ? 'rotate-180' : ''}`} />
+                                        </button>
+                                    </div>
+
+                                    {/* Desktop Toggle Button (Hidden on Mobile, replaced by the arrow or whole card click) */}
+                                    <div className="px-4 pb-4 hidden md:block">
                                         <button
                                             onClick={toggleDropdown}
                                             className="w-full flex items-center justify-center space-x-1 px-3 py-2 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text hover:bg-gray-200 dark:hover:bg-dark-bg rounded-lg transition-all text-xs font-medium"
@@ -1594,23 +1614,23 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
 
                     {/* Pagination */}
                     {totalPages > 1 && (
-                        <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6 mt-6">
-                            <div className="flex items-center justify-between">
+                        <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-4 md:p-6 mt-6">
+                            <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
                                 <div className="text-sm text-gray-500 dark:text-dark-text-muted">
                                     {t('adminPanel.page')} {currentPage} {t('adminPanel.of')} {totalPages}
                                 </div>
-                                <div className="flex space-x-2">
+                                <div className="flex space-x-2 w-full sm:w-auto justify-center">
                                     <button
                                         onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
                                         disabled={currentPage === 1}
-                                        className="px-3 py-1 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-200 dark:hover:bg-dark-bg transition-colors"
+                                        className="flex-1 sm:flex-none px-3 py-2 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-200 dark:hover:bg-dark-bg transition-colors"
                                     >
                                         {t('adminPanel.previous')}
                                     </button>
                                     <button
                                         onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
                                         disabled={currentPage === totalPages}
-                                        className="px-3 py-1 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-200 dark:hover:bg-dark-bg transition-colors"
+                                        className="flex-1 sm:flex-none px-3 py-2 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-200 dark:hover:bg-dark-bg transition-colors"
                                     >
                                         {t('adminPanel.next')}
                                     </button>
@@ -1888,17 +1908,19 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
             {/* Loans Tab */}
             {activeTab === 'loans' && (
                 <div className="space-y-6">
-                    {/* Filters */}
-                    <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
-                        <div className="flex flex-wrap items-center justify-between gap-4">
-                            <div className="flex flex-wrap items-center gap-3">
+                    {/* Filters and Actions */}
+                    <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-4 md:p-6">
+                        <div className="flex flex-col md:flex-row justify-between gap-4">
+                            
+                            {/* Left Side: Status Filter & Refresh */}
+                            <div className="flex gap-2 w-full md:w-auto">
                                 <select
                                     value={filterType}
                                     onChange={(e) => {
                                         setFilterType(e.target.value);
                                         setCurrentPage(1);
                                     }}
-                                    className="px-3 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary text-sm"
+                                    className="flex-1 md:flex-none px-3 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary text-sm"
                                 >
                                     <option value="">{t('adminPanel.allStatuses')}</option>
                                     <option value="active">{t('adminPanel.activeStatus')}</option>
@@ -1916,10 +1938,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                 </button>
                             </div>
 
-                            <div className="flex gap-2 flex-wrap sm:flex-nowrap">
+                            {/* Right Side: Action Buttons */}
+                            <div className="flex flex-col sm:flex-row gap-2 w-full md:w-auto">
                                 <button
                                     onClick={() => setShowRenewalRequestModal(true)}
-                                    className={`flex items-center space-x-2 px-4 py-2 text-white rounded-lg transition-all text-sm whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-offset-2 ${
+                                    className={`flex-1 sm:flex-none flex items-center justify-center space-x-2 px-4 py-2 text-white rounded-lg transition-all text-sm whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-offset-2 ${
                                         renewalRequestCount > 0
                                             ? 'bg-red-600 hover:bg-red-700 dark:bg-red-600 dark:hover:bg-red-700 shadow-lg shadow-red-500/50 dark:shadow-red-600/30 animate-pulse focus:ring-red-500 dark:focus:ring-red-400'
                                             : 'bg-isla-primary hover:bg-isla-primary-dark dark:bg-isla-accent dark:hover:bg-isla-accent-dark focus:ring-isla-primary dark:focus:ring-isla-accent'
@@ -1931,136 +1954,218 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, announce }) => {
                                             {renewalRequestCount}
                                         </span>
                                     )}
-                                    <span className="hidden sm:inline">{t('adminPanel.renewalRequests') || 'Pedidos de Renovação'}</span>
-                                    <span className="sm:hidden">{t('adminPanel.renewalRequests') || 'Renovações'}</span>
+                                    <span>{t('adminPanel.renewalRequests') || 'Renovações'}</span>
                                 </button>
 
                                 <button
                                     onClick={() => setShowAddLoanModal(true)}
-                                    className="flex items-center space-x-2 px-4 py-2 bg-isla-primary hover:bg-isla-primary-dark dark:bg-isla-primary/90 dark:hover:bg-isla-primary text-white rounded-lg transition-all text-sm whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-isla-primary"
+                                    className="flex-1 sm:flex-none flex items-center justify-center space-x-2 px-4 py-2 bg-isla-primary hover:bg-isla-primary-dark dark:bg-isla-primary/90 dark:hover:bg-isla-primary text-white rounded-lg transition-all text-sm whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-isla-primary"
                                 >
                                     <Plus size={20} />
-                                    <span className="hidden sm:inline">{t('adminPanel.createLoan') || 'Criar Empréstimo'}</span>
-                                    <span className="sm:hidden">{t('adminPanel.createLoan') || 'Criar'}</span>
+                                    <span>{t('adminPanel.createLoan') || 'Criar'}</span>
                                 </button>
                             </div>
                         </div>
                     </div>
 
-                    {/* Loans Table */}
-                    <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border overflow-hidden">
-                        <div className="px-6 py-4 border-b border-gray-200 dark:border-dark-border">
-                            <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text">
-                                {t('adminPanel.loans')}
+                    {/* CONDITIONAL RENDERING: Check if there are loans */}
+                    {loans.length === 0 ? (
+                        // EMPTY STATE (Visible on both Mobile and Desktop)
+                        <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-12 text-center">
+                            <BookOpen size={48} className="mx-auto text-gray-400 mb-4" />
+                            <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-2">
+                                {t('adminPanel.noLoansFound') || 'Nenhum empréstimo encontrado'}
                             </h3>
                         </div>
-
-                        <div className="overflow-x-auto">
-                            <table className="w-full">
-                                <thead>
-                                    <tr className="border-y border-gray-200 dark:border-dark-border bg-gray-50/50 dark:bg-dark-bg-tertiary/50">
-                                        <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 dark:text-dark-text-muted uppercase tracking-wider">
-                                            {t('adminPanel.user')}
-                                        </th>
-                                        <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 dark:text-dark-text-muted uppercase tracking-wider">
-                                            {t('adminPanel.resource')}
-                                        </th>
-                                        <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 dark:text-dark-text-muted uppercase tracking-wider">
-                                            {t('adminPanel.dates')}
-                                        </th>
-                                        <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 dark:text-dark-text-muted uppercase tracking-wider">
-                                            {t('common.status')}
-                                        </th>
-                                        <th className="px-6 py-4 text-right text-xs font-semibold text-gray-700 dark:text-dark-text-muted uppercase tracking-wider">
-                                            {t('adminPanel.actions')}
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody className="bg-white dark:bg-dark-bg-secondary divide-y divide-gray-100 dark:divide-dark-border/50">
-                                    {loans.map((loan) => (
-                                        <tr key={loan.id} className="hover:bg-gray-50/80 dark:hover:bg-dark-bg-tertiary/30 transition-colors duration-150">
-                                            <td className="px-6 py-4">
-                                                <div className="text-sm font-semibold text-gray-900 dark:text-dark-text">
+                    ) : (
+                        // DATA STATE (Mobile Grid + Desktop Table + Pagination)
+                        <>
+                            {/* VIEW 1: Mobile Cards (Visible on mobile, hidden on desktop) */}
+                            <div className="grid grid-cols-1 gap-4 md:hidden">
+                                {loans.map((loan) => (
+                                    <div key={loan.id} className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-4">
+                                        {/* Header: User & Status */}
+                                        <div className="flex justify-between items-start mb-3">
+                                            <div>
+                                                <div className="text-sm font-bold text-gray-900 dark:text-dark-text">
                                                     {loan.first_name} {loan.last_name}
                                                 </div>
-                                                <div className="text-xs text-gray-600 dark:text-dark-text-muted mt-0.5">
+                                                <div className="text-xs text-gray-500 dark:text-dark-text-muted">
                                                     {loan.email}
                                                 </div>
-                                            </td>
-                                            <td className="px-6 py-4">
-                                                <div className="text-sm font-semibold text-gray-900 dark:text-dark-text line-clamp-2 leading-tight">
-                                                    {loan.title}
-                                                </div>
-                                                <div className="text-xs text-gray-600 dark:text-dark-text-muted mt-1 line-clamp-1">
-                                                    {Array.isArray(loan.authors) ? loan.authors.join(', ') : loan.authors}
-                                                </div>
-                                            </td>
-                                            <td className="px-6 py-4 text-sm">
-                                                <div className="space-y-1">
-                                                    <div className="text-gray-700 dark:text-dark-text-secondary">
-                                                        <span className="font-medium">{t('adminPanel.loanDate')}</span> {formatDate(loan.loan_date)}
-                                                    </div>
-                                                    <div className="text-gray-700 dark:text-dark-text-secondary">
-                                                        <span className="font-medium">{t('adminPanel.dueDate')}</span> {formatDate(loan.due_date)}
-                                                    </div>
-                                                    {loan.return_date && (
-                                                        <div className="text-gray-700 dark:text-dark-text-secondary">
-                                                            <span className="font-medium">{t('adminPanel.returnDate')}</span> {formatDate(loan.return_date)}
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            </td>
-                                            <td className="px-6 py-4">
-                                                <span className={`inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-semibold border ${getStatusColor(loan.status)}`}>
-                                                    {loan.status === 'active' ? t('adminPanel.active') :
-                                                        loan.status === 'overdue' ? t('adminPanel.overdueStatus') :
-                                                            loan.status === 'returned' ? t('adminPanel.returned') : loan.status}
-                                                </span>
-                                            </td>
-                                            <td className="px-6 py-4 text-right">
-                                                {loan.status === 'active' && (
-                                                    <button
-                                                        onClick={() => handleReturnLoan(loan.id)}
-                                                        className="inline-flex items-center gap-1.5 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-xs font-semibold transition-colors duration-150 shadow-sm hover:shadow"
-                                                    >
-                                                        <CheckCircle size={14} />
-                                                        {t('adminPanel.return')}
-                                                    </button>
-                                                )}
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
+                                            </div>
+                                            <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-semibold border ${getStatusColor(loan.status)}`}>
+                                                {loan.status === 'active' ? t('adminPanel.active') :
+                                                    loan.status === 'overdue' ? t('adminPanel.overdueStatus') :
+                                                        loan.status === 'returned' ? t('adminPanel.returned') : loan.status}
+                                            </span>
+                                        </div>
 
-                        {/* Pagination */}
-                        {totalPages > 1 && (
-                            <div className="px-6 py-4 border-t border-gray-200 dark:border-dark-border">
-                                <div className="flex items-center justify-between">
-                                    <div className="text-sm text-gray-500 dark:text-dark-text-muted">
-                                        {t('adminPanel.page')} {currentPage} {t('adminPanel.of')} {totalPages}
+                                        {/* Book Info */}
+                                        <div className="bg-gray-50 dark:bg-dark-bg-tertiary/50 p-3 rounded-md mb-3">
+                                            <div className="flex items-start gap-3">
+                                                <BookOpen size={16} className="text-gray-400 mt-0.5 flex-shrink-0" />
+                                                <div>
+                                                    <div className="text-sm font-medium text-gray-900 dark:text-dark-text leading-snug">
+                                                        {loan.title}
+                                                    </div>
+                                                    <div className="text-xs text-gray-500 dark:text-dark-text-muted mt-0.5 line-clamp-1">
+                                                        {Array.isArray(loan.authors) ? loan.authors.join(', ') : loan.authors}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {/* Dates Grid */}
+                                        <div className="grid grid-cols-2 gap-y-2 gap-x-4 text-xs mb-4">
+                                            <div>
+                                                <span className="text-gray-500 dark:text-dark-text-muted block">{t('adminPanel.loanDate')}</span>
+                                                <span className="font-medium text-gray-900 dark:text-dark-text">{formatDate(loan.loan_date)}</span>
+                                            </div>
+                                            <div>
+                                                <span className="text-gray-500 dark:text-dark-text-muted block">{t('adminPanel.dueDate')}</span>
+                                                <span className={`font-medium ${new Date(loan.due_date) < new Date() && loan.status === 'active' ? 'text-red-600' : 'text-gray-900 dark:text-dark-text'}`}>
+                                                    {formatDate(loan.due_date)}
+                                                </span>
+                                            </div>
+                                            {loan.return_date && (
+                                                <div className="col-span-2">
+                                                    <span className="text-gray-500 dark:text-dark-text-muted block">{t('adminPanel.returnDate')}</span>
+                                                    <span className="font-medium text-gray-900 dark:text-dark-text">{formatDate(loan.return_date)}</span>
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        {/* Action Button */}
+                                        {loan.status === 'active' && (
+                                            <button
+                                                onClick={() => handleReturnLoan(loan.id)}
+                                                className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm font-semibold transition-colors duration-150 shadow-sm"
+                                            >
+                                                <CheckCircle size={16} />
+                                                {t('adminPanel.return')}
+                                            </button>
+                                        )}
                                     </div>
-                                    <div className="flex space-x-2">
-                                        <button
-                                            onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-                                            disabled={currentPage === 1}
-                                            className="px-3 py-1 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-200 dark:hover:bg-dark-bg transition-colors"
-                                        >
-                                            {t('adminPanel.previous')}
-                                        </button>
-                                        <button
-                                            onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-                                            disabled={currentPage === totalPages}
-                                            className="px-3 py-1 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-200 dark:hover:bg-dark-bg transition-colors"
-                                        >
-                                            {t('adminPanel.next')}
-                                        </button>
-                                    </div>
+                                ))}
+                            </div>
+
+                            {/* VIEW 2: Desktop Table (Hidden on mobile, visible on desktop) */}
+                            <div className="hidden md:block bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border overflow-hidden">
+                                <div className="px-6 py-4 border-b border-gray-200 dark:border-dark-border">
+                                    <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text">
+                                        {t('adminPanel.loans')}
+                                    </h3>
+                                </div>
+
+                                <div className="overflow-x-auto">
+                                    <table className="w-full">
+                                        <thead>
+                                            <tr className="border-y border-gray-200 dark:border-dark-border bg-gray-50/50 dark:bg-dark-bg-tertiary/50">
+                                                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 dark:text-dark-text-muted uppercase tracking-wider">
+                                                    {t('adminPanel.user')}
+                                                </th>
+                                                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 dark:text-dark-text-muted uppercase tracking-wider">
+                                                    {t('adminPanel.resource')}
+                                                </th>
+                                                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 dark:text-dark-text-muted uppercase tracking-wider">
+                                                    {t('adminPanel.dates')}
+                                                </th>
+                                                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 dark:text-dark-text-muted uppercase tracking-wider">
+                                                    {t('common.status')}
+                                                </th>
+                                                <th className="px-6 py-4 text-right text-xs font-semibold text-gray-700 dark:text-dark-text-muted uppercase tracking-wider">
+                                                    {t('adminPanel.actions')}
+                                                </th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="bg-white dark:bg-dark-bg-secondary divide-y divide-gray-100 dark:divide-dark-border/50">
+                                            {loans.map((loan) => (
+                                                <tr key={loan.id} className="hover:bg-gray-50/80 dark:hover:bg-dark-bg-tertiary/30 transition-colors duration-150">
+                                                    <td className="px-6 py-4">
+                                                        <div className="text-sm font-semibold text-gray-900 dark:text-dark-text">
+                                                            {loan.first_name} {loan.last_name}
+                                                        </div>
+                                                        <div className="text-xs text-gray-600 dark:text-dark-text-muted mt-0.5">
+                                                            {loan.email}
+                                                        </div>
+                                                    </td>
+                                                    <td className="px-6 py-4">
+                                                        <div className="text-sm font-semibold text-gray-900 dark:text-dark-text line-clamp-2 leading-tight">
+                                                            {loan.title}
+                                                        </div>
+                                                        <div className="text-xs text-gray-600 dark:text-dark-text-muted mt-1 line-clamp-1">
+                                                            {Array.isArray(loan.authors) ? loan.authors.join(', ') : loan.authors}
+                                                        </div>
+                                                    </td>
+                                                    <td className="px-6 py-4 text-sm">
+                                                        <div className="space-y-1">
+                                                            <div className="text-gray-700 dark:text-dark-text-secondary">
+                                                                <span className="font-medium">{t('adminPanel.loanDate')}</span> {formatDate(loan.loan_date)}
+                                                            </div>
+                                                            <div className="text-gray-700 dark:text-dark-text-secondary">
+                                                                <span className="font-medium">{t('adminPanel.dueDate')}</span> {formatDate(loan.due_date)}
+                                                            </div>
+                                                            {loan.return_date && (
+                                                                <div className="text-gray-700 dark:text-dark-text-secondary">
+                                                                    <span className="font-medium">{t('adminPanel.returnDate')}</span> {formatDate(loan.return_date)}
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    </td>
+                                                    <td className="px-6 py-4">
+                                                        <span className={`inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-semibold border ${getStatusColor(loan.status)}`}>
+                                                            {loan.status === 'active' ? t('adminPanel.active') :
+                                                                loan.status === 'overdue' ? t('adminPanel.overdueStatus') :
+                                                                    loan.status === 'returned' ? t('adminPanel.returned') : loan.status}
+                                                        </span>
+                                                    </td>
+                                                    <td className="px-6 py-4 text-right">
+                                                        {loan.status === 'active' && (
+                                                            <button
+                                                                onClick={() => handleReturnLoan(loan.id)}
+                                                                className="inline-flex items-center gap-1.5 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-xs font-semibold transition-colors duration-150 shadow-sm hover:shadow"
+                                                            >
+                                                                <CheckCircle size={14} />
+                                                                {t('adminPanel.return')}
+                                                            </button>
+                                                        )}
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
                                 </div>
                             </div>
-                        )}
-                    </div>
+
+                            {/* Pagination */}
+                            {totalPages > 1 && (
+                                <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-4 md:p-6">
+                                    <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+                                        <div className="text-sm text-gray-500 dark:text-dark-text-muted">
+                                            {t('adminPanel.page')} {currentPage} {t('adminPanel.of')} {totalPages}
+                                        </div>
+                                        <div className="flex space-x-2 w-full sm:w-auto justify-center">
+                                            <button
+                                                onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                                                disabled={currentPage === 1}
+                                                className="flex-1 sm:flex-none px-3 py-2 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-200 dark:hover:bg-dark-bg transition-colors"
+                                            >
+                                                {t('adminPanel.previous')}
+                                            </button>
+                                            <button
+                                                onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                                                disabled={currentPage === totalPages}
+                                                className="flex-1 sm:flex-none px-3 py-2 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-200 dark:hover:bg-dark-bg transition-colors"
+                                            >
+                                                {t('adminPanel.next')}
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+                        </>
+                    )}
                 </div>
             )}
 

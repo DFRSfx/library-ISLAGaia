@@ -105,6 +105,7 @@
   "adminPanel.notesPlaceholder": "Observations sur le prêt...",
   "adminPanel.noAuthors": "Aucun auteur disponible",
   "adminPanel.noBooksFound": "Aucun livre trouvé",
+  "adminPanel.noLoansFound": "Aucun prêt trouvé",
   "adminPanel.noCategories": "Aucune catégorie disponible",
   "adminPanel.of": "de",
   "adminPanel.overdueLoans": "Prêts en Retard",

@@ -105,6 +105,7 @@
   "adminPanel.notesPlaceholder": "Observações sobre o empréstimo...",
   "adminPanel.noAuthors": "Nenhum autor disponível",
   "adminPanel.noBooksFound": "Nenhum livro encontrado",
+  "adminPanel.noLoansFound": "Nenhum empréstimo encontrado",
   "adminPanel.noCategories": "Nenhuma categoria disponível",
   "adminPanel.of": "de",
   "adminPanel.overdueLoans": "Empréstimos em Atraso",
