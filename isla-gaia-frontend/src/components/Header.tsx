@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Search, User, LogIn, LogOut, Shield, Moon, Sun, Menu, X, ChevronDown } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -58,7 +58,26 @@ export const Header: React.FC<HeaderProps> = ({
 }) => {
   const [isLanguageMenuOpen, setIsLanguageMenuOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const languageDropdownRef = useRef<HTMLDivElement>(null);
   const { language, setLanguage, t } = useLanguage();
+
+  /**
+   * Handles click outside the language dropdown to close it
+   */
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (languageDropdownRef.current && !languageDropdownRef.current.contains(event.target as Node)) {
+        setIsLanguageMenuOpen(false);
+      }
+    };
+
+    if (isLanguageMenuOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+      return () => {
+        document.removeEventListener('mousedown', handleClickOutside);
+      };
+    }
+  }, [isLanguageMenuOpen]);
 
   /**
    * Toggles between light and dark display modes
@@ -228,7 +247,7 @@ export const Header: React.FC<HeaderProps> = ({
             {user ? (
               <div className="flex items-center space-x-2">
                 {/* Language Selector */}
-                <div className="relative">
+                <div className="relative" ref={languageDropdownRef}>
                   <button
                     onClick={() => setIsLanguageMenuOpen(!isLanguageMenuOpen)}
                     className="flex items-center space-x-2 px-4 py-2 text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary transition-colors border-2 border-gray-200 dark:border-dark-border hover:border-isla-primary dark:hover:border-isla-accent shadow-sm"
@@ -361,7 +380,7 @@ export const Header: React.FC<HeaderProps> = ({
             ) : (
               <div className="flex items-center space-x-2">
                 {/* Language Selector (for non-logged users) */}
-                <div className="relative">
+                <div className="relative" ref={languageDropdownRef}>
                   <button
                     onClick={() => setIsLanguageMenuOpen(!isLanguageMenuOpen)}
                     className="flex items-center space-x-2 px-4 py-2 text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary transition-colors border-2 border-gray-200 dark:border-dark-border hover:border-isla-primary dark:hover:border-isla-accent shadow-sm"
