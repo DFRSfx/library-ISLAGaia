@@ -227,35 +227,46 @@ export const AreaPageWrapper: React.FC = () => {
 
   return (
     <div className="area-page">
-      {/* Header */}
-      <div className="bg-gradient-to-br from-isla-primary to-isla-secondary dark:from-isla-secondary dark:via-[#3d1520] dark:to-isla-secondary text-white py-12">
+      {/* Header - Optimized for Mobile */}
+      <div className={`${areaInfo.gradient} text-white py-4 md:py-12`}>
         <div className="container mx-auto px-4">
           <AppBreadcrumb currentView="area" area={translatedCategoryName} />
 
-          <div className="flex items-center space-x-4 mb-6">
-            <div className="w-16 h-16 bg-white/20 rounded-lg flex items-center justify-center">
-              <BookOpen size={32} className="text-white" aria-hidden="true" />
+          {/* Compact Mobile Header: Icon + Title side-by-side */}
+          <div className="flex flex-row items-center gap-3 md:gap-4 mb-4 md:mb-6 mt-2">
+            <div className="w-10 h-10 md:w-16 md:h-16 bg-white/20 rounded-lg flex items-center justify-center backdrop-blur-sm flex-shrink-0">
+              <BookOpen size={20} className="text-white md:w-8 md:h-8" aria-hidden="true" />
             </div>
-            <div>
-              <h1 className="text-3xl font-bold mb-2">{translatedCategoryName}</h1>
-              <p className="text-lg text-white/90 max-w-3xl">
+            
+            <div className="flex-1 min-w-0">
+              <h1 className="text-xl md:text-3xl font-bold mb-0.5 md:mb-2 truncate">{translatedCategoryName}</h1>
+              <p className="text-xs md:text-lg text-white/90 max-w-3xl line-clamp-1 md:line-clamp-none">
                 {areaInfo.description}
               </p>
             </div>
           </div>
 
-          {/* Quick Stats */}
+          {/* Quick Stats - Grid 2x1 on mobile */}
           {categoryData && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="bg-white/10 rounded-lg p-4 text-center">
-                <BookOpen size={24} className="mx-auto mb-2 text-white/80" aria-hidden="true" />
-                <h3 className="font-semibold text-sm mb-1">{t('areaPage.availableResources')}</h3>
-                <p className="text-xs text-white/70">{areaInfo.resourceCount} {areaInfo.resourceCount === 1 ? t('areaPage.resource') : t('areaPage.resources')}</p>
+            <div className="grid grid-cols-2 md:grid-cols-2 gap-2 md:gap-4">
+              <div className="bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 text-center hover:bg-white/20 transition-all">
+                <BookOpen size={16} className="mx-auto mb-1 md:mb-2 text-white/80 md:w-6 md:h-6" aria-hidden="true" />
+                <h3 className="font-semibold text-[10px] md:text-sm uppercase tracking-wide opacity-80 mb-0 md:mb-1 truncate">
+                  {t('areaPage.availableResources')}
+                </h3>
+                <p className="text-sm md:text-base font-bold text-white">
+                  {areaInfo.resourceCount} {areaInfo.resourceCount === 1 ? t('areaPage.resource') : t('areaPage.resources')}
+                </p>
               </div>
-              <div className="bg-white/10 rounded-lg p-4 text-center">
-                <BookOpen size={24} className="mx-auto mb-2 text-white/80" aria-hidden="true" />
-                <h3 className="font-semibold text-sm mb-1">{t('areaPage.category')}</h3>
-                <p className="text-xs text-white/70">{translatedCategoryName}</p>
+              
+              <div className="bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 text-center hover:bg-white/20 transition-all">
+                <BookOpen size={16} className="mx-auto mb-1 md:mb-2 text-white/80 md:w-6 md:h-6" aria-hidden="true" />
+                <h3 className="font-semibold text-[10px] md:text-sm uppercase tracking-wide opacity-80 mb-0 md:mb-1 truncate">
+                  {t('areaPage.category')}
+                </h3>
+                <p className="text-sm md:text-base font-bold text-white truncate px-1">
+                  {translatedCategoryName}
+                </p>
               </div>
             </div>
           )}
@@ -263,7 +274,7 @@ export const AreaPageWrapper: React.FC = () => {
       </div>
 
       {/* Main Content */}
-      <div className="container mx-auto px-4 py-8">
+      <div className="container mx-auto px-4 py-6 md:py-8">
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
           <aside className="lg:col-span-1">
             <SearchFilters

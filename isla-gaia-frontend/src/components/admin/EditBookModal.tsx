@@ -58,6 +58,8 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
     const [isTypeSelectOpen, setIsTypeSelectOpen] = useState(false);
     const [draggedImageIndex, setDraggedImageIndex] = useState<number | null>(null);
     const [touchStartIndex, setTouchStartIndex] = useState<number | null>(null);
+    const [dragPosition, setDragPosition] = useState({ x: 0, y: 0 });
+    const [isDraggingActive, setIsDraggingActive] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     const [formData, setFormData] = useState({
@@ -353,6 +355,7 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
      */
     const handleImageDragStart = (index: number) => {
         setDraggedImageIndex(index);
+        setIsDraggingActive(true);
     };
 
     /**
@@ -365,6 +368,9 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
     const handleImageDragOver = (e: React.DragEvent, index: number) => {
         e.preventDefault();
         e.stopPropagation();
+
+        // Update drag position for visual feedback
+        setDragPosition({ x: e.clientX, y: e.clientY });
 
         if (draggedImageIndex === null || draggedImageIndex === index) return;
 
@@ -400,6 +406,7 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
      */
     const handleImageDragEnd = () => {
         setDraggedImageIndex(null);
+        setIsDraggingActive(false);
     };
 
     /**
@@ -409,6 +416,7 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
      */
     const handleImageTouchStart = (index: number) => {
         setTouchStartIndex(index);
+        setIsDraggingActive(true);
     };
 
     /**
@@ -420,10 +428,11 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
     const handleImageTouchMove = (e: React.TouchEvent, hoverIndex: number) => {
         if (touchStartIndex === null) return;
 
-        e.preventDefault();
-
         const touch = e.touches[0];
         if (!touch) return;
+
+        // Update drag position for visual feedback
+        setDragPosition({ x: touch.clientX, y: touch.clientY });
 
         // Find which image element the touch is currently over
         const elementAtTouch = document.elementFromPoint(touch.clientX, touch.clientY);
@@ -464,6 +473,7 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
      */
     const handleImageTouchEnd = () => {
         setTouchStartIndex(null);
+        setIsDraggingActive(false);
     };
 
     /**
@@ -645,6 +655,26 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
 
     return (
         <>
+            {/* Dragging Ghost Element */}
+            {isDraggingActive && draggedImageIndex !== null && (
+                <div
+                    className="fixed pointer-events-none z-[60] w-24 h-32 rounded-lg shadow-2xl overflow-hidden"
+                    style={{
+                        left: `${dragPosition.x - 48}px`,
+                        top: `${dragPosition.y - 64}px`,
+                        opacity: 0.8,
+                        transform: 'scale(1.1)',
+                        transition: 'none'
+                    }}
+                >
+                    <img
+                        src={imagePreviews[draggedImageIndex] || ''}
+                        alt="Dragging"
+                        className="w-full h-full object-cover"
+                    />
+                </div>
+            )}
+
             <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
                 <div className="bg-white dark:bg-dark-bg-secondary rounded-2xl shadow-2xl max-w-6xl w-full max-h-[90vh] overflow-hidden flex flex-col">
                     {/* Header */}
@@ -890,10 +920,10 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
                                             className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
                                             required
                                         >
-                                            <option value="novo">✨ Novo</option>
-                                            <option value="bom">✓ Bom</option>
-                                            <option value="aceitavel">~ Aceitável</option>
-                                            <option value="danificado">⚠ Danificado</option>
+                                            <option value="novo">Novo</option>
+                                            <option value="bom">Bom</option>
+                                            <option value="aceitavel">Aceitável</option>
+                                            <option value="danificado">Danificado</option>
                                         </select>
                                     </div>
 
@@ -982,7 +1012,7 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
                                             <GripVertical size={16} className="mr-1" />
                                             Arraste para reorganizar a ordem das imagens
                                         </p>
-                                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 gap-3 sm:gap-4">
                                             {imagePreviews.map((preview, index) => (
                                                 <div
                                                     key={index}
@@ -999,7 +1029,7 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
                                                     } transition-all duration-200`}
                                                     style={{ touchAction: 'none' }}
                                                 >
-                                                    <div className="aspect-[3/4] rounded-xl overflow-hidden border-2 border-gray-200 dark:border-dark-border bg-gray-100 dark:bg-dark-bg">
+                                                    <div className="aspect-video sm:aspect-[3/4] rounded-xl overflow-hidden border-2 border-gray-200 dark:border-dark-border bg-gray-100 dark:bg-dark-bg">
                                                         <img
                                                             src={preview}
                                                             alt={`Imagem ${index + 1}`}
@@ -1589,3 +1619,4 @@ const NewAuthorModal: React.FC<NewAuthorModalProps> = ({ onClose, onSuccess, ann
         </div>
     );
 };
+// test

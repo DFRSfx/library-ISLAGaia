@@ -6,6 +6,7 @@ const { body, validationResult } = require('express-validator');
 const User = require('../models/User');
 const TokenBlacklist = require('../models/TokenBlacklist');
 const { authenticateToken } = require('../middleware/auth');
+const { convertImagePathToUrlFromRequest } = require('../utils/imageUrlHelper');
 const emailService = require('../services/emailService');
 const { logAudit } = require('../utils/auditLog');
 const router = express.Router();
@@ -137,7 +138,7 @@ router.post('/login', [
                 nome: user.nome,
                 email: user.email,
                 role: user.role,
-                profile_img: user.profile_img
+                profile_img: convertImagePathToUrlFromRequest(user.profile_img, req)
             }
         });
     } catch (error) {
@@ -206,7 +207,7 @@ router.get('/profile', authenticateToken, async (req, res) => {
             numero_interno: user.numero_interno,
             departamento_id: user.departamento_id,
             estado: user.estado,
-            profile_img: user.profile_img
+            profile_img: convertImagePathToUrlFromRequest(user.profile_img, req)
         });
     } catch (error) {
         console.error('Erro ao buscar perfil:', error);

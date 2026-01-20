@@ -96,16 +96,18 @@ export const AccountSettingsModal: React.FC<AccountSettingsModalProps> = ({
   };
 
   /**
-   * Handles profile photo upload with validation and conversion.
-   * Validates file type (must be image) and size (max 5MB).
-   * Converts image to base64 and uploads to backend API.
+   * Handles profile photo upload with validation.
+   * Converts image file to base64 and sends to backend for WebP conversion and optimization.
+   * Backend saves image to /uploads/profiles/{userid}/profile.webp
    * Updates local state and parent user object on success.
    *
    * @param event - React change event from file input
    *
    * Side effects:
-   * - Makes POST request to /users/profile-image
-   * - Updates profileImage state
+   * - Validates file type (must be image)
+   * - Converts image to base64 string using FileReader
+   * - Makes POST request to /users/profile-image with JSON body
+   * - Updates profileImage state with image URL from server
    * - Calls onUpdateUser with updated user object
    * - Shows toast notifications for success/error
    * - Announces result to screen readers
@@ -130,12 +132,13 @@ export const AccountSettingsModal: React.FC<AccountSettingsModalProps> = ({
     setIsUploading(true);
 
     try {
-      // Converter para base64
+      // Converter para base64 usando FileReader (same approach as AddBookModal)
       const reader = new FileReader();
       reader.onload = async (e) => {
         const base64Image = e.target?.result as string;
 
         try {
+          // Upload para o servidor (backend faz a otimização com sharp)
           const response = await fetch(`${API_BASE_URL}/users/profile-image`, {
             method: 'POST',
             headers: {
@@ -151,9 +154,11 @@ export const AccountSettingsModal: React.FC<AccountSettingsModalProps> = ({
           }
 
           const data = await response.json();
-          setProfileImage(data.profile_img);
+          // Add timestamp to force browser cache invalidation
+          const imageUrlWithCache = `${data.profile_img}?t=${Date.now()}`;
+          setProfileImage(imageUrlWithCache);
           if (typeof onUpdateUser === 'function') {
-            onUpdateUser({ ...user, profile_img: data.profile_img });
+            onUpdateUser({ ...user, profile_img: imageUrlWithCache });
           }
           toast.success(t('accountSettings.photoUploadSuccess'));
           announce(t('accountSettings.photoUploadSuccess'));

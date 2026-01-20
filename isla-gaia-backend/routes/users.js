@@ -1,11 +1,15 @@
 const express = require('express');
 const { param, body, validationResult } = require('express-validator');
+const fs = require('fs');
+const path = require('path');
+const sharp = require('sharp');
 const Loan = require('../models/Loan');
 const Fine = require('../models/Fine');
 const User = require('../models/User');
 const Reservation = require('../models/Reservation');
 const pool = require('../config/database');
 const { authenticateToken } = require('../middleware/auth');
+const { convertImagePathToUrlFromRequest } = require('../utils/imageUrlHelper');
 const router = express.Router();
 
 /**
@@ -132,11 +136,12 @@ router.get('/:id/fines', authenticateToken, [
 /**
  * Uploads or updates the user's profile image
  * Accepts base64 encoded images with a maximum size of 5MB
- * Validates image format and size before storing
+ * Converts to optimized WebP and saves to /uploads/profiles/{userid}/profile.webp
+ * Stores the file path in the database
  * @route POST /users/profile-image
  * @middleware authenticateToken - Verifies JWT token and extracts user info
  * @param {string} req.body.image - Base64 encoded image string (must start with 'data:image/')
- * @returns {200} Success message with the stored profile image data
+ * @returns {200} Success message with the profile image path
  * @returns {400} Validation error or invalid image format/size
  * @returns {500} Internal server error
  */
@@ -164,15 +169,57 @@ router.post('/profile-image', authenticateToken, [
             return res.status(400).json({ error: 'Imagem muito grande. Máximo 5MB' });
         }
 
-        // Atualizar imagem de perfil
+        // Extrair dados base64
+        const base64String = image.split(',')[1] || image;
+        const buffer = Buffer.from(base64String, 'base64');
+
+        // Criar diretório de perfil se não existir
+        const profileDir = path.join(__dirname, '../public/uploads/profiles', userId.toString());
+        if (!fs.existsSync(profileDir)) {
+            fs.mkdirSync(profileDir, { recursive: true });
+        }
+
+        // Remover imagem antiga se existir
+        try {
+            const [user] = await pool.execute(
+                'SELECT profile_img FROM users WHERE id = ?',
+                [userId]
+            );
+
+            if (user[0]?.profile_img) {
+                const oldImagePath = path.join(__dirname, '../public', user[0].profile_img);
+                if (fs.existsSync(oldImagePath)) {
+                    fs.unlinkSync(oldImagePath);
+                }
+            }
+        } catch (err) {
+            console.warn('Não foi possível remover imagem antiga:', err);
+        }
+
+        // Salvar imagem otimizada em WebP
+        // Resize to max 500x500 for profile pictures + aggressive compression
+        const filename = 'profile.webp';
+        const filepath = path.join(profileDir, filename);
+
+        await sharp(buffer)
+            .resize(500, 500, { fit: 'cover', position: 'center' })
+            .webp({ quality: 75, effort: 6 })
+            .toFile(filepath);
+
+        // Guardar caminho do arquivo na BD
+        const imagePath = `/uploads/profiles/${userId}/${filename}`;
+
         await pool.execute(
             'UPDATE users SET profile_img = ? WHERE id = ?',
-            [image, userId]
+            [imagePath, userId]
         );
+
+        // Converter path para URL completa para resposta
+        const imageUrl = convertImagePathToUrlFromRequest(imagePath, req);
 
         res.json({
             message: 'Imagem de perfil atualizada com sucesso',
-            profile_img: image
+            profile_img: imageUrl
         });
     } catch (error) {
         console.error('Erro ao fazer upload da imagem:', error);
@@ -182,7 +229,7 @@ router.post('/profile-image', authenticateToken, [
 
 /**
  * Deletes the user's profile image
- * Removes the profile image by setting it to NULL in the database
+ * Removes the physical file from disk and sets profile_img to NULL in database
  * @route DELETE /users/profile-image
  * @middleware authenticateToken - Verifies JWT token and extracts user info
  * @returns {200} Success message confirming image removal
@@ -192,6 +239,31 @@ router.delete('/profile-image', authenticateToken, async (req, res) => {
     try {
         const userId = req.user.id;
 
+        // Obter caminho da imagem atual
+        const [user] = await pool.execute(
+            'SELECT profile_img FROM users WHERE id = ?',
+            [userId]
+        );
+
+        // Remover arquivo físico se existir
+        if (user[0]?.profile_img) {
+            try {
+                const imagePath = path.join(__dirname, '../public', user[0].profile_img);
+                if (fs.existsSync(imagePath)) {
+                    fs.unlinkSync(imagePath);
+                }
+
+                // Tentar remover diretório se estiver vazio
+                const profileDir = path.join(__dirname, '../public/uploads/profiles', userId.toString());
+                if (fs.existsSync(profileDir) && fs.readdirSync(profileDir).length === 0) {
+                    fs.rmdirSync(profileDir);
+                }
+            } catch (err) {
+                console.warn('Erro ao remover arquivo físico:', err);
+            }
+        }
+
+        // Remover referência na base de dados
         await pool.execute(
             'UPDATE users SET profile_img = NULL WHERE id = ?',
             [userId]

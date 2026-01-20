@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { X, Plus, Upload, Search, Check, Tag, User, BookOpen, Book, FileText, GraduationCap, Monitor, ChevronDown } from 'lucide-react';
+import { X, Plus, Upload, Search, Check, Tag, User, BookOpen, Book, FileText, GraduationCap, Monitor, ChevronDown, GripVertical } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
 
@@ -57,6 +57,10 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
     const [categorySearch, setCategorySearch] = useState('');
     const [dragActive, setDragActive] = useState(false);
     const [isTypeSelectOpen, setIsTypeSelectOpen] = useState(false);
+    const [draggedImageIndex, setDraggedImageIndex] = useState<number | null>(null);
+    const [touchStartIndex, setTouchStartIndex] = useState<number | null>(null);
+    const [dragPosition, setDragPosition] = useState({ x: 0, y: 0 });
+    const [isDraggingActive, setIsDraggingActive] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     const [formData, setFormData] = useState({
@@ -311,6 +315,130 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
         }));
     };
 
+    /**
+     * Initiates drag operation for reordering images.
+     * Stores the index of the image being dragged.
+     * @param index - Index of image being dragged
+     */
+    const handleImageDragStart = (index: number) => {
+        setDraggedImageIndex(index);
+        setIsDraggingActive(true);
+    };
+
+    /**
+     * Handles drag-over event for image reordering.
+     * Reorders images in real-time as user drags over other images.
+     * The first image is always used as the book cover.
+     * @param e - React drag event
+     * @param index - Index of image being hovered over
+     */
+    const handleImageDragOver = (e: React.DragEvent, index: number) => {
+        e.preventDefault();
+        e.stopPropagation();
+
+        // Update drag position for visual feedback
+        setDragPosition({ x: e.clientX, y: e.clientY });
+
+        if (draggedImageIndex === null || draggedImageIndex === index) return;
+
+        const newPreviews = [...imagePreviews];
+        const newImages = [...formData.images];
+
+        // Remove dragged item from original position
+        const draggedPreview = newPreviews.splice(draggedImageIndex, 1)[0];
+        const draggedImage = newImages.splice(draggedImageIndex, 1)[0];
+
+        // Calculate new index based on current drag position
+        const newIndex = index > draggedImageIndex ? index - 1 : index;
+
+        // Insert at new position
+        newPreviews.splice(newIndex, 0, draggedPreview);
+        newImages.splice(newIndex, 0, draggedImage);
+
+        setImagePreviews(newPreviews);
+        setFormData(prev => ({
+            ...prev,
+            images: newImages
+        }));
+        setDraggedImageIndex(newIndex);
+    };
+
+    /**
+     * Handles the end of an image drag operation.
+     * Clears the dragged image index to reset drag state.
+     */
+    const handleImageDragEnd = () => {
+        setDraggedImageIndex(null);
+        setIsDraggingActive(false);
+    };
+
+    /**
+     * Initiates touch operation for mobile image reordering.
+     * Stores the index of the image being touched.
+     * @param index - Index of image being touched
+     */
+    const handleImageTouchStart = (index: number) => {
+        setTouchStartIndex(index);
+        setIsDraggingActive(true);
+    };
+
+    /**
+     * Handles touch move event for mobile image reordering.
+     * Reorders images based on touch position by finding element at touch coordinates.
+     * @param e - React touch event
+     * @param hoverIndex - Index of image being hovered over
+     */
+    const handleImageTouchMove = (e: React.TouchEvent, hoverIndex: number) => {
+        if (touchStartIndex === null) return;
+
+        const touch = e.touches[0];
+        if (!touch) return;
+
+        // Update drag position for visual feedback
+        setDragPosition({ x: touch.clientX, y: touch.clientY });
+
+        // Find which image element the touch is currently over
+        const elementAtTouch = document.elementFromPoint(touch.clientX, touch.clientY);
+        if (!elementAtTouch) return;
+
+        // Get the parent image container
+        const imageContainer = elementAtTouch.closest('[data-image-index]') as HTMLElement | null;
+        if (!imageContainer) return;
+
+        const currentIndex = parseInt(imageContainer.getAttribute('data-image-index') || '-1');
+        if (currentIndex === -1 || currentIndex === touchStartIndex) return;
+
+        const newPreviews = [...imagePreviews];
+        const newImages = [...formData.images];
+
+        // Remove touched item from original position
+        const touchedPreview = newPreviews.splice(touchStartIndex, 1)[0];
+        const touchedImage = newImages.splice(touchStartIndex, 1)[0];
+
+        // Calculate new index based on current position
+        const newIndex = currentIndex > touchStartIndex ? currentIndex - 1 : currentIndex;
+
+        // Insert at new position
+        newPreviews.splice(newIndex, 0, touchedPreview);
+        newImages.splice(newIndex, 0, touchedImage);
+
+        setImagePreviews(newPreviews);
+        setFormData(prev => ({
+            ...prev,
+            images: newImages
+        }));
+        setTouchStartIndex(newIndex);
+    };
+
+    /**
+     * Handles the end of a touch operation.
+     * Clears the touch start index to reset touch state.
+     */
+    const handleImageTouchEnd = () => {
+        setTouchStartIndex(null);
+        setIsDraggingActive(false);
+    };
+
     // Filter authors based on search
     const filteredAuthors = authors.filter(author =>
         author.nome.toLowerCase().includes(authorSearch.toLowerCase())
@@ -537,6 +665,26 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
 
     return (
         <>
+            {/* Dragging Ghost Element */}
+            {isDraggingActive && draggedImageIndex !== null && (
+                <div
+                    className="fixed pointer-events-none z-[60] w-24 h-32 rounded-lg shadow-2xl overflow-hidden"
+                    style={{
+                        left: `${dragPosition.x - 48}px`,
+                        top: `${dragPosition.y - 64}px`,
+                        opacity: 0.8,
+                        transform: 'scale(1.1)',
+                        transition: 'none'
+                    }}
+                >
+                    <img
+                        src={imagePreviews[draggedImageIndex] || ''}
+                        alt="Dragging"
+                        className="w-full h-full object-cover"
+                    />
+                </div>
+            )}
+
             <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
                 <div className="bg-white dark:bg-dark-bg-secondary rounded-2xl shadow-2xl max-w-6xl w-full max-h-[90vh] overflow-hidden flex flex-col">
                     {/* Header */}
@@ -796,6 +944,25 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                                         Nota: Este campo registra o estado físico do livro (novo, danificado, etc), diferente do estado de disponibilidade (disponível, emprestado).
                                     </p>
 
+                                    <div className="mb-6">
+                                        <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
+                                            Condição do Livro *
+                                        </label>
+                                        <select
+                                            id="book-condicao"
+                                            name="condicao"
+                                            value={formData.condicao}
+                                            onChange={(e) => setFormData({ ...formData, condicao: e.target.value })}
+                                            className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
+                                            required
+                                        >
+                                            <option value="novo">Novo</option>
+                                            <option value="bom">Bom</option>
+                                            <option value="aceitavel">Aceitável</option>
+                                            <option value="danificado">Danificado</option>
+                                        </select>
+                                    </div>
+
                                     <div>
                                         <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
                                             Observações Detalhadas (opcional)
@@ -878,30 +1045,64 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
 
                                 {/* Image Previews */}
                                 {imagePreviews.length > 0 && (
-                                    <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
-                                        {imagePreviews.map((preview, index) => (
-                                            <div key={index} className="relative group">
-                                                <div className="aspect-[3/4] rounded-xl overflow-hidden border-2 border-gray-200 dark:border-dark-border bg-gray-100 dark:bg-dark-bg">
-                                                    <img
-                                                        src={preview}
-                                                        alt={`Imagem ${index + 1}`}
-                                                        className="w-full h-full object-cover"
-                                                    />
-                                                </div>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleRemoveImage(index)}
-                                                    className="absolute -top-2 -right-2 bg-red-500 hover:bg-red-600 text-white rounded-full p-2 shadow-lg opacity-0 group-hover:opacity-100 transition-opacity"
+                                    <div className="mt-6">
+                                        <p className="text-sm text-gray-600 dark:text-dark-text-muted mb-3 flex items-center">
+                                            <GripVertical size={16} className="mr-1" />
+                                            Arraste para reorganizar a ordem das imagens
+                                        </p>
+                                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 gap-3 sm:gap-4">
+                                            {imagePreviews.map((preview, index) => (
+                                                <div
+                                                    key={index}
+                                                    data-image-index={index}
+                                                    draggable
+                                                    onDragStart={() => handleImageDragStart(index)}
+                                                    onDragOver={(e) => handleImageDragOver(e, index)}
+                                                    onDragEnd={handleImageDragEnd}
+                                                    onTouchStart={() => handleImageTouchStart(index)}
+                                                    onTouchMove={(e) => handleImageTouchMove(e, index)}
+                                                    onTouchEnd={handleImageTouchEnd}
+                                                    className={`relative group cursor-move ${
+                                                        draggedImageIndex === index || touchStartIndex === index ? 'opacity-50 scale-95' : ''
+                                                    } transition-all duration-200`}
+                                                    style={{ touchAction: 'none' }}
                                                 >
-                                                    <X size={16} />
-                                                </button>
-                                                {index === 0 && (
-                                                    <div className="absolute top-2 left-2 bg-isla-primary text-white text-xs font-bold px-3 py-1 rounded-full">
-                                                        CAPA
+                                                    <div className="aspect-video sm:aspect-[3/4] rounded-xl overflow-hidden border-2 border-gray-200 dark:border-dark-border bg-gray-100 dark:bg-dark-bg">
+                                                        <img
+                                                            src={preview}
+                                                            alt={`Imagem ${index + 1}`}
+                                                            className="w-full h-full object-cover pointer-events-none"
+                                                        />
                                                     </div>
-                                                )}
-                                            </div>
-                                        ))}
+
+                                                    {/* Drag Handle */}
+                                                    <div className="absolute top-2 right-2 bg-gray-900/70 text-white rounded-lg p-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                                                        <GripVertical size={18} />
+                                                    </div>
+
+                                                    {/* Remove Button */}
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleRemoveImage(index)}
+                                                        className="absolute -top-2 -right-2 bg-red-500 hover:bg-red-600 text-white rounded-full p-2 shadow-lg opacity-0 group-hover:opacity-100 transition-opacity z-10"
+                                                    >
+                                                        <X size={16} />
+                                                    </button>
+
+                                                    {/* Cover Badge */}
+                                                    {index === 0 && (
+                                                        <div className="absolute top-2 left-2 bg-isla-primary text-white text-xs font-bold px-3 py-1 rounded-full shadow-lg">
+                                                            CAPA
+                                                        </div>
+                                                    )}
+
+                                                    {/* Image Number */}
+                                                    <div className="absolute bottom-2 left-2 bg-gray-900/70 text-white text-xs font-semibold px-2 py-1 rounded-full">
+                                                        {index + 1}
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
                                     </div>
                                 )}
                             </div>
