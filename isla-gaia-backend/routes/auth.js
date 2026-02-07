@@ -13,65 +13,169 @@ const router = express.Router();
 
 /**
  * @route POST /api/auth/login
- * @desc Authenticates a user and returns JWT tokens
+ * @desc Hybrid authentication: LDAP (Active Directory) for students/professors/staff, local database for admins/librarians
  * @access Public
  *
  * @param {Object} req.body - Login credentials
- * @param {string} req.body.email - User's email address (validated as email, normalized)
- * @param {string} req.body.password - User's password (plaintext, will be compared with bcrypt hash)
+ * @param {string} req.body.identifier - User's email (admin) or internal number (ex: a22307370, p12345678, b20001234)
+ * @param {string} req.body.password - User's password (plaintext, validated against LDAP or bcrypt hash)
  *
  * @returns {Object} 200 - Authentication successful
- * @returns {string} return.token - JWT access token (expires in 15 minutes by default)
- * @returns {string} return.refreshToken - JWT refresh token (expires in 7 days by default)
  * @returns {Object} return.user - User profile information
  * @returns {number} return.user.id - User ID
  * @returns {string} return.user.nome - User's full name
  * @returns {string} return.user.email - User's email
  * @returns {string} return.user.role - User's role (STUDENT, PROFESSOR, LIBRARIAN, ADMIN)
+ * @returns {string|null} return.user.numero_interno - Internal number (a=student, p=professor, b=librarian, etc.)
  * @returns {string|null} return.user.profile_img - URL to profile image
+ * @returns {string} return.authMethod - Authentication method used ('ldap' or 'local')
  *
  * @returns {Object} 400 - Validation errors
  * @returns {Array} return.errors - Array of validation error objects
  *
  * @returns {Object} 401 - Authentication failed
- * @returns {string} return.error - "Credenciais inválidas" or "Conta suspensa"
+ * @returns {string} return.error - Error message:
+ *   - "Credenciais inválidas" - Invalid credentials
+ *   - "Conta suspensa" - Account suspended
+ *   - "Esta conta não tem password local configurada" - Local password not set
+ *   - "Esta conta usa autenticação institucional. Disponível apenas na rede da escola." - LDAP-only account accessed outside network
  *
  * @returns {Object} 500 - Internal server error
  * @returns {string} return.error - "Erro interno do servidor"
  *
+ * @authenticationFlow
+ * 1. Identifier Detection:
+ *    - Contains '@' → Email → Try LOCAL authentication
+ *    - Matches '[letter][8 digits]' pattern (ex: a12345678, p12345678) → Internal number → Try LDAP first, then LOCAL fallback
+ * 
+ * 2. LDAP Authentication (if enabled and internal number detected):
+ *    - Binds to Active Directory with user credentials
+ *    - On success: Creates/updates user in local database with appropriate role
+ *    - On failure: Falls back to local authentication
+ * 
+ * 3. Local Authentication (admins or LDAP fallback):
+ *    - Queries database by email or numero_interno
+ *    - Validates password using bcrypt
+ *    - Requires password_hash to be set
+ *
+ * @supportedNumberFormats
+ * - a[8 digits]: Students (alunos) - ex: a22307370
+ * - p[8 digits]: Professors (professores) - ex: p12345678
+ * - b[8 digits]: Librarians (bibliotecários) - ex: b20001234
+ * - f[8 digits]: Staff (funcionários) - ex: f98765432
+ * - s[8 digits]: Other staff types - ex: s11223344
+ * - Any letter prefix followed by 8 digits is accepted
+ *
  * @sideEffects
- * - Queries database for user by email
- * - Compares password with bcrypt
+ * - Attempts LDAP bind if LDAP_ENABLED=true and identifier is internal number
+ * - Queries LDAP server for user attributes (mail, displayName, memberOf)
+ * - Creates new user in local database on first LDAP login (role mapped from prefix or LDAP groups)
+ * - Updates email/name from LDAP if changed
+ * - Queries local database by email or numero_interno for fallback
+ * - Validates password with bcrypt for local authentication
  * - Generates two JWT tokens (access + refresh)
- * - Logs error to console on failure
+ * - Sets HTTP-only cookies with tokens
+ * - Logs authentication action with method used
+ * - Logs errors to console
  *
  * @security
- * - Email is normalized (lowercase, trimmed)
- * - Password is compared using bcrypt (timing-safe)
- * - Account status checked before authentication
+ * - LDAP credentials validated against Active Directory (network-dependent)
+ * - Local passwords compared using bcrypt (timing-safe)
+ * - Account status (estado='activo') checked before granting access
+ * - LDAP users cannot authenticate with local password outside school network
  * - JWT tokens signed with secret keys from environment
+ * - Tokens stored in HTTP-only, SameSite cookies
+ * - Supports both secure institutional auth (LDAP) and local fallback
+ *
+ * @configuration
+ * Environment variables required:
+ * - LDAP_ENABLED: Enable/disable LDAP authentication
+ * - LDAP_SERVER: Active Directory server IP (ex: 192.168.10.2)
+ * - LDAP_PORT: LDAP port (389)
+ * - LDAP_BASE_DN: Base DN (DC=alunos,DC=local)
+ * - LDAP_DOMAIN: Domain suffix (alunos.local)
+ * - JWT_SECRET: Access token signing key
+ * - JWT_REFRESH_SECRET: Refresh token signing key
  *
  * @example
+ * // Admin login (email-based, local auth)
  * POST /api/auth/login
  * Body: {
- *   "email": "student@islagaia.pt",
- *   "password": "mypassword123"
+ *   "identifier": "admin@islagaia.pt",
+ *   "password": "admin_password"
  * }
  * Response: {
- *   "token": "eyJhbGciOiJIUzI1NiIs...",
- *   "refreshToken": "eyJhbGciOiJIUzI1NiIs...",
+ *   "user": {
+ *     "id": 1,
+ *     "nome": "Admin User",
+ *     "email": "admin@islagaia.pt",
+ *     "role": "ADMIN",
+ *     "numero_interno": null,
+ *     "profile_img": null
+ *   },
+ *   "authMethod": "local"
+ * }
+ *
+ * @example
+ * // Student login (student number, LDAP auth - on school network)
+ * POST /api/auth/login
+ * Body: {
+ *   "identifier": "a22307370",
+ *   "password": "student_ad_password"
+ * }
+ * Response: {
  *   "user": {
  *     "id": 123,
  *     "nome": "João Silva",
- *     "email": "student@islagaia.pt",
+ *     "email": "a22307370@alunos.local",
  *     "role": "STUDENT",
- *     "profile_img": "/uploads/profile123.jpg"
- *   }
+ *     "numero_interno": "a22307370",
+ *     "profile_img": null
+ *   },
+ *   "authMethod": "ldap"
+ * }
+ *
+ * @example
+ * // Professor login (professor number, LDAP auth - on school network)
+ * POST /api/auth/login
+ * Body: {
+ *   "identifier": "p12345678",
+ *   "password": "professor_ad_password"
+ * }
+ * Response: {
+ *   "user": {
+ *     "id": 45,
+ *     "nome": "Dr. Maria Santos",
+ *     "email": "p12345678@alunos.local",
+ *     "role": "PROFESSOR",
+ *     "numero_interno": "p12345678",
+ *     "profile_img": null
+ *   },
+ *   "authMethod": "ldap"
+ * }
+ *
+ * @example
+ * // Librarian with local password (internal number format, local auth)
+ * POST /api/auth/login
+ * Body: {
+ *   "identifier": "b20001234",
+ *   "password": "local_password"
+ * }
+ * Response: {
+ *   "user": {
+ *     "id": 78,
+ *     "nome": "Ana Bibliotecária",
+ *     "email": "ana@islagaia.pt",
+ *     "role": "LIBRARIAN",
+ *     "numero_interno": "b20001234",
+ *     "profile_img": "/uploads/ana.jpg"
+ *   },
+ *   "authMethod": "local"
  * }
  */
 router.post('/login', [
-    body('email').isEmail().normalizeEmail({ gmail_remove_dots: false }),
-    body('password').notEmpty()
+    body('identifier').notEmpty().withMessage('Email ou número interno é obrigatório'),
+    body('password').notEmpty().withMessage('Password é obrigatória')
 ], async (req, res) => {
     try {
         const errors = validationResult(req);
@@ -79,41 +183,181 @@ router.post('/login', [
             return res.status(400).json({ errors: errors.array() });
         }
 
-        const { email, password } = req.body;
+        const { identifier, password } = req.body;
+        const ldapEnabled = process.env.LDAP_ENABLED === 'true';
 
-        const user = await User.findByEmail(email);
+        let user = null;
+        let authMethod = null;
 
+        // ============================================
+        // DETEÇÃO DO TIPO DE IDENTIFIER
+        // ============================================
+        const isEmail = identifier.includes('@');
+        
+        // Suporta múltiplos prefixos: a (aluno), p (professor), b (bibliotecário), f (funcionário), etc.
+        // Formato: [letra][8 dígitos] - Ex: a22307370, p12345678, b20001234
+        const isInternalNumber = /^[a-zA-Z]\d{8}$/.test(identifier);
+
+        // ============================================
+        // ESTRATÉGIA 1: Email → Autenticação LOCAL
+        // ============================================
+        if (isEmail) {
+            console.log(`Email detected: ${identifier} - trying LOCAL auth`);
+            
+            user = await User.findByEmail(identifier);
+            
+            if (user) {
+                // Verifica se tem password local
+                if (!user.password_hash) {
+                    return res.status(401).json({ 
+                        error: 'Esta conta não tem password local configurada' 
+                    });
+                }
+
+                // Valida password com bcrypt
+                const validPassword = await bcrypt.compare(password, user.password_hash);
+                if (!validPassword) {
+                    return res.status(401).json({ error: 'Credenciais inválidas' });
+                }
+
+                authMethod = 'local';
+                console.log('✅ Local authentication successful (email)');
+            } else {
+                return res.status(401).json({ error: 'Credenciais inválidas' });
+            }
+        }
+
+        // ============================================
+        // ESTRATÉGIA 2: Número Interno → LDAP primeiro, LOCAL depois
+        // ============================================
+        else if (isInternalNumber) {
+            console.log(`Internal number detected: ${identifier} (prefix: ${identifier.charAt(0)})`);
+
+            // FASE 2.1: Tenta LDAP (se habilitado e na rede da escola)
+            if (ldapEnabled) {
+                try {
+                    console.log('Attempting LDAP authentication...');
+                    const ldapUser = await ldapService.authenticate(identifier, password);
+                    
+                    if (ldapUser) {
+                        authMethod = 'ldap';
+                        console.log('✅ LDAP authentication successful');
+
+                        // Busca utilizador na BD local por número interno
+                        user = await User.findByNumeroInterno(ldapUser.username);
+
+                        // Se não existir, cria automaticamente
+                        if (!user) {
+                            console.log('Creating new user from LDAP data');
+                            
+                            // Mapeia role baseado no prefixo do número interno
+                            const roleMap = {
+                                'a': 'STUDENT',      // aluno
+                                'p': 'PROFESSOR',    // professor
+                                'b': 'LIBRARIAN',    // bibliotecário
+                                'f': 'LIBRARIAN',    // funcionário (pode ajustar)
+                                's': 'LIBRARIAN'     // staff (pode ajustar)
+                            };
+                            
+                            const prefix = ldapUser.username.charAt(0).toLowerCase();
+                            const defaultRole = roleMap[prefix] || 'STUDENT';
+                            
+                            user = await User.createFromLDAP({
+                                ...ldapUser,
+                                role: defaultRole
+                            });
+                            
+                            console.log(`User created with role: ${defaultRole}`);
+                        } else {
+                            // Atualiza email/nome se mudaram no AD
+                            if (user.email !== ldapUser.email || user.nome !== ldapUser.displayName) {
+                                await User.update(user.id, {
+                                    email: ldapUser.email,
+                                    nome: ldapUser.displayName
+                                });
+                                user.email = ldapUser.email;
+                                user.nome = ldapUser.displayName;
+                            }
+                        }
+                    }
+                } catch (ldapError) {
+                    console.error('LDAP error (will try local fallback):', ldapError.message);
+                    // Continua para fallback local
+                }
+            }
+
+            // FASE 2.2: Fallback para autenticação LOCAL
+            if (!user) {
+                console.log('LDAP failed or disabled - trying LOCAL auth as fallback');
+                
+                // Busca por número interno na BD local
+                user = await User.findByNumeroInterno(identifier);
+
+                if (user) {
+                    // Verifica se tem password local
+                    if (!user.password_hash) {
+                        return res.status(401).json({ 
+                            error: 'Esta conta usa autenticação institucional. Disponível apenas na rede da escola.' 
+                        });
+                    }
+
+                    // Valida password com bcrypt
+                    const validPassword = await bcrypt.compare(password, user.password_hash);
+                    if (!validPassword) {
+                        return res.status(401).json({ error: 'Credenciais inválidas' });
+                    }
+
+                    authMethod = 'local';
+                    console.log('✅ Local authentication successful (numero_interno)');
+                } else {
+                    return res.status(401).json({ error: 'Credenciais inválidas' });
+                }
+            }
+        }
+        
+        // ============================================
+        // ESTRATÉGIA 3: Formato desconhecido
+        // ============================================
+        else {
+            console.log(`Unknown identifier format: ${identifier}`);
+            return res.status(401).json({ error: 'Credenciais inválidas' });
+        }
+
+        // ============================================
+        // VALIDAÇÕES FINAIS
+        // ============================================
+        
         if (!user) {
             return res.status(401).json({ error: 'Credenciais inválidas' });
         }
 
+        // Verifica estado da conta
         if (user.estado !== 'activo') {
             return res.status(401).json({ error: 'Conta suspensa' });
         }
 
-        const validPassword = await bcrypt.compare(password, user.password_hash);
-        if (!validPassword) {
-            return res.status(401).json({ error: 'Credenciais inválidas' });
-        }
+        // ============================================
+        // GERAÇÃO DE TOKENS JWT
+        // ============================================
 
-
-        // Gerar JWT token
         const token = jwt.sign(
             { userId: user.id, email: user.email, role: user.role },
             process.env.JWT_SECRET,
             { expiresIn: process.env.JWT_EXPIRES_IN || '15m' }
         );
 
-        // Gerar refresh token
         const refreshToken = jwt.sign(
             { userId: user.id },
             process.env.JWT_REFRESH_SECRET,
             { expiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '7d' }
         );
 
-
-        // Log the login action
-        await logAudit(user.id, 'LOGIN', 'USER', user.id);
+        // Log da ação com método de autenticação
+        await logAudit(user.id, 'LOGIN', 'USER', user.id, { 
+            authMethod,
+            identifierType: isEmail ? 'email' : 'numero_interno',
+            prefix: isInternalNumber ? identifier.charAt(0) : null
+        });
 
         // Set JWT tokens as HTTP-only cookies
         // Access token cookie (15 minutes default)
@@ -138,14 +382,18 @@ router.post('/login', [
                 nome: user.nome,
                 email: user.email,
                 role: user.role,
+                numero_interno: user.numero_interno,
                 profile_img: convertImagePathToUrlFromRequest(user.profile_img, req)
-            }
+            },
+            authMethod // Útil para debug: 'ldap' ou 'local'
         });
+
     } catch (error) {
         console.error('Erro no login:', error);
         res.status(500).json({ error: 'Erro interno do servidor' });
     }
 });
+
 
 /**
  * @route GET /api/auth/profile

@@ -111,6 +111,32 @@ class User {
         const [rows] = await pool.execute(query, params);
         return rows;
     }
+
+    // Adiciona este método à classe User
+    static async findByNumeroInterno(numeroInterno) {
+        const [rows] = await db.execute(
+            'SELECT * FROM users WHERE numero_interno = ? LIMIT 1',
+            [numeroInterno]
+        );
+        return rows[0];
+    }
+
+    // Adiciona método para criar utilizador LDAP pela primeira vez
+    static async createFromLDAP(ldapData) {
+        const [result] = await db.execute(
+            `INSERT INTO users (numero_interno, email, nome, role, estado, password_hash, created_at, updated_at) 
+            VALUES (?, ?, ?, ?, 'activo', NULL, NOW(), NOW())`,
+            [
+                ldapData.username, 
+                ldapData.email, 
+                ldapData.displayName,
+                ldapData.role || 'STUDENT' // Role pode vir definido ou usa default
+            ]
+        );
+        return this.findById(result.insertId);
+    }
+
+
 }
 
 module.exports = User;
