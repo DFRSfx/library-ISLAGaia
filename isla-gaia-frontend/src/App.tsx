@@ -26,6 +26,8 @@ const UsersPage = lazy(() => import('./pages/admin/UsersPage'));
 const BooksPage = lazy(() => import('./pages/admin/BooksPage'));
 const LoansPage = lazy(() => import('./pages/admin/LoansPage'));
 const ReservationsPage = lazy(() => import('./pages/admin/ReservationsPage'));
+const RequirementsPage = lazy(() => import('./pages/admin/RequirementsPage'));
+const OverdueLoansPage = lazy(() => import('./pages/admin/OverdueLoansPage'));
 const AuditLogsPage = lazy(() => import('./pages/admin/AuditLogsPage'));
 const SettingsPage = lazy(() => import('./pages/admin/SettingsPage'));
 
@@ -46,7 +48,8 @@ function AppContent() {
   const [darkMode, setDarkMode] = useState(() => {
     if (typeof window !== 'undefined') {
       const saved = getStorageItem('theme');
-      return saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      // Default to light mode - only use dark if explicitly saved as 'dark'
+      return saved === 'dark';
     }
     return false;
   });
@@ -324,6 +327,8 @@ function AppContent() {
           <Route path="livros" element={<BooksPage />} />
           <Route path="emprestimos" element={<LoansPage />} />
           <Route path="reservas" element={<ReservationsPage />} />
+          <Route path="requisicoes" element={<RequirementsPage />} />
+          <Route path="atrasos" element={<OverdueLoansPage />} />
           <Route path="registos" element={<AuditLogsPage />} />
           <Route path="definicoes" element={<SettingsPage />} />
         </Route>

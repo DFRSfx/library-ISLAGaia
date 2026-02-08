@@ -1,12 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useOutletContext, Navigate, useNavigate } from 'react-router-dom';
-import { User, Book, Clock, Star, Download, X, XCircle, BookOpen, AlertTriangle, ClipboardCheck, RefreshCw } from 'lucide-react';
+import { User, Book, Clock, Star, Download, X, XCircle, BookOpen, RefreshCw } from 'lucide-react';
 import { AppBreadcrumb } from '../components/AppBreadcrumb';
 import { LoanHistoryModal } from '../components/LoanHistoryModal';
 import { AccountSettingsModal } from '../components/AccountSettingsModal';
 import { ProfessorRequirementsModal } from '../components/ProfessorRequirementsModal';
-import { OverdueLoansModal } from '../components/admin/OverdueLoansModal';
-import { AdminRequirementsModal } from '../components/admin/AdminRequirementsModal';
 import { ChangePasswordModal } from '../components/ChangePasswordModal';
 import { DueDateBadge } from '../components/DueDateBadge';
 import { calculateDaysRemaining } from '../utils/dateUtils';
@@ -43,8 +41,6 @@ export const PerfilPage: React.FC = () => {
   const [isAccountSettingsOpen, setIsAccountSettingsOpen] = useState(false);
   const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
   const [isProfessorRequirementsOpen, setIsProfessorRequirementsOpen] = useState(false);
-  const [isOverdueLoansOpen, setIsOverdueLoansOpen] = useState(false);
-  const [isAdminRequirementsOpen, setIsAdminRequirementsOpen] = useState(false);
   const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false);
   const [reservationToCancel, setReservationToCancel] = useState<any>(null);
   const [isCancellingReservation, setIsCancellingReservation] = useState(false);
@@ -836,26 +832,6 @@ export const PerfilPage: React.FC = () => {
                     {t('professor.courseRequirements') || 'Livros para Disciplinas'}
                   </button>
                 )}
-
-                {/* Overdue Loans Button */}
-                {user && (user.role === 'ADMIN' || user.role === 'LIBRARIAN') && (
-                  <>
-                    <button
-                      onClick={() => setIsOverdueLoansOpen(true)}
-                      className="w-full text-left px-3 py-2 text-sm text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-isla-primary flex items-center"
-                    >
-                      <AlertTriangle size={16} className="mr-2" />
-                      {t('secretary.overdueLoans') || 'Empréstimos em Atraso'}
-                    </button>
-                    <button
-                      onClick={() => setIsAdminRequirementsOpen(true)}
-                      className="w-full text-left px-3 py-2 text-sm text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-isla-primary flex items-center"
-                    >
-                      <ClipboardCheck size={16} className="mr-2" />
-                      {t('admin.manageRequirements') || 'Gerir Requisitos'}
-                    </button>
-                  </>
-                )}
               </div>
             </div>
           </div>
@@ -950,14 +926,6 @@ export const PerfilPage: React.FC = () => {
       <ProfessorRequirementsModal
         isOpen={isProfessorRequirementsOpen}
         onClose={() => setIsProfessorRequirementsOpen(false)}
-      />
-      <OverdueLoansModal
-        isOpen={isOverdueLoansOpen}
-        onClose={() => setIsOverdueLoansOpen(false)}
-      />
-      <AdminRequirementsModal
-        isOpen={isAdminRequirementsOpen}
-        onClose={() => setIsAdminRequirementsOpen(false)}
       />
     </div>
   );

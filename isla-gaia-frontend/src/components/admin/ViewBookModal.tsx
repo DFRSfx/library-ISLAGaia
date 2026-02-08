@@ -233,7 +233,7 @@ export const ViewBookModal: React.FC<ViewBookModalProps> = ({
             <div className="bg-white dark:bg-zinc-900 rounded-xl shadow-2xl w-full max-w-6xl max-h-[95vh] flex flex-col overflow-hidden border border-gray-200 dark:border-zinc-800">
 
                 {/* HEADER */}
-                <div className="flex justify-between items-start px-8 py-5 border-b border-gray-100 dark:border-zinc-800 bg-white dark:bg-zinc-900 shrink-0">
+                <div className="flex justify-between items-start px-8 py-5 border-b border-gray-100 dark:border-zinc-800 bg-white dark:bg-zinc-900 shrink-0 rounded-t-xl">
                     <div className="flex-1 pr-8">
                         <div className="flex items-center gap-3 mb-2">
                             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 dark:bg-zinc-800 dark:text-zinc-400 uppercase tracking-wide">

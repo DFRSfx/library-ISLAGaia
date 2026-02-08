@@ -44,6 +44,261 @@ interface EditBookModalProps {
     book: BookItem | null;
 }
 
+// Sub-Modal: Nova Categoria
+interface NewCategoryModalProps {
+    onClose: () => void;
+    onSuccess: (newCategoryId?: number) => void;
+    announce: (message: string) => void;
+}
+
+const NewCategoryModal: React.FC<NewCategoryModalProps> = ({ onClose, onSuccess, announce }) => {
+    const { t } = useLanguage();
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [formData, setFormData] = useState({
+        nome: '',
+        descricao: ''
+    });
+
+    const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
+
+    const getAuthHeaders = () => {
+        return {
+            'Content-Type': 'application/json'
+        };
+    };
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setIsSubmitting(true);
+
+        try {
+            const response = await fetch(`${API_BASE_URL}/categories`, {
+                method: 'POST',
+                headers: getAuthHeaders(),
+                credentials: 'include',
+                body: JSON.stringify(formData)
+            });
+
+            if (!response.ok) {
+                throw new Error('Erro ao criar categoria');
+            }
+
+            const result = await response.json();
+            announce(t('adminPanel.categoryCreated') || 'Categoria criada com sucesso!');
+            onSuccess(result.categoryId || result.id);
+        } catch (error) {
+            console.error('Erro ao criar categoria:', error);
+            announce('Erro ao criar categoria');
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
+    return (
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-[60]">
+            <div className="bg-white dark:bg-dark-bg-secondary rounded-2xl shadow-2xl max-w-md w-full mx-4">
+                <div className="relative px-6 pt-6 pb-6 border-b border-gray-100 dark:border-dark-border">
+                    <button
+                        onClick={onClose}
+                        className="absolute top-4 right-4 p-2 text-gray-400 dark:text-dark-text-muted hover:text-gray-600 dark:hover:text-dark-text hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary/50 transition-colors"
+                        aria-label="Fechar"
+                    >
+                        <X size={20} />
+                    </button>
+
+                    <div className="flex items-start gap-4">
+                        <div className="w-12 h-12 bg-gradient-to-br from-isla-primary to-isla-primary-dark rounded-xl flex items-center justify-center shadow-lg flex-shrink-0">
+                            <Tag size={24} className="text-white" />
+                        </div>
+                        <div className="flex-1 pt-1">
+                            <h3 className="text-xl font-bold text-gray-900 dark:text-dark-text mb-1">
+                                Nova Categoria
+                            </h3>
+                            <p className="text-sm text-gray-500 dark:text-dark-text-secondary">
+                                Adicione uma nova categoria ao sistema
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <form onSubmit={handleSubmit} className="p-6 space-y-4">
+                    <div>
+                        <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
+                            Nome da Categoria *
+                        </label>
+                        <input
+                            type="text"
+                            value={formData.nome}
+                            onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
+                            className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
+                            placeholder="Ex: Ficção Científica"
+                            required
+                        />
+                    </div>
+
+                    <div>
+                        <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
+                            Descrição
+                        </label>
+                        <textarea
+                            value={formData.descricao}
+                            onChange={(e) => setFormData({ ...formData, descricao: e.target.value })}
+                            rows={3}
+                            className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all resize-none"
+                            placeholder="Breve descrição da categoria (opcional)"
+                        />
+                    </div>
+
+                    <div className="flex justify-end space-x-3 pt-4">
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            className="px-6 py-3 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded-xl hover:bg-gray-200 dark:hover:bg-dark-bg font-medium transition-colors"
+                        >
+                            Cancelar
+                        </button>
+                        <button
+                            type="submit"
+                            disabled={isSubmitting}
+                            className="px-6 py-3 bg-isla-primary dark:bg-isla-primary text-white dark:text-white rounded-xl hover:bg-isla-primary-dark dark:hover:bg-isla-primary-dark hover:shadow-lg disabled:opacity-50 font-semibold transition-all"
+                        >
+                            {isSubmitting ? 'A Criar...' : 'Criar Categoria'}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    );
+};
+
+// Sub-Modal: Novo Autor
+interface NewAuthorModalProps {
+    onClose: () => void;
+    onSuccess: (newAuthorId?: number) => void;
+    announce: (message: string) => void;
+}
+
+const NewAuthorModal: React.FC<NewAuthorModalProps> = ({ onClose, onSuccess, announce }) => {
+    const { t } = useLanguage();
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [formData, setFormData] = useState({
+        nome: '',
+        bio: ''
+    });
+
+    const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
+
+    const getAuthHeaders = () => {
+        return {
+            'Content-Type': 'application/json'
+        };
+    };
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setIsSubmitting(true);
+
+        try {
+            const response = await fetch(`${API_BASE_URL}/authors`, {
+                method: 'POST',
+                headers: getAuthHeaders(),
+                credentials: 'include',
+                body: JSON.stringify(formData)
+            });
+
+            if (!response.ok) {
+                throw new Error('Erro ao criar autor');
+            }
+
+            const result = await response.json();
+            announce(t('adminPanel.authorCreated') || 'Autor criado com sucesso!');
+            onSuccess(result.authorId || result.id);
+        } catch (error) {
+            console.error('Erro ao criar autor:', error);
+            announce('Erro ao criar autor');
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
+    return (
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-[60]">
+            <div className="bg-white dark:bg-dark-bg-secondary rounded-2xl shadow-2xl max-w-md w-full mx-4">
+                <div className="relative px-6 pt-6 pb-6 border-b border-gray-100 dark:border-dark-border">
+                    <button
+                        onClick={onClose}
+                        className="absolute top-4 right-4 p-2 text-gray-400 dark:text-dark-text-muted hover:text-gray-600 dark:hover:text-dark-text hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary/50 transition-colors"
+                        aria-label="Fechar"
+                    >
+                        <X size={20} />
+                    </button>
+
+                    <div className="flex items-start gap-4">
+                        <div className="w-12 h-12 bg-gradient-to-br from-isla-primary to-isla-primary-dark rounded-xl flex items-center justify-center shadow-lg flex-shrink-0">
+                            <User size={24} className="text-white" />
+                        </div>
+                        <div className="flex-1 pt-1">
+                            <h3 className="text-xl font-bold text-gray-900 dark:text-dark-text mb-1">
+                                Novo Autor
+                            </h3>
+                            <p className="text-sm text-gray-500 dark:text-dark-text-secondary">
+                                Adicione um novo autor ao sistema
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <form onSubmit={handleSubmit} className="p-6 space-y-4">
+                    <div>
+                        <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
+                            Nome do Autor *
+                        </label>
+                        <input
+                            type="text"
+                            value={formData.nome}
+                            onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
+                            className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
+                            placeholder="Ex: Isaac Asimov"
+                            required
+                        />
+                    </div>
+
+                    <div>
+                        <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
+                            Biografia
+                        </label>
+                        <textarea
+                            value={formData.bio}
+                            onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
+                            rows={3}
+                            className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all resize-none"
+                            placeholder="Breve biografia do autor (opcional)"
+                        />
+                    </div>
+
+                    <div className="flex justify-end space-x-3 pt-4">
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            className="px-6 py-3 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded-xl hover:bg-gray-200 dark:hover:bg-dark-bg font-medium transition-colors"
+                        >
+                            Cancelar
+                        </button>
+                        <button
+                            type="submit"
+                            disabled={isSubmitting}
+                            className="px-6 py-3 bg-isla-primary dark:bg-isla-primary text-white dark:text-white rounded-xl hover:bg-isla-primary-dark dark:hover:bg-isla-primary-dark hover:shadow-lg disabled:opacity-50 font-semibold transition-all"
+                        >
+                            {isSubmitting ? 'A Criar...' : 'Criar Autor'}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    );
+};
+
+// Componente Principal: EditBookModal
 export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, onSuccess, announce, book }) => {
     const { t } = useLanguage();
     useLockBodyScroll(isOpen);
@@ -86,13 +341,6 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
 
     const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
-    /**
-     * Constructs headers for API requests.
-     * NOTE: Authentication is handled via HTTP-only cookies.
-     * No need to manually add Authorization header - use credentials: 'include' instead.
-     *
-     * @returns {Object} Headers object with Content-Type
-     */
     const getAuthHeaders = () => {
         return {
             'Content-Type': 'application/json'
@@ -107,66 +355,31 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
         }
     }, [isOpen, book]);
 
-    /**
-     * Loads book data into the form when the modal opens or book changes.
-     * Parses complex fields like images (JSON/comma-separated), category IDs, and author IDs.
-     * Handles multiple image formats for backward compatibility.
-     *
-     * @sideEffects
-     * - Updates formData state with all book properties
-     * - Updates imagePreviews state with parsed image URLs
-     * - Parses categoria_ids and autor_ids from comma-separated strings to arrays
-     *
-     * @remarks
-     * Images can be stored as:
-     * - JSON string array
-     * - JavaScript array
-     * - Comma-separated string
-     */
     const loadBookData = () => {
         if (!book) return;
 
-        // Parse images from the imagens field
+        // Parse images
         const images: string[] = [];
         if (book.imagens) {
             try {
-                // Handle if imagens is a JSON string or array
-                const parsed =
-                typeof book.imagens === 'string'
-                    ? JSON.parse(book.imagens)
-                    : book.imagens;
-
+                const parsed = typeof book.imagens === 'string' ? JSON.parse(book.imagens) : book.imagens;
                 if (Array.isArray(parsed)) {
-                const validImages = (parsed as unknown[])
-                    .filter((img): img is string => typeof img === 'string' && img.trim() !== '');
-                images.push(...validImages);
+                    const validImages = (parsed as unknown[]).filter((img): img is string => typeof img === 'string' && img.trim() !== '');
+                    images.push(...validImages);
                 }
             } catch (e) {
-                // Handle if it's a comma-separated string or array
                 if (typeof book.imagens === 'string') {
-                const splitImages = book.imagens
-                    .split(',')
-                    .map((img) => img.trim())
-                    .filter((img) => img);
-                images.push(...splitImages);
+                    const splitImages = book.imagens.split(',').map((img) => img.trim()).filter((img) => img);
+                    images.push(...splitImages);
                 } else if (Array.isArray(book.imagens)) {
-                const validImages = (book.imagens as unknown[])
-                    .filter((img): img is string => typeof img === 'string' && img.trim() !== '');
-                images.push(...validImages);
+                    const validImages = (book.imagens as unknown[]).filter((img): img is string => typeof img === 'string' && img.trim() !== '');
+                    images.push(...validImages);
                 }
             }
         }
 
-
-        // Parse category IDs
-        const categoryIds = book.categoria_ids
-            ? book.categoria_ids.split(',').map(id => parseInt(id.trim()))
-            : [];
-
-        // Parse author IDs
-        const authorIds = (book as any).autor_ids
-            ? (book as any).autor_ids.split(',').map((id: string) => parseInt(id.trim()))
-            : [];
+        const categoryIds = book.categoria_ids ? book.categoria_ids.split(',').map(id => parseInt(id.trim())) : [];
+        const authorIds = (book as any).autor_ids ? (book as any).autor_ids.split(',').map((id: string) => parseInt(id.trim())) : [];
 
         setFormData({
             tipo: book.tipo || 'book',
@@ -192,17 +405,6 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
         setImagePreviews(images);
     };
 
-    /**
-     * Fetches all categories from the API.
-     * Updates the categories state for use in the category selection interface.
-     *
-     * @returns {Promise<void>}
-     *
-     * @sideEffects
-     * - Updates categories state with fetched data
-     * - Logs errors to console on failure
-     * - Makes authenticated GET request to /categories endpoint
-     */
     const fetchCategories = async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/categories`, {
@@ -218,17 +420,6 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
         }
     };
 
-    /**
-     * Fetches all authors from the API.
-     * Updates the authors state for use in the author selection interface.
-     *
-     * @returns {Promise<void>}
-     *
-     * @sideEffects
-     * - Updates authors state with fetched data
-     * - Logs errors to console on failure
-     * - Makes authenticated GET request to /authors endpoint
-     */
     const fetchAuthors = async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/authors`, {
@@ -244,11 +435,6 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
         }
     };
 
-    /**
-     * Handles drag events for file upload area.
-     * Sets visual feedback when files are dragged over the drop zone.
-     * @param e - React drag event
-     */
     const handleDrag = (e: React.DragEvent) => {
         e.preventDefault();
         e.stopPropagation();
@@ -259,12 +445,6 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
         }
     };
 
-    /**
-     * Handles file drop event for image upload.
-     * Processes up to 3 image files when user drops them on the upload area.
-     * Only accepts valid image file types.
-     * @param e - React drag event containing dropped files
-     */
     const handleDrop = (e: React.DragEvent) => {
         e.preventDefault();
         e.stopPropagation();
@@ -278,20 +458,11 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
         });
     };
 
-    /**
-     * Processes and validates an image file for upload.
-     * Converts image to base64 string and updates form data.
-     * Validates file type (must be image) and size (max 20MB).
-     * @param file - Image file to process
-     * @param index - Position in the images array (0-2)
-     */
     const processImageFile = (file: File, index: number) => {
-        // Validate file type
         if (!file.type.startsWith('image/')) {
             announce(t('adminPanel.invalidImageFile') || 'Por favor selecione um arquivo de imagem válido');
             return;
         }
-        // Validate file size (max 20MB)
         if (file.size > 20 * 1024 * 1024) {
             announce(t('adminPanel.imageTooLarge') || 'A imagem deve ter no máximo 20MB');
             return;
@@ -300,13 +471,11 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
         const reader = new FileReader();
         reader.onloadend = () => {
             const base64String = reader.result as string;
-
             setImagePreviews(prev => {
                 const newPreviews = [...prev];
                 newPreviews[index] = base64String;
                 return newPreviews;
             });
-
             setFormData(prev => {
                 const newImages = [...prev.images];
                 newImages[index] = base64String;
@@ -316,16 +485,6 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
         reader.readAsDataURL(file);
     };
 
-    /**
-     * Handles file input when user selects images via the file picker.
-     * Processes up to 3 images total (including existing images).
-     *
-     * @param {React.ChangeEvent<HTMLInputElement>} e - File input change event
-     *
-     * @sideEffects
-     * - Calls processImageFile for each selected file
-     * - Limited to 3 total images
-     */
     const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
         const files = Array.from(e.target.files || []);
         files.forEach((file, index) => {
@@ -335,11 +494,6 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
         });
     };
 
-    /**
-     * Removes an image from the book's image collection.
-     * Updates both preview state and form data.
-     * @param index - Index of image to remove (0-2)
-     */
     const handleRemoveImage = (index: number) => {
         setImagePreviews(prev => prev.filter((_, i) => i !== index));
         setFormData(prev => ({
@@ -348,97 +502,55 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
         }));
     };
 
-    /**
-     * Initiates drag operation for reordering images.
-     * Stores the index of the image being dragged.
-     * @param index - Index of image being dragged
-     */
     const handleImageDragStart = (index: number) => {
         setDraggedImageIndex(index);
         setIsDraggingActive(true);
     };
 
-    /**
-     * Handles drag-over event for image reordering.
-     * Reorders images in real-time as user drags over other images.
-     * The first image is always used as the book cover.
-     * @param e - React drag event
-     * @param index - Index of image being hovered over
-     */
     const handleImageDragOver = (e: React.DragEvent, index: number) => {
         e.preventDefault();
         e.stopPropagation();
 
-        // Update drag position for visual feedback
-        setDragPosition({ x: e.clientX, y: e.clientY });
+        // setDragPosition({ x: e.clientX, y: e.clientY }); // Commented out for performance
 
         if (draggedImageIndex === null || draggedImageIndex === index) return;
 
         const newPreviews = [...imagePreviews];
         const newImages = [...formData.images];
 
-        // Remove dragged item from original position
         const draggedPreview = newPreviews.splice(draggedImageIndex, 1)[0];
         const draggedImage = newImages.splice(draggedImageIndex, 1)[0];
 
-        // Calculate new index based on current drag position
         const newIndex = index > draggedImageIndex ? index - 1 : index;
 
-        // Insert at new position
         newPreviews.splice(newIndex, 0, draggedPreview);
         newImages.splice(newIndex, 0, draggedImage);
 
         setImagePreviews(newPreviews);
-        setFormData(prev => ({
-            ...prev,
-            images: newImages
-        }));
-        // Keep track of the original dragged index
+        setFormData(prev => ({ ...prev, images: newImages }));
         setDraggedImageIndex(newIndex);
     };
 
-    /**
-     * Handles the end of an image drag operation.
-     * Clears the dragged image index to reset drag state.
-     *
-     * @sideEffects
-     * - Resets draggedImageIndex state to null
-     */
     const handleImageDragEnd = () => {
         setDraggedImageIndex(null);
         setIsDraggingActive(false);
     };
 
-    /**
-     * Initiates touch operation for mobile image reordering.
-     * Stores the index of the image being touched.
-     * @param index - Index of image being touched
-     */
     const handleImageTouchStart = (index: number) => {
         setTouchStartIndex(index);
         setIsDraggingActive(true);
     };
 
-    /**
-     * Handles touch move event for mobile image reordering.
-     * Reorders images based on touch position by finding element at touch coordinates.
-     * @param e - React touch event
-     * @param hoverIndex - Index of image being hovered over
-     */
-    const handleImageTouchMove = (e: React.TouchEvent, hoverIndex: number) => {
+    const handleImageTouchMove = (e: React.TouchEvent) => {
         if (touchStartIndex === null) return;
-
         const touch = e.touches[0];
         if (!touch) return;
 
-        // Update drag position for visual feedback
         setDragPosition({ x: touch.clientX, y: touch.clientY });
 
-        // Find which image element the touch is currently over
         const elementAtTouch = document.elementFromPoint(touch.clientX, touch.clientY);
         if (!elementAtTouch) return;
 
-        // Get the parent image container
         const imageContainer = elementAtTouch.closest('[data-image-index]') as HTMLElement | null;
         if (!imageContainer) return;
 
@@ -448,71 +560,32 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
         const newPreviews = [...imagePreviews];
         const newImages = [...formData.images];
 
-        // Remove touched item from original position
         const touchedPreview = newPreviews.splice(touchStartIndex, 1)[0];
         const touchedImage = newImages.splice(touchStartIndex, 1)[0];
 
-        // Calculate new index based on current position
         const newIndex = currentIndex > touchStartIndex ? currentIndex - 1 : currentIndex;
 
-        // Insert at new position
         newPreviews.splice(newIndex, 0, touchedPreview);
         newImages.splice(newIndex, 0, touchedImage);
 
         setImagePreviews(newPreviews);
-        setFormData(prev => ({
-            ...prev,
-            images: newImages
-        }));
+        setFormData(prev => ({ ...prev, images: newImages }));
         setTouchStartIndex(newIndex);
     };
 
-    /**
-     * Handles the end of a touch operation.
-     * Clears the touch start index to reset touch state.
-     */
     const handleImageTouchEnd = () => {
         setTouchStartIndex(null);
         setIsDraggingActive(false);
     };
 
-    /**
-     * Filters authors based on the search query.
-     * Case-insensitive partial matching on author names.
-     *
-     * @returns {Author[]} Filtered array of authors matching the search query
-     */
     const filteredAuthors = authors.filter(author =>
         author.nome.toLowerCase().includes(authorSearch.toLowerCase())
     );
 
-    /**
-     * Filters categories based on the search query.
-     * Case-insensitive partial matching on category names.
-     *
-     * @returns {Category[]} Filtered array of categories matching the search query
-     */
     const filteredCategories = categories.filter(category =>
         category.nome.toLowerCase().includes(categorySearch.toLowerCase())
     );
 
-    /**
-     * Handles form submission to update the book.
-     * Validates data, converts types, and sends a PUT request to update the book.
-     * Announces success and closes the modal on successful update.
-     *
-     * @param {React.FormEvent} e - Form submission event
-     * @returns {Promise<void>}
-     *
-     * @sideEffects
-     * - Prevents default form submission
-     * - Sets isSubmitting state during request
-     * - Makes authenticated PUT request to /books/{id}
-     * - Announces success/error messages
-     * - Calls onSuccess callback and closes modal on success
-     * - Converts numeric fields (ano, paginas, stock) from strings to numbers
-     * - Serializes images array to JSON string
-     */
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!book) return;
@@ -525,13 +598,12 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
                 ano: formData.ano ? parseInt(formData.ano) : undefined,
                 paginas: formData.paginas ? parseInt(formData.paginas) : undefined,
                 stock: formData.stock ? parseInt(formData.stock) : 0,
-                imagens: JSON.stringify(formData.images), // Convert images array to JSON string
+                imagens: JSON.stringify(formData.images),
                 condicao: formData.condicao,
                 notas_condicao: formData.notas_condicao || null,
                 is_novidade: formData.is_novidade === true
             };
 
-            // Remove the images field as we're using imagens
             delete (bookData as any).images;
 
             const response = await fetch(`${API_BASE_URL}/books/${book.id}`, {
@@ -557,29 +629,12 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
         }
     };
 
-    /**
-     * Handles modal close action.
-     * Clears search fields and calls the onClose callback.
-     *
-     * @sideEffects
-     * - Clears authorSearch and categorySearch states
-     * - Calls onClose callback
-     */
     const handleClose = () => {
         setAuthorSearch('');
         setCategorySearch('');
         onClose();
     };
 
-    /**
-     * Toggles a category selection on or off.
-     * If category is already selected, removes it; otherwise adds it.
-     *
-     * @param {number} categoryId - The ID of the category to toggle
-     *
-     * @sideEffects
-     * - Updates formData.categories array by adding or removing the category ID
-     */
     const handleCategoryToggle = (categoryId: number) => {
         setFormData(prev => ({
             ...prev,
@@ -589,15 +644,6 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
         }));
     };
 
-    /**
-     * Toggles an author selection on or off.
-     * If author is already selected, removes it; otherwise adds it.
-     *
-     * @param {number} authorId - The ID of the author to toggle
-     *
-     * @sideEffects
-     * - Updates formData.authors array by adding or removing the author ID
-     */
     const handleAuthorToggle = (authorId: number) => {
         setFormData(prev => ({
             ...prev,
@@ -607,47 +653,19 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
         }));
     };
 
-    /**
-     * Handles successful creation of a new category.
-     * Refreshes the categories list and auto-selects the newly created category.
-     *
-     * @param {number} [newCategoryId] - The ID of the newly created category
-     *
-     * @sideEffects
-     * - Calls fetchCategories to refresh the category list
-     * - Closes the new category modal
-     * - Adds the new category ID to formData.categories if provided and not already selected
-     */
     const handleNewCategoryCreated = (newCategoryId?: number) => {
         fetchCategories();
         setShowNewCategoryModal(false);
         if (newCategoryId && !formData.categories.includes(newCategoryId)) {
-            setFormData(prev => ({
-                ...prev,
-                categories: [...prev.categories, newCategoryId]
-            }));
+            setFormData(prev => ({ ...prev, categories: [...prev.categories, newCategoryId] }));
         }
     };
 
-    /**
-     * Handles successful creation of a new author.
-     * Refreshes the authors list and auto-selects the newly created author.
-     *
-     * @param {number} [newAuthorId] - The ID of the newly created author
-     *
-     * @sideEffects
-     * - Calls fetchAuthors to refresh the author list
-     * - Closes the new author modal
-     * - Adds the new author ID to formData.authors if provided and not already selected
-     */
     const handleNewAuthorCreated = (newAuthorId?: number) => {
         fetchAuthors();
         setShowNewAuthorModal(false);
         if (newAuthorId && !formData.authors.includes(newAuthorId)) {
-            setFormData(prev => ({
-                ...prev,
-                authors: [...prev.authors, newAuthorId]
-            }));
+            setFormData(prev => ({ ...prev, authors: [...prev.authors, newAuthorId] }));
         }
     };
 
@@ -658,11 +676,11 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
             {/* Dragging Ghost Element */}
             {isDraggingActive && draggedImageIndex !== null && (
                 <div
-                    className="fixed pointer-events-none z-[60] w-24 h-32 rounded-lg shadow-2xl overflow-hidden"
+                    className="fixed pointer-events-none z-[60] w-24 h-32 rounded-lg shadow-2xl overflow-hidden bg-white/90"
                     style={{
                         left: `${dragPosition.x - 48}px`,
                         top: `${dragPosition.y - 64}px`,
-                        opacity: 0.8,
+                        opacity: 0.9,
                         transform: 'scale(1.1)',
                         transition: 'none'
                     }}
@@ -675,8 +693,8 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
                 </div>
             )}
 
-            <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
-                <div className="bg-white dark:bg-dark-bg-secondary rounded-2xl shadow-2xl max-w-6xl w-full max-h-[90vh] overflow-hidden flex flex-col">
+            <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4 transition-opacity">
+                <div className="bg-white dark:bg-dark-bg-secondary rounded-2xl shadow-2xl max-w-6xl w-full max-h-[90vh] overflow-hidden flex flex-col transform transition-all">
                     {/* Header */}
                     <div className="relative px-6 pt-6 pb-6 border-b border-gray-100 dark:border-dark-border">
                         <button
@@ -982,11 +1000,10 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
                                     onDragOver={handleDrag}
                                     onDrop={handleDrop}
                                     onClick={() => fileInputRef.current?.click()}
-                                    className={`relative border-3 border-dashed rounded-2xl p-12 text-center cursor-pointer transition-all duration-300 ${
-                                        dragActive
+                                    className={`relative border-3 border-dashed rounded-2xl p-12 text-center cursor-pointer transition-all duration-300 ${dragActive
                                             ? 'border-isla-primary bg-isla-primary/5 scale-[1.02]'
                                             : 'border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary hover:border-isla-primary hover:bg-isla-primary/5'
-                                    }`}
+                                        }`}
                                 >
                                     <input
                                         ref={fileInputRef}
@@ -1022,11 +1039,10 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
                                                     onDragOver={(e) => handleImageDragOver(e, index)}
                                                     onDragEnd={handleImageDragEnd}
                                                     onTouchStart={() => handleImageTouchStart(index)}
-                                                    onTouchMove={(e) => handleImageTouchMove(e, index)}
+                                                    onTouchMove={(e) => handleImageTouchMove(e)}
                                                     onTouchEnd={handleImageTouchEnd}
-                                                    className={`relative group cursor-move ${
-                                                        draggedImageIndex === index || touchStartIndex === index ? 'opacity-50 scale-95' : ''
-                                                    } transition-all duration-200`}
+                                                    className={`relative group cursor-move ${draggedImageIndex === index || touchStartIndex === index ? 'opacity-50 scale-95' : ''
+                                                        } transition-all duration-200`}
                                                     style={{ touchAction: 'none' }}
                                                 >
                                                     <div className="aspect-video sm:aspect-[3/4] rounded-xl overflow-hidden border-2 border-gray-200 dark:border-dark-border bg-gray-100 dark:bg-dark-bg">
@@ -1037,12 +1053,10 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
                                                         />
                                                     </div>
 
-                                                    {/* Drag Handle */}
                                                     <div className="absolute top-2 right-2 bg-gray-900/70 text-white rounded-lg p-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
                                                         <GripVertical size={18} />
                                                     </div>
 
-                                                    {/* Remove Button */}
                                                     <button
                                                         type="button"
                                                         onClick={() => handleRemoveImage(index)}
@@ -1051,14 +1065,12 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
                                                         <X size={16} />
                                                     </button>
 
-                                                    {/* Cover Badge */}
                                                     {index === 0 && (
                                                         <div className="absolute top-2 left-2 bg-isla-primary text-white text-xs font-bold px-3 py-1 rounded-full shadow-lg">
                                                             CAPA
                                                         </div>
                                                     )}
 
-                                                    {/* Image Number */}
                                                     <div className="absolute bottom-2 left-2 bg-gray-900/70 text-white text-xs font-semibold px-2 py-1 rounded-full">
                                                         {index + 1}
                                                     </div>
@@ -1094,7 +1106,6 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
                                             </button>
                                         </div>
 
-                                        {/* Search */}
                                         <div className="relative mb-3">
                                             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
                                             <input
@@ -1106,7 +1117,6 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
                                             />
                                         </div>
 
-                                        {/* Selected Authors Tags */}
                                         {formData.authors.length > 0 && (
                                             <div className="flex flex-wrap gap-2 mb-3 p-3 bg-isla-primary/5 rounded-lg border border-isla-primary/20">
                                                 {formData.authors.map(authorId => {
@@ -1128,7 +1138,6 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
                                             </div>
                                         )}
 
-                                        {/* Authors List */}
                                         <div className="max-h-64 overflow-y-auto border-2 border-gray-300 dark:border-dark-border rounded-lg bg-white dark:bg-dark-bg-secondary">
                                             {filteredAuthors.length === 0 ? (
                                                 <p className="text-sm text-gray-500 dark:text-dark-text-muted p-4 text-center">
@@ -1181,7 +1190,6 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
                                             </button>
                                         </div>
 
-                                        {/* Search */}
                                         <div className="relative mb-3">
                                             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
                                             <input
@@ -1193,7 +1201,6 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
                                             />
                                         </div>
 
-                                        {/* Selected Categories Tags */}
                                         {formData.categories.length > 0 && (
                                             <div className="flex flex-wrap gap-2 mb-3 p-3 bg-isla-primary/5 rounded-lg border border-isla-primary/20">
                                                 {formData.categories.map(categoryId => {
@@ -1215,7 +1222,6 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
                                             </div>
                                         )}
 
-                                        {/* Categories List */}
                                         <div className="max-h-64 overflow-y-auto border-2 border-gray-300 dark:border-dark-border rounded-lg bg-white dark:bg-dark-bg-secondary">
                                             {filteredCategories.length === 0 ? (
                                                 <p className="text-sm text-gray-500 dark:text-dark-text-muted p-4 text-center">
@@ -1285,7 +1291,7 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
                 </div>
             </div>
 
-            {/* Modal para criar nova categoria */}
+            {/* Modal para criar nova categoria - OTIMIZADO (SEM BLUR) */}
             {showNewCategoryModal && (
                 <NewCategoryModal
                     onClose={() => setShowNewCategoryModal(false)}
@@ -1294,7 +1300,7 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
                 />
             )}
 
-            {/* Modal para criar novo autor */}
+            {/* Modal para criar novo autor - OTIMIZADO (SEM BLUR) */}
             {showNewAuthorModal && (
                 <NewAuthorModal
                     onClose={() => setShowNewAuthorModal(false)}
@@ -1305,318 +1311,3 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
         </>
     );
 };
-
-// Modal para criar nova categoria
-interface NewCategoryModalProps {
-    onClose: () => void;
-    onSuccess: (newCategoryId?: number) => void;
-    announce: (message: string) => void;
-}
-
-/**
- * Modal component for creating new categories.
- * Allows users to add categories to the system with name and optional description.
- *
- * @param {Object} props - Component props
- * @param {Function} props.onClose - Callback to close the modal
- * @param {Function} props.onSuccess - Callback called with new category ID on successful creation
- * @param {Function} props.announce - Function to announce messages to screen readers
- * @returns {JSX.Element} New category creation modal
- */
-const NewCategoryModal: React.FC<NewCategoryModalProps> = ({ onClose, onSuccess, announce }) => {
-    const { t } = useLanguage();
-    const [isSubmitting, setIsSubmitting] = useState(false);
-    const [formData, setFormData] = useState({
-        nome: '',
-        descricao: ''
-    });
-
-    const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
-
-    /**
-     * Constructs authentication headers for API requests.
-     *
-     * @returns {Object} Headers object with Authorization and Content-Type
-     */
-    const getAuthHeaders = () => {
-        const token = localStorage.getItem('authToken');
-        return {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json'
-        };
-    };
-
-    /**
-     * Handles submission of the new category form.
-     * Creates a new category via POST request and notifies parent component.
-     *
-     * @param {React.FormEvent} e - Form submission event
-     * @returns {Promise<void>}
-     *
-     * @sideEffects
-     * - Makes authenticated POST request to /categories
-     * - Announces success/error messages
-     * - Calls onSuccess with new category ID
-     * - Sets isSubmitting state during request
-     */
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        setIsSubmitting(true);
-
-        try {
-            const response = await fetch(`${API_BASE_URL}/categories`, {
-                method: 'POST',
-                headers: getAuthHeaders(),
-                credentials: 'include',
-                body: JSON.stringify(formData)
-            });
-
-            if (!response.ok) {
-                throw new Error('Erro ao criar categoria');
-            }
-
-            const result = await response.json();
-            announce(t('adminPanel.categoryCreated') || 'Categoria criada com sucesso!');
-            onSuccess(result.categoryId || result.id);
-        } catch (error) {
-            console.error('Erro ao criar categoria:', error);
-            announce('Erro ao criar categoria');
-        } finally {
-            setIsSubmitting(false);
-        }
-    };
-
-    return (
-        <div className="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-[60]">
-            <div className="bg-white dark:bg-dark-bg-secondary rounded-2xl shadow-2xl max-w-md w-full mx-4">
-                <div className="relative px-6 pt-6 pb-6 border-b border-gray-100 dark:border-dark-border">
-                    <button
-                        onClick={onClose}
-                        className="absolute top-4 right-4 p-2 text-gray-400 dark:text-dark-text-muted hover:text-gray-600 dark:hover:text-dark-text hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary/50 transition-colors"
-                        aria-label="Fechar"
-                    >
-                        <X size={20} />
-                    </button>
-
-                    <div className="flex items-start gap-4">
-                        <div className="w-12 h-12 bg-gradient-to-br from-isla-primary to-isla-primary-dark rounded-xl flex items-center justify-center shadow-lg flex-shrink-0">
-                            <Tag size={24} className="text-white" />
-                        </div>
-                        <div className="flex-1 pt-1">
-                            <h3 className="text-xl font-bold text-gray-900 dark:text-dark-text mb-1">
-                                Nova Categoria
-                            </h3>
-                            <p className="text-sm text-gray-500 dark:text-dark-text-secondary">
-                                Adicione uma nova categoria ao sistema
-                            </p>
-                        </div>
-                    </div>
-                </div>
-
-                <form onSubmit={handleSubmit} className="p-6 space-y-4">
-                    <div>
-                        <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
-                            Nome da Categoria *
-                        </label>
-                        <input
-                            type="text"
-                            value={formData.nome}
-                            onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
-                            className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
-                            placeholder="Ex: Ficção Científica"
-                            required
-                        />
-                    </div>
-
-                    <div>
-                        <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
-                            Descrição
-                        </label>
-                        <textarea
-                            value={formData.descricao}
-                            onChange={(e) => setFormData({ ...formData, descricao: e.target.value })}
-                            rows={3}
-                            className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all resize-none"
-                            placeholder="Breve descrição da categoria (opcional)"
-                        />
-                    </div>
-
-                    <div className="flex justify-end space-x-3 pt-4">
-                        <button
-                            type="button"
-                            onClick={onClose}
-                            className="px-6 py-3 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded-xl hover:bg-gray-200 dark:hover:bg-dark-bg font-medium transition-colors"
-                        >
-                            Cancelar
-                        </button>
-                        <button
-                            type="submit"
-                            disabled={isSubmitting}
-                            className="px-6 py-3 bg-isla-primary dark:bg-isla-primary text-white dark:text-white rounded-xl hover:bg-isla-primary-dark dark:hover:bg-isla-primary-dark hover:shadow-lg disabled:opacity-50 font-semibold transition-all"
-                        >
-                            {isSubmitting ? 'A Criar...' : 'Criar Categoria'}
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    );
-};
-
-// Modal para criar novo autor
-interface NewAuthorModalProps {
-    onClose: () => void;
-    onSuccess: (newAuthorId?: number) => void;
-    announce: (message: string) => void;
-}
-
-/**
- * Modal component for creating new authors.
- * Allows users to add authors to the system with name and optional biography.
- *
- * @param {Object} props - Component props
- * @param {Function} props.onClose - Callback to close the modal
- * @param {Function} props.onSuccess - Callback called with new author ID on successful creation
- * @param {Function} props.announce - Function to announce messages to screen readers
- * @returns {JSX.Element} New author creation modal
- */
-const NewAuthorModal: React.FC<NewAuthorModalProps> = ({ onClose, onSuccess, announce }) => {
-    const { t } = useLanguage();
-    const [isSubmitting, setIsSubmitting] = useState(false);
-    const [formData, setFormData] = useState({
-        nome: '',
-        bio: ''
-    });
-
-    const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
-
-    /**
-     * Constructs authentication headers for API requests.
-     *
-     * @returns {Object} Headers object with Authorization and Content-Type
-     */
-    const getAuthHeaders = () => {
-        const token = localStorage.getItem('authToken');
-        return {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json'
-        };
-    };
-
-    /**
-     * Handles submission of the new author form.
-     * Creates a new author via POST request and notifies parent component.
-     *
-     * @param {React.FormEvent} e - Form submission event
-     * @returns {Promise<void>}
-     *
-     * @sideEffects
-     * - Makes authenticated POST request to /authors
-     * - Announces success/error messages
-     * - Calls onSuccess with new author ID
-     * - Sets isSubmitting state during request
-     */
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        setIsSubmitting(true);
-
-        try {
-            const response = await fetch(`${API_BASE_URL}/authors`, {
-                method: 'POST',
-                headers: getAuthHeaders(),
-                credentials: 'include',
-                body: JSON.stringify(formData)
-            });
-
-            if (!response.ok) {
-                throw new Error('Erro ao criar autor');
-            }
-
-            const result = await response.json();
-            announce(t('adminPanel.authorCreated') || 'Autor criado com sucesso!');
-            onSuccess(result.authorId || result.id);
-        } catch (error) {
-            console.error('Erro ao criar autor:', error);
-            announce('Erro ao criar autor');
-        } finally {
-            setIsSubmitting(false);
-        }
-    };
-
-    return (
-        <div className="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-[60]">
-            <div className="bg-white dark:bg-dark-bg-secondary rounded-2xl shadow-2xl max-w-md w-full mx-4">
-                <div className="relative px-6 pt-6 pb-6 border-b border-gray-100 dark:border-dark-border">
-                    <button
-                        onClick={onClose}
-                        className="absolute top-4 right-4 p-2 text-gray-400 dark:text-dark-text-muted hover:text-gray-600 dark:hover:text-dark-text hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary/50 transition-colors"
-                        aria-label="Fechar"
-                    >
-                        <X size={20} />
-                    </button>
-
-                    <div className="flex items-start gap-4">
-                        <div className="w-12 h-12 bg-gradient-to-br from-isla-primary to-isla-primary-dark rounded-xl flex items-center justify-center shadow-lg flex-shrink-0">
-                            <User size={24} className="text-white" />
-                        </div>
-                        <div className="flex-1 pt-1">
-                            <h3 className="text-xl font-bold text-gray-900 dark:text-dark-text mb-1">
-                                Novo Autor
-                            </h3>
-                            <p className="text-sm text-gray-500 dark:text-dark-text-secondary">
-                                Adicione um novo autor ao sistema
-                            </p>
-                        </div>
-                    </div>
-                </div>
-
-                <form onSubmit={handleSubmit} className="p-6 space-y-4">
-                    <div>
-                        <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
-                            Nome do Autor *
-                        </label>
-                        <input
-                            type="text"
-                            value={formData.nome}
-                            onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
-                            className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
-                            placeholder="Ex: Isaac Asimov"
-                            required
-                        />
-                    </div>
-
-                    <div>
-                        <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
-                            Biografia
-                        </label>
-                        <textarea
-                            value={formData.bio}
-                            onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
-                            rows={3}
-                            className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all resize-none"
-                            placeholder="Breve biografia do autor (opcional)"
-                        />
-                    </div>
-
-                    <div className="flex justify-end space-x-3 pt-4">
-                        <button
-                            type="button"
-                            onClick={onClose}
-                            className="px-6 py-3 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded-xl hover:bg-gray-200 dark:hover:bg-dark-bg font-medium transition-colors"
-                        >
-                            Cancelar
-                        </button>
-                        <button
-                            type="submit"
-                            disabled={isSubmitting}
-                            className="px-6 py-3 bg-isla-primary dark:bg-isla-primary text-white dark:text-white rounded-xl hover:bg-isla-primary-dark dark:hover:bg-isla-primary-dark hover:shadow-lg disabled:opacity-50 font-semibold transition-all"
-                        >
-                            {isSubmitting ? 'A Criar...' : 'Criar Autor'}
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    );
-};
-// test

@@ -1,5 +1,5 @@
-import React from 'react';
-import { NavLink } from 'react-router-dom';
+import React, { useState, useEffect, useRef } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
 import {
     BarChart3,
     Users,
@@ -9,31 +9,124 @@ import {
     FileText,
     Settings,
     X,
-    ArrowLeft
+    ArrowLeft,
+    GraduationCap,
+    AlertTriangle,
+    ChevronDown,
+    GripVertical
 } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
+
+interface NavItem {
+    path: string;
+    label: string;
+    icon: any;
+    end?: boolean;
+    subItems?: NavItem[];
+}
 
 interface AdminSidebarProps {
     user: any;
     isOpen: boolean;
     onClose: () => void;
+    onWidthChange?: (width: number) => void;
 }
 
-export const AdminSidebar: React.FC<AdminSidebarProps> = ({ user, isOpen, onClose }) => {
+const MIN_WIDTH = 200;
+const MAX_WIDTH = 400;
+const DEFAULT_WIDTH = 256; // 16rem (w-64)
+
+export const AdminSidebar: React.FC<AdminSidebarProps> = ({ user, isOpen, onClose, onWidthChange }) => {
     const { t } = useLanguage();
+    const location = useLocation();
+    const [expandedMenus, setExpandedMenus] = useState<string[]>(['/admin/emprestimos']);
+    const [sidebarWidth, setSidebarWidth] = useState<number>(() => {
+        const saved = localStorage.getItem('adminSidebarWidth');
+        return saved ? parseInt(saved, 10) : DEFAULT_WIDTH;
+    });
+    const [isResizing, setIsResizing] = useState(false);
+    const sidebarRef = useRef<HTMLDivElement>(null);
     
     const isAdmin = user?.accountType?.toUpperCase() === 'ADMIN' || user?.role?.toUpperCase() === 'ADMIN';
 
-    const navItems = [
+    useEffect(() => {
+        onWidthChange?.(sidebarWidth);
+    }, [sidebarWidth, onWidthChange]);
+
+    const handleMouseDown = (e: React.MouseEvent) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setIsResizing(true);
+    };
+
+    useEffect(() => {
+        const handleMouseMove = (e: MouseEvent) => {
+            if (!isResizing) return;
+            
+            e.preventDefault();
+            const newWidth = e.clientX;
+            
+            if (newWidth >= MIN_WIDTH && newWidth <= MAX_WIDTH) {
+                setSidebarWidth(newWidth);
+                localStorage.setItem('adminSidebarWidth', newWidth.toString());
+            }
+        };
+
+        const handleMouseUp = () => {
+            setIsResizing(false);
+        };
+
+        if (isResizing) {
+            document.addEventListener('mousemove', handleMouseMove);
+            document.addEventListener('mouseup', handleMouseUp);
+            document.body.style.cursor = 'ew-resize';
+            document.body.style.userSelect = 'none';
+        }
+
+        return () => {
+            document.removeEventListener('mousemove', handleMouseMove);
+            document.removeEventListener('mouseup', handleMouseUp);
+            document.body.style.cursor = '';
+            document.body.style.userSelect = '';
+        };
+    }, [isResizing]);
+
+    const navItems: NavItem[] = [
         { path: '/admin', label: t('adminPanel.dashboard') || 'Painel Principal', icon: BarChart3, end: true },
         { path: '/admin/utilizadores', label: t('adminPanel.users') || 'Utilizadores', icon: Users },
         { path: '/admin/livros', label: t('adminPanel.books') || 'Recursos', icon: BookOpen },
-        { path: '/admin/emprestimos', label: t('adminPanel.loans') || 'Empréstimos', icon: Calendar },
+        { 
+            path: '/admin/emprestimos', 
+            label: t('adminPanel.loans') || 'Empréstimos', 
+            icon: Calendar,
+            subItems: [
+                { path: '/admin/emprestimos', label: t('adminPanel.allLoans') || 'Todos os Empréstimos', icon: Calendar },
+                { path: '/admin/atrasos', label: t('adminPanel.overdueLoans') || 'Em Atraso', icon: AlertTriangle }
+            ]
+        },
         { path: '/admin/reservas', label: t('adminPanel.reservations') || 'Reservas', icon: Clock },
+        { path: '/admin/requisicoes', label: t('adminPanel.requirements') || 'Requisições', icon: GraduationCap },
         { path: '/admin/registos', label: t('adminPanel.auditLogs') || 'Logs de Auditoria', icon: FileText },
     ];
 
     const settingsItem = { path: '/admin/definicoes', label: 'Definições', icon: Settings };
+
+    const toggleMenu = (path: string) => {
+        setExpandedMenus(prev => 
+            prev.includes(path) 
+                ? prev.filter(p => p !== path)
+                : [...prev, path]
+        );
+    };
+
+    const isMenuExpanded = (path: string) => expandedMenus.includes(path);
+
+    const isSubItemActive = (item: NavItem) => {
+        if (item.subItems) {
+            return item.subItems.some(sub => location.pathname === sub.path);
+        }
+        return false;
+    };
 
     const getInitials = (name: string) => {
         if (!name) return '?';
@@ -58,10 +151,22 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ user, isOpen, onClos
             )}
 
             <aside
-                className={`fixed top-0 left-0 z-50 h-full w-64 bg-[#f3f4f6] dark:bg-[#1a1a1a] flex flex-col transition-all duration-300 ease-in-out lg:translate-x-0 lg:static lg:z-auto border-r border-gray-200 dark:border-gray-800 ${
+                ref={sidebarRef}
+                style={{ width: `${sidebarWidth}px` }}
+                className={`fixed top-0 left-0 z-50 h-full bg-[#f3f4f6] dark:bg-[#1a1a1a] flex flex-col lg:translate-x-0 lg:static lg:z-auto ${
                     isOpen ? 'translate-x-0 shadow-2xl lg:shadow-none' : '-translate-x-full'
                 }`}
             >
+                {/* Resize Handle - Desktop only */}
+                <div
+                    onMouseDown={handleMouseDown}
+                    className="hidden lg:block absolute top-0 right-0 w-1 h-full cursor-ew-resize bg-gray-200 dark:bg-gray-800 hover:bg-isla-primary/40 active:bg-isla-primary/60 transition-all group z-50"
+                    style={{ userSelect: 'none', touchAction: 'none' }}
+                >
+                    <div className="absolute top-1/2 -translate-y-1/2 right-0 translate-x-1/2 bg-white dark:bg-gray-700 rounded-full p-1.5 shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none border-2 border-isla-primary/50 dark:border-isla-accent/50">
+                        <GripVertical size={14} className="text-isla-primary dark:text-isla-accent" />
+                    </div>
+                </div>
                 {/* Header: Logo */}
                 <div className="h-16 flex items-center justify-between px-4 mb-2 flex-shrink-0">
                    <div className="flex items-center gap-2 pl-2 pt-2">
@@ -119,33 +224,98 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ user, isOpen, onClos
                     </div>
 
                     {navItems.map((item) => (
-                        <NavLink
-                            key={item.path}
-                            to={item.path}
-                            end={item.end}
-                            onClick={onClose}
-                            className={({ isActive }) =>
-                                `group flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-all duration-200 ${
-                                    isActive
-                                        ? 'bg-white text-gray-900 shadow-sm ring-1 ring-gray-950/5 dark:bg-[#303030] dark:text-white dark:ring-white/10 dark:shadow-none'
-                                        : 'text-gray-600 hover:bg-gray-200/50 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800/50 dark:hover:text-white'
-                                }`
-                            }
-                        >
-                            {({ isActive }) => (
-                                <>
-                                    <item.icon 
-                                        size={18} 
-                                        className={`mr-3 flex-shrink-0 transition-colors ${
-                                            isActive 
-                                                ? 'text-isla-primary dark:text-white' 
-                                                : 'text-gray-400 group-hover:text-gray-600 dark:text-gray-500 dark:group-hover:text-gray-300'
-                                        }`} 
+                        <div key={item.path}>
+                            {/* Main menu item */}
+                            {item.subItems ? (
+                                <button
+                                    onClick={() => toggleMenu(item.path)}
+                                    className={`w-full group flex items-center justify-between px-3 py-2 text-sm font-medium rounded-lg transition-all duration-200 ${
+                                        isSubItemActive(item)
+                                            ? 'bg-white text-gray-900 shadow-sm ring-1 ring-gray-950/5 dark:bg-[#303030] dark:text-white dark:ring-white/10 dark:shadow-none'
+                                            : 'text-gray-600 hover:bg-gray-200/50 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800/50 dark:hover:text-white'
+                                    }`}
+                                >
+                                    <div className="flex items-center">
+                                        <item.icon 
+                                            size={18} 
+                                            className={`mr-3 flex-shrink-0 transition-colors ${
+                                                isSubItemActive(item)
+                                                    ? 'text-isla-primary dark:text-white' 
+                                                    : 'text-gray-400 group-hover:text-gray-600 dark:text-gray-500 dark:group-hover:text-gray-300'
+                                            }`} 
+                                        />
+                                        {item.label}
+                                    </div>
+                                    <ChevronDown 
+                                        size={16} 
+                                        className={`transition-transform duration-200 ${
+                                            isMenuExpanded(item.path) ? 'rotate-180' : ''
+                                        }`}
                                     />
-                                    {item.label}
-                                </>
+                                </button>
+                            ) : (
+                                <NavLink
+                                    to={item.path}
+                                    end={item.end}
+                                    onClick={onClose}
+                                    className={({ isActive }) =>
+                                        `group flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-all duration-200 ${
+                                            isActive
+                                                ? 'bg-white text-gray-900 shadow-sm ring-1 ring-gray-950/5 dark:bg-[#303030] dark:text-white dark:ring-white/10 dark:shadow-none'
+                                                : 'text-gray-600 hover:bg-gray-200/50 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800/50 dark:hover:text-white'
+                                        }`
+                                    }
+                                >
+                                    {({ isActive }) => (
+                                        <>
+                                            <item.icon 
+                                                size={18} 
+                                                className={`mr-3 flex-shrink-0 transition-colors ${
+                                                    isActive 
+                                                        ? 'text-isla-primary dark:text-white' 
+                                                        : 'text-gray-400 group-hover:text-gray-600 dark:text-gray-500 dark:group-hover:text-gray-300'
+                                                }`} 
+                                            />
+                                            {item.label}
+                                        </>
+                                    )}
+                                </NavLink>
                             )}
-                        </NavLink>
+
+                            {/* Submenu items */}
+                            {item.subItems && isMenuExpanded(item.path) && (
+                                <div className="ml-6 mt-1 space-y-0.5 border-l-2 border-gray-200 dark:border-gray-700 pl-2">
+                                    {item.subItems.map((subItem) => (
+                                        <NavLink
+                                            key={subItem.path}
+                                            to={subItem.path}
+                                            onClick={onClose}
+                                            className={({ isActive }) =>
+                                                `group flex items-center px-3 py-1.5 text-sm font-medium rounded-lg transition-all duration-200 ${
+                                                    isActive
+                                                        ? 'bg-isla-primary/10 text-isla-primary dark:bg-isla-accent/20 dark:text-isla-accent'
+                                                        : 'text-gray-500 hover:bg-gray-200/50 hover:text-gray-700 dark:text-gray-500 dark:hover:bg-gray-800/50 dark:hover:text-gray-300'
+                                                }`
+                                            }
+                                        >
+                                            {({ isActive }) => (
+                                                <>
+                                                    <subItem.icon 
+                                                        size={16} 
+                                                        className={`mr-2 flex-shrink-0 transition-colors ${
+                                                            isActive 
+                                                                ? 'text-isla-primary dark:text-isla-accent' 
+                                                                : 'text-gray-400 group-hover:text-gray-600 dark:text-gray-600 dark:group-hover:text-gray-400'
+                                                        }`} 
+                                                    />
+                                                    {subItem.label}
+                                                </>
+                                            )}
+                                        </NavLink>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
                     ))}
 
                     {/* Settings Section */}

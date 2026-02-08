@@ -34,13 +34,6 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, onClose, o
 
     const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
-    /**
-     * Constructs headers for API requests.
-     * NOTE: Authentication is handled via HTTP-only cookies.
-     * No need to manually add Authorization header - use credentials: 'include' instead.
-     *
-     * @returns {Object} Headers object with Content-Type
-     */
     const getAuthHeaders = () => {
         return {
             'Content-Type': 'application/json'
@@ -60,26 +53,6 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, onClose, o
         }
     }, [user]);
 
-    /**
-     * Handles form submission to update user information.
-     * Validates data, converts phonenumber to integer, and sends a PUT request.
-     * Displays success/error toast notifications and calls onSuccess on completion.
-     *
-     * @param {React.FormEvent} e - Form submission event
-     * @returns {Promise<void>}
-     *
-     * @sideEffects
-     * - Prevents default form submission
-     * - Sets isSubmitting state during request
-     * - Makes authenticated PUT request to /admin/users/{userIdentifier}
-     * - Displays toast notifications for success/error
-     * - Announces success/error to screen readers
-     * - Calls onSuccess callback on successful update
-     * - Converts phonenumber string to integer
-     *
-     * @remarks
-     * Uses either numero_estudante or user ID as the identifier in the API endpoint
-     */
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!user) return;
@@ -125,8 +98,13 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, onClose, o
     if (!isOpen || !user) return null;
 
     return (
-        <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
-            <div className="bg-white dark:bg-dark-bg-secondary rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-hidden flex flex-col">
+        /* ALTERAÇÃO DE PERFORMANCE:
+           1. Removido 'backdrop-blur-sm' (Causa principal do lag)
+           2. Alterado 'bg-opacity-60' para 'bg-black/75' para manter o foco visual sem o custo do blur
+           3. Adicionado 'z-[60]' para garantir que fica acima de tudo
+        */
+        <div className="fixed inset-0 bg-black/75 flex items-center justify-center z-[60] p-4 transition-opacity duration-200">
+            <div className="bg-white dark:bg-dark-bg-secondary rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-hidden flex flex-col transform transition-all">
                 {/* Header */}
                 <div className="relative px-6 pt-6 pb-6 border-b border-gray-100 dark:border-dark-border">
                     <button

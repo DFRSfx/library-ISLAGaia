@@ -10,6 +10,7 @@ const AUTH_STORAGE_KEY = 'is_authenticated';
 export const AdminLayout: React.FC = () => {
     const navigate = useNavigate();
     const [sidebarOpen, setSidebarOpen] = useState(false);
+    const [sidebarWidth, setSidebarWidth] = useState(256);
     const [user, setUser] = useState<any>(null);
     const [isAuthChecking, setIsAuthChecking] = useState(true);
     const [announcements, setAnnouncements] = useState('');
@@ -18,7 +19,8 @@ export const AdminLayout: React.FC = () => {
     const [darkMode, setDarkMode] = useState(() => {
         if (typeof window !== 'undefined') {
             const saved = getStorageItem('theme');
-            return saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches);
+            // Default to light mode - only use dark if explicitly saved as 'dark'
+            return saved === 'dark';
         }
         return false;
     });
@@ -199,6 +201,7 @@ export const AdminLayout: React.FC = () => {
                 user={user}
                 isOpen={sidebarOpen}
                 onClose={() => setSidebarOpen(false)}
+                onWidthChange={setSidebarWidth}
             />
 
             {/* Content Wrapper */}

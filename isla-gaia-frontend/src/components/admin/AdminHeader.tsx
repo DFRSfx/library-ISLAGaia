@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Menu, Search, Bell, Sun, Moon, LogOut, ExternalLink } from 'lucide-react';
+import { Menu, Search, Bell, Sun, Moon, LogOut, ExternalLink, ChevronDown } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
 
 interface AdminHeaderProps {
@@ -16,7 +16,35 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
     onMenuToggle,
     onLogout,
 }) => {
-    const { t } = useLanguage();
+    const { language, setLanguage, t } = useLanguage();
+    const [isLanguageMenuOpen, setIsLanguageMenuOpen] = useState(false);
+    const languageDropdownRef = useRef<HTMLDivElement>(null);
+
+    // Close language menu when clicking outside
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (languageDropdownRef.current && !languageDropdownRef.current.contains(event.target as Node)) {
+                setIsLanguageMenuOpen(false);
+            }
+        };
+
+        if (isLanguageMenuOpen) {
+            document.addEventListener('mousedown', handleClickOutside);
+            return () => {
+                document.removeEventListener('mousedown', handleClickOutside);
+            };
+        }
+    }, [isLanguageMenuOpen]);
+
+    // Handle language change
+    const handleLanguageChange = async (lang: 'pt' | 'en' | 'fr' | 'es') => {
+        try {
+            await setLanguage(lang);
+            setIsLanguageMenuOpen(false);
+        } catch (error) {
+            console.error('Failed to change language:', error);
+        }
+    };
     
     return (
         <header className="sticky top-0 z-30 bg-white/95 dark:bg-dark-bg-secondary/95 backdrop-blur-md border-b border-gray-200 dark:border-dark-border h-16 px-4 md:px-8 flex items-center justify-between shadow-sm">
@@ -54,6 +82,88 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                     <Bell size={20} />
                     <span className="absolute top-1.5 right-1.5 block h-2 w-2 rounded-full bg-red-500 ring-2 ring-white dark:ring-dark-bg-secondary"></span>
                 </button>
+
+                {/* Language Selector */}
+                <div className="relative" ref={languageDropdownRef}>
+                    <button
+                        onClick={() => setIsLanguageMenuOpen(!isLanguageMenuOpen)}
+                        className="flex items-center gap-1.5 px-2.5 py-2 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-isla-primary"
+                        aria-label="Selecionar idioma"
+                        aria-expanded={isLanguageMenuOpen}
+                    >
+                        <img
+                            src={`/images/flags/${language}.svg`}
+                            alt={language === 'pt' ? 'Português' : language === 'en' ? 'English' : language === 'es' ? 'Español' : 'Français'}
+                            className="w-5 h-5 rounded-sm"
+                            width="20"
+                            height="20"
+                        />
+                        <span className="text-sm font-medium hidden sm:inline">
+                            {language === 'pt' ? 'PT' : language === 'en' ? 'EN' : language === 'es' ? 'ES' : 'FR'}
+                        </span>
+                        <ChevronDown 
+                            size={14} 
+                            className={`text-gray-400 dark:text-gray-500 transition-transform duration-200 hidden sm:inline ${isLanguageMenuOpen ? 'rotate-180' : ''}`} 
+                        />
+                    </button>
+                    
+                    {isLanguageMenuOpen && (
+                        <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-dark-bg-secondary rounded-lg shadow-xl border border-gray-200 dark:border-dark-border z-50 overflow-hidden">
+                            <button
+                                onClick={() => handleLanguageChange('pt')}
+                                className={`w-full text-left px-4 py-2.5 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary transition-colors flex items-center gap-3 ${language === 'pt' ? 'bg-isla-primary/10 text-isla-primary dark:bg-isla-primary/20 font-semibold' : 'text-gray-700 dark:text-dark-text'}`}
+                            >
+                                <img
+                                    src="/images/flags/pt.svg"
+                                    alt="Português"
+                                    className="w-6 h-6 rounded-sm"
+                                    width="24"
+                                    height="24"
+                                />
+                                <span className="text-sm">Português</span>
+                            </button>
+                            <button
+                                onClick={() => handleLanguageChange('en')}
+                                className={`w-full text-left px-4 py-2.5 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary transition-colors flex items-center gap-3 ${language === 'en' ? 'bg-isla-primary/10 text-isla-primary dark:bg-isla-primary/20 font-semibold' : 'text-gray-700 dark:text-dark-text'}`}
+                            >
+                                <img
+                                    src="/images/flags/en.svg"
+                                    alt="English"
+                                    className="w-6 h-6 rounded-sm"
+                                    width="24"
+                                    height="24"
+                                />
+                                <span className="text-sm">English</span>
+                            </button>
+                            <button
+                                onClick={() => handleLanguageChange('es')}
+                                className={`w-full text-left px-4 py-2.5 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary transition-colors flex items-center gap-3 ${language === 'es' ? 'bg-isla-primary/10 text-isla-primary dark:bg-isla-primary/20 font-semibold' : 'text-gray-700 dark:text-dark-text'}`}
+                            >
+                                <img
+                                    src="/images/flags/es.svg"
+                                    alt="Español"
+                                    className="w-6 h-6 rounded-sm"
+                                    width="24"
+                                    height="24"
+                                />
+                                <span className="text-sm">Español</span>
+                            </button>
+                            <button
+                                onClick={() => handleLanguageChange('fr')}
+                                className={`w-full text-left px-4 py-2.5 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary transition-colors flex items-center gap-3 rounded-b-lg ${language === 'fr' ? 'bg-isla-primary/10 text-isla-primary dark:bg-isla-primary/20 font-semibold' : 'text-gray-700 dark:text-dark-text'}`}
+                            >
+                                <img
+                                    src="/images/flags/fr.svg"
+                                    alt="Français"
+                                    className="w-6 h-6 rounded-sm"
+                                    width="24"
+                                    height="24"
+                                />
+                                <span className="text-sm">Français</span>
+                            </button>
+                        </div>
+                    )}
+                </div>
 
                 {/* Dark Mode Toggle */}
                 <button

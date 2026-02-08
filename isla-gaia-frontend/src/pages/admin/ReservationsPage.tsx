@@ -46,7 +46,8 @@ export const ReservationsPage: React.FC = () => {
     }, [currentPage]);
 
     return (
-        <div className="space-y-6">
+        <>
+            <div className="space-y-6">
             <div className="flex items-center justify-between">
                 <div>
                     <h2 className="text-2xl font-bold text-gray-900 dark:text-dark-text">
@@ -146,13 +147,16 @@ export const ReservationsPage: React.FC = () => {
                 </div>
             )}
 
+            </div>
+
+            {/* Modals - Outside space-y-6 to prevent inherited spacing */}
             <ReservationQueueModal
                 isOpen={isReservationQueueOpen}
                 onClose={() => { setIsReservationQueueOpen(false); setSelectedBookForQueue(null); }}
                 bookId={selectedBookForQueue?.id || null}
                 bookTitle={selectedBookForQueue?.title}
             />
-        </div>
+        </>
     );
 };
 

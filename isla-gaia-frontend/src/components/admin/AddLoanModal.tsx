@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, User, BookOpen, Calendar, Search } from 'lucide-react';
+import { X, User, BookOpen, Calendar, Search, Check, AlertCircle } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
 import toast from 'react-hot-toast';
 
@@ -25,25 +25,6 @@ interface Book {
     tipo: string;
 }
 
-/**
- * Modal component for creating new book loans by administrators.
- * Provides a form to search for users and books, then create a loan with a due date.
- * 
- * Features:
- * - Real-time search for users (min 2 characters) with 300ms debounce
- * - Real-time search for books (min 2 characters) with 300ms debounce
- * - Auto-sets due date to 15 days from now
- * - Validates required fields before submission
- * - Toast notifications for success/error states
- * 
- * @param {AddLoanModalProps} props - Component props
- * @param {boolean} props.isOpen - Controls modal visibility
- * @param {Function} props.onClose - Callback to close the modal
- * @param {Function} props.onSuccess - Callback executed on successful loan creation
- * @param {Function} props.announce - Function to announce messages to screen readers
- * 
- * @returns {JSX.Element | null} Modal for creating loans or null if not open
- */
 export const AddLoanModal: React.FC<AddLoanModalProps> = ({ isOpen, onClose, onSuccess, announce, preSelectedBook }) => {
     const { t } = useLanguage();
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -64,27 +45,20 @@ export const AddLoanModal: React.FC<AddLoanModalProps> = ({ isOpen, onClose, onS
 
     const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
-    /**
-     * Generates authentication headers for API requests.
-     * Retrieves the JWT token from localStorage and constructs authorization headers.
-     * 
-     * @returns {Object} HTTP headers object with Authorization Bearer token and Content-Type
-     */
     const getAuthHeaders = () => {
-        const token = localStorage.getItem('authToken');
         return {
-            'Authorization': `Bearer ${token}`,
             'Content-Type': 'application/json'
         };
     };
 
-    // Fetch users
+    // Fetch users with debounce
     useEffect(() => {
         if (isOpen && userSearch.length >= 2) {
             const timer = setTimeout(async () => {
                 try {
                     const response = await fetch(`${API_BASE_URL}/admin/users?search=${userSearch}&limit=10`, {
-                        headers: getAuthHeaders()
+                        headers: getAuthHeaders(),
+                        credentials: 'include'
                     });
                     if (response.ok) {
                         const data = await response.json();
@@ -95,16 +69,19 @@ export const AddLoanModal: React.FC<AddLoanModalProps> = ({ isOpen, onClose, onS
                 }
             }, 300);
             return () => clearTimeout(timer);
+        } else {
+            setUsers([]);
         }
     }, [userSearch, isOpen]);
 
-    // Fetch books
+    // Fetch books with debounce
     useEffect(() => {
         if (isOpen && bookSearch.length >= 2) {
             const timer = setTimeout(async () => {
                 try {
                     const response = await fetch(`${API_BASE_URL}/books?search=${bookSearch}&limit=10`, {
-                        headers: getAuthHeaders()
+                        headers: getAuthHeaders(),
+                        credentials: 'include'
                     });
                     if (response.ok) {
                         const data = await response.json();
@@ -115,10 +92,12 @@ export const AddLoanModal: React.FC<AddLoanModalProps> = ({ isOpen, onClose, onS
                 }
             }, 300);
             return () => clearTimeout(timer);
+        } else {
+            setBooks([]);
         }
     }, [bookSearch, isOpen]);
 
-    // Check for pending reservations when book is selected
+    // Check for pending reservations
     useEffect(() => {
         if (formData.resourceId) {
             setIsLoadingReservations(true);
@@ -126,15 +105,21 @@ export const AddLoanModal: React.FC<AddLoanModalProps> = ({ isOpen, onClose, onS
                 try {
                     const response = await fetch(
                         `${API_BASE_URL}/admin/reservations/queue/${formData.resourceId}`,
-                        { headers: getAuthHeaders() }
+                        { 
+                            headers: getAuthHeaders(),
+                            credentials: 'include'
+                        }
                     );
                     if (response.ok) {
                         const data = await response.json();
                         if (data.queue && data.queue.length > 0) {
                             setReservationQueue(data.queue);
                             setHasReservations(true);
-                            setUserSearch(''); // Clear user search
-                            setUsers([]); // Clear user results
+                            // Se houver fila, limpar userSearch para forçar seleção da fila ou manual
+                            if (!formData.userId) {
+                                setUserSearch('');
+                                setUsers([]);
+                            }
                         } else {
                             setReservationQueue([]);
                             setHasReservations(false);
@@ -155,26 +140,6 @@ export const AddLoanModal: React.FC<AddLoanModalProps> = ({ isOpen, onClose, onS
         }
     }, [formData.resourceId]);
 
-    /**
-     * Handles form submission to create a new loan.
-     * Validates that both user and resource are selected before submitting.
-     * 
-     * Logic:
-     * - Validates userId and resourceId are present
-     * - Converts string IDs to integers for API
-     * - Includes optional notes in request
-     * - Shows toast notifications for success/error
-     * 
-     * Side effects:
-     * - Sets isSubmitting to true during API call
-     * - Calls onSuccess callback on successful creation
-     * - Calls resetForm to clear the form
-     * - Calls announce function with status messages
-     * - Resets isSubmitting state in finally block
-     * 
-     * @param {React.FormEvent} e - Form submission event
-     * @returns {Promise<void>} Promise that resolves when submission completes
-     */
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
 
@@ -189,6 +154,7 @@ export const AddLoanModal: React.FC<AddLoanModalProps> = ({ isOpen, onClose, onS
             const response = await fetch(`${API_BASE_URL}/admin/loans`, {
                 method: 'POST',
                 headers: getAuthHeaders(),
+                credentials: 'include',
                 body: JSON.stringify({
                     user_id: parseInt(formData.userId),
                     resource_id: parseInt(formData.resourceId),
@@ -201,7 +167,7 @@ export const AddLoanModal: React.FC<AddLoanModalProps> = ({ isOpen, onClose, onS
                 toast.success(t('adminPanel.loanCreatedSuccess') || 'Empréstimo criado com sucesso!');
                 announce(t('adminPanel.loanCreatedSuccess') || 'Empréstimo criado com sucesso!');
                 onSuccess();
-                resetForm();
+                handleClose();
             } else {
                 const error = await response.json();
                 toast.error(error.error || t('adminPanel.errorCreatingLoan') || 'Erro ao criar empréstimo');
@@ -216,17 +182,6 @@ export const AddLoanModal: React.FC<AddLoanModalProps> = ({ isOpen, onClose, onS
         }
     };
 
-    /**
-     * Resets all form fields and search states to initial values.
-     * Clears user/book selections, search terms, and result lists.
-     * 
-     * Side effects:
-     * - Resets formData to empty values
-     * - Clears userSearch and bookSearch strings
-     * - Empties users and books result arrays
-     * 
-     * @returns {void}
-     */
     const resetForm = () => {
         setFormData({
             userId: '',
@@ -244,22 +199,12 @@ export const AddLoanModal: React.FC<AddLoanModalProps> = ({ isOpen, onClose, onS
         setSelectedBookDisplay(preSelectedBook || null);
     };
 
-    /**
-     * Closes the modal and resets the form.
-     * Combines form reset with modal closure callback.
-     * 
-     * Side effects:
-     * - Calls resetForm to clear all fields
-     * - Calls onClose callback to hide modal
-     * 
-     * @returns {void}
-     */
     const handleClose = () => {
         resetForm();
         onClose();
     };
 
-    // Set default due date (15 days from now)
+    // Default due date: +15 days
     useEffect(() => {
         if (isOpen && !formData.dueDate) {
             const defaultDate = new Date();
@@ -271,7 +216,7 @@ export const AddLoanModal: React.FC<AddLoanModalProps> = ({ isOpen, onClose, onS
         }
     }, [isOpen]);
 
-    // Handle pre-selected book
+    // Handle pre-selection
     useEffect(() => {
         if (isOpen && preSelectedBook) {
             setSelectedBookDisplay(preSelectedBook);
@@ -285,170 +230,109 @@ export const AddLoanModal: React.FC<AddLoanModalProps> = ({ isOpen, onClose, onS
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+        // OTIMIZAÇÃO: bg-black/75 em vez de backdrop-blur para performance
+        <div className="fixed inset-0 bg-black/75 flex items-center justify-center z-[60] p-4 transition-opacity duration-200">
+            <div className="bg-white dark:bg-dark-bg-secondary rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-hidden flex flex-col transform transition-all">
+                
                 {/* Header */}
-                <div className="flex items-center justify-between p-6 border-b border-gray-200 dark:border-dark-border sticky top-0 bg-white dark:bg-dark-bg-secondary z-10">
-                    <h2 className="text-2xl font-bold text-gray-900 dark:text-dark-text">
-                        {t('adminPanel.createLoan') || 'Criar Empréstimo'}
-                    </h2>
+                <div className="relative px-6 pt-6 pb-6 border-b border-gray-100 dark:border-dark-border">
                     <button
                         onClick={handleClose}
-                        className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
-                        aria-label={t('common.close')}
+                        className="absolute top-4 right-4 p-2 text-gray-400 dark:text-dark-text-muted hover:text-gray-600 dark:hover:text-dark-text hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary/50 transition-colors"
+                        aria-label="Fechar"
                     >
-                        <X size={24} />
+                        <X size={20} />
                     </button>
+
+                    <div className="flex items-start gap-4">
+                        <div className="w-12 h-12 bg-gradient-to-br from-isla-primary to-isla-primary-dark rounded-xl flex items-center justify-center shadow-lg flex-shrink-0">
+                            <BookOpen size={24} className="text-white" />
+                        </div>
+                        <div className="flex-1 pt-1">
+                            <h2 className="text-xl font-bold text-gray-900 dark:text-dark-text mb-1">
+                                {t('adminPanel.createLoan') || 'Criar Empréstimo'}
+                            </h2>
+                            <p className="text-sm text-gray-500 dark:text-dark-text-secondary">
+                                Registar novo empréstimo de recurso
+                            </p>
+                        </div>
+                    </div>
                 </div>
 
                 {/* Form */}
-                <form onSubmit={handleSubmit} className="p-6 space-y-6">
-                    {/* Book Selection - FIRST */}
-                    <div className="space-y-4">
-                        <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text">
-                            {t('adminPanel.selectBook') || 'Selecionar Livro'}
-                        </h3>
+                <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto">
+                    <div className="p-8 space-y-8">
+                        
+                        {/* 1. Seleção do Livro */}
+                        <div className="bg-gray-50 dark:bg-dark-bg-tertiary rounded-xl p-6 border border-gray-200 dark:border-dark-border">
+                            <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-4 flex items-center">
+                                <div className="w-6 h-6 bg-isla-primary text-white rounded-full flex items-center justify-center mr-3 text-xs font-bold">1</div>
+                                {t('adminPanel.selectBook') || 'Selecionar Recurso'}
+                            </h3>
 
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-2">
-                                {t('adminPanel.searchBook') || 'Pesquisar Livro'} *
-                            </label>
-                            <div className="relative">
-                                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
-                                <input
-                                    type="text"
-                                    id="loan-bookSearch"
-                                    name="bookSearch"
-                                    value={bookSearch || (selectedBookDisplay ? selectedBookDisplay.titulo : '')}
-                                    onChange={(e) => {
-                                        if (selectedBookDisplay) {
-                                            // Clear selection if user starts typing
-                                            setSelectedBookDisplay(null);
-                                            setFormData({ ...formData, resourceId: '' });
-                                        }
-                                        setBookSearch(e.target.value);
-                                    }}
-                                    placeholder={t('adminPanel.searchBookPlaceholder') || 'Digite título ou autor...'}
-                                    className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
-                                    disabled={!!selectedBookDisplay && !!preSelectedBook}
-                                />
-                            </div>
-
-                            {/* Selected Book Display */}
-                            {selectedBookDisplay && (
-                                <div className="mt-2 p-3 bg-isla-primary/10 dark:bg-isla-primary/20 border border-isla-primary rounded-lg">
-                                    <div className="flex items-center justify-between">
-                                        <div className="flex items-center space-x-2">
-                                            <BookOpen size={16} className="text-isla-primary" />
-                                            <div>
-                                                <p className="text-sm font-medium text-gray-900 dark:text-dark-text">
-                                                    {selectedBookDisplay.titulo}
-                                                </p>
-                                                <p className="text-xs text-gray-600 dark:text-dark-text-secondary">
-                                                    {selectedBookDisplay.autores || t('bookDetail.unknownAuthor')} • {selectedBookDisplay.tipo}
-                                                </p>
-                                            </div>
-                                        </div>
-                                        {!preSelectedBook && (
-                                            <button
-                                                type="button"
-                                                onClick={() => {
-                                                    setSelectedBookDisplay(null);
-                                                    setFormData({ ...formData, resourceId: '' });
-                                                    setBookSearch('');
-                                                }}
-                                                className="text-gray-400 hover:text-gray-600"
-                                            >
-                                                <X size={16} />
-                                            </button>
-                                        )}
-                                    </div>
-                                </div>
-                            )}
-
-                            {/* Book Results */}
-                            {books.length > 0 && (
-                                <div className="mt-2 border border-gray-200 dark:border-dark-border rounded-lg max-h-48 overflow-y-auto">
-                                    {books.map((book) => (
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-2">
+                                    {t('adminPanel.searchBook') || 'Pesquisar Livro'} *
+                                </label>
+                                <div className="relative">
+                                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
+                                    <input
+                                        type="text"
+                                        value={bookSearch}
+                                        onChange={(e) => {
+                                            if (selectedBookDisplay) {
+                                                setSelectedBookDisplay(null);
+                                                setFormData({ ...formData, resourceId: '' });
+                                            }
+                                            setBookSearch(e.target.value);
+                                        }}
+                                        placeholder={selectedBookDisplay ? selectedBookDisplay.titulo : (t('adminPanel.searchBookPlaceholder') || 'Digite título ou autor...')}
+                                        className={`w-full pl-10 pr-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary transition-all ${
+                                            selectedBookDisplay 
+                                            ? 'border-isla-primary bg-isla-primary/5 text-isla-primary font-medium' 
+                                            : 'border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text'
+                                        }`}
+                                        disabled={!!preSelectedBook}
+                                    />
+                                    {selectedBookDisplay && !preSelectedBook && (
                                         <button
-                                            key={book.id}
                                             type="button"
                                             onClick={() => {
-                                                setFormData({ ...formData, resourceId: book.id.toString() });
-                                                setBookSearch(book.titulo);
-                                                setBooks([]);
+                                                setSelectedBookDisplay(null);
+                                                setFormData({ ...formData, resourceId: '' });
+                                                setBookSearch('');
                                             }}
-                                            className={`w-full text-left px-4 py-2 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary transition-colors ${
-                                                formData.resourceId === book.id.toString() ? 'bg-isla-primary/10' : ''
-                                            }`}
+                                            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-red-500 transition-colors"
                                         >
-                                            <div className="flex items-center space-x-2">
-                                                <BookOpen size={16} className="text-gray-400" />
-                                                <div>
-                                                    <p className="text-sm font-medium text-gray-900 dark:text-dark-text">
-                                                        {book.titulo}
-                                                    </p>
-                                                    <p className="text-xs text-gray-500 dark:text-dark-text-muted">
-                                                        {book.autores || t('bookDetail.unknownAuthor')} • {book.tipo}
-                                                    </p>
-                                                </div>
-                                            </div>
+                                            <X size={16} />
                                         </button>
-                                    ))}
-                                </div>
-                            )}
-                        </div>
-                    </div>
-
-                    {/* User Selection - SECOND (depends on book selection) */}
-                    <div className="space-y-4 border-t border-gray-200 dark:border-dark-border pt-4">
-                        <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text">
-                            {t('adminPanel.selectUser') || 'Selecionar Utilizador'}
-                        </h3>
-
-                        {/* Show Reservation Queue if Book Selected and Has Reservations */}
-                        {hasReservations && formData.resourceId ? (
-                            <div>
-                                <div className="mb-3 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
-                                    <p className="text-sm text-blue-700 dark:text-blue-300 font-medium">
-                                        {t('adminPanel.reservationQueueInfo') || 'Este livro tem reservas pendentes. Selecione um utilizador da fila:'}
-                                    </p>
+                                    )}
                                 </div>
 
-                                {isLoadingReservations ? (
-                                    <div className="flex items-center justify-center py-4">
-                                        <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-isla-primary"></div>
-                                    </div>
-                                ) : (
-                                    <div className="border border-gray-200 dark:border-dark-border rounded-lg max-h-48 overflow-y-auto">
-                                        {reservationQueue.map((item, index) => (
+                                {/* Resultados da pesquisa de livros */}
+                                {books.length > 0 && !selectedBookDisplay && (
+                                    <div className="mt-2 border border-gray-200 dark:border-dark-border rounded-xl bg-white dark:bg-dark-bg-secondary max-h-48 overflow-y-auto shadow-lg z-10 relative">
+                                        {books.map((book) => (
                                             <button
-                                                key={item.id}
+                                                key={book.id}
                                                 type="button"
                                                 onClick={() => {
-                                                    setFormData({ ...formData, userId: item.user_id.toString() });
-                                                    setUserSearch(`${item.user_nome} (${item.email})`);
+                                                    setFormData({ ...formData, resourceId: book.id.toString() });
+                                                    setSelectedBookDisplay(book);
+                                                    setBooks([]); // Limpa resultados para fechar dropdown
+                                                    setBookSearch(''); // Limpa texto de pesquisa (opcional, visualmente melhor manter placeholder)
                                                 }}
-                                                className={`w-full text-left px-4 py-3 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary transition-colors border-b border-gray-100 dark:border-gray-800 last:border-b-0 ${
-                                                    formData.userId === item.user_id.toString() ? 'bg-isla-primary/10' : ''
-                                                }`}
+                                                className="w-full text-left px-4 py-3 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary transition-colors border-b border-gray-100 dark:border-dark-border last:border-0"
                                             >
-                                                <div className="flex items-start justify-between">
-                                                    <div className="flex items-start space-x-3 flex-1">
-                                                        <div className="flex items-center justify-center w-6 h-6 bg-isla-primary text-white rounded-full text-xs font-bold flex-shrink-0 mt-0.5">
-                                                            {index + 1}
-                                                        </div>
-                                                        <div>
-                                                            <p className="text-sm font-medium text-gray-900 dark:text-dark-text">
-                                                                {item.user_nome}
-                                                            </p>
-                                                            <p className="text-xs text-gray-500 dark:text-dark-text-muted">
-                                                                {item.email}
-                                                            </p>
-                                                            <p className="text-xs text-gray-400 dark:text-gray-600 mt-1">
-                                                                {t('adminPanel.reservedOn') || 'Reservado em'}: {new Date(item.data_reserva).toLocaleDateString('pt-PT')}
-                                                            </p>
-                                                        </div>
+                                                <div className="flex items-center gap-3">
+                                                    <BookOpen size={18} className="text-gray-400 flex-shrink-0" />
+                                                    <div>
+                                                        <p className="text-sm font-medium text-gray-900 dark:text-dark-text truncate">
+                                                            {book.titulo}
+                                                        </p>
+                                                        <p className="text-xs text-gray-500 dark:text-dark-text-muted truncate">
+                                                            {book.autores || t('bookDetail.unknownAuthor')} • {book.tipo}
+                                                        </p>
                                                     </div>
                                                 </div>
                                             </button>
@@ -456,28 +340,100 @@ export const AddLoanModal: React.FC<AddLoanModalProps> = ({ isOpen, onClose, onS
                                     </div>
                                 )}
                             </div>
-                        ) : (
-                            // Normal User Search
+                        </div>
+
+                        {/* 2. Seleção do Utilizador */}
+                        <div className={`bg-gray-50 dark:bg-dark-bg-tertiary rounded-xl p-6 border border-gray-200 dark:border-dark-border transition-opacity ${!formData.resourceId ? 'opacity-50 pointer-events-none' : ''}`}>
+                            <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-4 flex items-center">
+                                <div className="w-6 h-6 bg-isla-primary text-white rounded-full flex items-center justify-center mr-3 text-xs font-bold">2</div>
+                                {t('adminPanel.selectUser') || 'Selecionar Utilizador'}
+                            </h3>
+
+                            {/* Alerta de Reservas */}
+                            {hasReservations && formData.resourceId && (
+                                <div className="mb-4 p-4 bg-amber-50 dark:bg-amber-900/20 rounded-xl border border-amber-200 dark:border-amber-800 flex items-start gap-3">
+                                    <AlertCircle className="text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" size={18} />
+                                    <div>
+                                        <p className="text-sm font-bold text-amber-800 dark:text-amber-300">
+                                            Fila de Espera Ativa
+                                        </p>
+                                        <p className="text-xs text-amber-700 dark:text-amber-400 mt-1">
+                                            Este livro tem reservas pendentes. Por favor, priorize os utilizadores na lista abaixo.
+                                        </p>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Lista de Reservas (Prioritária) */}
+                            {isLoadingReservations ? (
+                                <div className="flex justify-center py-4">
+                                    <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-isla-primary"></div>
+                                </div>
+                            ) : hasReservations && reservationQueue.length > 0 ? (
+                                <div className="mb-4 border border-gray-200 dark:border-dark-border rounded-xl bg-white dark:bg-dark-bg-secondary overflow-hidden">
+                                    <div className="bg-gray-50 dark:bg-dark-bg-tertiary px-4 py-2 border-b border-gray-200 dark:border-dark-border">
+                                        <span className="text-xs font-bold uppercase text-gray-500 dark:text-gray-400">Reservas Pendentes</span>
+                                    </div>
+                                    <div className="max-h-48 overflow-y-auto">
+                                        {reservationQueue.map((item, index) => (
+                                            <button
+                                                key={item.id}
+                                                type="button"
+                                                onClick={() => {
+                                                    setFormData({ ...formData, userId: item.user_id.toString() });
+                                                    setUserSearch(`${item.user_nome}`);
+                                                }}
+                                                className={`w-full text-left px-4 py-3 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary transition-colors border-b border-gray-100 dark:border-dark-border last:border-0 flex items-center gap-3 ${
+                                                    formData.userId === item.user_id.toString() ? 'bg-isla-primary/10' : ''
+                                                }`}
+                                            >
+                                                <div className="flex items-center justify-center w-6 h-6 bg-isla-primary text-white rounded-full text-xs font-bold flex-shrink-0">
+                                                    {index + 1}
+                                                </div>
+                                                <div className="flex-1">
+                                                    <p className="text-sm font-medium text-gray-900 dark:text-dark-text">
+                                                        {item.user_nome}
+                                                    </p>
+                                                    <p className="text-xs text-gray-500 dark:text-dark-text-muted">
+                                                        Reservado em: {new Date(item.data_reserva).toLocaleDateString('pt-PT')}
+                                                    </p>
+                                                </div>
+                                                {formData.userId === item.user_id.toString() && <Check size={16} className="text-isla-primary" />}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            ) : null}
+
+                            {/* Pesquisa Geral de Utilizadores */}
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-2">
-                                    {t('adminPanel.searchUser') || 'Pesquisar Utilizador'} *
+                                    {t('adminPanel.searchUser') || 'Pesquisar Outro Utilizador'} *
                                 </label>
                                 <div className="relative">
                                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
                                     <input
                                         type="text"
-                                        id="loan-userSearch"
-                                        name="userSearch"
                                         value={userSearch}
-                                        onChange={(e) => setUserSearch(e.target.value)}
+                                        onChange={(e) => {
+                                            setUserSearch(e.target.value);
+                                            // Se o utilizador apagar a pesquisa, limpamos a seleção (opcional)
+                                            if (e.target.value === '' && !hasReservations) {
+                                                setFormData({ ...formData, userId: '' });
+                                            }
+                                        }}
                                         placeholder={t('adminPanel.searchUserPlaceholder') || 'Digite nome, email ou número...'}
-                                        className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
+                                        className={`w-full pl-10 pr-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary transition-all ${
+                                            formData.userId && !hasReservations // Se selecionado via pesquisa normal
+                                            ? 'border-isla-primary bg-isla-primary/5 text-isla-primary font-medium' 
+                                            : 'border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text'
+                                        }`}
                                     />
                                 </div>
 
-                                {/* User Results */}
+                                {/* Resultados de Utilizadores */}
                                 {users.length > 0 && (
-                                    <div className="mt-2 border border-gray-200 dark:border-dark-border rounded-lg max-h-48 overflow-y-auto">
+                                    <div className="mt-2 border border-gray-200 dark:border-dark-border rounded-xl bg-white dark:bg-dark-bg-secondary max-h-48 overflow-y-auto shadow-lg z-10 relative">
                                         {users.map((user) => (
                                             <button
                                                 key={user.id}
@@ -487,12 +443,12 @@ export const AddLoanModal: React.FC<AddLoanModalProps> = ({ isOpen, onClose, onS
                                                     setUserSearch(`${user.nome} (${user.email})`);
                                                     setUsers([]);
                                                 }}
-                                                className={`w-full text-left px-4 py-2 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary transition-colors ${
+                                                className={`w-full text-left px-4 py-3 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary transition-colors border-b border-gray-100 dark:border-dark-border last:border-0 ${
                                                     formData.userId === user.id.toString() ? 'bg-isla-primary/10' : ''
                                                 }`}
                                             >
-                                                <div className="flex items-center space-x-2">
-                                                    <User size={16} className="text-gray-400" />
+                                                <div className="flex items-center gap-3">
+                                                    <User size={18} className="text-gray-400 flex-shrink-0" />
                                                     <div>
                                                         <p className="text-sm font-medium text-gray-900 dark:text-dark-text">
                                                             {user.nome}
@@ -507,56 +463,59 @@ export const AddLoanModal: React.FC<AddLoanModalProps> = ({ isOpen, onClose, onS
                                     </div>
                                 )}
                             </div>
-                        )}
-                    </div>
+                        </div>
 
-                    {/* Loan Details */}
-                    <div className="space-y-4 border-t border-gray-200 dark:border-dark-border pt-4">
-                        <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text">
-                            {t('adminPanel.loanDetails') || 'Detalhes do Empréstimo'}
-                        </h3>
+                        {/* 3. Detalhes do Empréstimo */}
+                        <div className="bg-gray-50 dark:bg-dark-bg-tertiary rounded-xl p-6 border border-gray-200 dark:border-dark-border">
+                            <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-4 flex items-center">
+                                <div className="w-6 h-6 bg-isla-primary text-white rounded-full flex items-center justify-center mr-3 text-xs font-bold">3</div>
+                                {t('adminPanel.loanDetails') || 'Detalhes do Empréstimo'}
+                            </h3>
 
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-2">
-                                {t('adminPanel.dueDate') || 'Data de Devolução'} *
-                            </label>
-                            <div className="relative">
-                                <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
-                                <input
-                                    type="date"
-                                    id="loan-dueDate"
-                                    name="dueDate"
-                                    required
-                                    value={formData.dueDate}
-                                    onChange={(e) => setFormData({ ...formData, dueDate: e.target.value })}
-                                    min={new Date().toISOString().split('T')[0]}
-                                    className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
-                                />
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-2">
+                                        {t('adminPanel.dueDate') || 'Data de Devolução'} *
+                                    </label>
+                                    <div className="relative">
+                                        <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
+                                        <input
+                                            type="date"
+                                            id="loan-dueDate"
+                                            name="dueDate"
+                                            required
+                                            value={formData.dueDate}
+                                            onChange={(e) => setFormData({ ...formData, dueDate: e.target.value })}
+                                            min={new Date().toISOString().split('T')[0]}
+                                            className="w-full pl-10 pr-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-2">
+                                        {t('adminPanel.notes') || 'Notas (Opcional)'}
+                                    </label>
+                                    <textarea
+                                        id="loan-notes"
+                                        name="notes"
+                                        value={formData.notes}
+                                        onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                                        rows={1}
+                                        placeholder="Observações..."
+                                        className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all resize-none"
+                                    />
+                                </div>
                             </div>
                         </div>
-
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-2">
-                                {t('adminPanel.notes') || 'Notas (Opcional)'}
-                            </label>
-                            <textarea
-                                id="loan-notes"
-                                name="notes"
-                                value={formData.notes}
-                                onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                                rows={3}
-                                placeholder={t('adminPanel.notesPlaceholder') || 'Observações sobre o empréstimo...'}
-                                className="w-full px-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
-                            />
-                        </div>
                     </div>
 
-                    {/* Actions */}
-                    <div className="flex justify-end space-x-3 border-t border-gray-200 dark:border-dark-border pt-4">
+                    {/* Footer */}
+                    <div className="sticky bottom-0 bg-white dark:bg-dark-bg-secondary border-t border-gray-200 dark:border-dark-border px-8 py-6 flex justify-end space-x-4">
                         <button
                             type="button"
                             onClick={handleClose}
-                            className="px-4 py-2 text-gray-700 dark:text-dark-text bg-gray-100 dark:bg-dark-bg-tertiary rounded-lg hover:bg-gray-200 dark:hover:bg-dark-bg transition-colors"
+                            className="px-6 py-3 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded-xl hover:bg-gray-200 dark:hover:bg-dark-bg font-medium transition-colors"
                             disabled={isSubmitting}
                         >
                             {t('common.cancel') || 'Cancelar'}
@@ -564,15 +523,18 @@ export const AddLoanModal: React.FC<AddLoanModalProps> = ({ isOpen, onClose, onS
                         <button
                             type="submit"
                             disabled={isSubmitting || !formData.userId || !formData.resourceId}
-                            className="px-4 py-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2"
+                            className="px-8 py-3 bg-isla-primary dark:bg-isla-primary text-white dark:text-white rounded-xl hover:bg-isla-primary-dark dark:hover:bg-isla-primary-dark hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed font-semibold transition-all flex items-center space-x-2"
                         >
                             {isSubmitting ? (
                                 <>
-                                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                                    <span>{t('common.creating') || 'A criar...'}</span>
+                                    <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                                    <span>A Criar...</span>
                                 </>
                             ) : (
-                                <span>{t('adminPanel.createLoan') || 'Criar Empréstimo'}</span>
+                                <>
+                                    <Check size={20} />
+                                    <span>{t('adminPanel.createLoan') || 'Criar Empréstimo'}</span>
+                                </>
                             )}
                         </button>
                     </div>

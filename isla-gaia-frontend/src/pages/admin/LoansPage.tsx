@@ -31,7 +31,7 @@ interface Loan {
 }
 
 export const LoansPage: React.FC = () => {
-    const { user, announce } = useOutletContext<{ user: any; announce: (msg: string) => void }>();
+    const { announce } = useOutletContext<{ user: any; announce: (msg: string) => void }>();
     const { t } = useLanguage();
 
     const [loans, setLoans] = useState<Loan[]>([]);
@@ -130,7 +130,8 @@ export const LoansPage: React.FC = () => {
     }, [currentPage, filterType]);
 
     return (
-        <div className="space-y-6">
+        <>
+            <div className="space-y-6">
             {/* Filters and Actions */}
             <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-4 md:p-6">
                 <div className="flex flex-col md:flex-row justify-between gap-4">
@@ -351,6 +352,9 @@ export const LoansPage: React.FC = () => {
                 </div>
             )}
 
+            </div>
+
+            {/* Modals - Outside space-y-6 to prevent inherited spacing */}
             <AddLoanModal
                 isOpen={showAddLoanModal}
                 onClose={() => setShowAddLoanModal(false)}
@@ -363,7 +367,7 @@ export const LoansPage: React.FC = () => {
                 onClose={() => { setShowRenewalRequestModal(false); fetchRenewalRequestCount(); }}
                 announce={announce}
             />
-        </div>
+        </>
     );
 };
 

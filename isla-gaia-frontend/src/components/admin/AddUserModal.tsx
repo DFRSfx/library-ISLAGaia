@@ -10,26 +10,6 @@ interface AddUserModalProps {
     announce: (message: string) => void;
 }
 
-/**
- * Modal component for creating new user accounts by administrators.
- * Provides a comprehensive form for creating students, professors, librarians, and admins.
- * 
- * Features:
- * - Two-section form: Basic Information and Additional Information
- * - Dynamic fields based on account type (student/professor numbers, employee numbers)
- * - Automatic prefix handling for student (a) and professor (p) numbers
- * - Password field with minimum 6 characters validation
- * - Active/inactive account toggle
- * - Dark mode support with responsive design
- * 
- * @param {AddUserModalProps} props - Component props
- * @param {boolean} props.isOpen - Controls modal visibility
- * @param {Function} props.onClose - Callback to close the modal
- * @param {Function} props.onSuccess - Callback executed on successful user creation
- * @param {Function} props.announce - Function to announce messages to screen readers
- * 
- * @returns {JSX.Element | null} Modal for creating users or null if not open
- */
 export const AddUserModal: React.FC<AddUserModalProps> = ({ isOpen, onClose, onSuccess, announce }) => {
     const { t } = useLanguage();
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -47,45 +27,17 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({ isOpen, onClose, onS
 
     const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
-    /**
-     * Generates headers for API requests.
-     * NOTE: Authentication is handled via HTTP-only cookies.
-     * No need to manually add Authorization header - use credentials: 'include' instead.
-     *
-     * @returns {Object} HTTP headers object with Content-Type
-     */
     const getAuthHeaders = () => {
         return {
             'Content-Type': 'application/json'
         };
     };
 
-    /**
-     * Handles form submission to create a new user account.
-     * Transforms form data to match API requirements and submits.
-     * 
-     * Logic:
-     * - Maps form field names to API expected names (camelCase to snake_case)
-     * - Sends only defined optional fields to avoid null values
-     * - Shows toast notifications for success/error states
-     * 
-     * Side effects:
-     * - Sets isSubmitting to true during API call
-     * - Calls onSuccess callback on successful creation
-     * - Calls resetForm to clear the form
-     * - Shows toast messages for user feedback
-     * - Calls announce function for screen readers
-     * - Resets isSubmitting state in finally block
-     * 
-     * @param {React.FormEvent} e - Form submission event
-     * @returns {Promise<void>} Promise that resolves when submission completes
-     */
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setIsSubmitting(true);
 
         try {
-            // Build request body with only defined fields
             const requestBody: any = {
                 email: formData.email,
                 password: formData.password,
@@ -94,7 +46,6 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({ isOpen, onClose, onS
                 is_active: formData.isActive
             };
 
-            // Add optional fields only if they have values
             if (formData.studentNumber) requestBody.student_number = formData.studentNumber;
             if (formData.employeeNumber) requestBody.employee_number = formData.employeeNumber;
             if (formData.phone) requestBody.phonenumber = formData.phone;
@@ -129,18 +80,6 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({ isOpen, onClose, onS
         }
     };
 
-    /**
-     * Resets all form fields to their initial default values.
-     * Clears all user input and restores default account type and active status.
-     * 
-     * Side effects:
-     * - Resets formData to initial state
-     * - Sets accountType to 'student' (default)
-     * - Sets isActive to true (default)
-     * - Clears all text fields
-     * 
-     * @returns {void}
-     */
     const resetForm = () => {
         setFormData({
             email: '',
@@ -155,16 +94,6 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({ isOpen, onClose, onS
         });
     };
 
-    /**
-     * Closes the modal and resets the form.
-     * Combines form reset with modal closure callback.
-     * 
-     * Side effects:
-     * - Calls resetForm to clear all fields
-     * - Calls onClose callback to hide modal
-     * 
-     * @returns {void}
-     */
     const handleClose = () => {
         resetForm();
         onClose();
@@ -173,8 +102,9 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({ isOpen, onClose, onS
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
-            <div className="bg-white dark:bg-dark-bg-secondary rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-hidden flex flex-col">
+        /* OTIMIZAÇÃO: Sem backdrop-blur e com opacity aumentada */
+        <div className="fixed inset-0 bg-black/75 flex items-center justify-center z-[60] p-4 transition-opacity duration-200">
+            <div className="bg-white dark:bg-dark-bg-secondary rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-hidden flex flex-col transform transition-all">
                 {/* Header */}
                 <div className="relative px-6 pt-6 pb-6 border-b border-gray-100 dark:border-dark-border">
                     <button
@@ -323,7 +253,6 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({ isOpen, onClose, onS
                                                     onChange={(e) => {
                                                         const prefix = formData.accountType === 'professor' ? 'p' : 'a';
                                                         const inputValue = e.target.value;
-                                                        // Allow input with or without prefix, but store with prefix
                                                         const numericValue = inputValue.replace(/[^0-9pPaA]/g, '').replace(/^[pPaA]/, '');
                                                         setFormData({ ...formData, studentNumber: prefix + numericValue });
                                                     }}
