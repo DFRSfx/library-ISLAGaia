@@ -24,7 +24,16 @@ export default defineConfig({
 
           // Feature chunks - Admin
           'admin': [
-            'src/components/admin/AdminPanel.tsx',
+            'src/layouts/AdminLayout.tsx',
+            'src/pages/admin/DashboardPage.tsx',
+            'src/pages/admin/UsersPage.tsx',
+            'src/pages/admin/BooksPage.tsx',
+            'src/pages/admin/LoansPage.tsx',
+            'src/pages/admin/ReservationsPage.tsx',
+            'src/pages/admin/AuditLogsPage.tsx',
+            'src/pages/admin/SettingsPage.tsx',
+            'src/components/admin/AdminSidebar.tsx',
+            'src/components/admin/AdminHeader.tsx',
             'src/components/admin/AddBookModal.tsx',
             'src/components/admin/ViewBookModal.tsx',
             'src/components/admin/EditBookModal.tsx',

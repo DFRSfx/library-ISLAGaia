@@ -12,15 +12,22 @@ import { ROUTES } from './routes';
 import { getStorageItem, setStorageItem } from './utils/storage';
 
 // Lazy load heavy pages
-const AdminPage = lazy(() => import('./pages/AdminPage'));
 const BasesDadosPage = lazy(() => import('./pages/BasesDadosPage'));
 const AjudaPage = lazy(() => import('./pages/AjudaPage'));
-// RecuperarSenhaPage is no longer used - password reset is now handled by ResetPasswordModal
-// const RecuperarSenhaPage = lazy(() => import('./pages/RecuperarSenhaPage'));
 const TermosCondicoesPage = lazy(() => import('./pages/TermosCondicoesPage'));
 const PoliticaPrivacidadePage = lazy(() => import('./pages/PoliticaPrivacidadePage'));
 const PoliticaCookiesPage = lazy(() => import('./pages/PoliticaCookiesPage'));
 const MapaSitePage = lazy(() => import('./pages/MapaSitePage'));
+
+// Admin layout and pages
+const AdminLayout = lazy(() => import('./layouts/AdminLayout'));
+const DashboardPage = lazy(() => import('./pages/admin/DashboardPage'));
+const UsersPage = lazy(() => import('./pages/admin/UsersPage'));
+const BooksPage = lazy(() => import('./pages/admin/BooksPage'));
+const LoansPage = lazy(() => import('./pages/admin/LoansPage'));
+const ReservationsPage = lazy(() => import('./pages/admin/ReservationsPage'));
+const AuditLogsPage = lazy(() => import('./pages/admin/AuditLogsPage'));
+const SettingsPage = lazy(() => import('./pages/admin/SettingsPage'));
 
 // Define the key used to track if we should attempt to fetch user data
 const AUTH_STORAGE_KEY = 'is_authenticated';
@@ -256,6 +263,7 @@ function AppContent() {
         }}
       />
       <Routes>
+        {/* Public site */}
         <Route path="/" element={
           <Layout
             user={user}
@@ -272,14 +280,6 @@ function AppContent() {
           <Route path={ROUTES.NOVIDADES} element={<NovidadesPage />} />
           <Route path={ROUTES.LIVRO} element={<LivroPage />} />
           <Route path={ROUTES.PERFIL} element={<PerfilPage />} />
-          
-          {/* Protected Routes Wrapper could go here checking 'user' */}
-          <Route path={ROUTES.ADMIN} element={
-            <Suspense fallback={<PageLoader />}>
-              <AdminPage />
-            </Suspense>
-          } />
-          
           <Route path={ROUTES.AREA} element={<AreaPageWrapper />} />
           <Route path={ROUTES.BASES_DADOS} element={
             <Suspense fallback={<PageLoader />}>
@@ -291,12 +291,6 @@ function AppContent() {
               <AjudaPage />
             </Suspense>
           } />
-          {/* RECUPERAR_SENHA route no longer needed - handled by ResetPasswordModal modal on URL token detection */}
-          {/* <Route path={ROUTES.RECUPERAR_SENHA} element={
-            <Suspense fallback={<PageLoader />}>
-              <RecuperarSenhaPage />
-            </Suspense>
-          } /> */}
           <Route path={ROUTES.TERMOS_CONDICOES} element={
             <Suspense fallback={<PageLoader />}>
               <TermosCondicoesPage />
@@ -317,8 +311,25 @@ function AppContent() {
               <MapaSitePage />
             </Suspense>
           } />
-          <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
+
+        {/* Admin panel - separate layout */}
+        <Route path="/admin" element={
+          <Suspense fallback={<PageLoader />}>
+            <AdminLayout />
+          </Suspense>
+        }>
+          <Route index element={<DashboardPage />} />
+          <Route path="utilizadores" element={<UsersPage />} />
+          <Route path="livros" element={<BooksPage />} />
+          <Route path="emprestimos" element={<LoansPage />} />
+          <Route path="reservas" element={<ReservationsPage />} />
+          <Route path="registos" element={<AuditLogsPage />} />
+          <Route path="definicoes" element={<SettingsPage />} />
+        </Route>
+
+        {/* Catch-all redirect */}
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </FavoritesProvider>
   );

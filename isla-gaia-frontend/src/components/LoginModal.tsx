@@ -125,7 +125,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
-                    email: loginData.email,
+                    identifier: loginData.email,
                     password: loginData.password
                 })
             });
