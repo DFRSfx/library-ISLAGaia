@@ -412,8 +412,8 @@ router.get('/users', authenticateToken, requireAdminOrLibrarian, [
             params.push(status);
         }
 
-        // Contar total - use same WHERE conditions without subquery
-        const countQuery = `SELECT COUNT(*) as count FROM users WHERE 1=1`;
+        // Contar total - use same WHERE conditions
+        let countQuery = `SELECT COUNT(*) as count FROM users WHERE 1=1`;
         let countParams = [];
 
         if (search) {
@@ -432,8 +432,22 @@ router.get('/users', authenticateToken, requireAdminOrLibrarian, [
             countParams.push(status);
         }
 
+        // Execute count query first (mais eficiente)
         const [countResult] = await db.query(countQuery, countParams);
-        const total = parseInt(countResult[0].count);
+        const total = countResult[0]?.count || 0;
+
+        // Se não houver resultados, retornar imediatamente
+        if (total === 0) {
+            return res.json({
+                data: [],
+                pagination: {
+                    page,
+                    limit,
+                    total: 0,
+                    totalPages: 0
+                }
+            });
+        }
 
         // Adicionar ordenação e paginação
         query += ` ORDER BY created_at DESC LIMIT ? OFFSET ?`;
@@ -946,7 +960,20 @@ router.get('/loans', authenticateToken, requireAdminOrLibrarian, [
         }
 
         const [countResult] = await db.query(countQuery, countParams);
-        const total = parseInt(countResult[0].count);
+        const total = countResult[0]?.count || 0;
+
+        // Early return se não houver resultados
+        if (total === 0) {
+            return res.json({
+                data: [],
+                pagination: {
+                    page,
+                    limit,
+                    total: 0,
+                    totalPages: 0
+                }
+            });
+        }
 
         // Adicionar ordenação e paginação
         query += ` ORDER BY l.data_inicio DESC LIMIT ? OFFSET ?`;
@@ -1437,7 +1464,20 @@ router.get('/reservations', authenticateToken, requireAdminOrLibrarian, [
         }
 
         const [countResult] = await db.query(countQuery, countParams);
-        const total = countResult[0].count;
+        const total = countResult[0]?.count || 0;
+
+        // Early return se não houver resultados
+        if (total === 0) {
+            return res.json({
+                data: [],
+                pagination: {
+                    page,
+                    limit,
+                    total: 0,
+                    totalPages: 0
+                }
+            });
+        }
 
         res.json({
             data: reservations,

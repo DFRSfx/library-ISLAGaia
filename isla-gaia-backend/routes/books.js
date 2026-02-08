@@ -349,6 +349,22 @@ router.get('/', [
             filters.is_novidade = req.query.is_novidade === 'true' || req.query.is_novidade === true;
         }
 
+        // Get total count first (mais eficiente)
+        const total = await Book.searchCount(filters);
+
+        // Early return se não houver resultados
+        if (total === 0) {
+            return res.json({
+                data: [],
+                pagination: {
+                    page,
+                    limit,
+                    total: 0,
+                    totalPages: 0
+                }
+            });
+        }
+
         const books = await Book.search(filters, limit, offset);
 
         // Return books without translation - frontend handles i18n
@@ -357,7 +373,8 @@ router.get('/', [
             pagination: {
                 page,
                 limit,
-                total: books.length
+                total,
+                totalPages: Math.ceil(total / limit)
             }
         });
     } catch (error) {

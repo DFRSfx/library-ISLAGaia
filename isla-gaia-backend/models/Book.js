@@ -299,6 +299,57 @@ class Book {
     }
 
     /**
+     * Gets the total count of books matching the search filters
+     * Used for pagination to calculate total pages
+     * @param {Object} filters - Search filters (same as search method)
+     * @returns {Promise<number>} Total count of matching books
+     * @static
+     */
+    static async searchCount(filters = {}) {
+        let query = `SELECT COUNT(DISTINCT b.id) as count
+                     FROM books b
+                     LEFT JOIN book_author ba ON b.id = ba.book_id
+                     LEFT JOIN authors a ON ba.author_id = a.id
+                     LEFT JOIN book_category bc ON b.id = bc.book_id
+                     LEFT JOIN category c ON bc.category_id = c.id
+                     WHERE 1=1`;
+        const params = [];
+
+        // Apply same filters as search
+        if (filters.search) {
+            query += ' AND (b.titulo LIKE ? OR b.resumo LIKE ? OR a.nome LIKE ?)';
+            const searchTerm = `%${filters.search}%`;
+            params.push(searchTerm, searchTerm, searchTerm);
+        }
+        if (filters.tipo) { query += ' AND b.tipo = ?'; params.push(filters.tipo); }
+        if (filters.idioma) { query += ' AND b.idioma = ?'; params.push(filters.idioma); }
+
+        if (filters.ano) {
+            query += ' AND b.ano = ?';
+            params.push(filters.ano);
+        } else if (filters.ano_min && filters.ano_max) {
+            query += ' AND b.ano BETWEEN ? AND ?';
+            params.push(filters.ano_min, filters.ano_max);
+        } else if (filters.ano_min) {
+            query += ' AND b.ano >= ?';
+            params.push(filters.ano_min);
+        } else if (filters.ano_max) {
+            query += ' AND b.ano <= ?';
+            params.push(filters.ano_max);
+        }
+
+        if (filters.disponibilidade_status) { query += ' AND b.disponibilidade_status = ?'; params.push(filters.disponibilidade_status); }
+        if (filters.area || filters.category_id) {
+            query += ' AND c.id = ?';
+            params.push(filters.area || filters.category_id);
+        }
+        if (filters.is_novidade !== undefined) { query += ' AND b.is_novidade = ?'; params.push(filters.is_novidade ? 1 : 0); }
+
+        const [rows] = await pool.execute(query, params);
+        return rows[0]?.count || 0;
+    }
+
+    /**
      * Associates an author with a book
      * Creates a many-to-many relationship in the book_author junction table
      * @param {number} bookId - The ID of the book

@@ -97,7 +97,20 @@ router.get('/overdue-users', authenticateToken, requireStaffAccess, [
         // Contar total antes de adicionar paginação
         const countQuery = `SELECT COUNT(*) as count FROM (${query}) as count_query`;
         const [countResult] = await db.query(countQuery);
-        const total = parseInt(countResult[0].count);
+        const total = countResult[0]?.count || 0;
+
+        // Early return se não houver resultados
+        if (total === 0) {
+            return res.json({
+                data: [],
+                pagination: {
+                    page,
+                    limit,
+                    total: 0,
+                    totalPages: 0
+                }
+            });
+        }
 
         // Adicionar paginação
         query += ` LIMIT ? OFFSET ?`;
