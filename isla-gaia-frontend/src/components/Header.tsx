@@ -539,13 +539,13 @@ export const Header: React.FC<HeaderProps> = ({
             <>
               {/* Overlay */}
               <div
-                className="fixed inset-0 bg-black/50 z-40 md:hidden"
+                className="fixed inset-0 bg-black/50 z-[999] md:hidden"
                 onClick={() => setIsMobileMenuOpen(false)}
                 aria-hidden="true"
               />
 
               {/* Drawer */}
-              <div className="fixed top-0 right-0 h-full w-80 max-w-[85vw] bg-white dark:bg-dark-bg-secondary shadow-2xl z-50 md:hidden overflow-y-auto">
+              <div className="fixed top-0 right-0 h-full w-80 max-w-[85vw] bg-white dark:bg-dark-bg-secondary shadow-2xl z-[1000] md:hidden overflow-y-auto">
                 {/* Drawer Header */}
                 <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-dark-border">
                   <h2 className="text-lg font-semibold text-gray-900 dark:text-dark-text">Menu</h2>
