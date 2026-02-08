@@ -69,7 +69,7 @@ class CourseRequirement {
      * @property {number} stock - Available stock
      * @property {string} authors - Comma-separated list of author names
      */
-    static async findByProfessorId(professorId, filters = {}) {
+    static async findByProfessorId(professorId, filters = {}, limit = null, offset = null) {
         let query = `
             SELECT
                 cr.*,
@@ -104,8 +104,46 @@ class CourseRequirement {
 
         query += ' GROUP BY cr.id ORDER BY cr.created_at DESC';
 
+        // Add pagination if provided
+        if (limit !== null && offset !== null) {
+            query += ' LIMIT ? OFFSET ?';
+            params.push(limit, offset);
+        }
+
         const [rows] = await pool.execute(query, params);
         return rows;
+    }
+
+    /**
+     * Counts total course requirements for a professor (for pagination)
+     * @param {number} professorId - ID of the professor
+     * @param {Object} [filters={}] - Filters to apply (same as findByProfessorId)
+     * @returns {Promise<number>} Total count of matching requirements
+     */
+    static async countByProfessorId(professorId, filters = {}) {
+        let query = `SELECT COUNT(DISTINCT cr.id) as count
+                     FROM course_requirements cr
+                     WHERE cr.professor_id = ?`;
+
+        const params = [professorId];
+
+        if (filters.status) {
+            query += ' AND cr.status = ?';
+            params.push(filters.status);
+        }
+
+        if (filters.academic_year) {
+            query += ' AND cr.academic_year = ?';
+            params.push(filters.academic_year);
+        }
+
+        if (filters.semester) {
+            query += ' AND cr.semester = ?';
+            params.push(filters.semester);
+        }
+
+        const [rows] = await pool.execute(query, params);
+        return rows[0]?.count || 0;
     }
 
     /**
@@ -128,7 +166,7 @@ class CourseRequirement {
      * @property {number} stock - Available stock
      * @property {string} authors - Comma-separated list of author names
      */
-    static async findAll(filters = {}) {
+    static async findAll(filters = {}, limit = null, offset = null) {
         let query = `
             SELECT
                 cr.*,
@@ -172,8 +210,50 @@ class CourseRequirement {
 
         query += ' GROUP BY cr.id ORDER BY cr.created_at DESC';
 
+        // Add pagination if provided
+        if (limit !== null && offset !== null) {
+            query += ' LIMIT ? OFFSET ?';
+            params.push(limit, offset);
+        }
+
         const [rows] = await pool.execute(query, params);
         return rows;
+    }
+
+    /**
+     * Counts total course requirements across all professors (for pagination)
+     * @param {Object} [filters={}] - Filters to apply (same as findAll)
+     * @returns {Promise<number>} Total count of matching requirements
+     */
+    static async countAll(filters = {}) {
+        let query = `SELECT COUNT(DISTINCT cr.id) as count
+                     FROM course_requirements cr
+                     WHERE 1=1`;
+
+        const params = [];
+
+        if (filters.status) {
+            query += ' AND cr.status = ?';
+            params.push(filters.status);
+        }
+
+        if (filters.academic_year) {
+            query += ' AND cr.academic_year = ?';
+            params.push(filters.academic_year);
+        }
+
+        if (filters.semester) {
+            query += ' AND cr.semester = ?';
+            params.push(filters.semester);
+        }
+
+        if (filters.professor_id) {
+            query += ' AND cr.professor_id = ?';
+            params.push(filters.professor_id);
+        }
+
+        const [rows] = await pool.execute(query, params);
+        return rows[0]?.count || 0;
     }
 
     /**

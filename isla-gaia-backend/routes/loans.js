@@ -132,10 +132,59 @@ router.put('/:id/return', authenticateToken, requireLibrarian, [
  * @returns {200} Array of user's active loans
  * @returns {500} Internal server error
  */
+/**
+ * Retrieves current active loans for the authenticated user
+ * Returns only loans with status 'active'
+ * Includes book details and pagination support
+ * @route GET /loans/my-loans
+ */
 router.get('/my-loans', authenticateToken, async (req, res) => {
     try {
-        const loans = await Loan.findByUserId(req.user.id);
-        res.json(loans);
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 20;
+        const offset = (page - 1) * limit;
+
+        // Get total count of active loans
+        const [countResult] = await pool.execute(
+            `SELECT COUNT(*) as count FROM loan
+             WHERE user_id = ? AND estado = 'ativo'`,
+            [req.user.id]
+        );
+        const total = countResult[0]?.count || 0;
+
+        // Early return if no active loans
+        if (total === 0) {
+            return res.json({
+                data: [],
+                pagination: { page, limit, total: 0, totalPages: 0 }
+            });
+        }
+
+        // Fetch paginated active loans with book details
+        const [rows] = await pool.execute(
+            `SELECT l.*, c.codigo_exemplar, b.titulo, b.tipo, b.id as book_id,
+                    GROUP_CONCAT(DISTINCT a.nome ORDER BY a.nome SEPARATOR ', ') as autores
+             FROM loan l
+             INNER JOIN copy c ON l.copy_id = c.id
+             INNER JOIN books b ON c.book_id = b.id
+             LEFT JOIN book_author ba ON b.id = ba.book_id
+             LEFT JOIN authors a ON ba.author_id = a.id
+             WHERE l.user_id = ? AND l.estado = 'ativo'
+             GROUP BY l.id, c.codigo_exemplar, b.titulo, b.tipo, b.id
+             ORDER BY l.data_inicio DESC
+             LIMIT ? OFFSET ?`,
+            [req.user.id, limit, offset]
+        );
+
+        res.json({
+            data: rows,
+            pagination: {
+                page,
+                limit,
+                total,
+                totalPages: Math.ceil(total / limit)
+            }
+        });
     } catch (error) {
         console.error('Erro ao buscar empréstimos:', error);
         res.status(500).json({ error: 'Erro interno do servidor' });
@@ -161,6 +210,22 @@ router.get('/history', authenticateToken, async (req, res) => {
         const userId = req.user.id;
 
         // Buscar TODOS os empréstimos do utilizador (incluindo devolvidos)
+        // Get total count first (efficient)
+        const [countResult] = await pool.execute(
+            `SELECT COUNT(*) as count FROM loan WHERE user_id = ?`,
+            [userId]
+        );
+        const total = countResult[0]?.count || 0;
+
+        // Early return if no loans
+        if (total === 0) {
+            return res.json({
+                data: [],
+                pagination: { page, limit, total: 0, totalPages: 0 }
+            });
+        }
+
+        // Fetch paginated data with LIMIT/OFFSET at database level
         const [rows] = await pool.execute(
             `SELECT l.*, c.codigo_exemplar, b.titulo, b.tipo, b.id as book_id,
                     GROUP_CONCAT(DISTINCT a.nome ORDER BY a.nome SEPARATOR ', ') as autores
@@ -171,13 +236,12 @@ router.get('/history', authenticateToken, async (req, res) => {
              LEFT JOIN authors a ON ba.author_id = a.id
              WHERE l.user_id = ?
              GROUP BY l.id, c.codigo_exemplar, b.titulo, b.tipo, b.id
-             ORDER BY l.data_inicio DESC`,
-            [userId]
+             ORDER BY l.data_inicio DESC
+             LIMIT ? OFFSET ?`,
+            [userId, limit, offset]
         );
 
-        // Calcular total e aplicar paginação
-        const total = rows.length;
-        const paginatedLoans = rows.slice(offset, offset + limit);
+        const paginatedLoans = rows;
 
         res.json({
             loans: paginatedLoans,
@@ -323,6 +387,16 @@ router.get('/book/:bookId', authenticateToken, [
         const limit = Math.min(parseInt(req.query.limit) || 10, 50); // Max 50 records
 
         console.log(`Fetching circulation history for book ID: ${bookId}`);
+
+        // Early validation: Check if book exists (prevents expensive query for invalid IDs)
+        const [bookCheck] = await pool.execute(
+            `SELECT id FROM books WHERE id = ?`,
+            [bookId]
+        );
+
+        if (bookCheck.length === 0) {
+            return res.status(404).json({ error: 'Livro não encontrado' });
+        }
 
         // Query to get loan history for all copies of a book
         const [history] = await pool.execute(`

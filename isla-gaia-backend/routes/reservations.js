@@ -115,10 +115,61 @@ router.put('/:id/cancel', authenticateToken, [
  * @returns {200} Array of user's reservations with book details
  * @returns {500} Internal server error
  */
+/**
+ * Retrieves user's active reservations (my-reservations endpoint)
+ * Shows pending and available reservations with pagination
+ * @route GET /reservations/my-reservations
+ */
 router.get('/my-reservations', authenticateToken, async (req, res) => {
     try {
-        const reservations = await Reservation.findByUserId(req.user.id);
-        res.json(reservations);
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 20;
+        const offset = (page - 1) * limit;
+
+        // Get total count first
+        const [countResult] = await pool.execute(
+            `SELECT COUNT(*) as count FROM reservation
+             WHERE user_id = ? AND estado IN ('pendente', 'disponível')`,
+            [req.user.id]
+        );
+        const total = countResult[0]?.count || 0;
+
+        // Early return if no reservations
+        if (total === 0) {
+            return res.json({
+                data: [],
+                pagination: { page, limit, total: 0, totalPages: 0 }
+            });
+        }
+
+        // Fetch paginated reservations
+        const [rows] = await pool.execute(
+            `SELECT r.*, b.titulo, b.tipo,
+                    GROUP_CONCAT(DISTINCT a.nome ORDER BY a.nome SEPARATOR ', ') as autores,
+                    (SELECT COUNT(*) + 1 FROM reservation r2
+                     WHERE r2.book_id = r.book_id
+                     AND r2.estado IN ('pendente', 'disponível')
+                     AND r2.data_reserva < r.data_reserva) as position
+             FROM reservation r
+             INNER JOIN books b ON r.book_id = b.id
+             LEFT JOIN book_author ba ON b.id = ba.book_id
+             LEFT JOIN authors a ON ba.author_id = a.id
+             WHERE r.user_id = ? AND r.estado IN ('pendente', 'disponível')
+             GROUP BY r.id, b.titulo, b.tipo
+             ORDER BY r.data_reserva ASC
+             LIMIT ? OFFSET ?`,
+            [req.user.id, limit, offset]
+        );
+
+        res.json({
+            data: rows,
+            pagination: {
+                page,
+                limit,
+                total,
+                totalPages: Math.ceil(total / limit)
+            }
+        });
     } catch (error) {
         console.error('Erro ao buscar reservas:', error);
         res.status(500).json({ error: 'Erro interno do servidor' });

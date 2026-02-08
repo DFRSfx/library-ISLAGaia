@@ -202,11 +202,21 @@ router.get('/my-requirements', authenticateToken, requireProfessor, [
             semester: req.query.semester
         };
 
-        const requirements = await CourseRequirement.findByProfessorId(req.user.id, filters);
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 20;
+        const offset = (page - 1) * limit;
+
+        const requirements = await CourseRequirement.findByProfessorId(req.user.id, filters, limit, offset);
+        const total = await CourseRequirement.countByProfessorId(req.user.id, filters);
 
         res.json({
             data: requirements,
-            total: requirements.length
+            pagination: {
+                page,
+                limit,
+                total,
+                totalPages: Math.ceil(total / limit)
+            }
         });
     } catch (error) {
         console.error('Erro ao buscar requisitos:', error);
@@ -269,11 +279,21 @@ router.get('/all', authenticateToken, requireLibrarianOrAdmin, [
             professor_id: req.query.professor_id
         };
 
-        const requirements = await CourseRequirement.findAll(filters);
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 20;
+        const offset = (page - 1) * limit;
+
+        const requirements = await CourseRequirement.findAll(filters, limit, offset);
+        const total = await CourseRequirement.countAll(filters);
 
         res.json({
             data: requirements,
-            total: requirements.length
+            pagination: {
+                page,
+                limit,
+                total,
+                totalPages: Math.ceil(total / limit)
+            }
         });
     } catch (error) {
         console.error('Erro ao buscar requisitos:', error);
