@@ -64,18 +64,19 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ user, isOpen, onClos
             >
                 {/* Header: Logo */}
                 <div className="h-16 flex items-center justify-between px-4 mb-2 flex-shrink-0">
-                    <div className="flex items-center gap-2 pl-2 pt-2">
+                   <div className="flex items-center gap-2 pl-2 pt-2">
                         <img
                             src="/images/isla-gaia-logo.svg"
                             alt="ISLA Gaia"
-                            className="h-8 w-auto object-contain block dark:hidden" 
+                            className="h-12 w-auto object-contain block dark:hidden"
                         />
                         <img
                             src="/images/isla-gaia-logo-dark.svg"
                             alt="ISLA Gaia"
-                            className="h-8 w-auto object-contain hidden dark:block" 
+                            className="h-12 w-auto object-contain hidden dark:block"
                         />
                     </div>
+
                     <button onClick={onClose} className="lg:hidden p-1 text-gray-500">
                         <X size={20} />
                     </button>

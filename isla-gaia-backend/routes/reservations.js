@@ -1,5 +1,6 @@
 const express = require('express');
 const { body, param, validationResult } = require('express-validator');
+const pool = require('../config/database');
 const Reservation = require('../models/Reservation');
 const { authenticateToken } = require('../middleware/auth');
 const router = express.Router();

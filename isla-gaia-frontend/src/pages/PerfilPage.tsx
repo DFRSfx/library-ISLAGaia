@@ -111,12 +111,12 @@ export const PerfilPage: React.FC = () => {
 
       if (loansRes.ok) {
         const loansData = await loansRes.json();
-        setLoans(loansData);
+        setLoans(loansData.data || loansData); // Support both old and new format
       }
 
       if (reservationsRes.ok) {
         const reservationsData = await reservationsRes.json();
-        setReservations(reservationsData);
+        setReservations(reservationsData.data || reservationsData); // Support both old and new format
       }
 
       if (statsRes.ok) {

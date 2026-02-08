@@ -85,10 +85,16 @@ export const LoanHistoryModal: React.FC<LoanHistoryModalProps> = ({ isOpen, onCl
       if (response.ok) {
         const data = await response.json();
         console.log('Loan history response:', data);
-        console.log('Loans:', data.loans);
-        console.log('Pagination:', data.pagination);
-        setHistory(data.loans || []);
-        setTotalPages(data.pagination?.totalPages || Math.ceil((data.total || 0) / itemsPerPage));
+        
+        // Support both new paginated format and old array format
+        const loans = data.data || data.loans || data;
+        const pagination = data.pagination;
+        
+        console.log('Loans:', loans);
+        console.log('Pagination:', pagination);
+        
+        setHistory(Array.isArray(loans) ? loans : []);
+        setTotalPages(pagination?.totalPages || Math.ceil((pagination?.total || data.total || 0) / itemsPerPage));
       } else {
         console.error('Failed to fetch loan history:', response.status, response.statusText);
       }

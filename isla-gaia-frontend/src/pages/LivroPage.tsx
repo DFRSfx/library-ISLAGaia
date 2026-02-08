@@ -268,7 +268,8 @@ export const LivroPage: React.FC = () => {
       });
 
       if (response.ok) {
-        const reservations = await response.json();
+        const reservationsData = await response.json();
+        const reservations = reservationsData.data || reservationsData; // Support both formats
         // Check if user has a reservation for this book
         const hasCurrentReservation = reservations.some((r: any) => r.book_id.toString() === bookId);
         setHasReservation(hasCurrentReservation);
