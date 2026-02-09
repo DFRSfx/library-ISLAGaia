@@ -1,6 +1,6 @@
 const express = require('express');
 const { query, param, body, validationResult } = require('express-validator');
-const { authenticateToken } = require('../middleware/auth');
+const { authenticateToken, requireAdmin, requireLibrarian } = require('../middleware/auth');
 const User = require('../models/User');
 const Book = require('../models/Book');
 const Loan = require('../models/Loan');
@@ -10,43 +10,8 @@ const db = require('../config/database');
 const { logAudit } = require('../utils/auditLog');
 const router = express.Router();
 
-/**
- * Middleware to verify if the authenticated user has admin role
- *
- * @middleware
- * @param {Object} req - Express request object
- * @param {Object} req.user - Authenticated user object
- * @param {string} req.user.role - User role (expected to be 'ADMIN')
- * @param {Object} res - Express response object
- * @param {Function} next - Express next middleware function
- * @returns {void|Object} Returns 403 error if user is not admin, otherwise calls next()
- * @description This middleware checks if the authenticated user has ADMIN role. If not, returns a 403 Forbidden error.
- */
-const requireAdmin = (req, res, next) => {
-    if (req.user.role !== 'ADMIN') {
-        return res.status(403).json({ error: 'Acesso negado. Apenas administradores.' });
-    }
-    next();
-};
-
-/**
- * Middleware to verify if the authenticated user has admin or librarian role
- *
- * @middleware
- * @param {Object} req - Express request object
- * @param {Object} req.user - Authenticated user object
- * @param {string} req.user.role - User role (expected to be 'ADMIN' or 'LIBRARIAN')
- * @param {Object} res - Express response object
- * @param {Function} next - Express next middleware function
- * @returns {void|Object} Returns 403 error if user is neither admin nor librarian, otherwise calls next()
- * @description This middleware checks if the authenticated user has ADMIN or LIBRARIAN role. If not, returns a 403 Forbidden error.
- */
-const requireAdminOrLibrarian = (req, res, next) => {
-    if (req.user.role !== 'ADMIN' && req.user.role !== 'LIBRARIAN') {
-        return res.status(403).json({ error: 'Acesso negado. Apenas administradores e bibliotecários.' });
-    }
-    next();
-};
+// Alias for backward compatibility
+const requireAdminOrLibrarian = requireLibrarian;
 
 /**
  * GET /api/admin/dashboard - Retrieve general dashboard statistics

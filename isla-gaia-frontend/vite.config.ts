@@ -48,8 +48,7 @@ export default defineConfig({
 
           // Feature chunks - Auth
           'auth': [
-            'src/components/LoginModal.tsx',
-            'src/components/ForgotPasswordModal.tsx'
+            'src/components/LoginModal.tsx'
           ],
 
           // Feature chunks - Search

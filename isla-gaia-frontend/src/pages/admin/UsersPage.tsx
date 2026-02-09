@@ -66,12 +66,13 @@ export default function UsersPage() {
     const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
 
     const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
+    const BACKEND_URL = import.meta.env.VITE_API_URL?.replace('/api', '') || 'http://localhost:3000';
 
     // Helpers
     const getNormalizedImageUrl = (imageUrl: string | null | undefined): string | null => {
         if (!imageUrl) return null;
-        if (imageUrl.startsWith('/uploads/')) return `http://localhost:3000${imageUrl}`;
-        if (imageUrl.includes('localhost:5173')) return imageUrl.replace('localhost:5173', 'localhost:3000');
+        if (imageUrl.startsWith('/uploads/')) return `${BACKEND_URL}${imageUrl}`;
+        if (imageUrl.includes('localhost:5173')) return imageUrl.replace('localhost:5173', BACKEND_URL.replace('http://', ''));
         return imageUrl;
     };
 
