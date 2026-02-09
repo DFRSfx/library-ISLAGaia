@@ -115,6 +115,8 @@ export const AdminLayout: React.FC = () => {
         } finally {
             setUser(null);
             localStorage.removeItem(AUTH_STORAGE_KEY);
+            // Dispatch event to notify other components (like main App)
+            window.dispatchEvent(new Event('auth-change'));
             navigate('/');
         }
     };

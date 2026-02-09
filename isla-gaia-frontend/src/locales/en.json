@@ -490,6 +490,8 @@
   "login.email": "Email",
   "login.emailPlaceholder": "your.email@example.com",
   "login.emailStudentPlaceholder": "john.smith@student.islagaia.pt",
+  "login.identifier": "User Number",
+  "login.identifierPlaceholder": "user number",
   "login.error": "Error logging in. Please try again.",
   "login.firstName": "First Name",
   "login.firstNamePlaceholder": "John",

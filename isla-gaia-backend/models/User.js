@@ -114,7 +114,7 @@ class User {
 
     // Adiciona este método à classe User
     static async findByNumeroInterno(numeroInterno) {
-        const [rows] = await db.execute(
+        const [rows] = await pool.execute(
             'SELECT * FROM users WHERE numero_interno = ? LIMIT 1',
             [numeroInterno]
         );
@@ -123,14 +123,22 @@ class User {
 
     // Adiciona método para criar utilizador LDAP pela primeira vez
     static async createFromLDAP(ldapData) {
-        const [result] = await db.execute(
-            `INSERT INTO users (numero_interno, email, nome, role, estado, password_hash, created_at, updated_at) 
-            VALUES (?, ?, ?, ?, 'activo', NULL, NOW(), NOW())`,
+        // Clean phone number - remove spaces and special characters, keep only digits
+        let cleanPhone = null;
+        if (ldapData.telephoneNumber) {
+            const phoneDigits = ldapData.telephoneNumber.replace(/\D/g, ''); // Remove non-digits
+            cleanPhone = phoneDigits ? parseInt(phoneDigits, 10) : null;
+        }
+
+        const [result] = await pool.execute(
+            `INSERT INTO users (numero_interno, email, nome, role, estado, password_hash, phonenumber, created_at, updated_at)
+            VALUES (?, ?, ?, ?, 'activo', NULL, ?, NOW(), NOW())`,
             [
-                ldapData.username, 
-                ldapData.email, 
+                ldapData.username,
+                ldapData.email,
                 ldapData.displayName,
-                ldapData.role || 'STUDENT' // Role pode vir definido ou usa default
+                ldapData.role || 'STUDENT', // Role pode vir definido ou usa default
+                cleanPhone
             ]
         );
         return this.findById(result.insertId);

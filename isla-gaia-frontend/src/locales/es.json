@@ -492,6 +492,8 @@
   "login.email": "Correo electrónico",
   "login.emailPlaceholder": "tu.correo@ejemplo.com",
   "login.emailStudentPlaceholder": "juan.perez@student.islagaia.pt",
+  "login.identifier": "Número de Usuario",
+  "login.identifierPlaceholder": "número de usuario",
   "login.error": "Error al iniciar sesión. Inténtelo de nuevo.",
   "login.firstName": "Nombre",
   "login.firstNamePlaceholder": "Juan",

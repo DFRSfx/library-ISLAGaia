@@ -37,7 +37,6 @@ export default defineConfig({
             'src/components/admin/AddBookModal.tsx',
             'src/components/admin/ViewBookModal.tsx',
             'src/components/admin/EditBookModal.tsx',
-            'src/components/admin/AddUserModal.tsx',
             'src/components/admin/EditUserModal.tsx',
             'src/components/admin/AddLoanModal.tsx',
             'src/components/admin/OverdueLoansModal.tsx',

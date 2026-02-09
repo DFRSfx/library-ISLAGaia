@@ -4,11 +4,8 @@ import {
     Phone, 
     Mail, 
     User, 
-    Calendar, 
     BookOpen, 
     Download, 
-    ArrowUpDown,
-    Clock,
     Check
 } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';

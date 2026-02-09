@@ -8,6 +8,7 @@ const TokenBlacklist = require('../models/TokenBlacklist');
 const { authenticateToken } = require('../middleware/auth');
 const { convertImagePathToUrlFromRequest } = require('../utils/imageUrlHelper');
 const emailService = require('../services/emailService');
+const ldapService = require('../services/ldapService');
 const { logAudit } = require('../utils/auditLog');
 const router = express.Router();
 
@@ -210,7 +211,7 @@ router.post('/login', [
                 // Verifica se tem password local
                 if (!user.password_hash) {
                     return res.status(401).json({ 
-                        error: 'Esta conta não tem password local configurada' 
+                        error: 'Não pode autenticar desta forma. Autentique-se com o seu número interno.' 
                     });
                 }
 
@@ -269,14 +270,30 @@ router.post('/login', [
                             
                             console.log(`User created with role: ${defaultRole}`);
                         } else {
-                            // Atualiza email/nome se mudaram no AD
-                            if (user.email !== ldapUser.email || user.nome !== ldapUser.displayName) {
-                                await User.update(user.id, {
-                                    email: ldapUser.email,
-                                    nome: ldapUser.displayName
-                                });
-                                user.email = ldapUser.email;
-                                user.nome = ldapUser.displayName;
+                            // Atualiza email/nome/telefone se mudaram no AD
+                            const updates = {};
+
+                            if (user.email !== ldapUser.email) {
+                                updates.email = ldapUser.email;
+                            }
+                            if (user.nome !== ldapUser.displayName) {
+                                updates.nome = ldapUser.displayName;
+                            }
+
+                            // Update phone number if it changed
+                            if (ldapUser.telephoneNumber) {
+                                const phoneDigits = ldapUser.telephoneNumber.replace(/\D/g, '');
+                                const cleanPhone = phoneDigits ? parseInt(phoneDigits, 10) : null;
+                                if (cleanPhone && user.phonenumber !== cleanPhone) {
+                                    updates.phonenumber = cleanPhone;
+                                }
+                            }
+
+                            // Only update if there are changes
+                            if (Object.keys(updates).length > 0) {
+                                await User.update(user.id, updates);
+                                // Update local user object
+                                Object.assign(user, updates);
                             }
                         }
                     }

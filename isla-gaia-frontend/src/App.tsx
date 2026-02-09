@@ -195,6 +195,32 @@ function AppContent() {
     }
   }, []);
 
+  // Listen for storage changes (e.g., logout from admin panel)
+  useEffect(() => {
+    const handleStorageChange = (e: StorageEvent) => {
+      // If auth key was removed (logout), clear user state
+      if (e.key === AUTH_STORAGE_KEY && e.newValue === null) {
+        setUser(null);
+      }
+    };
+
+    // Also listen for custom events from same window (since storage events don't fire in same tab)
+    const handleAuthChange = () => {
+      const isAuthenticated = getStorageItem(AUTH_STORAGE_KEY);
+      if (!isAuthenticated) {
+        setUser(null);
+      }
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    window.addEventListener('auth-change', handleAuthChange);
+
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('auth-change', handleAuthChange);
+    };
+  }, []);
+
   // Check for book parameter in URL
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);

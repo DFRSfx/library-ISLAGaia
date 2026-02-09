@@ -4,8 +4,6 @@ import {
     Users,
     Search,
     Edit,
-    Plus,
-    Mail,
     RefreshCw,
     AlertTriangle,
     CheckCircle,
@@ -14,9 +12,9 @@ import {
     Ban
 } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
-import { AddUserModal } from '../../components/admin/AddUserModal';
 import { EditUserModal } from '../../components/admin/EditUserModal';
 import { ConfirmationModal } from '../../components/ConfirmationModal';
+import { Breadcrumbs } from '../../components/admin/Breadcrumbs';
 import toast from 'react-hot-toast';
 
 interface AdminOutletContext {
@@ -50,12 +48,11 @@ export default function UsersPage() {
     const [currentPage, setCurrentPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
     const [isLoading, setIsLoading] = useState(false);
-    
+
     // Dropdown State
     const [openMenuUserId, setOpenMenuUserId] = useState<number | null>(null);
-    
+
     // Modals
-    const [showAddUserModal, setShowAddUserModal] = useState(false);
     const [showEditUserModal, setShowEditUserModal] = useState(false);
     const [selectedUser, setSelectedUser] = useState<User | null>(null);
     
@@ -224,12 +221,15 @@ export default function UsersPage() {
     return (
         <>
             <div className="space-y-6">
+            {/* Breadcrumbs */}
+            <Breadcrumbs items={[{ label: t('adminPanel.users') || 'Utilizadores' }]} />
+
             {/* Page Header */}
             <div>
                 <h1 className="text-2xl font-bold text-gray-900 dark:text-dark-text">
                     {t('adminPanel.users') || 'Utilizadores'}
                 </h1>
-                <p className="mt-1 text-sm text-gray-500 dark:text-dark-text-secondary">
+                <p className="mt-1 text-sm text-gray-700 dark:text-dark-text-secondary font-medium">
                     Gestão de utilizadores e permissões do sistema
                 </p>
             </div>
@@ -250,7 +250,7 @@ export default function UsersPage() {
                         />
                     </div>
 
-                    {/* Filters & Actions */}
+                    {/* Filters */}
                     <div className="flex flex-wrap gap-3 w-full md:w-auto justify-end">
                         <select
                             value={filterType}
@@ -272,15 +272,6 @@ export default function UsersPage() {
                             <option value="activo">Ativo</option>
                             <option value="suspenso">Suspenso</option>
                         </select>
-
-                        <button
-                            onClick={() => setShowAddUserModal(true)}
-                            className="flex items-center gap-2 px-4 py-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark transition-colors text-sm font-medium shadow-sm"
-                        >
-                            <Plus size={18} />
-                            <span className="hidden sm:inline">Adicionar Utilizador</span>
-                            <span className="sm:hidden">Novo</span>
-                        </button>
                     </div>
                 </div>
             </div>
@@ -458,15 +449,6 @@ export default function UsersPage() {
             </div>
 
             {/* Modals - Outside space-y-6 to prevent inherited spacing */}
-            <AddUserModal
-                isOpen={showAddUserModal}
-                onClose={() => setShowAddUserModal(false)}
-                onSuccess={() => {
-                    setShowAddUserModal(false);
-                    fetchUsers(currentPage, debouncedSearchTerm, filterType, filterStatus);
-                }}
-                announce={announce}
-            />
             <EditUserModal
                 isOpen={showEditUserModal}
                 onClose={() => {

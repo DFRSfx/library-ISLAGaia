@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Menu, Search, Bell, Sun, Moon, LogOut, ExternalLink, ChevronDown } from 'lucide-react';
+import { Menu, Search, Bell, Sun, Moon, LogOut, ChevronDown } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
 
 interface AdminHeaderProps {
@@ -65,7 +65,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                     </div>
                     <input
                         type="text"
-                        placeholder="Pesquisar em tudo (Ctrl + K)..."
+                        placeholder="Pesquisar utilizadores, livros, empréstimos... (Ctrl + K)"
                         className="block w-full pl-10 pr-3 py-2 border border-gray-300 dark:border-dark-border rounded-lg leading-5 bg-gray-50 dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text placeholder-gray-500 focus:outline-none focus:bg-white focus:ring-2 focus:ring-isla-primary focus:border-isla-primary sm:text-sm transition-all duration-200"
                         aria-label="Pesquisar no painel de administração"
                     />
@@ -173,18 +173,6 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                 >
                     {darkMode ? <Sun size={20} /> : <Moon size={20} />}
                 </button>
-
-                <div className="h-6 w-px bg-gray-300 dark:bg-dark-border mx-1"></div>
-
-                {/* Return to Site */}
-                <Link
-                    to="/"
-                    className="hidden sm:flex items-center gap-2 px-3 py-2 text-gray-600 dark:text-gray-300 hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-isla-primary text-sm font-medium"
-                    aria-label="Voltar ao site"
-                >
-                    <ExternalLink size={18} />
-                    <span className="hidden lg:inline">Voltar ao Site</span>
-                </Link>
 
                 {/* Logout Button */}
                 <button

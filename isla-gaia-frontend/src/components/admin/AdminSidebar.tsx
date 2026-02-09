@@ -92,7 +92,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ user, isOpen, onClos
     }, [isResizing]);
 
     const navItems: NavItem[] = [
-        { path: '/admin', label: t('adminPanel.dashboard') || 'Painel Principal', icon: BarChart3, end: true },
+        { path: '/admin', label: t('adminPanel.dashboard') || 'Dashboard', icon: BarChart3, end: true },
         { path: '/admin/utilizadores', label: t('adminPanel.users') || 'Utilizadores', icon: Users },
         { path: '/admin/livros', label: t('adminPanel.books') || 'Recursos', icon: BookOpen },
         { 

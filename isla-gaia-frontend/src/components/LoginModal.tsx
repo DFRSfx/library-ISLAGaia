@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X, LogIn, Eye, EyeOff, AlertCircle } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
-import { ForgotPasswordModal } from './ForgotPasswordModal';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 
@@ -14,16 +13,16 @@ interface LoginModalProps {
 }
 
 interface LoginFormData {
-    email: string;
+    identifier: string;
     password: string;
 }
 
 /**
- * Login modal component with email/password authentication
+ * Login modal component with hybrid authentication (email or internal number)
  *
- * Provides a secure login interface with email and password fields, password visibility toggle,
- * forgot password link, and form validation. Uses React Portal for modal rendering and includes
- * focus trap and body scroll lock for improved UX.
+ * Provides a secure login interface supporting both email and internal number authentication,
+ * with password visibility toggle and form validation. Uses React Portal for modal rendering
+ * and includes focus trap and body scroll lock for improved UX.
  *
  * @param {boolean} isOpen - Controls modal visibility
  * @param {Function} onClose - Callback function to close the modal
@@ -33,14 +32,15 @@ interface LoginFormData {
  * @returns {JSX.Element|null} Login modal with form or null if closed
  *
  * @remarks
+ * - Supports email (utilizador@islagaia.pt) or internal number (a22307370, p12345678, b20001234)
  * - Uses focus trap to keep keyboard navigation within modal
  * - Locks body scroll when modal is open
  * - Supports password visibility toggle for accessibility
- * - Includes forgot password flow with separate modal
  * - Displays error messages for failed login attempts
  * - Automatically resets form when modal opens/closes
  * - Handles Escape key to close modal
- * - Posts to `/auth/login` API endpoint
+ * - Posts to `/auth/login` API endpoint with identifier field
+ * - Backend handles LDAP authentication for internal numbers and local auth for emails
  * - Returns JWT token and refresh token on success
  */
 export const LoginModal: React.FC<LoginModalProps> = ({
@@ -55,10 +55,9 @@ export const LoginModal: React.FC<LoginModalProps> = ({
     const [showPassword, setShowPassword] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState('');
-    const [showForgotPassword, setShowForgotPassword] = useState(false);
 
     const [loginData, setLoginData] = useState<LoginFormData>({
-        email: '',
+        identifier: '',
         password: ''
     });
 
@@ -92,7 +91,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
     useEffect(() => {
         if (isOpen) {
             setError('');
-            setLoginData({ email: '', password: '' });
+            setLoginData({ identifier: '', password: '' });
         }
     }, [isOpen]);
 
@@ -106,7 +105,8 @@ export const LoginModal: React.FC<LoginModalProps> = ({
      * @remarks
      * - Prevents default form submission
      * - Sets loading state during authentication
-     * - Sends POST request to `/auth/login` with email and password
+     * - Sends POST request to `/auth/login` with identifier (email or internal number) and password
+     * - Backend automatically detects identifier type and uses appropriate auth method (LDAP or local)
      * - Calls onLoginSuccess callback with tokens on success
      * - Displays error message on failure
      * - Announces login result to screen readers
@@ -125,7 +125,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
-                    identifier: loginData.email,
+                    identifier: loginData.identifier,
                     password: loginData.password
                 })
             });
@@ -166,15 +166,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
     };
 
     if (!isOpen) {
-        return (
-            <>
-                <ForgotPasswordModal
-                    isOpen={showForgotPassword}
-                    onClose={() => setShowForgotPassword(false)}
-                    announce={announce}
-                />
-            </>
-        );
+        return null;
     }
 
     const modalContent = (
@@ -245,19 +237,19 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                         {/* Login Form */}
                         <form onSubmit={handleLoginSubmit} className="space-y-5">
                                 <div>
-                                    <label htmlFor="login-email" className="block text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-1">
-                                        {t('login.email')}
+                                    <label htmlFor="login-identifier" className="block text-sm font-medium text-gray-700 dark:text-dark-text-secondary mb-1">
+                                        {t('login.identifier') || 'Email ou Número Interno'}
                                     </label>
                                     <input
-                                        id="login-email"
-                                        type="email"
-                                        name="email"
-                                        value={loginData.email}
+                                        id="login-identifier"
+                                        type="text"
+                                        name="identifier"
+                                        value={loginData.identifier}
                                         onChange={handleInputChange}
                                         required
                                         className="w-full px-3 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-colors"
-                                        placeholder={t('login.emailPlaceholder')}
-                                        autoComplete="email"
+                                        placeholder={t('login.identifierPlaceholder') || 'numero de utilizador'}
+                                        autoComplete="username"
                                     />
                                 </div>
 
@@ -290,19 +282,6 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                                     </div>
                                 </div>
 
-                                <div className="flex items-center justify-end -mt-2">
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            onClose();
-                                            setShowForgotPassword(true);
-                                        }}
-                                        className="text-sm text-isla-primary hover:text-isla-secondary dark:hover:text-isla-accent focus:outline-none focus:ring-2 focus:ring-isla-primary/50 rounded px-1"
-                                    >
-                                        {t('login.forgotPassword')}
-                                    </button>
-                                </div>
-
                                 <button
                                     type="submit"
                                     disabled={isLoading}
@@ -322,12 +301,6 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                 </div>
             </div>
         </div>
-
-        <ForgotPasswordModal
-            isOpen={showForgotPassword}
-            onClose={() => setShowForgotPassword(false)}
-            announce={announce}
-        />
         </>
     );
 

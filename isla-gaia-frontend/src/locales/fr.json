@@ -493,6 +493,8 @@
   "login.email": "Email",
   "login.emailPlaceholder": "votre.email@exemple.com",
   "login.emailStudentPlaceholder": "jean.dupont@student.islagaia.pt",
+  "login.identifier": "Numéro d'Utilisateur",
+  "login.identifierPlaceholder": "numéro d'utilisateur",
   "login.error": "Erreur lors de la connexion. Réessayez.",
   "login.firstName": "Prénom",
   "login.firstNamePlaceholder": "Jean",

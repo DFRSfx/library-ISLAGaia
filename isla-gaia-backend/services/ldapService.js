@@ -31,7 +31,7 @@ class LDAPService {
      * @returns {Promise<Object>} - Dados do utilizador do LDAP ou null
      */
     async authenticate(username, password) {
-        return new Promise((resolve, reject) => {
+        return new Promise((resolve) => {
             const client = this.createClient();
             const userPrincipalName = `${username}@${this.config.domain}`;
 
@@ -50,15 +50,24 @@ class LDAPService {
                         resolve(userData);
                     })
                     .catch(searchErr => {
-                        console.error('LDAP search error:', searchErr);
+                        console.error('LDAP search error:', searchErr.message);
                         client.unbind();
-                        resolve({ username }); // Retorna pelo menos o username
+                        // Retorna dados básicos se a pesquisa falhar mas o bind foi bem-sucedido
+                        resolve({
+                            username: username,
+                            email: `${username}@alunos.local`,
+                            displayName: username,
+                            firstName: '',
+                            lastName: '',
+                            groups: []
+                        });
                     });
             });
 
             client.on('error', (err) => {
-                console.error('LDAP client error:', err);
-                reject(err);
+                console.error('LDAP client error:', err.message);
+                // Don't reject, just resolve with null to allow fallback to local auth
+                resolve(null);
             });
         });
     }
@@ -74,7 +83,7 @@ class LDAPService {
             const searchOptions = {
                 filter: `(${this.config.searchFilter}=${username})`,
                 scope: 'sub',
-                attributes: ['sAMAccountName', 'mail', 'displayName', 'givenName', 'sn', 'memberOf']
+                attributes: ['sAMAccountName', 'mail', 'userPrincipalName', 'displayName', 'description', 'cn', 'givenName', 'sn', 'telephoneNumber', 'memberOf']
             };
 
             client.search(this.config.baseDN, searchOptions, (err, res) => {
@@ -85,15 +94,68 @@ class LDAPService {
                 let userData = null;
 
                 res.on('searchEntry', (entry) => {
-                    const obj = entry.object;
-                    userData = {
-                        username: obj.sAMAccountName,
-                        email: obj.mail || `${username}@alunos.local`,
-                        displayName: obj.displayName || obj.cn,
-                        firstName: obj.givenName,
-                        lastName: obj.sn,
-                        groups: obj.memberOf || []
+                    // Helper function to get attribute value
+                    const getAttr = (attrName) => {
+                        const attr = entry.attributes?.find(a => a.type === attrName);
+                        if (!attr) {
+                            console.log(`   ⚠️  Attribute '${attrName}' not found`);
+                            return null;
+                        }
+                        const values = attr.values || attr._vals || [];
+                        const result = values.length === 1 ? values[0] : values;
+                        console.log(`   ✅ Found '${attrName}':`, result);
+                        return result;
                     };
+
+                    // Try entry.object first (some LDAP implementations)
+                    const obj = entry.object;
+                    console.log('🔍 Checking entry.object:', obj ? 'exists' : 'empty');
+
+                    if (obj && Object.keys(obj).length > 0) {
+                        // Use entry.object if available
+                        userData = {
+                            username: obj.sAMAccountName || username,
+                            email: obj.userPrincipalName || obj.mail || `${username}@alunos.local`,
+                            displayName: obj.displayName || obj.description || obj.givenName || obj.cn || username,
+                            firstName: obj.givenName || '',
+                            lastName: obj.sn || '',
+                            telephoneNumber: obj.telephoneNumber || '',
+                            groups: obj.memberOf || []
+                        };
+                    } else if (entry.attributes && entry.attributes.length > 0) {
+                        // Fall back to entry.attributes (more common in ldapjs)
+                        const sAMAccountName = getAttr('sAMAccountName');
+                        const mail = getAttr('mail');
+                        const userPrincipalName = getAttr('userPrincipalName');
+                        const displayName = getAttr('displayName');
+                        const description = getAttr('description');
+                        const cn = getAttr('cn');
+                        const givenName = getAttr('givenName');
+                        const sn = getAttr('sn');
+                        const telephoneNumber = getAttr('telephoneNumber');
+                        const memberOf = getAttr('memberOf');
+
+                        // Debug logging for email extraction
+                        console.log('🔍 LDAP Email Debug:');
+                        console.log('   mail:', mail);
+                        console.log('   userPrincipalName:', userPrincipalName);
+                        console.log('   Final email will be:', userPrincipalName || mail || `${username}@alunos.local`);
+
+                        userData = {
+                            username: sAMAccountName || username,
+                            email: userPrincipalName || mail || `${username}@alunos.local`,
+                            displayName: displayName || description || givenName || cn || username,
+                            firstName: givenName || '',
+                            lastName: sn || '',
+                            telephoneNumber: telephoneNumber || '',
+                            groups: Array.isArray(memberOf) ? memberOf : (memberOf ? [memberOf] : [])
+                        };
+
+                        console.log('📧 Final userData.email:', userData.email);
+                    } else {
+                        console.warn('LDAP search entry has no usable data');
+                        return;
+                    }
                 });
 
                 res.on('error', (err) => {

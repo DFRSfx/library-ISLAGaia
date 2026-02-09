@@ -10,6 +10,7 @@ import {
     AlertTriangle
 } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
+import { Breadcrumbs } from '../../components/admin/Breadcrumbs';
 
 interface AdminOutletContext {
     user: any;
@@ -164,6 +165,9 @@ export default function DashboardPage() {
 
     return (
         <div className="space-y-6">
+            {/* Breadcrumbs */}
+            <Breadcrumbs items={[]} />
+
             {/* Page Header */}
             <div className="border-b border-gray-200 dark:border-dark-border pb-6">
                 <div className="flex items-center gap-3 mb-2">
@@ -172,9 +176,9 @@ export default function DashboardPage() {
                     </div>
                     <div>
                         <h1 className="text-3xl font-bold text-gray-900 dark:text-dark-text">
-                            Painel de Controlo
+                            Dashboard
                         </h1>
-                        <p className="text-gray-600 dark:text-dark-text-secondary mt-1">
+                        <p className="text-gray-700 dark:text-dark-text-secondary mt-1 font-medium">
                             Visão geral do sistema e estatísticas
                         </p>
                     </div>
@@ -187,13 +191,15 @@ export default function DashboardPage() {
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-6">
                     {/* Card 1: Total Users */}
                     <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-4 md:p-6">
-                        <div className="flex flex-col sm:flex-row items-start sm:items-center">
-                            <Users className="h-6 w-6 md:h-8 md:w-8 text-isla-primary mb-2 sm:mb-0" />
-                            <div className="sm:ml-4">
-                                <p className="text-xs md:text-sm font-medium text-gray-600 dark:text-dark-text-secondary">
+                        <div className="flex items-center gap-4">
+                            <div className="p-3 bg-isla-primary/10 dark:bg-isla-primary/20 rounded-xl">
+                                <Users className="h-6 w-6 text-isla-primary dark:text-isla-accent" />
+                            </div>
+                            <div className="flex-1">
+                                <p className="text-xs md:text-sm font-semibold text-gray-700 dark:text-dark-text-secondary mb-1">
                                     {t('adminPanel.totalUsers')}
                                 </p>
-                                <p className="text-xl md:text-2xl font-bold text-gray-900 dark:text-dark-text">
+                                <p className="text-3xl md:text-4xl font-bold text-gray-900 dark:text-dark-text">
                                     {stats ? Object.values(stats.users).reduce((a, b) => a + b, 0) : 0}
                                 </p>
                             </div>
@@ -202,13 +208,15 @@ export default function DashboardPage() {
 
                     {/* Card 2: Total Resources */}
                     <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-4 md:p-6">
-                        <div className="flex flex-col sm:flex-row items-start sm:items-center">
-                            <BookOpen className="h-6 w-6 md:h-8 md:w-8 text-isla-primary mb-2 sm:mb-0" />
-                            <div className="sm:ml-4">
-                                <p className="text-xs md:text-sm font-medium text-gray-600 dark:text-dark-text-secondary">
+                        <div className="flex items-center gap-4">
+                            <div className="p-3 bg-blue-500/10 dark:bg-blue-500/20 rounded-xl">
+                                <BookOpen className="h-6 w-6 text-blue-600 dark:text-blue-400" />
+                            </div>
+                            <div className="flex-1">
+                                <p className="text-xs md:text-sm font-semibold text-gray-700 dark:text-dark-text-secondary mb-1">
                                     {t('adminPanel.totalResources')}
                                 </p>
-                                <p className="text-xl md:text-2xl font-bold text-gray-900 dark:text-dark-text">
+                                <p className="text-3xl md:text-4xl font-bold text-gray-900 dark:text-dark-text">
                                     {stats ? Object.values(stats.resources).reduce((a, b) => a + b, 0) : 0}
                                 </p>
                             </div>
@@ -217,13 +225,15 @@ export default function DashboardPage() {
 
                     {/* Card 3: Active Loans */}
                     <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-4 md:p-6">
-                        <div className="flex flex-col sm:flex-row items-start sm:items-center">
-                            <Calendar className="h-6 w-6 md:h-8 md:w-8 text-green-600 mb-2 sm:mb-0" />
-                            <div className="sm:ml-4">
-                                <p className="text-xs md:text-sm font-medium text-gray-600 dark:text-dark-text-secondary">
+                        <div className="flex items-center gap-4">
+                            <div className="p-3 bg-green-500/10 dark:bg-green-500/20 rounded-xl">
+                                <Calendar className="h-6 w-6 text-green-600 dark:text-green-400" />
+                            </div>
+                            <div className="flex-1">
+                                <p className="text-xs md:text-sm font-semibold text-gray-700 dark:text-dark-text-secondary mb-1">
                                     {t('adminPanel.activeLoans')}
                                 </p>
-                                <p className="text-xl md:text-2xl font-bold text-gray-900 dark:text-dark-text">
+                                <p className="text-3xl md:text-4xl font-bold text-gray-900 dark:text-dark-text">
                                     {stats?.activeLoans || 0}
                                 </p>
                             </div>
@@ -232,13 +242,15 @@ export default function DashboardPage() {
 
                     {/* Card 4: Overdue Loans */}
                     <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-4 md:p-6">
-                        <div className="flex flex-col sm:flex-row items-start sm:items-center">
-                            <AlertTriangle className="h-6 w-6 md:h-8 md:w-8 text-red-600 mb-2 sm:mb-0" />
-                            <div className="sm:ml-4">
-                                <p className="text-xs md:text-sm font-medium text-gray-600 dark:text-dark-text-secondary">
+                        <div className="flex items-center gap-4">
+                            <div className="p-3 bg-red-500/10 dark:bg-red-500/20 rounded-xl">
+                                <AlertTriangle className="h-6 w-6 text-red-600 dark:text-red-400" />
+                            </div>
+                            <div className="flex-1">
+                                <p className="text-xs md:text-sm font-semibold text-gray-700 dark:text-dark-text-secondary mb-1">
                                     {t('adminPanel.overdueLoans')}
                                 </p>
-                                <p className="text-xl md:text-2xl font-bold text-gray-900 dark:text-dark-text">
+                                <p className="text-3xl md:text-4xl font-bold text-gray-900 dark:text-dark-text">
                                     {stats?.overdueLoans || 0}
                                 </p>
                             </div>
@@ -246,50 +258,82 @@ export default function DashboardPage() {
                     </div>
                 </div>
 
-                {/* User Type Breakdown */}
+                {/* System Distribution - Combined Card */}
                 {stats && (
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                        <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
-                            <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-4">
-                                {t('adminPanel.usersByType')}
-                            </h3>
-                            <div className="space-y-3">
-                                {Object.entries(stats.users)
-                                    .filter(([_, count]) => count > 0)
-                                    .map(([type, count]) => (
-                                        <div key={type} className="flex justify-between items-center">
-                                            <span className="text-sm text-gray-600 dark:text-dark-text-secondary">
-                                                {getAccountTypeLabel(type)}
-                                            </span>
-                                            <span className="text-sm font-medium text-gray-900 dark:text-dark-text">
-                                                {count}
-                                            </span>
-                                        </div>
-                                    ))}
+                    <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
+                        <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-5 flex items-center gap-2">
+                            <TrendingUp className="w-5 h-5 text-isla-primary" />
+                            Distribuição do Sistema
+                        </h3>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            {/* Users by Type */}
+                            <div>
+                                <h4 className="text-sm font-bold text-gray-700 dark:text-dark-text-secondary uppercase tracking-wide mb-3">
+                                    {t('adminPanel.usersByType')}
+                                </h4>
+                                <div className="space-y-2.5">
+                                    {Object.entries(stats.users)
+                                        .filter(([_, count]) => count > 0)
+                                        .map(([type, count]) => {
+                                            const total = Object.values(stats.users).reduce((a, b) => a + b, 0);
+                                            const percentage = ((count / total) * 100).toFixed(0);
+                                            return (
+                                                <div key={type} className="space-y-1.5">
+                                                    <div className="flex justify-between items-center">
+                                                        <span className="text-sm font-medium text-gray-700 dark:text-dark-text">
+                                                            {getAccountTypeLabel(type)}
+                                                        </span>
+                                                        <span className="text-sm font-bold text-gray-900 dark:text-dark-text">
+                                                            {count} <span className="text-xs text-gray-500 dark:text-dark-text-muted">({percentage}%)</span>
+                                                        </span>
+                                                    </div>
+                                                    <div className="w-full bg-gray-200 dark:bg-dark-bg-tertiary rounded-full h-2">
+                                                        <div
+                                                            className="bg-gradient-to-r from-isla-primary to-isla-primary-dark h-2 rounded-full transition-all duration-300"
+                                                            style={{ width: `${percentage}%` }}
+                                                        />
+                                                    </div>
+                                                </div>
+                                            );
+                                        })}
+                                </div>
                             </div>
-                        </div>
 
-                        <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
-                            <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-4">
-                                {t('adminPanel.resourcesByType')}
-                            </h3>
-                            <div className="space-y-3">
-                                {Object.entries(stats.resources)
-                                    .filter(([_, count]) => count > 0)
-                                    .map(([type, count]) => (
-                                        <div key={type} className="flex justify-between items-center">
-                                            <span className="text-sm text-gray-600 dark:text-dark-text-secondary">
-                                                {type.toLowerCase() === 'book' ? 'Livros' :
-                                                    type.toLowerCase() === 'article' ? 'Artigos' :
-                                                        type.toLowerCase() === 'thesis' ? 'Teses' :
-                                                            type.toLowerCase() === 'ebook' ? 'E-books' :
-                                                                type}
-                                            </span>
-                                            <span className="text-sm font-medium text-gray-900 dark:text-dark-text">
-                                                {count}
-                                            </span>
-                                        </div>
-                                    ))}
+                            {/* Resources by Type */}
+                            <div>
+                                <h4 className="text-sm font-bold text-gray-700 dark:text-dark-text-secondary uppercase tracking-wide mb-3">
+                                    {t('adminPanel.resourcesByType')}
+                                </h4>
+                                <div className="space-y-2.5">
+                                    {Object.entries(stats.resources)
+                                        .filter(([_, count]) => count > 0)
+                                        .map(([type, count]) => {
+                                            const total = Object.values(stats.resources).reduce((a, b) => a + b, 0);
+                                            const percentage = ((count / total) * 100).toFixed(0);
+                                            return (
+                                                <div key={type} className="space-y-1.5">
+                                                    <div className="flex justify-between items-center">
+                                                        <span className="text-sm font-medium text-gray-700 dark:text-dark-text">
+                                                            {type.toLowerCase() === 'book' ? 'Livros' :
+                                                                type.toLowerCase() === 'article' ? 'Artigos' :
+                                                                    type.toLowerCase() === 'thesis' ? 'Teses' :
+                                                                        type.toLowerCase() === 'ebook' ? 'E-books' :
+                                                                            type}
+                                                        </span>
+                                                        <span className="text-sm font-bold text-gray-900 dark:text-dark-text">
+                                                            {count} <span className="text-xs text-gray-500 dark:text-dark-text-muted">({percentage}%)</span>
+                                                        </span>
+                                                    </div>
+                                                    <div className="w-full bg-gray-200 dark:bg-dark-bg-tertiary rounded-full h-2">
+                                                        <div
+                                                            className="bg-gradient-to-r from-blue-500 to-blue-600 h-2 rounded-full transition-all duration-300"
+                                                            style={{ width: `${percentage}%` }}
+                                                        />
+                                                    </div>
+                                                </div>
+                                            );
+                                        })}
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -306,12 +350,12 @@ export default function DashboardPage() {
                             <table className="w-full">
                                 <thead>
                                     <tr className="border-y border-gray-200 dark:border-dark-border bg-gray-50/50 dark:bg-dark-bg-tertiary/50">
-                                        <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 dark:text-dark-text-muted uppercase tracking-wider">Livro</th>
-                                        <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 dark:text-dark-text-muted uppercase tracking-wider">Autores</th>
-                                        <th className="px-6 py-4 text-center text-xs font-semibold text-gray-700 dark:text-dark-text-muted uppercase tracking-wider">Reservas</th>
-                                        <th className="px-6 py-4 text-center text-xs font-semibold text-gray-700 dark:text-dark-text-muted uppercase tracking-wider">Empréstimos</th>
-                                        <th className="px-6 py-4 text-center text-xs font-semibold text-gray-700 dark:text-dark-text-muted uppercase tracking-wider">Total</th>
-                                        <th className="px-6 py-4 text-center text-xs font-semibold text-gray-700 dark:text-dark-text-muted uppercase tracking-wider">Stock</th>
+                                        <th className="px-6 py-4 text-left text-xs font-bold text-gray-800 dark:text-dark-text uppercase tracking-wider">Livro</th>
+                                        <th className="px-6 py-4 text-left text-xs font-bold text-gray-800 dark:text-dark-text uppercase tracking-wider">Autores</th>
+                                        <th className="px-6 py-4 text-center text-xs font-bold text-gray-800 dark:text-dark-text uppercase tracking-wider">Reservas</th>
+                                        <th className="px-6 py-4 text-center text-xs font-bold text-gray-800 dark:text-dark-text uppercase tracking-wider">Empréstimos</th>
+                                        <th className="px-6 py-4 text-center text-xs font-bold text-gray-800 dark:text-dark-text uppercase tracking-wider">Total</th>
+                                        <th className="px-6 py-4 text-center text-xs font-bold text-gray-800 dark:text-dark-text uppercase tracking-wider">Stock</th>
                                     </tr>
                                 </thead>
                                 <tbody className="bg-white dark:bg-dark-bg-secondary divide-y divide-gray-100 dark:divide-dark-border/50">
