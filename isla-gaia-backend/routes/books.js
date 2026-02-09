@@ -7,6 +7,7 @@ const Book = require('../models/Book');
 const pool = require('../config/database');
 const { authenticateToken, requireLibrarian } = require('../middleware/auth');
 const { logAudit } = require('../utils/auditLog');
+const { IMAGE_SIZES, WEBP_QUALITY } = require('../constants/imageSizes');
 const router = express.Router();
 
 /**
@@ -18,12 +19,12 @@ const router = express.Router();
  * Naming: {bookId}-{photoNumber}.webp (master), -{size} suffix for responsive versions
  */
 /**
- * Normalizes image URLs by removing thumbnail/detail suffixes
+ * Extracts the master image URL by removing responsive variant suffixes
  * Converts: "/uploads/books/8/8-1-thumb.webp" → "/uploads/books/8/8-1.webp"
  * Converts: "/uploads/books/8/8-1-detail.webp" → "/uploads/books/8/8-1.webp"
  * Also removes full URLs and keeps only the path part
  */
-function normalizeImageUrl(url) {
+function extractMasterImageUrl(url) {
     if (!url || typeof url !== 'string') return url;
 
     // Remove full URL prefix (e.g., http://localhost:3000) and keep only the path
@@ -40,7 +41,14 @@ function normalizeImageUrl(url) {
     return path;
 }
 
-async function processAndSaveImages(bookId, imagemData) {
+/**
+ * Converts base64 images to optimized WebP format with responsive variants
+ * Creates 3 versions: master (original), thumbnail (200x288), detail (800x1152)
+ * @param {number} bookId - The book ID for file naming
+ * @param {Array|string} imagemData - Base64 image data or existing URLs
+ * @returns {Promise<Array>} Array of master image URLs
+ */
+async function convertBase64ToWebPVariants(bookId, imagemData) {
     if (!imagemData) return [];
 
     try {
@@ -61,11 +69,11 @@ async function processAndSaveImages(bookId, imagemData) {
         }
 
         // Identify which image slots are being replaced with new base64 data
-        const slotsWithNewImages = [];
+        const newImageIndices = [];
         for (let i = 0; i < images.length; i++) {
             const imageData = images[i];
             if (typeof imageData === 'string' && imageData.includes('data:image')) {
-                slotsWithNewImages.push(i);
+                newImageIndices.push(i);
             }
         }
 
@@ -74,8 +82,8 @@ async function processAndSaveImages(bookId, imagemData) {
             const files = fs.readdirSync(bookDir);
             files.forEach(file => {
                 // Check if this file belongs to a slot being replaced
-                for (let slotIndex of slotsWithNewImages) {
-                    const slotNumber = slotIndex + 1;
+                for (let imageIndex of newImageIndices) {
+                    const slotNumber = imageIndex + 1;
                     // Delete all variations of this slot (master, thumb, detail)
                     if (file.startsWith(`${bookId}-${slotNumber}.webp`) ||
                         file.startsWith(`${bookId}-${slotNumber}-thumb`) ||
@@ -106,25 +114,33 @@ async function processAndSaveImages(bookId, imagemData) {
                     const filepath = path.join(bookDir, filename);
 
                     await sharp(buffer)
-                        .webp({ quality: 85 })
+                        .webp({ quality: WEBP_QUALITY.HIGH })
                         .toFile(filepath);
 
-                    // Thumbnail (200×288) - search results, minimal bandwidth
-                    const thumbFilename = `${bookId}-${i + 1}-thumb.webp`;
+                    // Thumbnail - search results, minimal bandwidth
+                    const thumbConfig = IMAGE_SIZES.BOOK_COVER.THUMBNAIL;
+                    const thumbFilename = `${bookId}-${i + 1}${thumbConfig.suffix}.webp`;
                     const thumbFilepath = path.join(bookDir, thumbFilename);
 
                     await sharp(buffer)
-                        .resize(200, 288, { fit: 'cover', position: 'top' })
-                        .webp({ quality: 88 })
+                        .resize(thumbConfig.width, thumbConfig.height, {
+                            fit: thumbConfig.fit,
+                            position: thumbConfig.position
+                        })
+                        .webp({ quality: WEBP_QUALITY.MEDIUM })
                         .toFile(thumbFilepath);
 
-                    // Detail image (800×1152) - detail page, good for zooming
-                    const detailFilename = `${bookId}-${i + 1}-detail.webp`;
+                    // Detail image - detail page, good for zooming
+                    const detailConfig = IMAGE_SIZES.BOOK_COVER.DETAIL;
+                    const detailFilename = `${bookId}-${i + 1}${detailConfig.suffix}.webp`;
                     const detailFilepath = path.join(bookDir, detailFilename);
 
                     await sharp(buffer)
-                        .resize(800, 1152, { fit: 'cover', position: 'top' })
-                        .webp({ quality: 85 })
+                        .resize(detailConfig.width, detailConfig.height, {
+                            fit: detailConfig.fit,
+                            position: detailConfig.position
+                        })
+                        .webp({ quality: WEBP_QUALITY.HIGH })
                         .toFile(detailFilepath);
 
                     imageUrls.push(`/uploads/books/${bookId}/${filename}`);
@@ -525,10 +541,10 @@ router.post('/', authenticateToken, requireLibrarian, [
         // Process images if provided (convert base64 to WebP URLs)
         if (bookData.imagens) {
             try {
-                const imageUrls = await processAndSaveImages(bookId, bookData.imagens);
+                const imageUrls = await convertBase64ToWebPVariants(bookId, bookData.imagens);
                 if (imageUrls.length > 0) {
                     // Normalize URLs to remove any -thumb or -detail suffixes
-                    const normalizedUrls = imageUrls.map(url => normalizeImageUrl(url));
+                    const normalizedUrls = imageUrls.map(url => extractMasterImageUrl(url));
                     await Book.update(bookId, { imagens: normalizedUrls });
                 }
             } catch (error) {
@@ -679,7 +695,7 @@ router.put('/:id', authenticateToken, requireLibrarian, [
             }
             if (Array.isArray(previousImages)) {
                 previousBook.imagens = previousImages.map(img =>
-                    typeof img === 'string' ? normalizeImageUrl(img) : img
+                    typeof img === 'string' ? extractMasterImageUrl(img) : img
                 );
             }
         }
@@ -703,14 +719,14 @@ router.put('/:id', authenticateToken, requireLibrarian, [
                             base64Images.push({ img, index });
                         } else if (typeof img === 'string') {
                             // Normalize existing URLs (remove -thumb, -detail suffixes and full URL prefix)
-                            processedImages[index] = normalizeImageUrl(img);
+                            processedImages[index] = extractMasterImageUrl(img);
                         }
                     });
                 }
 
-                // Only call processAndSaveImages if there are base64 images
+                // Only call convertBase64ToWebPVariants if there are base64 images
                 if (base64Images.length > 0) {
-                    const imageUrls = await processAndSaveImages(bookId, imagesToProcess);
+                    const imageUrls = await convertBase64ToWebPVariants(bookId, imagesToProcess);
                     // Merge processed images with kept URLs
                     imageUrls.forEach((url, index) => {
                         processedImages[index] = url;
@@ -723,7 +739,7 @@ router.put('/:id', authenticateToken, requireLibrarian, [
                 } else if (Array.isArray(imagesToProcess) && imagesToProcess.length > 0) {
                     // If all images are existing URLs with no base64, normalize and keep them
                     bookData.imagens = imagesToProcess.map(img =>
-                        typeof img === 'string' ? normalizeImageUrl(img) : img
+                        typeof img === 'string' ? extractMasterImageUrl(img) : img
                     );
                 }
             } catch (error) {

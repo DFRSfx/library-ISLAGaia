@@ -10,6 +10,8 @@ const { convertImagePathToUrlFromRequest } = require('../utils/imageUrlHelper');
 const emailService = require('../services/emailService');
 const ldapService = require('../services/ldapService');
 const { logAudit } = require('../utils/auditLog');
+const { JWT_TOKEN_EXPIRES_MS, JWT_REFRESH_TOKEN_EXPIRES_MS } = require('../constants/timing');
+const { USER_STATUS } = require('../constants/status');
 const router = express.Router();
 
 /**
@@ -349,7 +351,7 @@ router.post('/login', [
         }
 
         // Verifica estado da conta
-        if (user.estado !== 'activo') {
+        if (user.estado !== USER_STATUS.ACTIVE) {
             return res.status(401).json({ error: 'Conta suspensa' });
         }
 
@@ -377,20 +379,18 @@ router.post('/login', [
         });
 
         // Set JWT tokens as HTTP-only cookies
-        // Access token cookie (15 minutes default)
         res.cookie('authToken', token, {
             httpOnly: true,
             secure: process.env.NODE_ENV === 'production',
             sameSite: 'lax',
-            maxAge: (process.env.JWT_EXPIRES_IN_MS || 15 * 60 * 1000) // 15 minutes
+            maxAge: JWT_TOKEN_EXPIRES_MS
         });
 
-        // Refresh token cookie (7 days default)
         res.cookie('refreshToken', refreshToken, {
             httpOnly: true,
             secure: process.env.NODE_ENV === 'production',
             sameSite: 'lax',
-            maxAge: (process.env.JWT_REFRESH_EXPIRES_IN_MS || 7 * 24 * 60 * 60 * 1000) // 7 days
+            maxAge: JWT_REFRESH_TOKEN_EXPIRES_MS
         });
 
         res.json({
@@ -634,7 +634,7 @@ router.post('/refresh', async (req, res) => {
 
         const user = await User.findById(decoded.userId);
 
-        if (!user || user.estado !== 'activo') {
+        if (!user || user.estado !== USER_STATUS.ACTIVE) {
             return res.status(401).json({ error: 'Utilizador não encontrado ou inativo' });
         }
 
@@ -672,7 +672,7 @@ router.post('/refresh', async (req, res) => {
             httpOnly: true,
             secure: process.env.NODE_ENV === 'production',
             sameSite: 'lax',
-            maxAge: (process.env.JWT_EXPIRES_IN_MS || 15 * 60 * 1000) // 15 minutes
+            maxAge: JWT_TOKEN_EXPIRES_MS
         });
 
         // Set new refresh token as HTTP-only cookie
@@ -680,7 +680,7 @@ router.post('/refresh', async (req, res) => {
             httpOnly: true,
             secure: process.env.NODE_ENV === 'production',
             sameSite: 'lax',
-            maxAge: (process.env.JWT_REFRESH_EXPIRES_IN_MS || 7 * 24 * 60 * 60 * 1000) // 7 days
+            maxAge: JWT_REFRESH_TOKEN_EXPIRES_MS
         });
 
         res.json({ message: 'Token refreshed successfully' });

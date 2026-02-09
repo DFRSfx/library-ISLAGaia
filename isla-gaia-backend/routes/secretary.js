@@ -1,25 +1,11 @@
 const express = require('express');
 const { query, param, validationResult } = require('express-validator');
-const { authenticateToken } = require('../middleware/auth');
+const { authenticateToken, requireLibrarian } = require('../middleware/auth');
 const db = require('../config/database');
 const router = express.Router();
 
-/**
- * Middleware to verify if user has staff access (admin or librarian role)
- * Secretary staff can have ADMIN or LIBRARIAN role with specific permissions
- * @param {Object} req - Express request object
- * @param {Object} req.user - Authenticated user object
- * @param {string} req.user.role - User role (ADMIN, LIBRARIAN, or STUDENT)
- * @param {Object} res - Express response object
- * @param {Function} next - Express next middleware function
- * @returns {void}
- */
-const requireStaffAccess = (req, res, next) => {
-    if (req.user.role !== 'ADMIN' && req.user.role !== 'LIBRARIAN') {
-        return res.status(403).json({ error: 'Acesso negado. Apenas pessoal administrativo.' });
-    }
-    next();
-};
+// Alias for staff access (ADMIN or LIBRARIAN)
+const requireStaffAccess = requireLibrarian;
 
 /**
  * Lists all users with overdue loans

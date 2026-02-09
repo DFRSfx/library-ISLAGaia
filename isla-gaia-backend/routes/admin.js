@@ -8,10 +8,29 @@ const Reservation = require('../models/Reservation');
 const emailService = require('../services/emailService');
 const db = require('../config/database');
 const { logAudit } = require('../utils/auditLog');
+const {
+    USER_STATUS,
+    LOAN_STATUS,
+    RESERVATION_STATUS,
+    STATUS_DB_TO_API,
+    STATUS_API_TO_DB
+} = require('../constants/status');
 const router = express.Router();
 
 // Alias for backward compatibility
 const requireAdminOrLibrarian = requireLibrarian;
+
+// Helper function to calculate reservation warning level
+function calculateReservationWarningLevel(pendingReservations, stock) {
+    if (pendingReservations > stock * 2) return 'high';
+    if (pendingReservations > stock) return 'medium';
+    return 'low';
+}
+
+// Helper function to map loan status from DB to API format
+function mapLoanStatus(dbStatus) {
+    return STATUS_DB_TO_API[dbStatus] || dbStatus;
+}
 
 /**
  * GET /api/admin/dashboard - Retrieve general dashboard statistics
@@ -46,7 +65,7 @@ router.get('/dashboard', authenticateToken, requireAdminOrLibrarian, async (req,
         const [userStatsRows] = await db.query(`
             SELECT role, COUNT(*) as count
             FROM users
-            WHERE estado = 'activo'
+            WHERE estado = USER_STATUS.ACTIVE
             GROUP BY role
         `);
 
@@ -92,9 +111,9 @@ router.get('/dashboard', authenticateToken, requireAdminOrLibrarian, async (req,
         // Empréstimos ativos e em atraso
         const [loanStatsRows] = await db.query(`
             SELECT
-                SUM(CASE WHEN estado = 'activo' THEN 1 ELSE 0 END) as active_loans,
-                SUM(CASE WHEN estado = 'atrasado' THEN 1 ELSE 0 END) as overdue_loans,
-                SUM(CASE WHEN estado IN ('activo', 'atrasado') THEN 1 ELSE 0 END) as total_active
+                SUM(CASE WHEN estado = USER_STATUS.ACTIVE THEN 1 ELSE 0 END) as active_loans,
+                SUM(CASE WHEN estado = LOAN_STATUS.OVERDUE THEN 1 ELSE 0 END) as overdue_loans,
+                SUM(CASE WHEN estado IN (LOAN_STATUS.ACTIVE, LOAN_STATUS.OVERDUE) THEN 1 ELSE 0 END) as total_active
             FROM loan
         `);
 
@@ -105,7 +124,7 @@ router.get('/dashboard', authenticateToken, requireAdminOrLibrarian, async (req,
         const [reservationStatsRows] = await db.query(`
             SELECT COUNT(*) as count
             FROM reservation
-            WHERE estado = 'pendente'
+            WHERE estado = RESERVATION_STATUS.PENDING
         `);
 
         const activeReservations = reservationStatsRows.length > 0 ? parseInt(reservationStatsRows[0].count) || 0 : 0;
@@ -219,7 +238,7 @@ router.get('/statistics/top-requested-books', authenticateToken, requireAdminOrL
             LEFT JOIN (
                 SELECT book_id, COUNT(*) as pending_reservations
                 FROM reservation
-                WHERE estado = 'pendente'
+                WHERE estado = RESERVATION_STATUS.PENDING
                 GROUP BY book_id
             ) pr ON b.id = pr.book_id
             GROUP BY b.id, b.codigo, b.titulo, b.tipo, b.stock, b.disponibilidade_status,
@@ -248,7 +267,7 @@ router.get('/statistics/top-requested-books', authenticateToken, requireAdminOrL
             LEFT JOIN (
                 SELECT book_id, COUNT(*) as pending_reservations
                 FROM reservation
-                WHERE estado = 'pendente'
+                WHERE estado = RESERVATION_STATUS.PENDING
                 GROUP BY book_id
             ) pr ON b.id = pr.book_id
             LEFT JOIN (
@@ -1141,7 +1160,7 @@ router.get('/books-with-reservations', authenticateToken, requireAdminOrLibraria
                 b.stock,
                 COUNT(r.id) as pending_reservations
             FROM books b
-            LEFT JOIN reservation r ON b.id = r.book_id AND r.estado = 'pendente'
+            LEFT JOIN reservation r ON b.id = r.book_id AND r.estado = RESERVATION_STATUS.PENDING
             GROUP BY b.id, b.titulo, b.codigo, b.stock
             HAVING COUNT(r.id) > 0
             LIMIT ? OFFSET ?
@@ -1150,7 +1169,7 @@ router.get('/books-with-reservations', authenticateToken, requireAdminOrLibraria
         const [countResult] = await db.query(`
             SELECT COUNT(DISTINCT b.id) as count
             FROM books b
-            INNER JOIN reservation r ON b.id = r.book_id AND r.estado = 'pendente'
+            INNER JOIN reservation r ON b.id = r.book_id AND r.estado = RESERVATION_STATUS.PENDING
         `);
 
         res.json({

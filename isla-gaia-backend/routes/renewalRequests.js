@@ -3,17 +3,12 @@ const { body, param, query, validationResult } = require('express-validator');
 const RenewalRequest = require('../models/RenewalRequest');
 const Loan = require('../models/Loan');
 const pool = require('../config/database');
-const { authenticateToken } = require('../middleware/auth');
+const { authenticateToken, requireLibrarian } = require('../middleware/auth');
 const { logAudit } = require('../utils/auditLog');
 const router = express.Router();
 
-// Middleware to require ADMIN or LIBRARIAN role
-const requireAdminOrLibrarian = (req, res, next) => {
-    if (req.user.role !== 'ADMIN' && req.user.role !== 'LIBRARIAN') {
-        return res.status(403).json({ error: 'Acesso negado. Apenas administradores e bibliotecários.' });
-    }
-    next();
-};
+// Alias for backward compatibility
+const requireAdminOrLibrarian = requireLibrarian;
 
 /**
  * POST /renewal-requests - Create a new renewal request

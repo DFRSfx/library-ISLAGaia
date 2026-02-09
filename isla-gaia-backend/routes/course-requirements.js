@@ -1,51 +1,13 @@
 const express = require('express');
 const { body, param, query, validationResult } = require('express-validator');
-const { authenticateToken } = require('../middleware/auth');
+const { authenticateToken, requireRole, requireLibrarian } = require('../middleware/auth');
 const CourseRequirement = require('../models/CourseRequirement');
 const Book = require('../models/Book');
 const router = express.Router();
 
-/**
- * Middleware to verify if the authenticated user has professor or admin role
- *
- * @middleware
- * @param {Object} req - Express request object
- * @param {Object} req.user - Authenticated user object
- * @param {string} req.user.role - User role (expected to be 'PROFESSOR' or 'ADMIN')
- * @param {Object} res - Express response object
- * @param {Function} next - Express next middleware function
- * @returns {void|Object} Returns 403 error if user is not professor or admin, otherwise calls next()
- * @description This middleware checks if the authenticated user has PROFESSOR or ADMIN role.
- * Allows both professors and admins to access professor-specific routes.
- * If user doesn't have required role, returns a 403 Forbidden error.
- */
-const requireProfessor = (req, res, next) => {
-    if (req.user.role !== 'PROFESSOR' && req.user.role !== 'ADMIN') {
-        return res.status(403).json({ error: 'Acesso negado. Apenas professores podem criar requisitos.' });
-    }
-    next();
-};
-
-/**
- * Middleware to verify if the authenticated user has librarian or admin role
- *
- * @middleware
- * @param {Object} req - Express request object
- * @param {Object} req.user - Authenticated user object
- * @param {string} req.user.role - User role (expected to be 'LIBRARIAN' or 'ADMIN')
- * @param {Object} res - Express response object
- * @param {Function} next - Express next middleware function
- * @returns {void|Object} Returns 403 error if user is not librarian or admin, otherwise calls next()
- * @description This middleware checks if the authenticated user has LIBRARIAN or ADMIN role.
- * Used for routes that require librarian or administrator privileges.
- * If user doesn't have required role, returns a 403 Forbidden error.
- */
-const requireLibrarianOrAdmin = (req, res, next) => {
-    if (req.user.role !== 'LIBRARIAN' && req.user.role !== 'ADMIN') {
-        return res.status(403).json({ error: 'Acesso negado. Apenas bibliotecários e administradores.' });
-    }
-    next();
-};
+// Middleware aliases for role-based access
+const requireProfessor = requireRole('PROFESSOR', 'ADMIN');
+const requireLibrarianOrAdmin = requireLibrarian;
 
 /**
  * POST /api/course-requirements - Create a new book requirement for a course

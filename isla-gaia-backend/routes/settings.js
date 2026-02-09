@@ -4,15 +4,7 @@ const { body, param, query, validationResult } = require('express-validator');
 const Setting = require('../models/Setting');
 const settingsCache = require('../services/settingsCache');
 const { logAudit } = require('../utils/auditLog');
-const { authenticateToken } = require('../middleware/auth');
-
-// Middleware para requerer role ADMIN
-const requireAdmin = (req, res, next) => {
-    if (req.user.role !== 'ADMIN') {
-        return res.status(403).json({ error: 'Acesso negado. Apenas administradores.' });
-    }
-    next();
-};
+const { authenticateToken, requireAdmin } = require('../middleware/auth');
 
 /**
  * Helper: Validar valor baseado no tipo de setting
