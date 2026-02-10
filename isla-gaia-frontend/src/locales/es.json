@@ -948,5 +948,6 @@
   "dashboard.code": "Código",
   "dashboard.pendingReservations": "reservas pendientes",
   "dashboard.stock": "Stock",
-  "dashboard.timesOutOfStock": "veces sin stock (90 días)"
+  "dashboard.timesOutOfStock": "veces sin stock (90 días)",
+  "adminPanel.noPermissionToEditRole": "No tiene permiso para editar el tipo de cuenta"
 }

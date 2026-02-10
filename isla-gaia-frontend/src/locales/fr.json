@@ -948,5 +948,6 @@
   "dashboard.code": "Code",
   "dashboard.pendingReservations": "réservations en attente",
   "dashboard.stock": "Stock",
-  "dashboard.timesOutOfStock": "fois en rupture de stock (90 jours)"
+  "dashboard.timesOutOfStock": "fois en rupture de stock (90 jours)",
+  "adminPanel.noPermissionToEditRole": "Vous n'avez pas la permission de modifier le type de compte"
 }

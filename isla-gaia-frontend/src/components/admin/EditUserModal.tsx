@@ -8,6 +8,7 @@ interface EditUserModalProps {
     onClose: () => void;
     onSuccess: () => void;
     announce: (message: string) => void;
+    currentUserRole: string; // Role do utilizador que está a fazer a edição
     user: {
         id: number;
         email: string;
@@ -20,7 +21,7 @@ interface EditUserModalProps {
     } | null;
 }
 
-export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, onClose, onSuccess, announce, user }) => {
+export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, onClose, onSuccess, announce, currentUserRole, user }) => {
     const { t } = useLanguage();
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [formData, setFormData] = useState({
@@ -33,6 +34,21 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, onClose, o
     });
 
     const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
+
+    // Determinar quais roles o utilizador atual pode atribuir
+    const getAvailableRoles = () => {
+        const normalizedCurrentRole = currentUserRole?.toUpperCase();
+
+        if (normalizedCurrentRole === 'ADMIN') {
+            // Admin pode atribuir TODOS os roles
+            return ['STUDENT', 'PROFESSOR', 'LIBRARIAN', 'ADMIN'];
+        }
+
+        // Bibliotecário pode atribuir LIBRARIAN, PROFESSOR e STUDENT (não pode atribuir ADMIN)
+        return ['STUDENT', 'PROFESSOR', 'LIBRARIAN'];
+    };
+
+    const availableRoles = getAvailableRoles();
 
     const getAuthHeaders = () => {
         return {
@@ -98,15 +114,21 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, onClose, o
     if (!isOpen || !user) return null;
 
     return (
-        /* ALTERAÇÃO DE PERFORMANCE:
-           1. Removido 'backdrop-blur-sm' (Causa principal do lag)
-           2. Alterado 'bg-opacity-60' para 'bg-black/75' para manter o foco visual sem o custo do blur
-           3. Adicionado 'z-[60]' para garantir que fica acima de tudo
+        /* A11Y & UX IMPROVEMENTS:
+           1. role="dialog" and aria-modal="true" for screen readers.
+           2. bg-black/75 for better focus without blur lag.
+           3. z-[60] to ensure it sits on top of everything.
         */
-        <div className="fixed inset-0 bg-black/75 flex items-center justify-center z-[60] p-4 transition-opacity duration-200">
+        <div 
+            className="fixed inset-0 bg-black/75 flex items-center justify-center z-[60] p-4 transition-opacity duration-200"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="modal-title"
+        >
             <div className="bg-white dark:bg-dark-bg-secondary rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-hidden flex flex-col transform transition-all">
+                
                 {/* Header */}
-                <div className="relative px-6 pt-6 pb-6 border-b border-gray-100 dark:border-dark-border">
+                <div className="relative px-6 pt-6 pb-6 border-b border-gray-100 dark:border-dark-border flex-shrink-0">
                     <button
                         onClick={onClose}
                         className="absolute top-4 right-4 p-2 text-gray-400 dark:text-dark-text-muted hover:text-gray-600 dark:hover:text-dark-text hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary/50 transition-colors"
@@ -120,7 +142,8 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, onClose, o
                             <UserCog size={24} className="text-white" />
                         </div>
                         <div className="flex-1 pt-1">
-                            <h2 className="text-xl font-bold text-gray-900 dark:text-dark-text mb-1">
+                            {/* A11Y: Added ID for aria-labelledby */}
+                            <h2 id="modal-title" className="text-xl font-bold text-gray-900 dark:text-dark-text mb-1">
                                 {t('adminPanel.editUser') || 'Editar Utilizador'}
                             </h2>
                             <p className="text-sm text-gray-500 dark:text-dark-text-secondary">
@@ -130,13 +153,20 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, onClose, o
                     </div>
                 </div>
 
-                {/* Form */}
-                <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto">
+                {/* Form Body - Scrollable */}
+                <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto custom-scrollbar">
                     <div className="p-8 space-y-8">
-                        {/* User ID Badge */}
-                        <div className="bg-gradient-to-r from-isla-primary/10 to-isla-primary-dark/10 dark:from-isla-primary/20 dark:to-isla-primary-dark/20 rounded-xl p-4 border border-isla-primary/20 dark:border-isla-primary/30">
-                            <span className="text-sm text-gray-700 dark:text-dark-text-secondary">
-                                {t('adminPanel.userId') || 'ID do Utilizador'}: <strong className="text-isla-primary dark:text-isla-primary-light font-bold text-base">{user.numero_estudante || `#${user.id}`}</strong>
+                        
+                        {/* UX FIX: Neutral Gray Badge instead of Red (Error) */}
+                        <div className="bg-gray-50 dark:bg-gray-800/50 rounded-xl p-4 border border-gray-200 dark:border-gray-700 flex items-center gap-3">
+                            <div className="p-2 bg-white dark:bg-gray-700 rounded-lg shadow-sm">
+                                <User size={16} className="text-gray-500 dark:text-gray-300"/>
+                            </div>
+                            <span className="text-sm text-gray-600 dark:text-gray-300">
+                                {t('adminPanel.userId') || 'ID do Utilizador'}: 
+                                <strong className="ml-2 text-gray-900 dark:text-white font-mono text-base tracking-wide">
+                                    {user.numero_estudante || `#${user.id}`}
+                                </strong>
                             </span>
                         </div>
 
@@ -149,69 +179,87 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, onClose, o
 
                             <div className="space-y-6">
                                 <div>
-                                    <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
+                                    <label htmlFor="userName" className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
                                         {t('login.firstName') || 'Nome'} *
                                     </label>
                                     <div className="relative">
-                                        <User className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
+                                        <User className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500" size={18} />
                                         <input
+                                            id="userName"
+                                            name="name"
                                             type="text"
                                             required
                                             value={formData.nome}
                                             onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
-                                            className="w-full pl-11 pr-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
+                                            className="w-full pl-11 pr-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all placeholder:text-gray-400"
                                             placeholder={t('adminPanel.userName')}
                                         />
                                     </div>
                                 </div>
 
                                 <div>
-                                    <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
+                                    <label htmlFor="userEmail" className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
                                         {t('login.email') || 'Email'} *
                                     </label>
                                     <div className="relative">
-                                        <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
+                                        <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500" size={18} />
                                         <input
+                                            id="userEmail"
+                                            name="email"
                                             type="email"
                                             required
                                             value={formData.email}
                                             onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                                            className="w-full pl-11 pr-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
+                                            className="w-full pl-11 pr-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all placeholder:text-gray-400"
                                             placeholder="email@example.com"
                                         />
                                     </div>
                                 </div>
 
                                 <div>
-                                    <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
+                                    <label htmlFor="accountType" className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
                                         {t('adminPanel.accountType') || 'Tipo de Conta'} *
                                     </label>
-                                    <select
-                                        value={formData.role}
-                                        onChange={(e) => {
-                                            const newRole = e.target.value;
-                                            const prefix = newRole === 'PROFESSOR' ? 'p' : newRole === 'STUDENT' ? 'a' : '';
-                                            const currentNumber = formData.numero_interno.substring(1);
-                                            setFormData({
-                                                ...formData,
-                                                role: newRole,
-                                                numero_interno: currentNumber && prefix ? prefix + currentNumber : formData.numero_interno
-                                            });
-                                        }}
-                                        className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
-                                    >
-                                        <option value="STUDENT">{t('accountType.student') || 'Estudante'}</option>
-                                        <option value="PROFESSOR">{t('accountType.professor') || 'Professor'}</option>
-                                        <option value="LIBRARIAN">{t('accountType.librarian') || 'Bibliotecário'}</option>
-                                        <option value="ADMIN">{t('accountType.admin') || 'Administrador'}</option>
-                                    </select>
+                                    <div className="relative">
+                                        <select
+                                            id="accountType"
+                                            name="role"
+                                            value={formData.role}
+                                            onChange={(e) => {
+                                                const newRole = e.target.value;
+                                                const prefix = newRole === 'PROFESSOR' ? 'p' : newRole === 'STUDENT' ? 'a' : '';
+                                                const currentNumber = formData.numero_interno.substring(1);
+                                                setFormData({
+                                                    ...formData,
+                                                    role: newRole,
+                                                    numero_interno: currentNumber && prefix ? prefix + currentNumber : formData.numero_interno
+                                                });
+                                            }}
+                                            className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
+                                        >
+                                            {availableRoles.includes('STUDENT') && (
+                                                <option value="STUDENT">{t('accountType.student') || 'Estudante'}</option>
+                                            )}
+                                            {availableRoles.includes('PROFESSOR') && (
+                                                <option value="PROFESSOR">{t('accountType.professor') || 'Professor'}</option>
+                                            )}
+                                            {availableRoles.includes('LIBRARIAN') && (
+                                                <option value="LIBRARIAN">{t('accountType.librarian') || 'Bibliotecário'}</option>
+                                            )}
+                                            {availableRoles.includes('ADMIN') && (
+                                                <option value="ADMIN">{t('accountType.admin') || 'Administrador'}</option>
+                                            )}
+                                        </select>
+                                    </div>
                                 </div>
 
                                 <div>
-                                    <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
+                                    <label htmlFor="accountStatus" className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
                                         {t('common.status') || 'Estado'} *
                                     </label>
                                     <select
+                                        id="accountStatus"
+                                        name="status"
                                         value={formData.estado}
                                         onChange={(e) => setFormData({ ...formData, estado: e.target.value })}
                                         className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
@@ -234,18 +282,20 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, onClose, o
                                 {/* Student/Professor Number */}
                                 {(formData.role === 'STUDENT' || formData.role === 'PROFESSOR') && (
                                     <div>
-                                        <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
+                                        <label htmlFor="internalNumber" className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
                                             {formData.role === 'PROFESSOR'
                                                 ? (t('adminPanel.professorNumber') || 'Número de Professor')
                                                 : (t('adminPanel.studentNumber') || 'Número de Estudante')
                                             }
                                         </label>
                                         <div className="relative">
-                                            <GraduationCap className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
-                                            <div className="absolute left-11 top-1/2 transform -translate-y-1/2 text-gray-500 font-medium">
+                                            <GraduationCap className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500" size={18} />
+                                            <div className="absolute left-11 top-1/2 transform -translate-y-1/2 text-gray-500 font-medium select-none">
                                                 {formData.role === 'PROFESSOR' ? 'p' : 'a'}
                                             </div>
                                             <input
+                                                id="internalNumber"
+                                                name="internalNumber"
                                                 type="text"
                                                 value={formData.numero_interno.substring(1)}
                                                 onChange={(e) => {
@@ -254,7 +304,7 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, onClose, o
                                                     setFormData({ ...formData, numero_interno: prefix + value });
                                                 }}
                                                 placeholder="123456"
-                                                className="w-full pl-16 pr-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
+                                                className="w-full pl-16 pr-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all placeholder:text-gray-400"
                                             />
                                         </div>
                                         <p className="mt-2 text-xs text-gray-500 dark:text-dark-text-muted">
@@ -267,16 +317,18 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, onClose, o
                                 )}
 
                                 <div>
-                                    <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
+                                    <label htmlFor="phoneNumber" className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
                                         {t('adminPanel.phone') || 'Telefone'}
                                     </label>
                                     <div className="relative">
-                                        <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
+                                        <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500" size={18} />
                                         <input
+                                            id="phoneNumber"
+                                            name="phone"
                                             type="tel"
                                             value={formData.phonenumber}
                                             onChange={(e) => setFormData({ ...formData, phonenumber: e.target.value })}
-                                            className="w-full pl-11 pr-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
+                                            className="w-full pl-11 pr-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all placeholder:text-gray-400"
                                             placeholder="+351 912 345 678"
                                         />
                                     </div>
@@ -285,12 +337,12 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, onClose, o
                         </div>
                     </div>
 
-                    {/* Footer Actions */}
-                    <div className="sticky bottom-0 bg-white dark:bg-dark-bg-secondary border-t border-gray-200 dark:border-dark-border px-8 py-6 flex justify-end space-x-4">
+                    {/* Footer Actions - Sticky */}
+                    <div className="sticky bottom-0 bg-white dark:bg-dark-bg-secondary border-t border-gray-200 dark:border-dark-border px-8 py-6 flex justify-end space-x-4 z-10 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
                         <button
                             type="button"
                             onClick={onClose}
-                            className="px-6 py-3 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded-xl hover:bg-gray-200 dark:hover:bg-dark-bg font-medium transition-colors"
+                            className="px-6 py-3 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded-xl hover:bg-gray-200 dark:hover:bg-dark-bg font-medium transition-colors focus:ring-2 focus:ring-gray-300 outline-none"
                             disabled={isSubmitting}
                         >
                             {t('common.cancel')}
@@ -298,7 +350,7 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, onClose, o
                         <button
                             type="submit"
                             disabled={isSubmitting}
-                            className="px-8 py-3 bg-isla-primary dark:bg-isla-primary text-white dark:text-white rounded-xl hover:bg-isla-primary-dark dark:hover:bg-isla-primary-dark hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed font-semibold transition-all flex items-center space-x-2"
+                            className="px-8 py-3 bg-isla-primary dark:bg-isla-primary text-white dark:text-white rounded-xl hover:bg-isla-primary-dark dark:hover:bg-isla-primary-dark hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed font-semibold transition-all flex items-center space-x-2 focus:ring-2 focus:ring-offset-2 focus:ring-isla-primary outline-none"
                         >
                             {isSubmitting ? (
                                 <>
