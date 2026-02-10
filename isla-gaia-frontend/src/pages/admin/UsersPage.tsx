@@ -37,7 +37,7 @@ interface User {
 }
 
 export default function UsersPage() {
-    const { announce } = useOutletContext<AdminOutletContext>();
+    const { user, announce } = useOutletContext<AdminOutletContext>();
     const { t } = useLanguage();
 
     // State
@@ -423,6 +423,7 @@ export default function UsersPage() {
                     setSelectedUser(null);
                     fetchUsers(currentPage, debouncedSearchTerm, filterType, filterStatus);
                 }}
+                currentUserRole={user?.role || user?.accountType || ''}
                 user={selectedUser}
                 announce={announce}
             />
