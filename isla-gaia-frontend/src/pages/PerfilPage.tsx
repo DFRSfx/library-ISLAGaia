@@ -16,10 +16,11 @@ interface PerfilContext {
   user: any;
   setUser: (user: any) => void;
   announce: (message: string) => void;
+  isAuthChecking: boolean;
 }
 
 export const PerfilPage: React.FC = () => {
-  const { user, setUser, announce } = useOutletContext<PerfilContext>();
+  const { user, setUser, announce, isAuthChecking } = useOutletContext<PerfilContext>();
   const navigate = useNavigate();
   const { t } = useLanguage();
   const { favorites, removeFavorite } = useFavorites();
@@ -81,8 +82,21 @@ export const PerfilPage: React.FC = () => {
   }, [user]);
 
   // Redirect to home if not logged in (AFTER all hooks are called)
-  if (!user) {
+  // But wait for auth check to complete to avoid premature redirect
+  if (!isAuthChecking && !user) {
     return <Navigate to="/" replace />;
+  }
+
+  // Show loading state while checking authentication
+  if (isAuthChecking) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-isla-primary mx-auto mb-4"></div>
+          <p className="text-gray-600 dark:text-dark-text-secondary">{t('common.loading')}...</p>
+        </div>
+      </div>
+    );
   }
 
   const fetchUserData = async () => {

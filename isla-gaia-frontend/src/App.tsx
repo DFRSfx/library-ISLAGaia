@@ -56,7 +56,7 @@ function AppContent() {
   const [user, setUser] = useState<any>(null);
   const [searchQuery, setSearchQuery] = useState('');
   // Add a loading state to prevent flash of content while checking auth
-  const [, setIsAuthChecking] = useState(true);
+  const [isAuthChecking, setIsAuthChecking] = useState(true);
 
   const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
@@ -183,8 +183,13 @@ function AppContent() {
     if (isLikelyAuthenticated) {
       // Refresh token first to ensure it's valid before fetching profile
       // This prevents the initial 401 error on page load
-      refreshAccessToken().then(() => {
-        fetchUserProfile();
+      refreshAccessToken().then((success) => {
+        if (success) {
+          fetchUserProfile();
+        } else {
+          // Refresh failed, don't fetch profile
+          setIsAuthChecking(false);
+        }
       });
     } else {
       setIsAuthChecking(false);
@@ -280,6 +285,7 @@ function AppContent() {
             setSearchQuery={setSearchQuery}
             handleLogout={handleLogout}
             fetchUserProfile={fetchUserProfile}
+            isAuthChecking={isAuthChecking}
           />
         }>
           <Route index element={<CatalogoPage />} />

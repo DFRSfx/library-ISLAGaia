@@ -148,7 +148,7 @@ router.get('/my-loans', authenticateToken, async (req, res) => {
         // Get total count of active loans
         const [countResult] = await pool.execute(
             `SELECT COUNT(*) as count FROM loan
-             WHERE user_id = ? AND estado = 'ativo'`,
+             WHERE user_id = ? AND estado = '${LOAN_STATUS.ACTIVE}'`,
             [req.user.id]
         );
         const total = countResult[0]?.count || 0;
@@ -170,7 +170,7 @@ router.get('/my-loans', authenticateToken, async (req, res) => {
              INNER JOIN books b ON c.book_id = b.id
              LEFT JOIN book_author ba ON b.id = ba.book_id
              LEFT JOIN authors a ON ba.author_id = a.id
-             WHERE l.user_id = ? AND l.estado = 'ativo'
+             WHERE l.user_id = ? AND l.estado = '${LOAN_STATUS.ACTIVE}'
              GROUP BY l.id, c.codigo_exemplar, b.titulo, b.tipo, b.id
              ORDER BY l.data_inicio DESC
              LIMIT ? OFFSET ?`,

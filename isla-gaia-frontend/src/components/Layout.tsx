@@ -18,6 +18,7 @@ interface LayoutProps {
   setSearchQuery: (query: string) => void;
   handleLogout: () => void;
   fetchUserProfile: () => void;
+  isAuthChecking: boolean;
 }
 
 /**
@@ -55,6 +56,7 @@ export const Layout: React.FC<LayoutProps> = ({
   setSearchQuery,
   handleLogout,
   fetchUserProfile,
+  isAuthChecking,
 }) => {
   const { t } = useLanguage();
   const navigate = useNavigate();
@@ -229,7 +231,7 @@ export const Layout: React.FC<LayoutProps> = ({
       />
 
       <main className="flex-grow bg-gray-50 dark:bg-dark-bg" role="main">
-        <Outlet context={{ user, setUser, announce }} />
+        <Outlet context={{ user, setUser, announce, isAuthChecking }} />
       </main>
 
       <Footer />
