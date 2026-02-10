@@ -39,7 +39,6 @@ export default defineConfig({
             'src/components/admin/EditBookModal.tsx',
             'src/components/admin/EditUserModal.tsx',
             'src/components/admin/AddLoanModal.tsx',
-            'src/components/admin/OverdueLoansModal.tsx',
             'src/components/admin/OverdueLoansView.tsx',
             'src/components/admin/RenewalRequestModal.tsx',
             'src/components/admin/ReservationQueueModal.tsx',

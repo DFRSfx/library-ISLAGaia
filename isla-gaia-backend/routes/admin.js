@@ -892,7 +892,7 @@ router.post('/loans', authenticateToken, requireAdminOrLibrarian, [
         // Criar empréstimo
         const [loanResult] = await db.query(
             `INSERT INTO loan (user_id, copy_id, data_inicio, data_fim_prevista, estado)
-             VALUES (?, ?, NOW(), ?, LOAN_STATUS.ACTIVE)`,
+             VALUES (?, ?, NOW(), ?, '${LOAN_STATUS.ACTIVE}')`,
             [user_id, copyId, dueDateValue]
         );
 
