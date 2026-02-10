@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, User, Mail, Phone, GraduationCap, Check, UserCog } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
 import toast from 'react-hot-toast';
-import { Input, Select } from '../primitives';
+import { Input, CustomSelect } from '../primitives';
 
 interface EditUserModalProps {
     isOpen: boolean;
@@ -51,7 +51,7 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, onClose, o
 
     const availableRoles = getAvailableRoles();
 
-    // Build role options for Select primitive
+    // Build role options for CustomSelect primitive
     const roleOptions = [
         availableRoles.includes('STUDENT') && { value: 'STUDENT', label: t('accountType.student') || 'Estudante' },
         availableRoles.includes('PROFESSOR') && { value: 'PROFESSOR', label: t('accountType.professor') || 'Professor' },
@@ -59,7 +59,7 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, onClose, o
         availableRoles.includes('ADMIN') && { value: 'ADMIN', label: t('accountType.admin') || 'Administrador' },
     ].filter(Boolean) as { value: string; label: string }[];
 
-    // Build status options for Select primitive
+    // Build status options for CustomSelect primitive
     const statusOptions = [
         { value: 'activo', label: t('adminPanel.active') || 'Ativo' },
         { value: 'suspenso', label: t('adminPanel.suspended') || 'Suspenso' },
@@ -217,15 +217,13 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, onClose, o
                                     placeholder="email@example.com"
                                 />
 
-                                <Select
+                                <CustomSelect
                                     id="accountType"
-                                    name="role"
                                     label={t('adminPanel.accountType') || 'Tipo de Conta'}
                                     required
                                     value={formData.role}
                                     options={roleOptions}
-                                    onChange={(e) => {
-                                        const newRole = e.target.value;
+                                    onChange={(newRole) => {
                                         const prefix = newRole === 'PROFESSOR' ? 'p' : newRole === 'STUDENT' ? 'a' : '';
                                         const currentNumber = formData.numero_interno.substring(1);
                                         setFormData({
@@ -236,14 +234,13 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, onClose, o
                                     }}
                                 />
 
-                                <Select
+                                <CustomSelect
                                     id="accountStatus"
-                                    name="status"
                                     label={t('common.status') || 'Estado'}
                                     required
                                     value={formData.estado}
                                     options={statusOptions}
-                                    onChange={(e) => setFormData({ ...formData, estado: e.target.value })}
+                                    onChange={(value) => setFormData({ ...formData, estado: value })}
                                 />
                             </div>
                         </div>

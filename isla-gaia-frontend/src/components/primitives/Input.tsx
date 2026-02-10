@@ -95,17 +95,18 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
             disabled={disabled}
             required={required}
             className={`
-              w-full px-4 py-3
-              border-2 rounded-xl
-              bg-white dark:bg-dark-bg-secondary
+              w-full px-4 py-3 min-h-[44px]
+              border-2 rounded-lg
+              bg-gray-50 dark:bg-dark-bg-tertiary
               text-gray-900 dark:text-dark-text
               placeholder:text-gray-400 dark:placeholder:text-gray-500
-              focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent
+              focus:outline-none focus:ring-2 focus:ring-isla-primary/20 focus:border-isla-primary
               disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-gray-100 dark:disabled:bg-gray-800
+              shadow-sm
               transition-all duration-200
               ${error
-                ? 'border-red-500 focus:ring-red-500 dark:border-red-600'
-                : 'border-gray-300 dark:border-gray-700'
+                ? 'border-red-500 focus:ring-red-500/20 dark:border-red-600'
+                : 'border-gray-200 dark:border-dark-border'
               }
               ${leftIcon ? 'pl-11' : ''}
               ${rightIcon ? 'pr-11' : ''}

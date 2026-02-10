@@ -8,7 +8,7 @@ type Language = 'pt' | 'en' | 'fr' | 'es';
 interface LanguageContextType {
   language: Language;
   setLanguage: (lang: Language) => Promise<void>;
-  t: (key: string) => string;
+  t: (key: string, variables?: Record<string, string | number>) => string;
   onLanguageChange: (callback: () => void) => void;
   offLanguageChange: (callback: () => void) => void;
 }
@@ -86,8 +86,18 @@ export function LanguageProvider({ children }: LanguageProviderProps) {
     languageChangeCallbacks.delete(callback);
   };
 
-  const t = (key: string): string => {
-    return (translations[language] as Record<string, string>)[key] || key;
+  const t = (key: string, variables?: Record<string, string | number>): string => {
+    let translation = (translations[language] as Record<string, string>)[key] || key;
+
+    // Interpolate variables if provided
+    if (variables) {
+      Object.entries(variables).forEach(([varKey, varValue]) => {
+        // Support both {{variable}} and {variable} syntax
+        translation = translation.replace(new RegExp(`{{${varKey}}}|{${varKey}}`, 'g'), String(varValue));
+      });
+    }
+
+    return translation;
   };
 
   return (
