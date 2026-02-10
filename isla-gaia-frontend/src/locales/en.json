@@ -789,7 +789,7 @@
   "renewalRequest.rejectTitle": "Rejection Reason",
   "renewalRequest.rejectDescription": "Please indicate the reason for rejecting this renewal request",
   "renewalRequest.reasonPlaceholder": "E.g.: Renewal limit reached",
-  "bookCondition.novo": "New",
+  "c.novo": "New",
   "bookCondition.bom": "Good",
   "bookCondition.aceitavel": "Acceptable",
   "bookCondition.danificado": "Damaged",

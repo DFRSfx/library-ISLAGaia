@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { X, Plus, Upload, Search, Check, Tag, User, BookOpen, Book, FileText, GraduationCap, Monitor, ChevronDown, GripVertical } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
+import { Input, CustomSelect } from '../primitives';
 
 interface Category {
     id: number;
@@ -34,7 +35,6 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
     const [authorSearch, setAuthorSearch] = useState('');
     const [categorySearch, setCategorySearch] = useState('');
     const [dragActive, setDragActive] = useState(false);
-    const [isTypeSelectOpen, setIsTypeSelectOpen] = useState(false);
     const [draggedImageIndex, setDraggedImageIndex] = useState<number | null>(null);
     const [touchStartIndex, setTouchStartIndex] = useState<number | null>(null);
     const [dragPosition, setDragPosition] = useState({ x: 0, y: 0 });
@@ -64,6 +64,44 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
     const [imagePreviews, setImagePreviews] = useState<string[]>([]);
 
     const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
+
+    // Build options for CustomSelect primitives
+    const resourceTypeOptions = [
+        { value: 'book', label: t('type.book') },
+        { value: 'article', label: t('type.article') },
+        { value: 'thesis', label: t('type.thesis') },
+        { value: 'ebook', label: t('type.ebook') }
+    ];
+
+    const languageOptions = [
+        {
+            value: 'portuguese',
+            label: t('language.portuguese'),
+            icon: <img src="/images/flags/pt.svg" alt="PT" className="w-5 h-5 rounded" />
+        },
+        {
+            value: 'english',
+            label: t('language.english'),
+            icon: <img src="/images/flags/en.svg" alt="EN" className="w-5 h-5 rounded" />
+        },
+        {
+            value: 'spanish',
+            label: t('language.spanish'),
+            icon: <img src="/images/flags/es.svg" alt="ES" className="w-5 h-5 rounded" />
+        },
+        {
+            value: 'french',
+            label: t('language.french'),
+            icon: <img src="/images/flags/fr.svg" alt="FR" className="w-5 h-5 rounded" />
+        }
+    ];
+
+    const conditionOptions = [
+        { value: 'novo', label: t('bookCondition.novo') || 'Novo' },
+        { value: 'bom', label: t('bookCondition.bom') || 'Bom' },
+        { value: 'aceitavel', label: t('bookCondition.aceitavel') || 'Aceitável' },
+        { value: 'danificado', label: t('bookCondition.danificado') || 'Danificado' }
+    ];
 
     const getAuthHeaders = () => {
         return {
@@ -429,85 +467,66 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
 
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                     <div>
-                                        <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
-                                            {t('addBook.resourceType')} *
-                                        </label>
-                                        <div className="relative">
-                                            <select
-                                                id="book-tipo"
-                                                name="tipo"
-                                                value={formData.tipo}
-                                                onChange={(e) => setFormData({ ...formData, tipo: e.target.value })}
-                                                onFocus={() => setIsTypeSelectOpen(true)}
-                                                onBlur={() => setIsTypeSelectOpen(false)}
-                                                className="w-full pl-11 pr-10 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all appearance-none cursor-pointer"
-                                                required
-                                            >
-                                                <option value="book">{t('type.book')}</option>
-                                                <option value="article">{t('type.article')}</option>
-                                                <option value="thesis">{t('type.thesis')}</option>
-                                                <option value="ebook">{t('type.ebook')}</option>
-                                            </select>
-                                            <div className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                                                {formData.tipo === 'book' && <Book size={20} className="text-isla-primary" />}
-                                                {formData.tipo === 'article' && <FileText size={20} className="text-isla-primary" />}
-                                                {formData.tipo === 'thesis' && <GraduationCap size={20} className="text-isla-primary" />}
-                                                {formData.tipo === 'ebook' && <Monitor size={20} className="text-isla-primary" />}
-                                            </div>
-                                            <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                                                <ChevronDown
-                                                    size={20}
-                                                    className={`text-gray-400 transition-transform duration-200 ${isTypeSelectOpen ? 'rotate-180' : ''}`}
-                                                />
-                                            </div>
-                                        </div>
+                                        <CustomSelect
+                                            id="book-tipo"
+                                            label={`${t('addBook.resourceType')}`}
+                                            required
+                                            value={formData.tipo}
+                                            options={resourceTypeOptions}
+                                            onChange={(value) => setFormData({ ...formData, tipo: value })}
+                                            leftIcon={
+                                                <>
+                                                    {formData.tipo === 'book' && <Book size={20} className="text-isla-primary" />}
+                                                    {formData.tipo === 'article' && <FileText size={20} className="text-isla-primary" />}
+                                                    {formData.tipo === 'thesis' && <GraduationCap size={20} className="text-isla-primary" />}
+                                                    {formData.tipo === 'ebook' && <Monitor size={20} className="text-isla-primary" />}
+                                                </>
+                                            }
+                                        />
                                     </div>
 
                                     <div>
-                                        <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
-                                            {t('addBook.resourceCode')}
-                                        </label>
-                                        <input
-                                            type="text"
+                                        <Input
                                             id="book-codigo"
                                             name="codigo"
+                                            label={t('addBook.resourceCode')}
+                                            type="text"
                                             value={formData.codigo}
                                             onChange={(e) => setFormData({ ...formData, codigo: e.target.value })}
-                                            className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
                                             placeholder={t('addBook.resourceCodePlaceholder')}
                                             maxLength={20}
+                                            variant="white"
+                                            inputClassName="rounded-xl"
                                         />
                                     </div>
                                 </div>
 
                                 <div className="mt-6">
-                                    <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
-                                        {t('addBook.bookTitle')} *
-                                    </label>
-                                    <input
-                                        type="text"
+                                    <Input
                                         id="book-titulo"
                                         name="titulo"
+                                        label={`${t('addBook.bookTitle')}`}
+                                        type="text"
+                                        required
                                         value={formData.titulo}
                                         onChange={(e) => setFormData({ ...formData, titulo: e.target.value })}
-                                        className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
                                         placeholder={t('addBook.bookTitlePlaceholder')}
-                                        required
+                                        variant="white"
+                                        inputClassName="rounded-xl"
                                     />
                                 </div>
 
                                 <div className="mt-6">
-                                    <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
-                                        {t('addBook.subtitle')}
-                                    </label>
-                                    <input
-                                        type="text"
+                                    <Input
                                         id="book-subtitulo"
                                         name="subtitulo"
+                                        label={t('addBook.subtitle')}
+                                        type="text"
                                         value={formData.subtitulo}
                                         onChange={(e) => setFormData({ ...formData, subtitulo: e.target.value })}
-                                        className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
                                         placeholder={t('addBook.subtitlePlaceholder')}
+                                        variant="white"
+                                        inputClassName="rounded-xl"
                                     />
                                 </div>
 
@@ -528,114 +547,100 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
 
                                 <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mt-6">
                                     <div>
-                                        <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
-                                            {t('addBook.isbn')}
-                                        </label>
-                                        <input
-                                            type="text"
+                                        <Input
                                             id="book-isbn"
                                             name="isbn"
+                                            label={t('addBook.isbn')}
+                                            type="text"
                                             value={formData.isbn}
                                             onChange={(e) => setFormData({ ...formData, isbn: e.target.value })}
-                                            className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
                                             placeholder={t('addBook.isbnPlaceholder')}
+                                            variant="white"
+                                            inputClassName="rounded-xl"
                                         />
                                     </div>
 
                                     <div>
-                                        <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
-                                            {t('addBook.year')}
-                                        </label>
-                                        <input
-                                            type="number"
+                                        <Input
                                             id="book-ano"
                                             name="ano"
+                                            label={t('addBook.year')}
+                                            type="number"
                                             value={formData.ano}
                                             onChange={(e) => setFormData({ ...formData, ano: e.target.value })}
-                                            className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
                                             placeholder={t('addBook.yearPlaceholder')}
+                                            variant="white"
+                                            inputClassName="rounded-xl"
                                         />
                                     </div>
 
                                     <div>
-                                        <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
-                                            {t('addBook.edition')}
-                                        </label>
-                                        <input
-                                            type="text"
+                                        <Input
                                             id="book-edicao"
                                             name="edicao"
+                                            label={t('addBook.edition')}
+                                            type="text"
                                             value={formData.edicao}
                                             onChange={(e) => setFormData({ ...formData, edicao: e.target.value })}
-                                            className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
                                             placeholder={t('addBook.editionPlaceholder')}
+                                            variant="white"
+                                            inputClassName="rounded-xl"
                                         />
                                     </div>
 
                                     <div>
-                                        <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
-                                            {t('addBook.pages')}
-                                        </label>
-                                        <input
-                                            type="number"
+                                        <Input
                                             id="book-paginas"
                                             name="paginas"
+                                            label={t('addBook.pages')}
+                                            type="number"
                                             value={formData.paginas}
                                             onChange={(e) => setFormData({ ...formData, paginas: e.target.value })}
-                                            className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
                                             placeholder={t('addBook.pagesPlaceholder')}
+                                            variant="white"
+                                            inputClassName="rounded-xl"
                                         />
                                     </div>
                                 </div>
 
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6">
                                     <div>
-                                        <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
-                                            {t('addBook.language')}
-                                        </label>
-                                        <select
+                                        <CustomSelect
                                             id="book-idioma"
-                                            name="idioma"
+                                            label={t('addBook.language')}
                                             value={formData.idioma}
-                                            onChange={(e) => setFormData({ ...formData, idioma: e.target.value })}
-                                            className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
-                                        >
-                                            <option value="portuguese">🇵🇹 {t('language.portuguese')}</option>
-                                            <option value="english">🇬🇧 {t('language.english')}</option>
-                                            <option value="spanish">🇪🇸 {t('language.spanish')}</option>
-                                            <option value="french">🇫🇷 {t('language.french')}</option>
-                                        </select>
-                                    </div>
-
-                                    <div>
-                                        <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
-                                            {t('addBook.publisher')}
-                                        </label>
-                                        <input
-                                            type="text"
-                                            id="book-editora"
-                                            name="editora"
-                                            value={formData.editora}
-                                            onChange={(e) => setFormData({ ...formData, editora: e.target.value })}
-                                            className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
-                                            placeholder={t('addBook.publisherPlaceholder')}
+                                            options={languageOptions}
+                                            onChange={(value) => setFormData({ ...formData, idioma: value })}
                                         />
                                     </div>
 
                                     <div>
-                                        <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
-                                            {t('addBook.stock')} *
-                                        </label>
-                                        <input
-                                            type="number"
+                                        <Input
+                                            id="book-editora"
+                                            name="editora"
+                                            label={t('addBook.publisher')}
+                                            type="text"
+                                            value={formData.editora}
+                                            onChange={(e) => setFormData({ ...formData, editora: e.target.value })}
+                                            placeholder={t('addBook.publisherPlaceholder')}
+                                            variant="white"
+                                            inputClassName="rounded-xl"
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <Input
                                             id="book-stock"
                                             name="stock"
+                                            label={`${t('addBook.stock')}`}
+                                            type="number"
                                             min="0"
+                                            required
                                             value={formData.stock}
                                             onChange={(e) => setFormData({ ...formData, stock: e.target.value })}
-                                            className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
                                             placeholder={t('addBook.stockPlaceholder')}
-                                            required
+                                            variant="white"
+                                            inputClassName="rounded-xl"
                                         />
                                     </div>
                                 </div>
@@ -651,22 +656,14 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                                     </p>
 
                                     <div className="mb-6">
-                                        <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
-                                            {t('addBook.condition')} *
-                                        </label>
-                                        <select
+                                        <CustomSelect
                                             id="book-condicao"
-                                            name="condicao"
-                                            value={formData.condicao}
-                                            onChange={(e) => setFormData({ ...formData, condicao: e.target.value })}
-                                            className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
+                                            label={`${t('addBook.condition')}`}
                                             required
-                                        >
-                                            <option value="novo">{t('bookCondition.novo')}</option>
-                                            <option value="bom">{t('bookCondition.bom')}</option>
-                                            <option value="aceitavel">{t('bookCondition.aceitavel')}</option>
-                                            <option value="danificado">{t('bookCondition.danificado')}</option>
-                                        </select>
+                                            value={formData.condicao}
+                                            options={conditionOptions}
+                                            onChange={(value) => setFormData({ ...formData, condicao: value })}
+                                        />
                                     </div>
 
                                     <div>
@@ -1146,7 +1143,7 @@ const NewCategoryModal: React.FC<NewCategoryModalProps> = ({ onClose, onSuccess,
                     )}
                     <div>
                         <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
-                            {t('addBook.categoryName')} *
+                            {t('addBook.categoryName')}
                         </label>
                         <input
                             type="text"
@@ -1281,7 +1278,7 @@ const NewAuthorModal: React.FC<NewAuthorModalProps> = ({ onClose, onSuccess, ann
                 <form onSubmit={handleSubmit} className="p-6 space-y-4">
                     <div>
                         <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
-                            {t('addBook.authorName')} *
+                            {t('addBook.authorName')}
                         </label>
                         <input
                             type="text"

@@ -121,10 +121,31 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
 
   // Build language options for CustomSelect
   const languageOptions = useMemo(() => {
-    const options = languages.map(lang => ({ value: lang, label: lang }));
+    const options = [
+      {
+        value: t('language.portuguese'),
+        label: t('language.portuguese'),
+        icon: <img src="/images/flags/pt.svg" alt="PT" className="w-5 h-5 rounded" />
+      },
+      {
+        value: t('language.english'),
+        label: t('language.english'),
+        icon: <img src="/images/flags/en.svg" alt="EN" className="w-5 h-5 rounded" />
+      },
+      {
+        value: t('language.spanish'),
+        label: t('language.spanish'),
+        icon: <img src="/images/flags/es.svg" alt="ES" className="w-5 h-5 rounded" />
+      },
+      {
+        value: t('language.french'),
+        label: t('language.french'),
+        icon: <img src="/images/flags/fr.svg" alt="FR" className="w-5 h-5 rounded" />
+      }
+    ];
     // Add "All" option at the beginning (using empty string as value)
     return [{ value: '', label: t('filters.all') }, ...options];
-  }, [languages, t]);
+  }, [t]);
 
   // Generate year ranges from 1800 to current year
   const currentYear = new Date().getFullYear();

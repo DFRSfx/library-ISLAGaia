@@ -21,6 +21,7 @@ export interface CustomSelectOption {
   value: string;
   label: string;
   disabled?: boolean;
+  icon?: React.ReactNode;
 }
 
 export interface CustomSelectProps {
@@ -216,7 +217,8 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
             ${leftIcon ? 'pl-10' : ''}
           `}
         >
-          <span className={selectedOption ? 'text-gray-900 dark:text-dark-text' : 'text-gray-500 dark:text-dark-text-secondary'}>
+          <span className={`flex items-center gap-2 ${selectedOption ? 'text-gray-900 dark:text-dark-text' : 'text-gray-500 dark:text-dark-text-secondary'}`}>
+            {selectedOption?.icon && <span className="flex-shrink-0">{selectedOption.icon}</span>}
             {selectedLabel}
           </span>
           <ChevronDown
@@ -256,7 +258,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
                       disabled={option.disabled}
                       onClick={() => !option.disabled && handleSelect(option.value)}
                       className={`
-                        w-full px-4 py-2.5 text-left text-sm transition-colors
+                        w-full px-4 py-2.5 text-left text-sm transition-colors flex items-center gap-2
                         ${isHighlighted
                           ? 'bg-isla-primary/20 text-isla-primary dark:bg-isla-primary/30 dark:text-isla-primary font-medium'
                           : isSelected
@@ -266,6 +268,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
                         ${option.disabled ? 'opacity-50 cursor-not-allowed' : ''}
                       `}
                     >
+                      {option.icon && <span className="flex-shrink-0">{option.icon}</span>}
                       {option.label}
                     </button>
                   </li>

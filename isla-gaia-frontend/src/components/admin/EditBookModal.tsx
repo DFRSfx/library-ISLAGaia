@@ -350,10 +350,26 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
     ];
 
     const languageOptions = [
-        { value: 'portuguese', label: '🇵🇹 Português' },
-        { value: 'english', label: '🇬🇧 English' },
-        { value: 'spanish', label: '🇪🇸 Español' },
-        { value: 'french', label: '🇫🇷 Français' }
+        {
+            value: 'portuguese',
+            label: 'Português',
+            icon: <img src="/images/flags/pt.svg" alt="PT" className="w-5 h-5 rounded" />
+        },
+        {
+            value: 'english',
+            label: 'English',
+            icon: <img src="/images/flags/en.svg" alt="EN" className="w-5 h-5 rounded" />
+        },
+        {
+            value: 'spanish',
+            label: 'Español',
+            icon: <img src="/images/flags/es.svg" alt="ES" className="w-5 h-5 rounded" />
+        },
+        {
+            value: 'french',
+            label: 'Français',
+            icon: <img src="/images/flags/fr.svg" alt="FR" className="w-5 h-5 rounded" />
+        }
     ];
 
     const conditionOptions = [
