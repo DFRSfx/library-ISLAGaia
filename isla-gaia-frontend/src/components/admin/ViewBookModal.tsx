@@ -1,14 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
     X, Book, ChevronLeft, ChevronRight, BookOpen, FileText,
-    GraduationCap, Monitor, Calendar, Globe, FileEdit,
-    User, Tag, Info, AlertCircle, Layers, Hash,
-    ClipboardList, MapPin, Copy, Check, Printer,
-    Edit3, Trash2, ArrowLeftRight, History, Clock, Package
+    GraduationCap, Monitor, MapPin, Copy, Check,
+    Edit3, Trash2, ArrowLeftRight, History, Package,
+    Info, Calendar, Globe, Layers
 } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
 import { ConfirmationModal } from '../ConfirmationModal';
+import { ISLA_PRIMARY_COLOR, CONDITION_STYLES } from '../../constants/bookConstants';
+
+// --- INTERFACES ---
 
 interface BookItem {
     id: number;
@@ -34,14 +36,61 @@ interface BookItem {
     is_novidade?: boolean;
 }
 
+interface CirculationHistoryItem {
+    id: number;
+    action: string;
+    user: string;
+    date: string;
+    status: string;
+}
+
 interface ViewBookModalProps {
     isOpen: boolean;
     onClose: () => void;
     book: BookItem | null;
     onOpenEditBookModal?: (book: BookItem) => void;
     onOpenCreateLoanModal?: (book: BookItem) => void;
+    onOpenReturnModal?: (book: BookItem) => void;
     onRemoveBook?: (bookId: number) => Promise<void>;
 }
+
+// --- SUB-COMPONENTES ---
+
+const DefinitionItem = ({ label, value, icon: Icon, fullWidth = false, copyValue = null, onCopy }: any) => (
+    <div className={`flex flex-col ${fullWidth ? 'col-span-full' : ''} group`}>
+        <dt className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+            {Icon && <Icon size={12} className="opacity-70" />}
+            {label}
+        </dt>
+        <dd className="flex items-center gap-2 text-sm font-medium text-slate-800 dark:text-slate-200 leading-relaxed min-h-[24px]">
+            <span className="break-words w-full">{value || "—"}</span>
+            {copyValue && onCopy && (
+                <button
+                    onClick={() => onCopy(copyValue)}
+                    className="p-1 text-slate-300 hover:text-isla-primary transition-colors opacity-0 group-hover:opacity-100 focus:opacity-100"
+                    title="Copiar"
+                    aria-label="Copiar valor"
+                >
+                    <Copy size={14} />
+                </button>
+            )}
+        </dd>
+    </div>
+);
+
+const StatusBadge = ({ icon: Icon, label, value, colorClass }: any) => (
+    <div className={`flex items-center justify-between p-3 rounded-lg border transition-colors ${colorClass}`}>
+        <div className="flex items-center gap-2.5">
+            <div className="p-1.5 rounded-md bg-white/50 dark:bg-black/20 backdrop-blur-sm">
+                <Icon size={16} />
+            </div>
+            <span className="text-xs font-bold uppercase tracking-wider opacity-90">{label}</span>
+        </div>
+        <span className="text-lg font-bold tabular-nums">{value}</span>
+    </div>
+);
+
+// --- COMPONENTE PRINCIPAL ---
 
 export const ViewBookModal: React.FC<ViewBookModalProps> = ({
     isOpen,
@@ -49,119 +98,102 @@ export const ViewBookModal: React.FC<ViewBookModalProps> = ({
     book,
     onOpenEditBookModal,
     onOpenCreateLoanModal,
+    onOpenReturnModal,
     onRemoveBook
 }) => {
     const { t } = useLanguage();
     useLockBodyScroll(isOpen);
     const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
+    // State
     const [currentImageIndex, setCurrentImageIndex] = useState(0);
     const [activeTab, setActiveTab] = useState<'details' | 'history'>('details');
     const [isCopied, setIsCopied] = useState(false);
-    const [circulationHistory, setCirculationHistory] = useState<any[]>([]);
+    const [circulationHistory, setCirculationHistory] = useState<CirculationHistoryItem[]>([]);
     const [loadingHistory, setLoadingHistory] = useState(false);
     const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
+    const [hasActiveLoans, setHasActiveLoans] = useState(false);
+    const [imageError, setImageError] = useState(false);
 
-    const translateCategory = (category: string): string => {
-        const categoryKey = category.toLowerCase();
-        const translations: { [key: string]: string } = {
-            'direito': t('category.direito'),
-            'ficção': t('category.ficcao'),
-            'literatura portuguesa': t('category.literatura portuguesa'),
-            'poesia': t('category.poesia'),
-            'programação': t('category.programacao'),
-            'tecnologia': t('category.tecnologia'),
-            'geral': t('category.geral'),
-            'multidisciplinar': t('category.multidisciplinar'),
-            'gestão e economia': t('nav.management'),
-            'tecnologia e multimédia': t('nav.technology'),
-            'turismo e hotelaria': t('nav.tourism'),
-            'comunicação': t('nav.communication')
+    // Memos
+    const authors = useMemo(() => {
+        if (!book?.autores) return [];
+        return book.autores.split(',').map(a => a.trim()).filter(a => a.length > 0);
+    }, [book?.autores]);
+
+    const categories = useMemo(() => {
+        if (!book?.categorias) return [];
+        return book.categorias.split(',').map(c => c.trim()).filter(c => c.length > 0);
+    }, [book?.categorias]);
+
+    const images = useMemo(() => {
+        if (!book?.imagens) return [];
+        try {
+            const parsed = typeof book.imagens === 'string' ? JSON.parse(book.imagens) : book.imagens;
+            if (Array.isArray(parsed)) {
+                return parsed.filter((img): img is string => typeof img === 'string' && img.trim().length > 0);
+            }
+        } catch {
+            if (typeof book.imagens === 'string') {
+                return book.imagens.split(',').map(img => img.trim()).filter(img => img.length > 0);
+            }
+        }
+        return [];
+    }, [book?.imagens]);
+
+    // Helpers
+    const getConditionStyle = (condicao: string | undefined) => {
+        if (!condicao) return null;
+        const key = condicao.toLowerCase();
+        // Fallback genérico se a chave não existir
+        return CONDITION_STYLES[key as keyof typeof CONDITION_STYLES] || {
+            textColor: 'text-slate-700 dark:text-slate-300',
+            bgColor: 'bg-slate-100 dark:bg-zinc-800',
+            borderColor: 'border-slate-200 dark:border-zinc-700',
+            icon: <Info size={16} />
         };
-        return translations[categoryKey] || category;
     };
 
-    const getConditionInfo = (condicao: string | undefined) => {
-        if (!condicao) return null;
-        const conditionKey = condicao.toLowerCase();
-        const conditions: { [key: string]: { label: string; icon: any; style: string; border: string } } = {
-            'novo': { label: t('bookCondition.new') || 'Novo', icon: '✨', style: 'text-emerald-700 bg-emerald-50 dark:bg-emerald-900/20 dark:text-emerald-300', border: 'border-emerald-200 dark:border-emerald-800' },
-            'bom': { label: t('bookCondition.good') || 'Bom', icon: '✓', style: 'text-red-700 bg-red-50 dark:bg-red-900/20 dark:text-red-300', border: 'border-red-200 dark:border-red-800' },
-            'aceitavel': { label: t('bookCondition.acceptable') || 'Aceitável', icon: '≈', style: 'text-amber-700 bg-amber-50 dark:bg-amber-900/20 dark:text-amber-300', border: 'border-amber-200 dark:border-amber-800' },
-            'danificado': { label: t('bookCondition.damaged') || 'Danificado', icon: '⚠', style: 'text-red-700 bg-red-50 dark:bg-red-900/20 dark:text-red-300', border: 'border-red-200 dark:border-red-800' }
-        };
-        return conditions[conditionKey] || { label: condicao, icon: '?', style: 'text-gray-700 bg-gray-50 dark:bg-gray-800 dark:text-gray-300', border: 'border-gray-200 dark:border-gray-700' };
+    const getConditionLabel = (condicao: string | undefined) => {
+        if (!condicao) return t('viewBook.condition');
+        // Tenta traduzir, se falhar usa o texto original
+        return t(`bookCondition.${condicao.toLowerCase()}`) || condicao;
     };
 
     const getTypeInfo = (type: string) => {
-        switch (type?.toLowerCase()) {
-            case 'book': return { icon: <Book size={16} />, label: t('type.book') || 'Livro' };
-            case 'article': return { icon: <FileText size={16} />, label: t('type.article') || 'Artigo' };
-            case 'thesis': return { icon: <GraduationCap size={16} />, label: t('type.thesis') || 'Tese' };
-            case 'ebook': return { icon: <Monitor size={16} />, label: t('type.ebook') || 'E-book' };
-            default: return { icon: <BookOpen size={16} />, label: type || t('type.resource') || 'Recurso' };
+        const typeKey = type?.toLowerCase();
+        switch (typeKey) {
+            case 'book': return { icon: <Book size={14} />, label: t('type.book') };
+            case 'article': return { icon: <FileText size={14} />, label: t('type.article') };
+            case 'thesis': return { icon: <GraduationCap size={14} />, label: t('type.thesis') };
+            case 'ebook': return { icon: <Monitor size={14} />, label: t('type.ebook') };
+            default: return { icon: <BookOpen size={14} />, label: t('type.resource') };
         }
     };
 
-    const copyToClipboard = (text: string) => {
-        navigator.clipboard.writeText(text);
-        setIsCopied(true);
-        setTimeout(() => setIsCopied(false), 2000);
+    const getLanguageLabel = (idioma: string | undefined): string => {
+        if (!idioma) return '-';
+        const map: { [key: string]: string } = {
+            'portuguese': t('language.portuguese'),
+            'english': t('language.english'),
+            'spanish': t('language.spanish'),
+            'french': t('language.french'),
+        };
+        return map[idioma.toLowerCase()] || idioma;
     };
 
-    /**
-     * Converts image URLs from thumbnail format to detail format.
-     * Replaces -thumb.webp with -detail.webp for high-quality detail viewing.
-     * @param {string} url - The image URL to convert
-     * @returns {string} The converted detail URL
-     */
-    const convertToDetailUrl = (url: string): string => {
-        if (typeof url === 'string') {
-            // Replace -thumb.webp with -detail.webp
-            return url.replace(/-thumb\.webp$/, '-detail.webp');
-        }
-        return url;
-    };
-
-    useEffect(() => {
-        setCurrentImageIndex(0);
-        setActiveTab('details');
-
-        // Fetch circulation history when book changes
-        if (book?.id && isOpen) {
-            fetchCirculationHistory(book.id);
-        }
-    }, [book?.id, isOpen]);
-
-    const fetchCirculationHistory = async (bookId: number) => {
+    const copyToClipboard = async (text: string) => {
         try {
-            setLoadingHistory(true);
-            const response = await fetch(`${API_BASE_URL}/loans/book/${bookId}?limit=10`, {
-                credentials: 'include',
-                headers: {
-                    'Content-Type': 'application/json'
-                }
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-                setCirculationHistory(data);
-            } else if (response.status === 401) {
-                console.error('Unauthorized: Please log in again');
-                setCirculationHistory([]);
-            } else {
-                console.error(`Failed to fetch circulation history: ${response.status} ${response.statusText}`);
-                setCirculationHistory([]);
-            }
+            await navigator.clipboard.writeText(text);
+            setIsCopied(true);
+            setTimeout(() => setIsCopied(false), 2000);
         } catch (error) {
-            console.error('Error fetching circulation history:', error);
-            setCirculationHistory([]);
-        } finally {
-            setLoadingHistory(false);
+            console.error('Failed to copy', error);
         }
     };
 
+    // --- HANDLERS (CORRIGIDO: Reintroduzidos) ---
     const handleEditBook = () => {
         if (book && onOpenEditBookModal) {
             onOpenEditBookModal(book);
@@ -174,286 +206,284 @@ export const ViewBookModal: React.FC<ViewBookModalProps> = ({
         }
     };
 
-    const handleDeleteBook = async () => {
-        if (!book || !onRemoveBook) return;
+    const handleReturn = () => {
+        if (book && onOpenReturnModal) {
+            onOpenReturnModal(book);
+        }
+    };
 
+    const handleDelete = async () => {
+        if (!book || !onRemoveBook) return;
         setIsDeleting(true);
         try {
             await onRemoveBook(book.id);
             setShowDeleteConfirmation(false);
             onClose();
-        } catch (error) {
-            console.error('Erro ao abater recurso:', error);
         } finally {
             setIsDeleting(false);
         }
     };
 
+    // Effects
+    useEffect(() => {
+        setCurrentImageIndex(0);
+        setImageError(false);
+        setActiveTab('details'); 
+        if (book?.id && isOpen) {
+            fetchCirculationHistory(book.id);
+        }
+    }, [book?.id, isOpen]);
+
+    const fetchCirculationHistory = async (bookId: number) => {
+        try {
+            setLoadingHistory(true);
+            const response = await fetch(`${API_BASE_URL}/loans/book/${bookId}?limit=5`, {
+                credentials: 'include',
+                headers: { 'Content-Type': 'application/json' }
+            });
+            if (response.ok) {
+                const data = await response.json();
+                setCirculationHistory(data);
+                setHasActiveLoans(data.some((item: any) => ['loaned', 'active'].includes(item.status)));
+            } else {
+                setCirculationHistory([]);
+                setHasActiveLoans(false);
+            }
+        } catch (error) {
+            console.error('Error fetching history:', error);
+            setCirculationHistory([]);
+        } finally {
+            setLoadingHistory(false);
+        }
+    };
+
+    // Render Logic
     if (!isOpen || !book) return null;
 
-    // Parse images from the imagens field
-    const images: string[] = [];
-    if (book.imagens) {
-        try {
-            // If imagens is a JSON string or already an array
-            const parsed = typeof book.imagens === 'string' ? JSON.parse(book.imagens) : book.imagens;
-
-            if (Array.isArray(parsed)) {
-                const validImages = (parsed as unknown[])
-                    .filter((img): img is string => typeof img === 'string' && img.trim() !== '')
-                    .map(img => convertToDetailUrl(img));
-                images.push(...validImages);
-            }
-        } catch (e) {
-            // If it's a non-JSON string (comma-separated)
-            if (typeof book.imagens === 'string') {
-                const splitImages = book.imagens
-                    .split(',')
-                    .map((img) => img.trim())
-                    .filter((img) => img)
-                    .map(img => convertToDetailUrl(img));
-                images.push(...splitImages);
-            } else if (Array.isArray(book.imagens)) {
-                // Handles case where imagens is already an array
-                const validImages = (book.imagens as unknown[])
-                    .filter((img): img is string => typeof img === 'string' && img.trim() !== '')
-                    .map(img => convertToDetailUrl(img));
-                images.push(...validImages);
-            }
-        }
-    }
-
-    const nextImage = () => setCurrentImageIndex((prev) => (prev + 1) % images.length);
-    const prevImage = () => setCurrentImageIndex((prev) => (prev - 1 + images.length) % images.length);
+    const conditionStyle = getConditionStyle(book.condicao);
+    const hasStock = (book.stock ?? 0) > 0;
     const typeInfo = getTypeInfo(book.tipo);
-    const conditionInfo = getConditionInfo(book.condicao);
 
     return (
-        <div className="fixed inset-0 bg-stone-900/60 backdrop-blur-md flex items-center justify-center z-50 p-4 font-sans text-slate-800 dark:text-slate-200">
-            <div className="bg-white dark:bg-zinc-900 rounded-xl shadow-2xl w-full max-w-6xl max-h-[95vh] flex flex-col overflow-hidden border border-gray-200 dark:border-zinc-800">
+        <div className="fixed inset-0 bg-stone-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 sm:p-6 font-sans text-slate-800 dark:text-slate-200">
+            <div className="bg-white dark:bg-zinc-900 rounded-2xl shadow-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden ring-1 ring-white/10">
 
                 {/* HEADER */}
-                <div className="flex justify-between items-start px-8 py-5 border-b border-gray-100 dark:border-zinc-800 bg-white dark:bg-zinc-900 shrink-0 rounded-t-xl">
+                <div className="flex justify-between items-start px-8 py-6 bg-white dark:bg-zinc-900 border-b border-gray-100 dark:border-zinc-800 shrink-0">
                     <div className="flex-1 pr-8">
-                        <div className="flex items-center gap-3 mb-2">
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 dark:bg-zinc-800 dark:text-zinc-400 uppercase tracking-wide">
+                        {/* Tags / Badges */}
+                        <div className="flex flex-wrap items-center gap-2 mb-3">
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold bg-slate-100 text-slate-600 dark:bg-zinc-800 dark:text-zinc-400 uppercase tracking-wide">
                                 {typeInfo.icon}
                                 {typeInfo.label}
                             </span>
                             {Boolean(book.is_novidade) && (
-                                <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-900/30 px-2 py-0.5 rounded-full uppercase tracking-wider">
-                                    ✨ {t('viewBook.featured') || 'Novidade'}
+                                <span className="text-xs font-bold text-amber-600 bg-amber-50 dark:bg-amber-900/30 dark:text-amber-400 px-2.5 py-1 rounded-md uppercase tracking-wider flex items-center gap-1">
+                                    ✨ {t('viewBook.featured')}
                                 </span>
                             )}
                         </div>
-                        <h1 className="text-2xl md:text-3xl font-bold text-slate-900 dark:text-white leading-tight">
+
+                        {/* Título Principal */}
+                        <h1 className="text-2xl md:text-3xl font-bold text-slate-900 dark:text-white leading-tight mb-2">
                             {book.titulo}
                         </h1>
 
-                        {/* Authors */}
-                        <div className="mt-3 flex flex-wrap gap-2">
-                            {book.autores ? book.autores.split(',').map((author, index) => (
-                                <span
-                                    key={index}
-                                    className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium text-white hover:opacity-90 border transition-all cursor-pointer"
-                                    style={{ backgroundColor: '#c7072c', borderColor: '#c7072c' }}
-                                    title={t('viewBook.seeAuthor') || 'Ver mais obras deste autor'}
-                                >
-                                    <User size={14} className="mr-1.5 opacity-70" />
-                                    {author.trim()}
-                                </span>
-                            )) : <span className="text-slate-400">{t('viewBook.unknownAuthor') || 'Autor desconhecido'}</span>}
+                        {/* Autores */}
+                        <div className="flex flex-wrap gap-2 items-center text-sm">
+                            {authors.length > 0 ? (
+                                <>
+                                    <span className="text-xs uppercase font-bold text-slate-400">Por</span>
+                                    {authors.map((author, i) => (
+                                        <span key={i} className="font-medium text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-zinc-800 px-2 py-0.5 rounded border border-slate-100 dark:border-zinc-700">
+                                            {author}
+                                        </span>
+                                    ))}
+                                </>
+                            ) : (
+                                <span className="text-slate-400 italic text-sm">{t('viewBook.unknownAuthor')}</span>
+                            )}
                         </div>
                     </div>
+
                     <button
                         onClick={onClose}
-                        className="p-2 text-slate-400 hover:text-slate-900 dark:text-zinc-500 dark:hover:text-zinc-200 bg-transparent hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-full transition-colors"
-                        aria-label={t('common.close') || 'Close'}
+                        className="p-2.5 text-slate-400 hover:text-slate-900 dark:hover:text-white bg-slate-50 hover:bg-slate-100 dark:bg-zinc-800 dark:hover:bg-zinc-700 rounded-full transition-all"
+                        aria-label={t('common.close')}
                     >
-                        <X size={24} />
+                        <X size={20} />
                     </button>
                 </div>
 
-                {/* BODY */}
+                {/* CONTENT BODY */}
                 <div className="flex-1 overflow-y-auto bg-white dark:bg-zinc-900">
-                    <div className="flex flex-col lg:flex-row min-h-full">
+                    <div className="flex flex-col md:flex-row min-h-full">
 
-                        {/* LEFT COLUMN */}
-                        <div className="w-full lg:w-[340px] bg-slate-50 dark:bg-zinc-950/30 p-6 flex flex-col border-r border-gray-100 dark:border-zinc-800 flex-shrink-0">
-
-                            {/* Image */}
-                            <div className="relative w-full aspect-[2/3] shadow-md rounded-lg overflow-hidden bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 self-center">
-                                {images.length > 0 ? (
+                        {/* ESQUERDA: Imagem e Status (30-35% largura) */}
+                        <div className="w-full md:w-[320px] lg:w-[350px] p-6 md:p-8 flex flex-col gap-6 border-r border-gray-100 dark:border-zinc-800 bg-slate-50/50 dark:bg-zinc-900/50">
+                            
+                            {/* Card da Imagem */}
+                            <div className="relative aspect-[2/3] w-full rounded-xl overflow-hidden shadow-sm border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 group">
+                                {images.length > 0 && !imageError ? (
                                     <>
-                                        <img src={images[currentImageIndex]} alt={book.titulo} className="w-full h-full object-cover" />
+                                        <img 
+                                            src={images[currentImageIndex]} 
+                                            alt={book.titulo} 
+                                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                                            onError={() => setImageError(true)}
+                                        />
                                         {images.length > 1 && (
-                                            <div className="absolute inset-0 flex items-center justify-between px-2 opacity-0 hover:opacity-100 transition-opacity">
-                                                <button onClick={prevImage} className="bg-white/80 p-1.5 rounded-full shadow hover:bg-white" aria-label={t('common.previous') || 'Previous'}>
-                                                    <ChevronLeft size={16} className="text-slate-700 dark:text-slate-800" />
+                                            <>
+                                                <button 
+                                                    onClick={() => setCurrentImageIndex(p => (p - 1 + images.length) % images.length)}
+                                                    className="absolute left-2 top-1/2 -translate-y-1/2 p-1.5 bg-black/50 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity hover:bg-black/70"
+                                                >
+                                                    <ChevronLeft size={20} />
                                                 </button>
-                                                <button onClick={nextImage} className="bg-white/80 p-1.5 rounded-full shadow hover:bg-white" aria-label={t('common.next') || 'Next'}>
-                                                    <ChevronRight size={16} className="text-slate-700 dark:text-slate-800" />
+                                                <button 
+                                                    onClick={() => setCurrentImageIndex(p => (p + 1) % images.length)}
+                                                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 bg-black/50 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity hover:bg-black/70"
+                                                >
+                                                    <ChevronRight size={20} />
                                                 </button>
-                                            </div>
+                                                <div className="absolute bottom-3 right-3 bg-black/60 text-white text-[10px] font-bold px-2 py-0.5 rounded-full backdrop-blur-md">
+                                                    {currentImageIndex + 1} / {images.length}
+                                                </div>
+                                            </>
                                         )}
                                     </>
                                 ) : (
-                                    <div className="flex flex-col items-center justify-center h-full text-slate-300">
+                                    <div className="flex flex-col items-center justify-center h-full text-slate-300 gap-2">
                                         <Book size={48} strokeWidth={1} />
+                                        <span className="text-xs font-medium">{t('viewBook.noImage')}</span>
                                     </div>
                                 )}
                             </div>
 
-                            {/* Location & Stock */}
-                            <div className="mt-6 space-y-3">
-                                <div className="bg-white dark:bg-zinc-800 p-4 rounded-xl border border-gray-200 dark:border-zinc-700 shadow-sm">
-                                    <div className="flex items-center gap-2 mb-1">
-                                        <MapPin size={16} className="text-slate-400" />
-                                        <span className="text-xs font-bold uppercase text-slate-500 dark:text-slate-400 tracking-wider">Código do Recurso</span>
-                                    </div>
-                                    <div className="text-xl font-mono font-bold text-slate-800 dark:text-slate-200 tracking-tight">
-                                        {book.codigo || t('viewBook.noCode') || "S/ Cota"}
-                                    </div>
-                                </div>
-
-                                <div className={`p-4 rounded-xl border flex justify-between items-center ${book.stock && book.stock > 0 ? 'bg-emerald-50 dark:bg-emerald-900/20 border-emerald-100 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300' : 'bg-red-50 dark:bg-red-900/20 border-red-100 dark:border-red-800 text-red-800 dark:text-red-300'}`}>
-                                    <div className="flex items-center gap-2">
-                                        <Package size={16} />
-                                        <span className="text-xs font-bold uppercase tracking-wider">{t('adminPanel.stock') || 'Stock Físico'}</span>
-                                    </div>
-                                    <span className="text-lg font-bold">{book.stock || 0}</span>
-                                </div>
+                            {/* Cards de Status */}
+                            <div className="space-y-3">
+                                <StatusBadge 
+                                    icon={Package} 
+                                    label={t('adminPanel.stock')} 
+                                    value={book.stock || 0}
+                                    colorClass={hasStock ? 'bg-emerald-50 text-emerald-700 border-emerald-100 dark:bg-emerald-900/20 dark:text-emerald-400 dark:border-emerald-900/30' : 'bg-red-50 text-red-700 border-red-100 dark:bg-red-900/20 dark:text-red-400 dark:border-red-900/30'}
+                                />
+                                <StatusBadge 
+                                    icon={MapPin} 
+                                    label={t('viewBook.resourceCode')} 
+                                    value={book.codigo || "N/A"}
+                                    colorClass="bg-white text-slate-700 border-slate-200 dark:bg-zinc-800 dark:text-slate-300 dark:border-zinc-700"
+                                />
                             </div>
                         </div>
 
-                        {/* RIGHT COLUMN */}
+                        {/* DIREITA: Detalhes (Resto da largura) */}
                         <div className="flex-1 flex flex-col">
-
-                            {/* TABS */}
-                            <div className="flex items-center px-8 border-b border-gray-100 dark:border-zinc-800 sticky top-0 bg-white dark:bg-zinc-900 z-10 pt-4">
+                            
+                            {/* Tabs Sticky */}
+                            <div className="flex px-8 border-b border-gray-100 dark:border-zinc-800 sticky top-0 bg-white/95 dark:bg-zinc-900/95 backdrop-blur z-10 pt-4 gap-8">
                                 <button
                                     onClick={() => setActiveTab('details')}
-                                    className={`pb-3 px-1 mr-6 text-sm font-bold uppercase tracking-wide border-b-2 transition-colors ${activeTab === 'details' ? 'border-isla-primary text-isla-primary' : 'border-transparent text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-400'}`}
+                                    className={`pb-3 text-sm font-bold uppercase tracking-wide border-b-2 transition-all ${
+                                        activeTab === 'details' ? 'border-isla-primary text-isla-primary' : 'border-transparent text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300'
+                                    }`}
                                 >
-                                    {t('viewBook.detailsTab') || 'Detalhes & Estado'}
+                                    {t('viewBook.detailsTab')}
                                 </button>
                                 <button
                                     onClick={() => setActiveTab('history')}
-                                    className={`pb-3 px-1 text-sm font-bold uppercase tracking-wide border-b-2 transition-colors flex items-center gap-2 ${activeTab === 'history' ? 'border-isla-primary text-isla-primary' : 'border-transparent text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-400'}`}
+                                    className={`pb-3 text-sm font-bold uppercase tracking-wide border-b-2 transition-all flex items-center gap-2 ${
+                                        activeTab === 'history' ? 'border-isla-primary text-isla-primary' : 'border-transparent text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300'
+                                    }`}
                                 >
                                     <History size={16} />
-                                    {t('viewBook.historyTab') || 'Histórico de Circulação'}
+                                    {t('viewBook.historyTab')}
                                 </button>
                             </div>
 
-                            {/* TAB CONTENT */}
                             <div className="p-8">
                                 {activeTab === 'details' ? (
-                                    <div className="space-y-8">
-                                        {/* Technical Data Grid */}
-                                        <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+                                    <div className="space-y-10">
+                                        
+                                        {/* 1. Sinopse */}
+                                        {book.resumo && (
                                             <div>
-                                                <p className="text-xs text-slate-400 dark:text-slate-500 uppercase mb-1">ISBN</p>
-                                                <div className="flex items-center gap-2">
-                                                    <span className="font-mono text-base font-medium text-slate-800 dark:text-slate-200">
-                                                        {book.isbn || "N/A"}
-                                                    </span>
-                                                    {book.isbn && (
-                                                        <button
-                                                            onClick={() => copyToClipboard(book.isbn!)}
-                                                            className="text-slate-400 hover:text-isla-primary dark:text-slate-500 dark:hover:text-isla-primary transition-colors"
-                                                            title={t('common.copy') || 'Copiar ISBN'}
-                                                        >
-                                                            {isCopied ? <Check size={16} className="text-green-500" /> : <Copy size={16} />}
-                                                        </button>
-                                                    )}
-                                                </div>
-                                            </div>
-
-                                            <div>
-                                                <p className="text-xs text-slate-400 dark:text-slate-500 uppercase mb-1">{t('viewBook.publisher') || 'Editora'}</p>
-                                                <p className="font-medium text-slate-800 dark:text-slate-200">{book.editora || "-"}</p>
-                                            </div>
-                                             <div>
-                                                <p className="text-xs text-slate-400 dark:text-slate-500 uppercase mb-1">{t('viewBook.edition') || 'Edição'}</p>
-                                                <p className="font-medium text-slate-800 dark:text-slate-200">{book.edicao || "-"}</p>
-                                            </div>
-                                            <div>
-                                                <p className="text-xs text-slate-400 dark:text-slate-500 uppercase mb-1">{t('viewBook.year') || 'Ano'}</p>
-                                                <p className="font-medium text-slate-800 dark:text-slate-200">{book.ano || "-"}</p>
-                                            </div>
-                                            <div>
-                                                <p className="text-xs text-slate-400 dark:text-slate-500 uppercase mb-1">{t('viewBook.language') || 'Idioma'}</p>
-                                                <p className="font-medium text-slate-800 capitalize dark:text-slate-200">
-                                                    {book.idioma === 'portuguese' ? t('language.portuguese') :
-                                                    book.idioma === 'english' ? t('language.english') :
-                                                    book.idioma === 'spanish' ? t('language.spanish') :
-                                                    book.idioma === 'french' ? t('language.french') : book.idioma || "-"}
+                                                <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
+                                                    <FileText size={16} className="text-isla-primary"/>
+                                                    Sinopse
+                                                </h3>
+                                                <p className="text-slate-600 dark:text-slate-300 text-sm leading-7 text-justify whitespace-pre-line">
+                                                    {book.resumo}
                                                 </p>
                                             </div>
-                                            <div>
-                                                <p className="text-xs text-slate-400 dark:text-slate-500 uppercase mb-1">{t('viewBook.pages') || 'Páginas'}</p>
-                                                <p className="font-medium text-slate-800 dark:text-slate-200">{book.paginas || "-"}</p>
-                                            </div>
-                                        </div>
+                                        )}
 
-                                        <hr className="border-gray-100 dark:border-zinc-800" />
-
-                                        {/* Condition & Notes */}
-                                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                                            <div>
-                                                <p className="text-xs text-slate-400 dark:text-slate-500 uppercase mb-2">{t('viewBook.condition') || 'Condição Física'}</p>
-                                                {conditionInfo && (
-                                                    <div className={`inline-flex items-center px-3 py-2 rounded-lg border w-full justify-center ${conditionInfo.style} ${conditionInfo.border}`}>
-                                                        <span className="mr-2">{conditionInfo.icon}</span>
-                                                        <span className="font-bold">{conditionInfo.label}</span>
-                                                    </div>
-                                                )}
-                                            </div>
-                                            <div className="md:col-span-2">
-                                                <p className="text-xs text-slate-400 dark:text-slate-500 uppercase mb-2">{t('viewBook.notes') || 'Observações / Danos'}</p>
-                                                <div className="bg-slate-50 dark:bg-zinc-800 rounded-lg p-3 border border-slate-100 dark:border-zinc-700 min-h-[50px] text-sm text-slate-600 dark:text-slate-300">
-                                                    {book.notas_condicao || t('viewBook.noNotes') || "Sem observações registadas."}
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        {/* Categories & Summary */}
+                                        {/* 2. Grid de Dados */}
                                         <div>
-                                            <div className="flex flex-wrap gap-2 mb-4">
-                                                {book.categorias?.split(',').map((cat, i) => (
-                                                    <span key={i} className="px-2 py-1 bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-gray-400 text-xs rounded border border-gray-200 dark:border-zinc-700 uppercase">
-                                                        {translateCategory(cat.trim())}
+                                            <h3 className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-6 border-b border-slate-100 dark:border-zinc-800 pb-2">
+                                                Ficha Técnica
+                                            </h3>
+                                            <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-y-8 gap-x-6">
+                                                <DefinitionItem label="ISBN" value={book.isbn} copyValue={book.isbn} onCopy={copyToClipboard} icon={Layers} />
+                                                <DefinitionItem label={t('viewBook.publisher')} value={book.editora} icon={Book} fullWidth={true} />
+                                                <DefinitionItem label={t('viewBook.edition')} value={book.edicao} icon={Layers} />
+                                                <DefinitionItem label={t('viewBook.year')} value={book.ano} icon={Calendar} />
+                                                <DefinitionItem label={t('viewBook.pages')} value={book.paginas} icon={FileText} />
+                                                <DefinitionItem label={t('viewBook.language')} value={getLanguageLabel(book.idioma)} icon={Globe} />
+                                            </dl>
+                                        </div>
+
+                                        {/* 3. Condição (CORRIGIDO: Texto separado do estilo) */}
+                                        <div className="bg-slate-50 dark:bg-zinc-800/50 rounded-xl p-5 border border-slate-100 dark:border-zinc-800 flex items-start gap-4">
+                                            <div className={`p-3 rounded-full shrink-0 ${conditionStyle?.bgColor} ${conditionStyle?.textColor}`}>
+                                                {conditionStyle?.icon || <Info size={20} />}
+                                            </div>
+                                            <div className="flex-1">
+                                                <h4 className="text-sm font-bold text-slate-900 dark:text-white mb-1 flex items-center gap-2">
+                                                    {getConditionLabel(book.condicao)}
+                                                    {isCopied && <span className="text-[10px] text-green-600 bg-green-50 px-2 rounded">Copiado!</span>}
+                                                </h4>
+                                                <p className="text-sm text-slate-500 dark:text-slate-400">
+                                                    {book.notas_condicao || t('viewBook.noNotes')}
+                                                </p>
+                                            </div>
+                                        </div>
+
+                                        {/* 4. Categorias */}
+                                        {categories.length > 0 && (
+                                            <div className="flex flex-wrap gap-2 pt-2">
+                                                {categories.map((cat, i) => (
+                                                    <span key={i} className="px-3 py-1 bg-white border border-slate-200 text-slate-600 text-xs font-medium rounded-full dark:bg-zinc-800 dark:border-zinc-700 dark:text-slate-400">
+                                                        #{cat}
                                                     </span>
                                                 ))}
                                             </div>
-                                            <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed text-justify">
-                                                {book.resumo}
-                                            </p>
-                                        </div>
+                                        )}
                                     </div>
                                 ) : (
-                                    /* History Tab */
-                                    <div className="space-y-4">
-                                        <div className="flex items-center justify-between mb-4">
-                                            <h3 className="text-sm font-bold uppercase text-slate-500 dark:text-slate-400">{t('viewBook.last5Movements') || 'Últimos 5 Movimentos'}</h3>
-                                        </div>
-
+                                    /* HISTORY TAB */
+                                    <div className="space-y-6">
+                                        <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4">
+                                            {t('viewBook.last5Movements')}
+                                        </h3>
+                                        
                                         {loadingHistory ? (
-                                            <div className="flex justify-center py-8">
-                                                <div className="animate-spin h-8 w-8 border-4 border-slate-300 border-t-[#c7072c] rounded-full"></div>
+                                            <div className="flex justify-center py-10">
+                                                <div className="animate-spin h-6 w-6 border-2 border-slate-200 border-t-isla-primary rounded-full"></div>
                                             </div>
                                         ) : circulationHistory.length > 0 ? (
                                             <div className="relative border-l-2 border-slate-100 dark:border-zinc-800 ml-3 space-y-8 py-2">
                                                 {circulationHistory.map((item) => (
-                                                    <div key={item.id} className="relative pl-6">
-                                                        <div className={`absolute -left-[9px] top-0 w-4 h-4 rounded-full border-2 border-white dark:border-zinc-900 ${item.status === 'loaned' ? 'bg-[#c7072c]' : 'bg-emerald-500'}`}></div>
-                                                        <div className="flex justify-between items-start">
+                                                    <div key={item.id} className="relative pl-8">
+                                                        <div className={`absolute -left-[7px] top-1.5 w-3.5 h-3.5 rounded-full border-2 border-white dark:border-zinc-900 ring-1 ring-slate-100 dark:ring-zinc-800 ${
+                                                            ['loaned', 'active'].includes(item.status) ? 'bg-isla-primary' : 'bg-emerald-500'
+                                                        }`}></div>
+                                                        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-1">
                                                             <div>
                                                                 <p className="text-sm font-bold text-slate-800 dark:text-white">{item.action}</p>
                                                                 <p className="text-sm text-slate-500 dark:text-slate-400">{item.user}</p>
                                                             </div>
-                                                            <span className="text-xs font-mono text-slate-400 dark:text-slate-500 bg-slate-50 dark:bg-zinc-800 px-2 py-1 rounded">
+                                                            <span className="text-xs font-mono text-slate-400 bg-slate-50 dark:bg-zinc-800 px-2 py-1 rounded self-start sm:self-auto">
                                                                 {item.date}
                                                             </span>
                                                         </div>
@@ -461,8 +491,8 @@ export const ViewBookModal: React.FC<ViewBookModalProps> = ({
                                                 ))}
                                             </div>
                                         ) : (
-                                            <div className="text-center py-8">
-                                                <p className="text-slate-500 dark:text-slate-400">{t('viewBook.noHistory') || 'Sem histórico de circulação'}</p>
+                                            <div className="text-center py-12 bg-slate-50 dark:bg-zinc-800/50 rounded-lg border border-dashed border-slate-200 dark:border-zinc-700">
+                                                <p className="text-slate-500 dark:text-slate-400 text-sm">{t('viewBook.noHistory')}</p>
                                             </div>
                                         )}
                                     </div>
@@ -472,55 +502,67 @@ export const ViewBookModal: React.FC<ViewBookModalProps> = ({
                     </div>
                 </div>
 
-                {/* FOOTER ACTION BAR */}
-                <div className="bg-slate-50 dark:bg-zinc-950 border-t border-slate-200 dark:border-zinc-800 p-4 px-8 flex justify-between items-center shrink-0">
-                    <div className="flex gap-3">
+                {/* FOOTER ACTIONS */}
+                <div className="bg-white dark:bg-zinc-900 border-t border-gray-100 dark:border-zinc-800 p-4 px-8 flex flex-col sm:flex-row justify-between items-center shrink-0 gap-4">
+                    {/* Botão de Apagar (Esquerda) */}
+                    <button
+                        onClick={() => setShowDeleteConfirmation(true)}
+                        className="flex items-center gap-2 text-slate-400 hover:text-red-600 px-3 py-2 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors text-sm font-medium w-full sm:w-auto justify-center"
+                        disabled={!onRemoveBook}
+                        title={t('viewBook.removeResource')}
+                    >
+                        <Trash2 size={18} />
+                        <span className="sm:hidden md:inline">{t('common.delete')}</span>
+                    </button>
+
+                    {/* Ações Principais (Direita) */}
+                    <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
                         <button
                             onClick={handleEditBook}
-                            className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-zinc-800 border border-slate-300 dark:border-zinc-600 rounded-lg text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-zinc-700 hover:text-[#c7072c] transition-colors shadow-sm"
+                            className="px-4 py-2 text-slate-700 dark:text-slate-200 bg-white dark:bg-zinc-800 border border-slate-300 dark:border-zinc-600 rounded-lg text-sm font-semibold hover:bg-slate-50 dark:hover:bg-zinc-700 transition-colors shadow-sm flex items-center justify-center gap-2"
+                            disabled={!onOpenEditBookModal}
                         >
                             <Edit3 size={16} />
-                            {t('common.edit') || 'Editar Dados'}
+                            {t('common.edit')}
                         </button>
-                    </div>
-
-                    <div className="flex gap-3">
-                        {book.stock && book.stock > 0 ? (
+                        
+                        {hasStock && (
                             <button
                                 onClick={handleCreateLoan}
-                                className="flex items-center gap-2 px-5 py-2 hover:opacity-90 text-white dark:text-white rounded-lg text-sm font-bold shadow-md transition-all"
-                                style={{ backgroundColor: '#c7072c' }}
+                                className="flex items-center justify-center gap-2 px-6 py-2 text-white rounded-lg text-sm font-bold shadow-md hover:brightness-110 transition-all active:scale-95"
+                                style={{ backgroundColor: ISLA_PRIMARY_COLOR }}
+                                disabled={!onOpenCreateLoanModal}
                             >
                                 <ArrowLeftRight size={18} />
-                                {t('adminPanel.createLoan') || 'Registar Empréstimo'}
-                            </button>
-                        ) : (
-                            <button className="flex items-center gap-2 px-5 py-2 bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-600 dark:hover:bg-emerald-700 text-white rounded-lg text-sm font-bold shadow-md transition-colors">
-                                <ArrowLeftRight size={18} />
-                                {t('viewBook.return') || 'Registar Devolução'}
+                                {t('adminPanel.createLoan')}
                             </button>
                         )}
-                        <button
-                            onClick={() => setShowDeleteConfirmation(true)}
-                            className="p-2 text-slate-400 hover:text-red-600 dark:text-slate-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
-                            title={t('viewBook.removeResource') || 'Abater Recurso'}
-                        >
-                            <Trash2 size={20} />
-                        </button>
+                        
+                        {hasActiveLoans && (
+                             <button
+                                onClick={handleReturn}
+                                className="flex items-center justify-center gap-2 px-6 py-2 bg-emerald-600 text-white rounded-lg text-sm font-bold shadow-md hover:bg-emerald-700 transition-all active:scale-95"
+                                disabled={!onOpenReturnModal}
+                            >
+                                <Check size={18} />
+                                {t('viewBook.return')}
+                            </button>
+                        )}
                     </div>
                 </div>
+
             </div>
 
             {/* CONFIRMATION MODAL */}
             <ConfirmationModal
                 isOpen={showDeleteConfirmation}
-                title={t('viewBook.removeResourceTitle') || 'Abater Recurso'}
-                message={t('viewBook.removeResourceMessage') || `Tem a certeza que deseja abater o livro "${book.titulo}"? Esta ação não pode ser desfeita.`}
-                confirmText={t('common.delete') || 'Abater'}
-                cancelText={t('common.cancel') || 'Cancelar'}
+                title={t('viewBook.removeResourceTitle')}
+                message={`${t('viewBook.removeResourceMessage')} "${book.titulo}"?`}
+                confirmText={t('common.delete')}
+                cancelText={t('common.cancel')}
                 isDangerous={true}
                 isLoading={isDeleting}
-                onConfirm={handleDeleteBook}
+                onConfirm={handleDelete}
                 onCancel={() => setShowDeleteConfirmation(false)}
             />
         </div>
