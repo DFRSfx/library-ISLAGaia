@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import {
-    BookOpen,
     Search,
     Eye,
     Edit,
@@ -52,7 +51,7 @@ interface BookItem {
 }
 
 export default function BooksPage() {
-    const { user, announce } = useOutletContext<AdminOutletContext>();
+    const { announce } = useOutletContext<AdminOutletContext>();
     const { t } = useLanguage();
     
     // Books state
@@ -62,7 +61,6 @@ export default function BooksPage() {
     const [currentPage, setCurrentPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
     const [isLoading, setIsLoading] = useState(false);
-    const [showLoading, setShowLoading] = useState(false);
     const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
     
     // Dropdown State
@@ -76,7 +74,6 @@ export default function BooksPage() {
     const [showAddLoanModal, setShowAddLoanModal] = useState(false);
     const [isReservationQueueOpen, setIsReservationQueueOpen] = useState(false);
     const [selectedBookForQueue, setSelectedBookForQueue] = useState<{ id: number; title: string } | null>(null);
-    const [booksWithReservations, setBooksWithReservations] = useState<any[]>([]);
     
     // Confirmation modal
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -97,7 +94,6 @@ export default function BooksPage() {
     const fetchBooks = async (page = 1, search = '', type = '') => {
         try {
             setIsLoading(true);
-            const loadingTimer = setTimeout(() => { if (isLoading) setShowLoading(true); }, 500);
 
             const params = new URLSearchParams({ page: page.toString(), limit: '10' });
             if (search) params.append('search', search);
@@ -107,8 +103,6 @@ export default function BooksPage() {
                 credentials: 'include',
                 headers: getAuthHeaders()
             });
-
-            clearTimeout(loadingTimer);
 
             if (!response.ok) throw new Error('Failed to fetch books');
 
@@ -120,7 +114,6 @@ export default function BooksPage() {
             announce(t('adminPanel.errorLoadingBooks') || 'Erro ao carregar livros');
         } finally {
             setIsLoading(false);
-            setShowLoading(false);
         }
     };
 
@@ -136,6 +129,12 @@ export default function BooksPage() {
         setSelectedBook(book);
         setShowViewBookModal(false);
         setShowAddLoanModal(true);
+    };
+
+    const handleOpenReturnModal = () => {
+        // TODO: Implement return modal or navigate to loans page with book filter
+        setShowViewBookModal(false);
+        toast(t('viewBook.returnNotImplemented') || 'Funcionalidade de devolução em desenvolvimento');
     };
 
     const handleRemoveBook = async (bookId: number) => {
@@ -274,7 +273,7 @@ export default function BooksPage() {
                                     {t('common.year') || 'Ano'}
                                 </th>
                                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
-                                    Estado
+                                    {t('adminPanel.status')}
                                 </th>
                                 <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
                                     {t('adminPanel.actions') || 'Ações'}
@@ -338,10 +337,10 @@ export default function BooksPage() {
                                                 <div className="flex items-center gap-1.5 text-xs font-medium text-gray-700 dark:text-dark-text bg-gray-100 dark:bg-dark-bg-tertiary px-2.5 py-1 rounded-full w-fit">
                                                     {getTypeIcon(book.tipo)}
                                                     <span className="capitalize">{
-                                                        book.tipo === 'book' ? 'Livro' :
-                                                        book.tipo === 'article' ? 'Artigo' :
-                                                        book.tipo === 'thesis' ? 'Tese' :
-                                                        book.tipo === 'ebook' ? 'E-book' : book.tipo
+                                                        book.tipo === 'book' ? t('resourceType.book') :
+                                                        book.tipo === 'article' ? t('resourceType.article') :
+                                                        book.tipo === 'thesis' ? t('resourceType.thesis') :
+                                                        book.tipo === 'ebook' ? t('resourceType.ebook') : book.tipo
                                                     }</span>
                                                 </div>
                                             </td>
@@ -359,11 +358,11 @@ export default function BooksPage() {
                                                         book.stock && book.stock > 0 ? 'bg-green-500' : 'bg-red-500'
                                                     }`}></span>
                                                     <span className={`text-sm font-medium ${
-                                                        book.stock && book.stock > 0 
-                                                        ? 'text-gray-700 dark:text-gray-300' 
+                                                        book.stock && book.stock > 0
+                                                        ? 'text-gray-700 dark:text-gray-300'
                                                         : 'text-red-600 dark:text-red-400'
                                                     }`}>
-                                                        {book.stock && book.stock > 0 ? `Disponível (${book.stock})` : 'Indisponível'}
+                                                        {book.stock && book.stock > 0 ? `${t('adminPanel.available')} (${book.stock})` : t('adminPanel.unavailable')}
                                                     </span>
                                                 </div>
                                             </td>
@@ -404,7 +403,7 @@ export default function BooksPage() {
                                                                         className="w-full text-left px-4 py-2.5 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-dark-bg-secondary flex items-center gap-2"
                                                                     >
                                                                         <Eye size={16} className="text-gray-400" />
-                                                                        Ver Detalhes
+                                                                        {t('adminPanel.viewDetails')}
                                                                     </button>
                                                                     
                                                                     <button
@@ -416,7 +415,7 @@ export default function BooksPage() {
                                                                         className="w-full text-left px-4 py-2.5 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-dark-bg-secondary flex items-center gap-2"
                                                                     >
                                                                         <Edit size={16} className="text-gray-400" />
-                                                                        Editar
+                                                                        {t('adminPanel.edit')}
                                                                     </button>
 
                                                                     <div className="border-t border-gray-100 dark:border-dark-border my-1"></div>
@@ -426,7 +425,7 @@ export default function BooksPage() {
                                                                         className="w-full text-left px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-900/10 flex items-center gap-2"
                                                                     >
                                                                         <Trash2 size={16} />
-                                                                        Apagar Recurso
+                                                                        {t('adminPanel.deleteResource')}
                                                                     </button>
                                                                 </div>
                                                             </div>
@@ -491,6 +490,7 @@ export default function BooksPage() {
             book={selectedBook}
             onOpenEditBookModal={handleOpenEditBookModal}
             onOpenCreateLoanModal={handleOpenCreateLoanModal}
+            onOpenReturnModal={handleOpenReturnModal}
             onRemoveBook={handleRemoveBook}
         />
 
@@ -536,10 +536,10 @@ export default function BooksPage() {
 
         <ConfirmationModal
             isOpen={showDeleteConfirm}
-            title="Eliminar Recurso"
-            message="Tem a certeza que deseja eliminar este recurso? Esta ação não pode ser desfeita."
-            confirmText="Eliminar"
-            cancelText="Cancelar"
+            title={t('adminPanel.deleteResource')}
+            message={t('adminPanel.deleteResourceConfirm')}
+            confirmText={t('common.delete')}
+            cancelText={t('common.cancel')}
             isDangerous={true}
             isLoading={isDeleteLoading}
             onConfirm={handleConfirmDelete}
