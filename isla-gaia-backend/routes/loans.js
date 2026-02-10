@@ -7,6 +7,7 @@ const { authenticateToken, requireLibrarian } = require('../middleware/auth');
 const { getFinePerDay, getMaxBooksPerUser, getMaxRenewals } = require('../utils/settingsHelper');
 const { logAudit } = require('../utils/auditLog');
 const pool = require('../config/database');
+const { LOAN_STATUS } = require('../constants/status');
 const router = express.Router();
 
 /**
@@ -295,9 +296,9 @@ router.put('/:id/renew', authenticateToken, [
         }
 
         // Check if loan is still active
-        if (loan.estado !== 'activo') {
+        if (loan.estado !== LOAN_STATUS.ACTIVE) {
             return res.status(400).json({
-                error: loan.estado === 'atrasado'
+                error: loan.estado === LOAN_STATUS.OVERDUE
                     ? 'Não é possível renovar empréstimos em atraso'
                     : 'Empréstimo já foi devolvido'
             });
@@ -431,10 +432,10 @@ router.get('/book/:bookId', authenticateToken, [
             id: item.id,
             user: `${item.nome} (${item.numero_interno})`,
             email: item.email,
-            action: item.estado === 'devolvido' ? 'Devolvido' : 'Emprestado',
+            action: item.estado === LOAN_STATUS.RETURNED ? 'Devolvido' : 'Emprestado',
             date: item.data_devolucao ? new Date(item.data_devolucao).toLocaleDateString('pt-PT') :
                   new Date(item.data_inicio).toLocaleDateString('pt-PT'),
-            status: item.estado === 'devolvido' ? 'returned' : 'loaned',
+            status: item.estado === LOAN_STATUS.RETURNED ? 'returned' : 'loaned',
             loanDate: new Date(item.data_inicio).toLocaleDateString('pt-PT'),
             expectedReturnDate: item.data_fim_prevista ? new Date(item.data_fim_prevista).toLocaleDateString('pt-PT') : null,
             actualReturnDate: item.data_devolucao ? new Date(item.data_devolucao).toLocaleDateString('pt-PT') : null

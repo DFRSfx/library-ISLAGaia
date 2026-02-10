@@ -3,6 +3,7 @@ const { body, param, validationResult } = require('express-validator');
 const pool = require('../config/database');
 const Reservation = require('../models/Reservation');
 const { authenticateToken } = require('../middleware/auth');
+const { RESERVATION_STATUS, STATUS_DB_TO_API, STATUS_API_TO_DB } = require('../constants/status');
 const router = express.Router();
 
 /**
@@ -130,7 +131,7 @@ router.get('/my-reservations', authenticateToken, async (req, res) => {
         // Get total count first
         const [countResult] = await pool.execute(
             `SELECT COUNT(*) as count FROM reservation
-             WHERE user_id = ? AND estado IN ('pendente', 'disponível')`,
+             WHERE user_id = ? AND estado IN (RESERVATION_STATUS.PENDING, 'disponível')`,
             [req.user.id]
         );
         const total = countResult[0]?.count || 0;
@@ -149,13 +150,13 @@ router.get('/my-reservations', authenticateToken, async (req, res) => {
                     GROUP_CONCAT(DISTINCT a.nome ORDER BY a.nome SEPARATOR ', ') as autores,
                     (SELECT COUNT(*) + 1 FROM reservation r2
                      WHERE r2.book_id = r.book_id
-                     AND r2.estado IN ('pendente', 'disponível')
+                     AND r2.estado IN (RESERVATION_STATUS.PENDING, 'disponível')
                      AND r2.data_reserva < r.data_reserva) as position
              FROM reservation r
              INNER JOIN books b ON r.book_id = b.id
              LEFT JOIN book_author ba ON b.id = ba.book_id
              LEFT JOIN authors a ON ba.author_id = a.id
-             WHERE r.user_id = ? AND r.estado IN ('pendente', 'disponível')
+             WHERE r.user_id = ? AND r.estado IN (RESERVATION_STATUS.PENDING, 'disponível')
              GROUP BY r.id, b.titulo, b.tipo
              ORDER BY r.data_reserva ASC
              LIMIT ? OFFSET ?`,

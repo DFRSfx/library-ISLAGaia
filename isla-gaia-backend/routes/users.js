@@ -10,6 +10,8 @@ const Reservation = require('../models/Reservation');
 const pool = require('../config/database');
 const { authenticateToken } = require('../middleware/auth');
 const { convertImagePathToUrlFromRequest } = require('../utils/imageUrlHelper');
+const { LOAN_STATUS, RESERVATION_STATUS } = require('../constants/status');
+const { UPLOAD_LIMITS } = require('../constants/timing');
 const router = express.Router();
 
 /**
@@ -29,7 +31,7 @@ router.get('/stats', authenticateToken, async (req, res) => {
 
         // Contar reservas pendentes
         const [reservationsCount] = await pool.execute(
-            `SELECT COUNT(*) as count FROM reservation WHERE user_id = ? AND estado = 'pendente'`,
+            `SELECT COUNT(*) as count FROM reservation WHERE user_id = ? AND estado = RESERVATION_STATUS.PENDING`,
             [userId]
         );
 
@@ -162,11 +164,12 @@ router.post('/profile-image', authenticateToken, [
             return res.status(400).json({ error: 'Formato de imagem inválido' });
         }
 
-        // Verificar tamanho (máximo 5MB em base64)
+        // Verificar tamanho (máximo definido em constants)
         const sizeInBytes = (image.length * 3) / 4;
-        const maxSize = 5 * 1024 * 1024; // 5MB
-        if (sizeInBytes > maxSize) {
-            return res.status(400).json({ error: 'Imagem muito grande. Máximo 5MB' });
+        if (sizeInBytes > UPLOAD_LIMITS.MAX_PROFILE_IMAGE_SIZE_BYTES) {
+            return res.status(400).json({
+                error: `Imagem muito grande. Máximo ${UPLOAD_LIMITS.MAX_PROFILE_IMAGE_SIZE_MB}MB`
+            });
         }
 
         // Extrair dados base64

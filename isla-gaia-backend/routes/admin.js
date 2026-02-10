@@ -273,7 +273,7 @@ router.get('/statistics/top-requested-books', authenticateToken, requireAdminOrL
             LEFT JOIN (
                 SELECT book_id, COUNT(*) as out_of_stock_count
                 FROM reservation
-                WHERE estado IN ('pendente', 'disponivel')
+                WHERE estado IN (RESERVATION_STATUS.PENDING, 'disponivel')
                   AND DATE(data_reserva) > DATE_SUB(CURDATE(), INTERVAL 90 DAY)
                 GROUP BY book_id
             ) oos ON b.id = oos.book_id
@@ -495,7 +495,7 @@ router.put('/users/:identifier', authenticateToken, requireAdminOrLibrarian, [
     body('role').optional().isIn(['STUDENT', 'LIBRARIAN', 'ADMIN']),
     body('numero_interno').optional().trim(),
     body('phonenumber').optional(),
-    body('estado').optional().isIn(['activo', 'suspenso']),
+    body('estado').optional().isIn([USER_STATUS.ACTIVE, USER_STATUS.SUSPENDED]),
     body('isActive').optional().isBoolean()
 ], async (req, res) => {
     try {
@@ -567,7 +567,7 @@ router.put('/users/:identifier', authenticateToken, requireAdminOrLibrarian, [
             changes.estado = { to: estado };
         }
         if (isActive !== undefined) {
-            const newEstado = isActive ? 'activo' : 'suspenso';
+            const newEstado = isActive ? USER_STATUS.ACTIVE : USER_STATUS.SUSPENDED;
             updates.push('estado = ?');
             updateParams.push(newEstado);
             changes.estado = { to: newEstado };
@@ -583,10 +583,10 @@ router.put('/users/:identifier', authenticateToken, requireAdminOrLibrarian, [
             // Log de auditoria - determine action based on what changed
             let action = 'UPDATE_USER';
             if (changes.estado) {
-                // Check if estado changed to 'suspenso'
-                if (changes.estado.to === 'suspenso') {
+                // Check if estado changed to USER_STATUS.SUSPENDED
+                if (changes.estado.to === USER_STATUS.SUSPENDED) {
                     action = 'SUSPEND_USER';
-                } else if (changes.estado.to === 'activo' && changes.estado.from === 'suspenso') {
+                } else if (changes.estado.to === USER_STATUS.ACTIVE && changes.estado.from === USER_STATUS.SUSPENDED) {
                     action = 'ACTIVATE_USER';
                 }
             }
@@ -690,9 +690,9 @@ router.get('/loans', authenticateToken, requireAdminOrLibrarian, [
         if (status) {
             // Map frontend status to database estado
             let dbEstado = status;
-            if (status === 'active') dbEstado = 'activo';
-            if (status === 'overdue') dbEstado = 'atrasado';
-            if (status === 'returned') dbEstado = 'devolvido';
+            if (status === 'active') dbEstado = LOAN_STATUS.ACTIVE;
+            if (status === 'overdue') dbEstado = LOAN_STATUS.OVERDUE;
+            if (status === 'returned') dbEstado = LOAN_STATUS.RETURNED;
 
             query += ` AND l.estado = ?`;
             params.push(dbEstado);
@@ -712,9 +712,9 @@ router.get('/loans', authenticateToken, requireAdminOrLibrarian, [
 
         if (status) {
             let dbEstado = status;
-            if (status === 'active') dbEstado = 'activo';
-            if (status === 'overdue') dbEstado = 'atrasado';
-            if (status === 'returned') dbEstado = 'devolvido';
+            if (status === 'active') dbEstado = LOAN_STATUS.ACTIVE;
+            if (status === 'overdue') dbEstado = LOAN_STATUS.OVERDUE;
+            if (status === 'returned') dbEstado = LOAN_STATUS.RETURNED;
 
             countQuery += ` AND l.estado = ?`;
             countParams.push(dbEstado);
@@ -750,9 +750,9 @@ router.get('/loans', authenticateToken, requireAdminOrLibrarian, [
         // Processar dados para o frontend
         const loans = result.map(loan => ({
             ...loan,
-            status: loan.status === 'activo' ? 'active' :
-                    loan.status === 'atrasado' ? 'overdue' :
-                    loan.status === 'devolvido' ? 'returned' : loan.status,
+            status: loan.status === LOAN_STATUS.ACTIVE ? 'active' :
+                    loan.status === LOAN_STATUS.OVERDUE ? 'overdue' :
+                    loan.status === LOAN_STATUS.RETURNED ? 'returned' : loan.status,
             authors: loan.authors ? loan.authors.split(', ') : []
         }));
 
@@ -789,7 +789,7 @@ router.get('/loans', authenticateToken, requireAdminOrLibrarian, [
  * @description Creates a new loan for a user.
  * Validates that the user is active and the book has available stock.
  * Finds or creates an available copy of the book.
- * Creates the loan record with status 'activo'.
+ * Creates the loan record with status LOAN_STATUS.ACTIVE.
  * Marks the copy as inactive (unavailable) and decrements book stock.
  * Updates book availability status to 'emprestado' if stock reaches zero.
  * Creates an audit log entry with loan details.
@@ -892,7 +892,7 @@ router.post('/loans', authenticateToken, requireAdminOrLibrarian, [
         // Criar empréstimo
         const [loanResult] = await db.query(
             `INSERT INTO loan (user_id, copy_id, data_inicio, data_fim_prevista, estado)
-             VALUES (?, ?, NOW(), ?, 'activo')`,
+             VALUES (?, ?, NOW(), ?, LOAN_STATUS.ACTIVE)`,
             [user_id, copyId, dueDateValue]
         );
 
@@ -952,7 +952,7 @@ router.post('/loans', authenticateToken, requireAdminOrLibrarian, [
  * @returns {Object} 500 - Internal server error
  * @description Processes the return of a loaned book.
  * Validates that the loan exists and hasn't already been returned.
- * Updates the loan status to 'devolvido' and sets the return date.
+ * Updates the loan status to LOAN_STATUS.RETURNED and sets the return date.
  * Marks the copy as active (available) again.
  * Increments book stock and updates availability status to 'disponivel'.
  * Creates an audit log entry with return details.
@@ -1211,7 +1211,7 @@ router.get('/reservations', authenticateToken, requireAdminOrLibrarian, [
         const page = parseInt(req.query.page) || 1;
         const limit = parseInt(req.query.limit) || 50;
         const offset = (page - 1) * limit;
-        const status = req.query.status || 'pendente';
+        const status = req.query.status || RESERVATION_STATUS.PENDING;
         const bookId = req.query.bookId ? parseInt(req.query.bookId) : null;
 
         const filters = { estado: status, bookId, limit, offset };

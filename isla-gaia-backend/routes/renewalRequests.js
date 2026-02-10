@@ -5,6 +5,7 @@ const Loan = require('../models/Loan');
 const pool = require('../config/database');
 const { authenticateToken, requireLibrarian } = require('../middleware/auth');
 const { logAudit } = require('../utils/auditLog');
+const { LOAN_STATUS, RENEWAL_REQUEST_STATUS } = require('../constants/status');
 const router = express.Router();
 
 // Alias for backward compatibility
@@ -43,7 +44,7 @@ router.post('/', authenticateToken, [
         }
 
         // Check if loan is still active
-        if (loan.estado !== 'activo') {
+        if (loan.estado !== LOAN_STATUS.ACTIVE) {
             return res.status(400).json({ error: 'O empréstimo não está ativo' });
         }
 
@@ -175,7 +176,7 @@ router.put('/:id/approve', authenticateToken, requireAdminOrLibrarian, [
             return res.status(404).json({ error: 'Pedido de renovação não encontrado' });
         }
 
-        if (request.status !== 'pendente') {
+        if (request.status !== RENEWAL_REQUEST_STATUS.PENDING) {
             return res.status(400).json({
                 error: 'Este pedido de renovação já foi processado'
             });
@@ -203,7 +204,7 @@ router.put('/:id/approve', authenticateToken, requireAdminOrLibrarian, [
 
                         // Check if user already has a reservation for this book
                         const existingReservation = await pool.execute(
-                            `SELECT id FROM reservation WHERE user_id = ? AND book_id = ? AND estado IN ('pendente', 'disponível')`,
+                            `SELECT id FROM reservation WHERE user_id = ? AND book_id = ? AND estado IN (RENEWAL_REQUEST_STATUS.PENDING, 'disponível')`,
                             [request.user_id, request.book_id]
                         );
 
@@ -242,7 +243,7 @@ router.put('/:id/approve', authenticateToken, requireAdminOrLibrarian, [
                     } catch (queueError) {
                         console.error('Erro ao adicionar utilizador à fila:', queueError);
                         await pool.execute(
-                            `UPDATE renewal_request SET status = 'pendente', reviewed_by = NULL, reviewed_at = NULL WHERE id = ?`,
+                            `UPDATE renewal_request SET status = RENEWAL_REQUEST_STATUS.PENDING, reviewed_by = NULL, reviewed_at = NULL WHERE id = ?`,
                             [requestId]
                         );
                         return res.status(409).json({
@@ -253,7 +254,7 @@ router.put('/:id/approve', authenticateToken, requireAdminOrLibrarian, [
 
                 // For other renewal errors, revert the approval status
                 await pool.execute(
-                    `UPDATE renewal_request SET status = 'pendente', reviewed_by = NULL, reviewed_at = NULL WHERE id = ?`,
+                    `UPDATE renewal_request SET status = RENEWAL_REQUEST_STATUS.PENDING, reviewed_by = NULL, reviewed_at = NULL WHERE id = ?`,
                     [requestId]
                 );
                 console.error('Erro ao renovar empréstimo após aprovação:', renewalResult.error);
@@ -280,7 +281,7 @@ router.put('/:id/approve', authenticateToken, requireAdminOrLibrarian, [
         } catch (renewError) {
             // If renewal fails, revert the approval status
             await pool.execute(
-                `UPDATE renewal_request SET status = 'pendente', reviewed_by = NULL, reviewed_at = NULL WHERE id = ?`,
+                `UPDATE renewal_request SET status = RENEWAL_REQUEST_STATUS.PENDING, reviewed_by = NULL, reviewed_at = NULL WHERE id = ?`,
                 [requestId]
             );
             console.error('Erro ao renovar empréstimo após aprovação:', renewError);
@@ -324,7 +325,7 @@ router.put('/:id/reject', authenticateToken, requireAdminOrLibrarian, [
             return res.status(404).json({ error: 'Pedido de renovação não encontrado' });
         }
 
-        if (request.status !== 'pendente') {
+        if (request.status !== RENEWAL_REQUEST_STATUS.PENDING) {
             return res.status(400).json({
                 error: 'Este pedido de renovação já foi processado'
             });
