@@ -106,10 +106,10 @@ export const OverdueLoansView: React.FC = () => {
 
     const getRoleLabel = (role: string) => {
         const roles: { [key: string]: string } = {
-            'STUDENT': 'Estudante',
-            'PROFESSOR': 'Professor',
-            'LIBRARIAN': 'Bibliotecário',
-            'ADMIN': 'Admin'
+            'STUDENT': t('adminPanel.student'),
+            'PROFESSOR': t('adminPanel.professor'),
+            'LIBRARIAN': t('adminPanel.librarian'),
+            'ADMIN': t('adminPanel.admin')
         };
         return roles[role] || role;
     };
@@ -129,7 +129,7 @@ export const OverdueLoansView: React.FC = () => {
                 <div className="bg-white dark:bg-dark-bg-secondary p-5 rounded-lg border border-gray-200 dark:border-dark-border shadow-sm flex items-center justify-between">
                     <div>
                         <p className="text-sm font-medium text-gray-500 dark:text-dark-text-muted">
-                            Utilizadores com Atrasos
+                            {t('overdue.usersWithOverdue')}
                         </p>
                         <p className="text-2xl font-bold text-gray-900 dark:text-dark-text mt-1">
                             {summary.total_users_with_overdue}
@@ -143,7 +143,7 @@ export const OverdueLoansView: React.FC = () => {
                 <div className="bg-white dark:bg-dark-bg-secondary p-5 rounded-lg border border-gray-200 dark:border-dark-border shadow-sm flex items-center justify-between">
                     <div>
                         <p className="text-sm font-medium text-gray-500 dark:text-dark-text-muted">
-                            Total de Livros em Atraso
+                            {t('overdue.totalBooksOverdue')}
                         </p>
                         <p className="text-2xl font-bold text-gray-900 dark:text-dark-text mt-1">
                             {summary.total_overdue_loans}
@@ -160,12 +160,12 @@ export const OverdueLoansView: React.FC = () => {
                 {/* Toolbar */}
                 <div className="p-4 border-b border-gray-200 dark:border-dark-border flex flex-col md:flex-row justify-between items-center gap-4">
                     <div className="flex items-center gap-2">
-                        <span className="text-sm font-medium text-gray-700 dark:text-dark-text">Ordenar por:</span>
+                        <span className="text-sm font-medium text-gray-700 dark:text-dark-text">{t('overdue.sortBy')}</span>
                         <div className="flex bg-gray-100 dark:bg-dark-bg-tertiary rounded-lg p-1">
                             {[
-                                { value: 'days_overdue', label: 'Maior Atraso' },
-                                { value: 'total_overdue', label: 'Quantidade' },
-                                { value: 'name', label: 'Nome' }
+                                { value: 'days_overdue', label: t('overdue.sortMaxDelay') },
+                                { value: 'total_overdue', label: t('overdue.sortQuantity') },
+                                { value: 'name', label: t('overdue.sortName') }
                             ].map(option => (
                                 <button
                                     key={option.value}
@@ -187,7 +187,7 @@ export const OverdueLoansView: React.FC = () => {
                         className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 dark:text-dark-text bg-white dark:bg-dark-bg-secondary border border-gray-300 dark:border-dark-border rounded-lg hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary transition-colors"
                     >
                         <Download size={16} />
-                        <span>Exportar JSON</span>
+                        <span>{t('overdue.exportJSON')}</span>
                     </button>
                 </div>
 
@@ -197,9 +197,9 @@ export const OverdueLoansView: React.FC = () => {
                         <div className="w-16 h-16 bg-green-100 dark:bg-green-900/20 rounded-full flex items-center justify-center mx-auto mb-4">
                             <Check size={32} className="text-green-600 dark:text-green-400" />
                         </div>
-                        <h3 className="text-lg font-medium text-gray-900 dark:text-dark-text">Tudo em dia!</h3>
+                        <h3 className="text-lg font-medium text-gray-900 dark:text-dark-text">{t('overdue.allUpToDate')}</h3>
                         <p className="text-gray-500 dark:text-dark-text-muted mt-1">
-                            Não existem empréstimos em atraso neste momento.
+                            {t('overdue.noOverdueLoans')}
                         </p>
                     </div>
                 ) : (
@@ -207,11 +207,11 @@ export const OverdueLoansView: React.FC = () => {
                         <table className="w-full">
                             <thead className="bg-gray-50 dark:bg-dark-bg-tertiary">
                                 <tr>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">Utilizador</th>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">Contactos</th>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">Livros em Atraso</th>
-                                    <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">Maior Atraso</th>
-                                    <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">Qtd.</th>
+                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">{t('overdue.tableUser')}</th>
+                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">{t('overdue.tableContacts')}</th>
+                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">{t('overdue.tableBooksOverdue')}</th>
+                                    <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">{t('overdue.tableMaxDelay')}</th>
+                                    <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">{t('overdue.tableQty')}</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-200 dark:divide-dark-border">
@@ -261,10 +261,10 @@ export const OverdueLoansView: React.FC = () => {
                                                                 {loan.book_title}
                                                             </p>
                                                             <p className="text-xs text-gray-500 dark:text-dark-text-muted mt-0.5">
-                                                                Devolução: {new Date(loan.due_date).toLocaleDateString('pt-PT')}
+                                                                {t('overdue.returnDate')}: {new Date(loan.due_date).toLocaleDateString('pt-PT')}
                                                                 <span className="mx-1">•</span>
                                                                 <span className="text-red-600 dark:text-red-400 font-medium">
-                                                                    +{loan.days_overdue} dias
+                                                                    +{loan.days_overdue} {t('overdue.days')}
                                                                 </span>
                                                             </p>
                                                         </div>
@@ -274,7 +274,7 @@ export const OverdueLoansView: React.FC = () => {
                                         </td>
                                         <td className="px-6 py-4 text-center">
                                             <span className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold border ${getDaysOverdueColor(user.max_days_overdue)}`}>
-                                                {user.max_days_overdue} dias
+                                                {user.max_days_overdue} {t('overdue.days')}
                                             </span>
                                         </td>
                                         <td className="px-6 py-4 text-center">
@@ -293,7 +293,7 @@ export const OverdueLoansView: React.FC = () => {
                 {totalPages > 1 && (
                     <div className="px-6 py-4 border-t border-gray-200 dark:border-dark-border flex items-center justify-between">
                         <p className="text-sm text-gray-500 dark:text-dark-text-muted">
-                            Página {page} de {totalPages}
+                            {t('adminPanel.page')} {page} {t('adminPanel.of')} {totalPages}
                         </p>
                         <div className="flex gap-2">
                             <button
@@ -301,14 +301,14 @@ export const OverdueLoansView: React.FC = () => {
                                 disabled={page === 1}
                                 className="px-3 py-1 text-sm bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 dark:bg-dark-bg-tertiary dark:border-dark-border dark:text-white"
                             >
-                                Anterior
+                                {t('adminPanel.previous')}
                             </button>
                             <button
                                 onClick={() => setPage(p => Math.min(totalPages, p + 1))}
                                 disabled={page === totalPages}
                                 className="px-3 py-1 text-sm bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 dark:bg-dark-bg-tertiary dark:border-dark-border dark:text-white"
                             >
-                                Seguinte
+                                {t('adminPanel.next')}
                             </button>
                         </div>
                     </div>

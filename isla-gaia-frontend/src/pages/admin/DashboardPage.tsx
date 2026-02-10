@@ -314,10 +314,10 @@ export default function DashboardPage() {
                                                 <div key={type} className="space-y-1.5">
                                                     <div className="flex justify-between items-center">
                                                         <span className="text-sm font-medium text-gray-700 dark:text-dark-text">
-                                                            {type.toLowerCase() === 'book' ? 'Livros' :
-                                                                type.toLowerCase() === 'article' ? 'Artigos' :
-                                                                    type.toLowerCase() === 'thesis' ? 'Teses' :
-                                                                        type.toLowerCase() === 'ebook' ? 'E-books' :
+                                                            {type.toLowerCase() === 'book' ? t('resourceType.books') :
+                                                                type.toLowerCase() === 'article' ? t('resourceType.articles') :
+                                                                    type.toLowerCase() === 'thesis' ? t('resourceType.theses') :
+                                                                        type.toLowerCase() === 'ebook' ? t('resourceType.ebooks') :
                                                                             type}
                                                         </span>
                                                         <span className="text-sm font-bold text-gray-900 dark:text-dark-text">
@@ -344,18 +344,18 @@ export default function DashboardPage() {
                     <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
                         <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-4 flex items-center">
                             <BarChart3 size={20} className="mr-2 text-isla-primary" />
-                            Livros Mais Requisitados
+                            {t('dashboard.mostRequestedBooks')}
                         </h3>
                         <div className="overflow-x-auto">
                             <table className="w-full">
                                 <thead>
                                     <tr className="border-y border-gray-200 dark:border-dark-border bg-gray-50/50 dark:bg-dark-bg-tertiary/50">
-                                        <th className="px-6 py-4 text-left text-xs font-bold text-gray-800 dark:text-dark-text uppercase tracking-wider">Livro</th>
-                                        <th className="px-6 py-4 text-left text-xs font-bold text-gray-800 dark:text-dark-text uppercase tracking-wider">Autores</th>
-                                        <th className="px-6 py-4 text-center text-xs font-bold text-gray-800 dark:text-dark-text uppercase tracking-wider">Reservas</th>
-                                        <th className="px-6 py-4 text-center text-xs font-bold text-gray-800 dark:text-dark-text uppercase tracking-wider">Empréstimos</th>
-                                        <th className="px-6 py-4 text-center text-xs font-bold text-gray-800 dark:text-dark-text uppercase tracking-wider">Total</th>
-                                        <th className="px-6 py-4 text-center text-xs font-bold text-gray-800 dark:text-dark-text uppercase tracking-wider">Stock</th>
+                                        <th className="px-6 py-4 text-left text-xs font-bold text-gray-800 dark:text-dark-text uppercase tracking-wider">{t('dashboard.tableBook')}</th>
+                                        <th className="px-6 py-4 text-left text-xs font-bold text-gray-800 dark:text-dark-text uppercase tracking-wider">{t('dashboard.tableAuthors')}</th>
+                                        <th className="px-6 py-4 text-center text-xs font-bold text-gray-800 dark:text-dark-text uppercase tracking-wider">{t('dashboard.tableReservations')}</th>
+                                        <th className="px-6 py-4 text-center text-xs font-bold text-gray-800 dark:text-dark-text uppercase tracking-wider">{t('dashboard.tableLoans')}</th>
+                                        <th className="px-6 py-4 text-center text-xs font-bold text-gray-800 dark:text-dark-text uppercase tracking-wider">{t('dashboard.tableTotal')}</th>
+                                        <th className="px-6 py-4 text-center text-xs font-bold text-gray-800 dark:text-dark-text uppercase tracking-wider">{t('dashboard.tableStock')}</th>
                                     </tr>
                                 </thead>
                                 <tbody className="bg-white dark:bg-dark-bg-secondary divide-y divide-gray-100 dark:divide-dark-border/50">
@@ -410,7 +410,7 @@ export default function DashboardPage() {
                     <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-yellow-200 dark:border-yellow-900/50 p-6">
                         <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-4 flex items-center">
                             <AlertTriangle size={20} className="mr-2 text-yellow-600" />
-                            Avisos: Livros com Alta Procura e Baixo Stock
+                            {t('dashboard.highDemandLowStock')}
                         </h3>
                         <div className="space-y-3">
                             {bookStats.highDemandLowStock.map((book) => (
@@ -444,21 +444,21 @@ export default function DashboardPage() {
                                             </p>
                                             <div className="flex flex-wrap gap-2 text-xs">
                                                 <span className="inline-flex items-center px-2 py-1 rounded-full bg-white dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text">
-                                                    Código: {book.codigo}
+                                                    {t('dashboard.code')}: {book.codigo}
                                                 </span>
                                                 <span className="inline-flex items-center px-2 py-1 rounded-full bg-blue-100 dark:bg-blue-900/20 text-blue-800 dark:text-blue-400">
-                                                    {book.pending_reservations} reservas pendentes
+                                                    {book.pending_reservations} {t('dashboard.pendingReservations')}
                                                 </span>
                                                 <span className={`inline-flex items-center px-2 py-1 rounded-full ${
                                                     book.stock > 0
                                                         ? 'bg-green-100 dark:bg-green-900/20 text-green-800 dark:text-green-400'
                                                         : 'bg-red-100 dark:bg-red-900/20 text-red-800 dark:text-red-400'
                                                 }`}>
-                                                    Stock: {book.stock}
+                                                    {t('dashboard.stock')}: {book.stock}
                                                 </span>
                                                 {book.out_of_stock_count > 0 && (
                                                     <span className="inline-flex items-center px-2 py-1 rounded-full bg-orange-100 dark:bg-orange-900/20 text-orange-800 dark:text-orange-400">
-                                                        {book.out_of_stock_count} vezes sem stock (90 dias)
+                                                        {book.out_of_stock_count} {t('dashboard.timesOutOfStock')}
                                                     </span>
                                                 )}
                                             </div>

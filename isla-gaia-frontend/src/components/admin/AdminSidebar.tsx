@@ -109,7 +109,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ user, isOpen, onClos
         { path: '/admin/registos', label: t('adminPanel.auditLogs') || 'Logs de Auditoria', icon: FileText },
     ];
 
-    const settingsItem = { path: '/admin/definicoes', label: 'Definições', icon: Settings };
+    const settingsItem = { path: '/admin/definicoes', label: t('adminPanel.settings'), icon: Settings };
 
     const toggleMenu = (path: string) => {
         setExpandedMenus(prev => 
@@ -135,9 +135,9 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ user, isOpen, onClos
 
     const getRoleLabel = () => {
         const role = user?.accountType?.toUpperCase() || user?.role?.toUpperCase();
-        if (role === 'ADMIN') return 'Administrador';
-        if (role === 'LIBRARIAN') return 'Bibliotecário';
-        return 'Utilizador';
+        if (role === 'ADMIN') return t('adminPanel.administrator');
+        if (role === 'LIBRARIAN') return t('adminPanel.librarian');
+        return t('adminPanel.user');
     };
 
     return (
@@ -206,7 +206,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ user, isOpen, onClos
                         </div>
                         <div className="flex-1 min-w-0">
                             <p className="text-sm font-bold text-gray-900 dark:text-white truncate">
-                                {user?.name || 'Utilizador'}
+                                {user?.name || t('adminPanel.user')}
                             </p>
                             <p className="text-[10px] font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide truncate">
                                 {getRoleLabel()}
@@ -219,7 +219,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ user, isOpen, onClos
                 <nav className="flex-1 px-3 space-y-0.5 overflow-y-auto custom-scrollbar">
                     <div className="px-3 mb-2 mt-2">
                         <p className="text-[11px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">
-                            Menu Principal
+                            {t('adminPanel.mainMenu')}
                         </p>
                     </div>
 
@@ -328,7 +328,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ user, isOpen, onClos
                             
                             <div className="px-3 mb-2">
                                 <p className="text-[11px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">
-                                    Sistema
+                                    {t('adminPanel.system')}
                                 </p>
                             </div>
                             
@@ -368,7 +368,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ user, isOpen, onClos
                         className="flex items-center px-3 py-2 text-sm font-medium text-gray-500 dark:text-gray-400 rounded-md hover:text-gray-900 dark:hover:text-white transition-colors"
                     >
                         <ArrowLeft size={18} className="mr-3" />
-                        Voltar ao site
+                        {t('adminPanel.backToSite')}
                     </NavLink>
                 </div>
             </aside>

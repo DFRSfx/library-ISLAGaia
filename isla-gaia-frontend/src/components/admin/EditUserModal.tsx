@@ -110,7 +110,7 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, onClose, o
                     <button
                         onClick={onClose}
                         className="absolute top-4 right-4 p-2 text-gray-400 dark:text-dark-text-muted hover:text-gray-600 dark:hover:text-dark-text hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary/50 transition-colors"
-                        aria-label="Fechar"
+                        aria-label={t('common.close')}
                     >
                         <X size={20} />
                     </button>
@@ -124,7 +124,7 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, onClose, o
                                 {t('adminPanel.editUser') || 'Editar Utilizador'}
                             </h2>
                             <p className="text-sm text-gray-500 dark:text-dark-text-secondary">
-                                Atualize os dados do utilizador
+                                {t('adminPanel.updateUserData')}
                             </p>
                         </div>
                     </div>
@@ -160,7 +160,7 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, onClose, o
                                             value={formData.nome}
                                             onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
                                             className="w-full pl-11 pr-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
-                                            placeholder="Nome do utilizador"
+                                            placeholder={t('adminPanel.userName')}
                                         />
                                     </div>
                                 </div>
@@ -293,7 +293,7 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, onClose, o
                             className="px-6 py-3 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded-xl hover:bg-gray-200 dark:hover:bg-dark-bg font-medium transition-colors"
                             disabled={isSubmitting}
                         >
-                            Cancelar
+                            {t('common.cancel')}
                         </button>
                         <button
                             type="submit"
@@ -303,7 +303,7 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, onClose, o
                             {isSubmitting ? (
                                 <>
                                     <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                                    <span>A Guardar...</span>
+                                    <span>{t('common.saving')}</span>
                                 </>
                             ) : (
                                 <>

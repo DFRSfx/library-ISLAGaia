@@ -133,11 +133,11 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
 
     const processImageFile = (file: File, index: number) => {
         if (!file.type.startsWith('image/')) {
-            announce(t('adminPanel.invalidImageFile') || 'Por favor selecione um arquivo de imagem válido');
+            announce(t('addBook.invalidImageFile'));
             return;
         }
         if (file.size > 20 * 1024 * 1024) {
-            announce(t('adminPanel.imageTooLarge') || 'A imagem deve ter no máximo 20MB');
+            announce(t('addBook.imageTooLarge'));
             return;
         }
 
@@ -291,15 +291,15 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
 
             if (!response.ok) {
                 const errorData = await response.json();
-                throw new Error(errorData.error || 'Erro ao criar livro');
+                throw new Error(errorData.error || t('addBook.errorCreating'));
             }
 
-            announce(t('adminPanel.bookCreated') || 'Livro criado com sucesso!');
+            announce(t('adminPanel.bookCreated'));
             onSuccess();
             handleClose();
         } catch (error: any) {
             console.error('Erro ao criar livro:', error);
-            announce(error.message || 'Erro ao criar livro');
+            announce(error.message || t('addBook.errorCreating'));
         } finally {
             setIsSubmitting(false);
         }
@@ -398,7 +398,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                         <button
                             onClick={handleClose}
                             className="absolute top-4 right-4 p-2 text-gray-400 dark:text-dark-text-muted hover:text-gray-600 dark:hover:text-dark-text hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary/50 transition-colors"
-                            aria-label="Fechar"
+                            aria-label={t('common.close')}
                         >
                             <X size={20} />
                         </button>
@@ -409,10 +409,10 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                             </div>
                             <div className="flex-1 pt-1">
                                 <h2 className="text-xl font-bold text-gray-900 dark:text-dark-text mb-1">
-                                    {t('adminPanel.addBook') || 'Adicionar Novo Recurso'}
+                                    {t('addBook.title')}
                                 </h2>
                                 <p className="text-sm text-gray-500 dark:text-dark-text-secondary">
-                                    Preencha os detalhes do recurso bibliográfico
+                                    {t('addBook.subtitle')}
                                 </p>
                             </div>
                         </div>
@@ -424,13 +424,13 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                             <div className="bg-gray-50 dark:bg-dark-bg-tertiary rounded-xl p-6 border border-gray-200 dark:border-dark-border">
                                 <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-4 flex items-center">
                                     <div className="w-8 h-8 bg-isla-primary text-white rounded-full flex items-center justify-center mr-3 text-sm font-bold">1</div>
-                                    Informações Básicas
+                                    {t('addBook.basicInfo')}
                                 </h3>
 
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                     <div>
                                         <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
-                                            Tipo de Recurso *
+                                            {t('addBook.resourceType')} *
                                         </label>
                                         <div className="relative">
                                             <select
@@ -443,10 +443,10 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                                                 className="w-full pl-11 pr-10 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all appearance-none cursor-pointer"
                                                 required
                                             >
-                                                <option value="book">Livro</option>
-                                                <option value="article">Artigo</option>
-                                                <option value="thesis">Tese</option>
-                                                <option value="ebook">E-book</option>
+                                                <option value="book">{t('type.book')}</option>
+                                                <option value="article">{t('type.article')}</option>
+                                                <option value="thesis">{t('type.thesis')}</option>
+                                                <option value="ebook">{t('type.ebook')}</option>
                                             </select>
                                             <div className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">
                                                 {formData.tipo === 'book' && <Book size={20} className="text-isla-primary" />}
@@ -465,7 +465,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
 
                                     <div>
                                         <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
-                                            Código do Recurso
+                                            {t('addBook.resourceCode')}
                                         </label>
                                         <input
                                             type="text"
@@ -474,7 +474,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                                             value={formData.codigo}
                                             onChange={(e) => setFormData({ ...formData, codigo: e.target.value })}
                                             className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
-                                            placeholder="Ex: LIV-2024-001"
+                                            placeholder={t('addBook.resourceCodePlaceholder')}
                                             maxLength={20}
                                         />
                                     </div>
@@ -482,7 +482,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
 
                                 <div className="mt-6">
                                     <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
-                                        Título *
+                                        {t('addBook.bookTitle')} *
                                     </label>
                                     <input
                                         type="text"
@@ -491,14 +491,14 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                                         value={formData.titulo}
                                         onChange={(e) => setFormData({ ...formData, titulo: e.target.value })}
                                         className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
-                                        placeholder="Digite o título do recurso"
+                                        placeholder={t('addBook.bookTitlePlaceholder')}
                                         required
                                     />
                                 </div>
 
                                 <div className="mt-6">
                                     <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
-                                        Subtítulo
+                                        {t('addBook.subtitle')}
                                     </label>
                                     <input
                                         type="text"
@@ -507,13 +507,13 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                                         value={formData.subtitulo}
                                         onChange={(e) => setFormData({ ...formData, subtitulo: e.target.value })}
                                         className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
-                                        placeholder="Subtítulo (opcional)"
+                                        placeholder={t('addBook.subtitlePlaceholder')}
                                     />
                                 </div>
 
                                 <div className="mt-6">
                                     <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
-                                        Resumo / Descrição
+                                        {t('addBook.summary')}
                                     </label>
                                     <textarea
                                         id="book-resumo"
@@ -522,14 +522,14 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                                         onChange={(e) => setFormData({ ...formData, resumo: e.target.value })}
                                         rows={4}
                                         className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all resize-none"
-                                        placeholder="Descreva brevemente o conteúdo do recurso..."
+                                        placeholder={t('addBook.summaryPlaceholder')}
                                     />
                                 </div>
 
                                 <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mt-6">
                                     <div>
                                         <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
-                                            ISBN
+                                            {t('addBook.isbn')}
                                         </label>
                                         <input
                                             type="text"
@@ -538,13 +538,13 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                                             value={formData.isbn}
                                             onChange={(e) => setFormData({ ...formData, isbn: e.target.value })}
                                             className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
-                                            placeholder="978-X-XXX-XXXXX-X"
+                                            placeholder={t('addBook.isbnPlaceholder')}
                                         />
                                     </div>
 
                                     <div>
                                         <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
-                                            Ano
+                                            {t('addBook.year')}
                                         </label>
                                         <input
                                             type="number"
@@ -553,13 +553,13 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                                             value={formData.ano}
                                             onChange={(e) => setFormData({ ...formData, ano: e.target.value })}
                                             className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
-                                            placeholder="2024"
+                                            placeholder={t('addBook.yearPlaceholder')}
                                         />
                                     </div>
 
                                     <div>
                                         <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
-                                            Edição
+                                            {t('addBook.edition')}
                                         </label>
                                         <input
                                             type="text"
@@ -568,13 +568,13 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                                             value={formData.edicao}
                                             onChange={(e) => setFormData({ ...formData, edicao: e.target.value })}
                                             className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
-                                            placeholder="1ª"
+                                            placeholder={t('addBook.editionPlaceholder')}
                                         />
                                     </div>
 
                                     <div>
                                         <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
-                                            Páginas
+                                            {t('addBook.pages')}
                                         </label>
                                         <input
                                             type="number"
@@ -583,7 +583,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                                             value={formData.paginas}
                                             onChange={(e) => setFormData({ ...formData, paginas: e.target.value })}
                                             className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
-                                            placeholder="0"
+                                            placeholder={t('addBook.pagesPlaceholder')}
                                         />
                                     </div>
                                 </div>
@@ -591,7 +591,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6">
                                     <div>
                                         <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
-                                            Idioma
+                                            {t('addBook.language')}
                                         </label>
                                         <select
                                             id="book-idioma"
@@ -600,16 +600,16 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                                             onChange={(e) => setFormData({ ...formData, idioma: e.target.value })}
                                             className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
                                         >
-                                            <option value="portuguese">🇵🇹 Português</option>
-                                            <option value="english">🇬🇧 English</option>
-                                            <option value="spanish">🇪🇸 Español</option>
-                                            <option value="french">🇫🇷 Français</option>
+                                            <option value="portuguese">🇵🇹 {t('language.portuguese')}</option>
+                                            <option value="english">🇬🇧 {t('language.english')}</option>
+                                            <option value="spanish">🇪🇸 {t('language.spanish')}</option>
+                                            <option value="french">🇫🇷 {t('language.french')}</option>
                                         </select>
                                     </div>
 
                                     <div>
                                         <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
-                                            Editora
+                                            {t('addBook.publisher')}
                                         </label>
                                         <input
                                             type="text"
@@ -618,13 +618,13 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                                             value={formData.editora}
                                             onChange={(e) => setFormData({ ...formData, editora: e.target.value })}
                                             className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
-                                            placeholder="Nome da editora"
+                                            placeholder={t('addBook.publisherPlaceholder')}
                                         />
                                     </div>
 
                                     <div>
                                         <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
-                                            Stock Disponível *
+                                            {t('addBook.stock')} *
                                         </label>
                                         <input
                                             type="number"
@@ -634,7 +634,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                                             value={formData.stock}
                                             onChange={(e) => setFormData({ ...formData, stock: e.target.value })}
                                             className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
-                                            placeholder="0"
+                                            placeholder={t('addBook.stockPlaceholder')}
                                             required
                                         />
                                     </div>
@@ -644,15 +644,15 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                                 <div className="mt-6 pt-6 border-t border-gray-300 dark:border-dark-border">
                                     <h4 className="text-base font-semibold text-gray-900 dark:text-dark-text mb-4 flex items-center">
                                         <span className="text-isla-primary mr-2">●</span>
-                                        Estado do Livro (Condição Física)
+                                        {t('addBook.conditionSection')}
                                     </h4>
                                     <p className="text-xs text-gray-500 dark:text-dark-text-muted mb-4">
-                                        Nota: Este campo registra o estado físico do livro (novo, danificado, etc), diferente do estado de disponibilidade (disponível, emprestado).
+                                        {t('addBook.conditionNote')}
                                     </p>
 
                                     <div className="mb-6">
                                         <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
-                                            Condição do Livro *
+                                            {t('addBook.condition')} *
                                         </label>
                                         <select
                                             id="book-condicao"
@@ -662,16 +662,16 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                                             className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
                                             required
                                         >
-                                            <option value="novo">Novo</option>
-                                            <option value="bom">Bom</option>
-                                            <option value="aceitavel">Aceitável</option>
-                                            <option value="danificado">Danificado</option>
+                                            <option value="novo">{t('bookCondition.novo')}</option>
+                                            <option value="bom">{t('bookCondition.bom')}</option>
+                                            <option value="aceitavel">{t('bookCondition.aceitavel')}</option>
+                                            <option value="danificado">{t('bookCondition.danificado')}</option>
                                         </select>
                                     </div>
 
                                     <div>
                                         <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
-                                            Observações Detalhadas (opcional)
+                                            {t('addBook.conditionNotes')}
                                         </label>
                                         <textarea
                                             id="book-notas-condicao"
@@ -680,7 +680,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                                             onChange={(e) => setFormData({ ...formData, notas_condicao: e.target.value })}
                                             rows={3}
                                             className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all resize-none"
-                                            placeholder="Descreva o estado do livro em detalhes. Ex: 'Três páginas no meio do livro com marcas de humidade. Encadernação em bom estado. Capa com pequenos riscos.'"
+                                            placeholder={t('addBook.conditionNotesPlaceholder')}
                                         />
                                     </div>
 
@@ -689,10 +689,10 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                                         <label className="flex items-center gap-4 cursor-pointer">
                                             <div className="flex-1">
                                                 <p className="text-sm font-semibold text-gray-700 dark:text-dark-text">
-                                                    Marcar como Novidade
+                                                    {t('addBook.markAsFeatured')}
                                                 </p>
                                                 <p className="text-xs text-gray-500 dark:text-dark-text-muted mt-1">
-                                                    Exibir este livro na página de Novidades
+                                                    {t('addBook.featuredDescription')}
                                                 </p>
                                             </div>
                                             <div className={`relative w-14 h-8 rounded-full transition-colors ${formData.is_novidade ? 'bg-isla-primary' : 'bg-gray-300 dark:bg-dark-border'}`}>
@@ -713,10 +713,10 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                             <div className="bg-gray-50 dark:bg-dark-bg-tertiary rounded-xl p-6 border border-gray-200 dark:border-dark-border">
                                 <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-4 flex items-center">
                                     <div className="w-8 h-8 bg-isla-primary text-white rounded-full flex items-center justify-center mr-3 text-sm font-bold">2</div>
-                                    Imagens do Recurso
+                                    {t('addBook.imagesSection')}
                                 </h3>
                                 <p className="text-sm text-gray-600 dark:text-dark-text-muted mb-6">
-                                    Adicione até 3 imagens. A primeira será utilizada como capa principal.
+                                    {t('addBook.imagesDescription')}
                                 </p>
 
                                 {/* Drag and Drop Zone */}
@@ -742,10 +742,10 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                                     />
                                     <Upload className={`mx-auto mb-4 ${dragActive ? 'text-isla-primary' : 'text-gray-400'}`} size={48} />
                                     <p className="text-lg font-semibold text-gray-700 dark:text-dark-text mb-2">
-                                        {dragActive ? 'Solte as imagens aqui!' : 'Arraste imagens ou clique para selecionar'}
+                                        {dragActive ? t('addBook.dropImages') : t('addBook.dragImages')}
                                     </p>
                                     <p className="text-sm text-gray-500 dark:text-dark-text-muted">
-                                        PNG, JPG, JPEG até 20MB cada • Máximo 3 imagens
+                                        {t('addBook.imageFormats')}
                                     </p>
                                 </div>
 
@@ -754,7 +754,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                                     <div className="mt-6">
                                         <p className="text-sm text-gray-600 dark:text-dark-text-muted mb-3 flex items-center">
                                             <GripVertical size={16} className="mr-1" />
-                                            Arraste para reorganizar a ordem das imagens
+                                            {t('addBook.reorderImages')}
                                         </p>
                                         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 gap-3 sm:gap-4">
                                             {imagePreviews.map((preview, index) => (
@@ -795,7 +795,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
 
                                                     {index === 0 && (
                                                         <div className="absolute top-2 left-2 bg-isla-primary text-white text-xs font-bold px-3 py-1 rounded-full shadow-lg">
-                                                            CAPA
+                                                            {t('addBook.coverLabel')}
                                                         </div>
                                                     )}
 
@@ -813,7 +813,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                             <div className="bg-gray-50 dark:bg-dark-bg-tertiary rounded-xl p-6 border border-gray-200 dark:border-dark-border">
                                 <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-6 flex items-center">
                                     <div className="w-8 h-8 bg-isla-primary text-white rounded-full flex items-center justify-center mr-3 text-sm font-bold">3</div>
-                                    Autores e Categorias
+                                    {t('addBook.authorsCategories')}
                                 </h3>
 
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -822,7 +822,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                                         <div className="flex justify-between items-center mb-3">
                                             <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text flex items-center">
                                                 <User size={16} className="mr-2 text-isla-primary" />
-                                                Autores
+                                                {t('addBook.authors')}
                                             </label>
                                             <button
                                                 type="button"
@@ -830,7 +830,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                                                 className="text-sm text-isla-primary hover:text-isla-primary-dark flex items-center space-x-1 font-medium"
                                             >
                                                 <Plus size={16} />
-                                                <span>Novo Autor</span>
+                                                <span>{t('addBook.newAuthor')}</span>
                                             </button>
                                         </div>
 
@@ -838,7 +838,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                                             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
                                             <input
                                                 type="text"
-                                                placeholder="Pesquisar autores..."
+                                                placeholder={t('addBook.searchAuthors')}
                                                 value={authorSearch}
                                                 onChange={(e) => setAuthorSearch(e.target.value)}
                                                 className="w-full pl-10 pr-4 py-2 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
@@ -869,7 +869,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                                         <div className="max-h-64 overflow-y-auto border-2 border-gray-300 dark:border-dark-border rounded-lg bg-white dark:bg-dark-bg-secondary">
                                             {filteredAuthors.length === 0 ? (
                                                 <p className="text-sm text-gray-500 dark:text-dark-text-muted p-4 text-center">
-                                                    {authorSearch ? 'Nenhum autor encontrado' : 'Nenhum autor disponível'}
+                                                    {authorSearch ? t('addBook.noAuthorsFound') : t('addBook.noAuthorsAvailable')}
                                                 </p>
                                             ) : (
                                                 filteredAuthors.map(author => (
@@ -906,7 +906,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                                         <div className="flex justify-between items-center mb-3">
                                             <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text flex items-center">
                                                 <Tag size={16} className="mr-2 text-isla-primary" />
-                                                Categorias
+                                                {t('addBook.categories')}
                                             </label>
                                             <button
                                                 type="button"
@@ -914,7 +914,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                                                 className="text-sm text-isla-primary hover:text-isla-primary-dark flex items-center space-x-1 font-medium"
                                             >
                                                 <Plus size={16} />
-                                                <span>Nova Categoria</span>
+                                                <span>{t('addBook.newCategory')}</span>
                                             </button>
                                         </div>
 
@@ -922,7 +922,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                                             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
                                             <input
                                                 type="text"
-                                                placeholder="Pesquisar categorias..."
+                                                placeholder={t('addBook.searchCategories')}
                                                 value={categorySearch}
                                                 onChange={(e) => setCategorySearch(e.target.value)}
                                                 className="w-full pl-10 pr-4 py-2 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
@@ -953,7 +953,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                                         <div className="max-h-64 overflow-y-auto border-2 border-gray-300 dark:border-dark-border rounded-lg bg-white dark:bg-dark-bg-secondary">
                                             {filteredCategories.length === 0 ? (
                                                 <p className="text-sm text-gray-500 dark:text-dark-text-muted p-4 text-center">
-                                                    {categorySearch ? 'Nenhuma categoria encontrada' : 'Nenhuma categoria disponível'}
+                                                    {categorySearch ? t('addBook.noCategoriesFound') : t('addBook.noCategoriesAvailable')}
                                                 </p>
                                             ) : (
                                                 filteredCategories.map(category => (
@@ -995,7 +995,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                                 onClick={handleClose}
                                 className="px-6 py-3 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded-xl hover:bg-gray-200 dark:hover:bg-dark-bg font-medium transition-colors"
                             >
-                                Cancelar
+                                {t('addBook.cancel')}
                             </button>
                             <button
                                 type="submit"
@@ -1005,12 +1005,12 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                                 {isSubmitting ? (
                                     <>
                                         <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                                        <span>A Criar...</span>
+                                        <span>{t('addBook.creating')}</span>
                                     </>
                                 ) : (
                                     <>
                                         <Check size={20} />
-                                        <span>Criar Recurso</span>
+                                        <span>{t('addBook.create')}</span>
                                     </>
                                 )}
                             </button>
@@ -1080,7 +1080,7 @@ const NewCategoryModal: React.FC<NewCategoryModalProps> = ({ onClose, onSuccess,
         );
 
         if (categoryNameExists) {
-            const errorMsg = `Categoria "${formData.nome}" já existe no sistema`;
+            const errorMsg = t('addBook.categoryExists', { name: formData.nome }) || `Categoria "${formData.nome}" já existe no sistema`;
             setError(errorMsg);
             announce(errorMsg);
             return;
@@ -1129,10 +1129,10 @@ const NewCategoryModal: React.FC<NewCategoryModalProps> = ({ onClose, onSuccess,
                         </div>
                         <div className="flex-1 pt-1">
                             <h3 className="text-xl font-bold text-gray-900 dark:text-dark-text mb-1">
-                                Nova Categoria
+                                {t('addBook.newCategoryTitle')}
                             </h3>
                             <p className="text-sm text-gray-500 dark:text-dark-text-secondary">
-                                Adicione uma nova categoria ao sistema
+                                {t('addBook.newCategorySubtitle')}
                             </p>
                         </div>
                     </div>
@@ -1146,7 +1146,7 @@ const NewCategoryModal: React.FC<NewCategoryModalProps> = ({ onClose, onSuccess,
                     )}
                     <div>
                         <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
-                            Nome da Categoria *
+                            {t('addBook.categoryName')} *
                         </label>
                         <input
                             type="text"
@@ -1156,21 +1156,21 @@ const NewCategoryModal: React.FC<NewCategoryModalProps> = ({ onClose, onSuccess,
                                 setError('');
                             }}
                             className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
-                            placeholder="Ex: Ficção Científica"
+                            placeholder={t('addBook.categoryNamePlaceholder')}
                             required
                         />
                     </div>
 
                     <div>
                         <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
-                            Descrição
+                            {t('addBook.categoryDescription')}
                         </label>
                         <textarea
                             value={formData.descricao}
                             onChange={(e) => setFormData({ ...formData, descricao: e.target.value })}
                             rows={3}
                             className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all resize-none"
-                            placeholder="Breve descrição da categoria (opcional)"
+                            placeholder={t('addBook.categoryDescriptionPlaceholder')}
                         />
                     </div>
 
@@ -1180,14 +1180,14 @@ const NewCategoryModal: React.FC<NewCategoryModalProps> = ({ onClose, onSuccess,
                             onClick={onClose}
                             className="px-6 py-3 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded-xl hover:bg-gray-200 dark:hover:bg-dark-bg font-medium transition-colors"
                         >
-                            Cancelar
+                            {t('addBook.cancel')}
                         </button>
                         <button
                             type="submit"
                             disabled={isSubmitting}
                             className="px-6 py-3 bg-isla-primary dark:bg-isla-primary text-white dark:text-white rounded-xl hover:bg-isla-primary-dark dark:hover:bg-isla-primary-dark hover:shadow-lg disabled:opacity-50 font-semibold transition-all"
                         >
-                            {isSubmitting ? 'A Criar...' : 'Criar Categoria'}
+                            {isSubmitting ? t('addBook.creatingCategory') : t('addBook.createCategory')}
                         </button>
                     </div>
                 </form>
@@ -1269,10 +1269,10 @@ const NewAuthorModal: React.FC<NewAuthorModalProps> = ({ onClose, onSuccess, ann
                         </div>
                         <div className="flex-1 pt-1">
                             <h3 className="text-xl font-bold text-gray-900 dark:text-dark-text mb-1">
-                                Novo Autor
+                                {t('addBook.newAuthorTitle')}
                             </h3>
                             <p className="text-sm text-gray-500 dark:text-dark-text-secondary">
-                                Adicione um novo autor ao sistema
+                                {t('addBook.newAuthorSubtitle')}
                             </p>
                         </div>
                     </div>
@@ -1281,28 +1281,28 @@ const NewAuthorModal: React.FC<NewAuthorModalProps> = ({ onClose, onSuccess, ann
                 <form onSubmit={handleSubmit} className="p-6 space-y-4">
                     <div>
                         <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
-                            Nome do Autor *
+                            {t('addBook.authorName')} *
                         </label>
                         <input
                             type="text"
                             value={formData.nome}
                             onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
                             className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
-                            placeholder="Ex: Isaac Asimov"
+                            placeholder={t('addBook.authorNamePlaceholder')}
                             required
                         />
                     </div>
 
                     <div>
                         <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
-                            Biografia
+                            {t('addBook.authorBio')}
                         </label>
                         <textarea
                             value={formData.bio}
                             onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
                             rows={3}
                             className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all resize-none"
-                            placeholder="Breve biografia do autor (opcional)"
+                            placeholder={t('addBook.authorBioPlaceholder')}
                         />
                     </div>
 
@@ -1312,14 +1312,14 @@ const NewAuthorModal: React.FC<NewAuthorModalProps> = ({ onClose, onSuccess, ann
                             onClick={onClose}
                             className="px-6 py-3 bg-gray-100 dark:bg-dark-bg-tertiary text-gray-700 dark:text-dark-text rounded-xl hover:bg-gray-200 dark:hover:bg-dark-bg font-medium transition-colors"
                         >
-                            Cancelar
+                            {t('addBook.cancel')}
                         </button>
                         <button
                             type="submit"
                             disabled={isSubmitting}
                             className="px-6 py-3 bg-isla-primary dark:bg-isla-primary text-white dark:text-white rounded-xl hover:bg-isla-primary-dark dark:hover:bg-isla-primary-dark hover:shadow-lg disabled:opacity-50 font-semibold transition-all"
                         >
-                            {isSubmitting ? 'A Criar...' : 'Criar Autor'}
+                            {isSubmitting ? t('addBook.creatingAuthor') : t('addBook.createAuthor')}
                         </button>
                     </div>
                 </form>

@@ -83,26 +83,28 @@ export default function UsersPage() {
 
     // Render Helpers
     const getUserTypeLabel = (user: User) => {
-        const studentType = user.numero_estudante?.charAt(0).toLowerCase() === 'a' ? 'Aluno' : 
-                            user.numero_estudante?.charAt(0).toLowerCase() === 'p' ? 'Professor' : null;
-        
+        const studentType = user.numero_estudante?.charAt(0).toLowerCase() === 'a' ? t('adminPanel.studentPrefix') :
+                            user.numero_estudante?.charAt(0).toLowerCase() === 'p' ? t('adminPanel.professor') : null;
+
         const roleMap: Record<string, string> = {
-            'STUDENT': 'Estudante',
-            'PROFESSOR': 'Professor', 
-            'LIBRARIAN': 'Bibliotecário',
-            'ADMIN': 'Admin'
+            'STUDENT': t('adminPanel.student'),
+            'PROFESSOR': t('adminPanel.professor'),
+            'LIBRARIAN': t('adminPanel.librarian'),
+            'ADMIN': t('adminPanel.admin')
         };
 
         const role = roleMap[user.role?.toUpperCase()] || user.role;
-        
-        if (role === 'Admin') {
+        const librarianLabel = t('adminPanel.librarian');
+        const adminLabel = t('adminPanel.admin');
+
+        if (role === adminLabel) {
             return (
                 <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
                     {role}
                 </span>
             );
         }
-        if (role === 'Bibliotecário') {
+        if (role === librarianLabel) {
             return (
                 <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
                     {role}
@@ -166,12 +168,12 @@ export default function UsersPage() {
 
             if (!response.ok) throw new Error('Failed');
 
-            toast.success(`Utilizador ${newStatus === 'activo' ? 'ativado' : 'suspenso'} com sucesso`);
+            toast.success(newStatus === 'activo' ? t('adminPanel.userActivatedSuccess') : t('adminPanel.userSuspendedSuccess'));
             fetchUsers(currentPage, debouncedSearchTerm, filterType, filterStatus);
             setShowToggleStatusConfirm(false);
             setConfirmAction(null);
         } catch (error) {
-            toast.error('Erro ao atualizar estado');
+            toast.error(t('adminPanel.errorUpdatingStatus'));
         } finally {
             setIsConfirmLoading(false);
         }
@@ -199,7 +201,7 @@ export default function UsersPage() {
                     {t('adminPanel.users') || 'Utilizadores'}
                 </h1>
                 <p className="mt-1 text-sm text-gray-700 dark:text-dark-text-secondary font-medium">
-                    Gestão de utilizadores e permissões do sistema
+                    {t('adminPanel.usersDescription')}
                 </p>
             </div>
 
@@ -212,7 +214,7 @@ export default function UsersPage() {
                         <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
                         <input
                             type="text"
-                            placeholder="Pesquisar por nome, email ou número..."
+                            placeholder={t('adminPanel.searchUserPlaceholder')}
                             value={searchTerm}
                             onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
                             className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-dark-border bg-gray-50 dark:bg-dark-bg-tertiary rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary text-sm"
@@ -226,10 +228,10 @@ export default function UsersPage() {
                             onChange={(e) => { setFilterType(e.target.value); setCurrentPage(1); }}
                             className="px-3 py-2 border border-gray-300 dark:border-dark-border rounded-lg bg-white dark:bg-dark-bg-tertiary text-sm focus:ring-2 focus:ring-isla-primary outline-none"
                         >
-                            <option value="">Todos os Tipos</option>
-                            <option value="STUDENT">Estudantes</option>
-                            <option value="LIBRARIAN">Bibliotecários</option>
-                            <option value="ADMIN">Administradores</option>
+                            <option value="">{t('adminPanel.allTypes')}</option>
+                            <option value="STUDENT">{t('adminPanel.students')}</option>
+                            <option value="LIBRARIAN">{t('adminPanel.librarians')}</option>
+                            <option value="ADMIN">{t('adminPanel.administrators')}</option>
                         </select>
 
                         <select
@@ -237,9 +239,9 @@ export default function UsersPage() {
                             onChange={(e) => { setFilterStatus(e.target.value); setCurrentPage(1); }}
                             className="px-3 py-2 border border-gray-300 dark:border-dark-border rounded-lg bg-white dark:bg-dark-bg-tertiary text-sm focus:ring-2 focus:ring-isla-primary outline-none"
                         >
-                            <option value="">Todos os Estados</option>
-                            <option value="activo">Ativo</option>
-                            <option value="suspenso">Suspenso</option>
+                            <option value="">{t('adminPanel.allStatuses')}</option>
+                            <option value="activo">{t('adminPanel.active')}</option>
+                            <option value="suspenso">{t('adminPanel.suspended')}</option>
                         </select>
                     </div>
                 </div>
@@ -251,18 +253,18 @@ export default function UsersPage() {
                     <table className="min-w-full divide-y divide-gray-200 dark:divide-dark-border">
                         <thead className="bg-gray-50 dark:bg-dark-bg-tertiary">
                             <tr>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Utilizador</th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Tipo / Nº</th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Estado</th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Data Registo</th>
-                                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Ações</th>
+                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">{t('adminPanel.tableUser')}</th>
+                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">{t('adminPanel.tableTypeNumber')}</th>
+                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">{t('adminPanel.tableStatus')}</th>
+                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">{t('adminPanel.tableRegistrationDate')}</th>
+                                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">{t('adminPanel.tableActions')}</th>
                             </tr>
                         </thead>
                         <tbody className="bg-white dark:bg-dark-bg-secondary divide-y divide-gray-200 dark:divide-dark-border">
                             {users.length === 0 ? (
                                 <tr>
                                     <td colSpan={5} className="px-6 py-12 text-center text-gray-500 dark:text-gray-400">
-                                        {isLoading ? <RefreshCw className="animate-spin mx-auto h-6 w-6" /> : "Nenhum utilizador encontrado."}
+                                        {isLoading ? <RefreshCw className="animate-spin mx-auto h-6 w-6" /> : t('adminPanel.noUsersFound')}
                                     </td>
                                 </tr>
                             ) : (
@@ -303,7 +305,7 @@ export default function UsersPage() {
                                                     <span className={`text-sm font-medium ${
                                                         user.estado === 'activo' ? 'text-gray-700 dark:text-gray-300' : 'text-red-600 dark:text-red-400'
                                                     }`}>
-                                                        {user.estado === 'activo' ? 'Ativo' : 'Suspenso'}
+                                                        {user.estado === 'activo' ? t('adminPanel.active') : t('adminPanel.suspended')}
                                                     </span>
                                                 </div>
                                             </td>
@@ -352,7 +354,7 @@ export default function UsersPage() {
                                                                         className="w-full text-left px-4 py-2.5 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-dark-bg-secondary flex items-center gap-2"
                                                                     >
                                                                         <Edit size={16} className="text-gray-400" />
-                                                                        Editar Detalhes
+                                                                        {t('adminPanel.editDetails')}
                                                                     </button>
 
                                                                     <div className="border-t border-gray-100 dark:border-dark-border my-1"></div>
@@ -366,7 +368,7 @@ export default function UsersPage() {
                                                                         }`}
                                                                     >
                                                                         {user.estado === 'activo' ? <Ban size={16} /> : <CheckCircle size={16} />}
-                                                                        {user.estado === 'activo' ? 'Suspender Conta' : 'Ativar Conta'}
+                                                                        {user.estado === 'activo' ? t('adminPanel.suspendAccount') : t('adminPanel.activateAccount')}
                                                                     </button>
                                                                 </div>
                                                             </div>
@@ -386,7 +388,7 @@ export default function UsersPage() {
                 {totalPages > 1 && (
                     <div className="px-6 py-4 border-t border-gray-200 dark:border-dark-border flex items-center justify-between bg-white dark:bg-dark-bg-secondary">
                         <div className="text-sm text-gray-500 dark:text-gray-400">
-                            Página {currentPage} de {totalPages}
+                            {t('adminPanel.page')} {currentPage} {t('adminPanel.of')} {totalPages}
                         </div>
                         <div className="flex gap-2">
                             <button
@@ -394,14 +396,14 @@ export default function UsersPage() {
                                 disabled={currentPage === 1}
                                 className="px-3 py-1 text-sm bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 dark:bg-dark-bg-tertiary dark:border-dark-border dark:text-white transition-colors"
                             >
-                                Anterior
+                                {t('adminPanel.previous')}
                             </button>
                             <button
                                 onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
                                 disabled={currentPage === totalPages}
                                 className="px-3 py-1 text-sm bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 dark:bg-dark-bg-tertiary dark:border-dark-border dark:text-white transition-colors"
                             >
-                                Seguinte
+                                {t('adminPanel.next')}
                             </button>
                         </div>
                     </div>
@@ -428,10 +430,10 @@ export default function UsersPage() {
             {/* Confirmation Modals */}
             <ConfirmationModal
                 isOpen={showToggleStatusConfirm}
-                title={confirmAction?.action === 'suspender' ? 'Suspender Utilizador' : 'Ativar Utilizador'}
-                message={`Tem a certeza que deseja ${confirmAction?.action} este utilizador?`}
-                confirmText={confirmAction?.action === 'suspender' ? 'Suspender' : 'Ativar'}
-                cancelText="Cancelar"
+                title={confirmAction?.action === 'suspender' ? t('adminPanel.suspendUser') : t('adminPanel.activateUser')}
+                message={confirmAction?.action === 'suspender' ? t('adminPanel.confirmSuspendUser') : t('adminPanel.confirmActivateUser')}
+                confirmText={confirmAction?.action === 'suspender' ? t('adminPanel.suspend') : t('adminPanel.activate')}
+                cancelText={t('common.cancel')}
                 isDangerous={confirmAction?.action === 'suspender'}
                 isLoading={isConfirmLoading}
                 onConfirm={handleConfirmToggleStatus}
