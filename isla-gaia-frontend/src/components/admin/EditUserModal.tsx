@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, User, Mail, Phone, GraduationCap, Check, UserCog } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
 import toast from 'react-hot-toast';
-import { Input } from '../primitives';
+import { Input, Select } from '../primitives';
 
 interface EditUserModalProps {
     isOpen: boolean;
@@ -50,6 +50,20 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, onClose, o
     };
 
     const availableRoles = getAvailableRoles();
+
+    // Build role options for Select primitive
+    const roleOptions = [
+        availableRoles.includes('STUDENT') && { value: 'STUDENT', label: t('accountType.student') || 'Estudante' },
+        availableRoles.includes('PROFESSOR') && { value: 'PROFESSOR', label: t('accountType.professor') || 'Professor' },
+        availableRoles.includes('LIBRARIAN') && { value: 'LIBRARIAN', label: t('accountType.librarian') || 'Bibliotecário' },
+        availableRoles.includes('ADMIN') && { value: 'ADMIN', label: t('accountType.admin') || 'Administrador' },
+    ].filter(Boolean) as { value: string; label: string }[];
+
+    // Build status options for Select primitive
+    const statusOptions = [
+        { value: 'activo', label: t('adminPanel.active') || 'Ativo' },
+        { value: 'suspenso', label: t('adminPanel.suspended') || 'Suspenso' },
+    ];
 
     const getAuthHeaders = () => {
         return {
@@ -203,58 +217,34 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, onClose, o
                                     placeholder="email@example.com"
                                 />
 
-                                <div>
-                                    <label htmlFor="accountType" className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
-                                        {t('adminPanel.accountType') || 'Tipo de Conta'} *
-                                    </label>
-                                    <div className="relative">
-                                        <select
-                                            id="accountType"
-                                            name="role"
-                                            value={formData.role}
-                                            onChange={(e) => {
-                                                const newRole = e.target.value;
-                                                const prefix = newRole === 'PROFESSOR' ? 'p' : newRole === 'STUDENT' ? 'a' : '';
-                                                const currentNumber = formData.numero_interno.substring(1);
-                                                setFormData({
-                                                    ...formData,
-                                                    role: newRole,
-                                                    numero_interno: currentNumber && prefix ? prefix + currentNumber : formData.numero_interno
-                                                });
-                                            }}
-                                            className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
-                                        >
-                                            {availableRoles.includes('STUDENT') && (
-                                                <option value="STUDENT">{t('accountType.student') || 'Estudante'}</option>
-                                            )}
-                                            {availableRoles.includes('PROFESSOR') && (
-                                                <option value="PROFESSOR">{t('accountType.professor') || 'Professor'}</option>
-                                            )}
-                                            {availableRoles.includes('LIBRARIAN') && (
-                                                <option value="LIBRARIAN">{t('accountType.librarian') || 'Bibliotecário'}</option>
-                                            )}
-                                            {availableRoles.includes('ADMIN') && (
-                                                <option value="ADMIN">{t('accountType.admin') || 'Administrador'}</option>
-                                            )}
-                                        </select>
-                                    </div>
-                                </div>
+                                <Select
+                                    id="accountType"
+                                    name="role"
+                                    label={t('adminPanel.accountType') || 'Tipo de Conta'}
+                                    required
+                                    value={formData.role}
+                                    options={roleOptions}
+                                    onChange={(e) => {
+                                        const newRole = e.target.value;
+                                        const prefix = newRole === 'PROFESSOR' ? 'p' : newRole === 'STUDENT' ? 'a' : '';
+                                        const currentNumber = formData.numero_interno.substring(1);
+                                        setFormData({
+                                            ...formData,
+                                            role: newRole,
+                                            numero_interno: currentNumber && prefix ? prefix + currentNumber : formData.numero_interno
+                                        });
+                                    }}
+                                />
 
-                                <div>
-                                    <label htmlFor="accountStatus" className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
-                                        {t('common.status') || 'Estado'} *
-                                    </label>
-                                    <select
-                                        id="accountStatus"
-                                        name="status"
-                                        value={formData.estado}
-                                        onChange={(e) => setFormData({ ...formData, estado: e.target.value })}
-                                        className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
-                                    >
-                                        <option value="activo">{t('adminPanel.active') || 'Ativo'}</option>
-                                        <option value="suspenso">{t('adminPanel.suspended') || 'Suspenso'}</option>
-                                    </select>
-                                </div>
+                                <Select
+                                    id="accountStatus"
+                                    name="status"
+                                    label={t('common.status') || 'Estado'}
+                                    required
+                                    value={formData.estado}
+                                    options={statusOptions}
+                                    onChange={(e) => setFormData({ ...formData, estado: e.target.value })}
+                                />
                             </div>
                         </div>
 
