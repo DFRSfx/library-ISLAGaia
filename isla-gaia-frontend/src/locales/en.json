@@ -949,5 +949,6 @@
   "dashboard.pendingReservations": "pending reservations",
   "dashboard.stock": "Stock",
   "dashboard.timesOutOfStock": "times out of stock (90 days)",
-  "adminPanel.noPermissionToEditRole": "You do not have permission to edit the account type"
+  "adminPanel.noPermissionToEditRole": "You do not have permission to edit the account type",
+  "a11y.skipToMain": "Skip to main content"
 }

@@ -43,8 +43,10 @@ export const SearchableDropdown: React.FC<SearchableDropdownProps> = ({
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [highlightedIndex, setHighlightedIndex] = useState(-1);
   const containerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   // Filter options based on search term
   const filteredOptions = options.filter((option) =>
@@ -67,19 +69,82 @@ export const SearchableDropdown: React.FC<SearchableDropdownProps> = ({
   useEffect(() => {
     if (isOpen && searchInputRef.current) {
       searchInputRef.current.focus();
+      setHighlightedIndex(-1); // Reset highlight when opening
     }
   }, [isOpen]);
+
+  // Scroll highlighted option into view
+  useEffect(() => {
+    if (highlightedIndex >= 0 && optionRefs.current[highlightedIndex]) {
+      optionRefs.current[highlightedIndex]?.scrollIntoView({
+        block: 'nearest',
+        behavior: 'smooth'
+      });
+    }
+  }, [highlightedIndex]);
 
   const handleSelect = (label: string) => {
     onSelect(label);
     setIsOpen(false);
     setSearchTerm('');
+    setHighlightedIndex(-1);
   };
 
   const handleClear = () => {
     onSelect('');
     setSearchTerm('');
     setIsOpen(false);
+    setHighlightedIndex(-1);
+  };
+
+  // Keyboard navigation handler
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (!isOpen) return;
+
+    const allOptions = [{ label: '' }, ...filteredOptions]; // Include "clear" option
+    const maxIndex = allOptions.length - 1;
+
+    switch (e.key) {
+      case 'ArrowDown':
+        e.preventDefault();
+        setHighlightedIndex(prev => (prev < maxIndex ? prev + 1 : 0));
+        break;
+
+      case 'ArrowUp':
+        e.preventDefault();
+        setHighlightedIndex(prev => (prev > 0 ? prev - 1 : maxIndex));
+        break;
+
+      case 'Home':
+        e.preventDefault();
+        setHighlightedIndex(0);
+        break;
+
+      case 'End':
+        e.preventDefault();
+        setHighlightedIndex(maxIndex);
+        break;
+
+      case 'Enter':
+        e.preventDefault();
+        if (highlightedIndex >= 0) {
+          if (highlightedIndex === 0) {
+            handleClear();
+          } else {
+            const selectedOption = allOptions[highlightedIndex];
+            if (selectedOption) {
+              handleSelect(selectedOption.label);
+            }
+          }
+        }
+        break;
+
+      case 'Escape':
+        e.preventDefault();
+        setIsOpen(false);
+        setHighlightedIndex(-1);
+        break;
+    }
   };
 
   return (
@@ -97,24 +162,17 @@ export const SearchableDropdown: React.FC<SearchableDropdownProps> = ({
         </span>
         <div className="flex items-center gap-1 flex-shrink-0">
           {selectedValue && (
-            <div
+            <button
+              type="button"
               onClick={(e) => {
                 e.stopPropagation();
                 handleClear();
               }}
-              className="p-1 hover:bg-gray-100 dark:hover:bg-dark-bg rounded transition-colors cursor-pointer"
-              role="button"
-              tabIndex={0}
+              className="p-1 hover:bg-gray-100 dark:hover:bg-dark-bg rounded transition-colors focus:outline-none focus:ring-2 focus:ring-isla-primary"
               aria-label="Limpar seleção"
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.stopPropagation();
-                  handleClear();
-                }
-              }}
             >
-              <X size={16} className="text-gray-400 dark:text-dark-text-muted" />
-            </div>
+              <X size={16} className="text-gray-400 dark:text-dark-text-muted" aria-hidden="true" />
+            </button>
           )}
           <ChevronDown
             size={18}
@@ -137,28 +195,36 @@ export const SearchableDropdown: React.FC<SearchableDropdownProps> = ({
                 placeholder={searchPlaceholder}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
+                onKeyDown={handleKeyDown}
                 className="w-full pl-8 pr-3 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-md focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-colors text-sm"
                 aria-label={searchPlaceholder}
+                aria-controls="dropdown-listbox"
+                aria-activedescendant={highlightedIndex >= 0 ? `option-${highlightedIndex}` : undefined}
               />
             </div>
           </div>
 
           {/* Options List */}
           <ul
+            id="dropdown-listbox"
             className="max-h-64 overflow-y-auto"
             role="listbox"
           >
             {/* "All" / Clear Option */}
             <li>
               <button
+                ref={(el) => (optionRefs.current[0] = el)}
                 onClick={() => handleClear()}
-                className={`w-full px-4 py-2.5 text-left text-sm transition-colors hover:bg-blue-50 dark:hover:bg-isla-primary/20 ${
-                  !selectedValue
+                className={`w-full px-4 py-2.5 text-left text-sm transition-colors ${
+                  highlightedIndex === 0
+                    ? 'bg-isla-primary/20 text-isla-primary dark:bg-isla-primary/30 dark:text-isla-primary font-medium'
+                    : !selectedValue
                     ? 'bg-isla-primary/10 text-isla-primary dark:bg-isla-primary/30 dark:text-isla-primary font-medium'
-                    : 'text-gray-700 dark:text-dark-text'
+                    : 'text-gray-700 dark:text-dark-text hover:bg-blue-50 dark:hover:bg-isla-primary/20'
                 }`}
                 role="option"
                 aria-selected={!selectedValue}
+                id="option-0"
               >
                 Todas as categorias
               </button>
@@ -166,22 +232,32 @@ export const SearchableDropdown: React.FC<SearchableDropdownProps> = ({
 
             {/* Filter Results */}
             {filteredOptions.length > 0 ? (
-              filteredOptions.map((option) => (
-                <li key={option.id}>
-                  <button
-                    onClick={() => handleSelect(option.label)}
-                    className={`w-full px-4 py-2.5 text-left text-sm transition-colors hover:bg-blue-50 dark:hover:bg-isla-primary/20 ${
-                      selectedValue === option.label
-                        ? 'bg-isla-primary/10 text-isla-primary dark:bg-isla-primary/30 dark:text-isla-primary font-medium'
-                        : 'text-gray-700 dark:text-dark-text'
-                    }`}
-                    role="option"
-                    aria-selected={selectedValue === option.label}
-                  >
-                    {option.label}
-                  </button>
-                </li>
-              ))
+              filteredOptions.map((option, index) => {
+                const optionIndex = index + 1; // +1 because index 0 is "clear" option
+                const isHighlighted = highlightedIndex === optionIndex;
+                const isSelected = selectedValue === option.label;
+
+                return (
+                  <li key={option.id}>
+                    <button
+                      ref={(el) => (optionRefs.current[optionIndex] = el)}
+                      onClick={() => handleSelect(option.label)}
+                      className={`w-full px-4 py-2.5 text-left text-sm transition-colors ${
+                        isHighlighted
+                          ? 'bg-isla-primary/20 text-isla-primary dark:bg-isla-primary/30 dark:text-isla-primary font-medium'
+                          : isSelected
+                          ? 'bg-isla-primary/10 text-isla-primary dark:bg-isla-primary/30 dark:text-isla-primary font-medium'
+                          : 'text-gray-700 dark:text-dark-text hover:bg-blue-50 dark:hover:bg-isla-primary/20'
+                      }`}
+                      role="option"
+                      aria-selected={isSelected}
+                      id={`option-${optionIndex}`}
+                    >
+                      {option.label}
+                    </button>
+                  </li>
+                );
+              })
             ) : (
               <li className="px-4 py-3 text-sm text-gray-500 dark:text-dark-text-secondary text-center">
                 Nenhuma categoria encontrada

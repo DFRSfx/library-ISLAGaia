@@ -4,11 +4,13 @@ import { AdminSidebar } from '../components/admin/AdminSidebar';
 import { AdminHeader } from '../components/admin/AdminHeader';
 import { ToastConfig } from '../components/ToastConfig'; // Mantive a tua config de toast
 import { getStorageItem, setStorageItem } from '../utils/storage';
+import { useLanguage } from '../contexts/LanguageContext';
 
 const AUTH_STORAGE_KEY = 'is_authenticated';
 
 export const AdminLayout: React.FC = () => {
     const navigate = useNavigate();
+    const { t } = useLanguage();
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [sidebarWidth, setSidebarWidth] = useState(256);
     const [user, setUser] = useState<any>(null);
@@ -198,6 +200,14 @@ export const AdminLayout: React.FC = () => {
                 {announcements}
             </div>
 
+            {/* Skip Link for Keyboard Navigation - WCAG 2.4.1 */}
+            <a
+                href="#main-content"
+                className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-[9999] focus:px-4 focus:py-2 focus:bg-isla-primary focus:text-white focus:rounded-lg focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-isla-primary-dark"
+            >
+                {t('a11y.skipToMain') || 'Ir para o conteúdo principal'}
+            </a>
+
             {/* Sidebar */}
             <AdminSidebar
                 user={user}
@@ -218,7 +228,12 @@ export const AdminLayout: React.FC = () => {
                 />
 
                 {/* Main Content Area */}
-                <main className="flex-1 overflow-y-auto focus:outline-none p-4 md:p-8 scroll-smooth" role="main">
+                <main
+                    id="main-content"
+                    className="flex-1 overflow-y-auto focus:outline-none p-4 md:p-8 scroll-smooth"
+                    role="main"
+                    tabIndex={-1}
+                >
                     <div className="max-w-7xl mx-auto w-full">
                         <Outlet context={{ user, announce }} />
                     </div>

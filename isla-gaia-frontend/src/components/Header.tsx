@@ -513,6 +513,9 @@ export const Header: React.FC<HeaderProps> = ({
           {/* Search Bar - Always Visible on Mobile */}
           <div className="search-container">
             <form onSubmit={handleSearchSubmit} className="relative">
+              <label htmlFor="global-search-mobile" className="sr-only">
+                {t('header.search.label')}
+              </label>
               <input
                 id="global-search-mobile"
                 name="search"
@@ -522,6 +525,7 @@ export const Header: React.FC<HeaderProps> = ({
                 onKeyDown={handleKeyDown}
                 placeholder={t('header.search.placeholder')}
                 className="w-full px-4 py-3 pl-14 pr-4 min-h-[44px] text-gray-900 dark:text-dark-text bg-gray-50 dark:bg-dark-bg-tertiary border-2 border-gray-200 dark:border-dark-border rounded-lg focus:border-isla-primary focus:outline-none focus:ring-2 focus:ring-isla-primary/20 shadow-sm transition-all duration-200 text-base"
+                aria-describedby="search-help"
               />
               <button
                 type="submit"
