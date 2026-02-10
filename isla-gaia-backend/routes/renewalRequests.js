@@ -204,7 +204,7 @@ router.put('/:id/approve', authenticateToken, requireAdminOrLibrarian, [
 
                         // Check if user already has a reservation for this book
                         const existingReservation = await pool.execute(
-                            `SELECT id FROM reservation WHERE user_id = ? AND book_id = ? AND estado IN (RENEWAL_REQUEST_STATUS.PENDING, 'disponível')`,
+                            `SELECT id FROM reservation WHERE user_id = ? AND book_id = ? AND estado IN ('${RESERVATION_STATUS.PENDING}', 'disponível')`,
                             [request.user_id, request.book_id]
                         );
 

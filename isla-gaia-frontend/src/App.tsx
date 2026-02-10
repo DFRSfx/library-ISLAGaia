@@ -1,7 +1,6 @@
 import { useState, useEffect, lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { Layout } from './components/Layout';
-import { ResetPasswordModal } from './components/ResetPasswordModal';
 import { CatalogoPage } from './pages/CatalogoPage';
 import { NovidadesPage } from './pages/NovidadesPage';
 import { LivroPage } from './pages/LivroPage';
@@ -56,8 +55,6 @@ function AppContent() {
   
   const [user, setUser] = useState<any>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [isResetPasswordOpen, setIsResetPasswordOpen] = useState(false);
-  const [resetToken, setResetToken] = useState<string>('');
   // Add a loading state to prevent flash of content while checking auth
   const [, setIsAuthChecking] = useState(true);
 
@@ -230,16 +227,6 @@ function AppContent() {
     }
   }, []);
 
-  // Check for password reset token in URL
-  useEffect(() => {
-    const urlParams = new URLSearchParams(window.location.search);
-    const token = urlParams.get('token');
-    if (token) {
-      setResetToken(token);
-      setIsResetPasswordOpen(true);
-    }
-  }, []);
-
   // Auto logout on inactivity
   // Concurrent login detection happens via the refreshAccessToken and fetchUserProfile flow
   // when tokens expire and refresh fails with 401
@@ -281,16 +268,6 @@ function AppContent() {
 
   return (
     <FavoritesProvider user={user}>
-      <ResetPasswordModal
-        isOpen={isResetPasswordOpen}
-        token={resetToken}
-        onClose={() => {
-          setIsResetPasswordOpen(false);
-          setResetToken('');
-          // Clean up URL
-          window.history.replaceState({}, document.title, window.location.pathname);
-        }}
-      />
       <Routes>
         {/* Public site */}
         <Route path="/" element={

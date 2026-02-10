@@ -5,7 +5,6 @@ import { AppBreadcrumb } from '../components/AppBreadcrumb';
 import { LoanHistoryModal } from '../components/LoanHistoryModal';
 import { AccountSettingsModal } from '../components/AccountSettingsModal';
 import { ProfessorRequirementsModal } from '../components/ProfessorRequirementsModal';
-import { ChangePasswordModal } from '../components/ChangePasswordModal';
 import { DueDateBadge } from '../components/DueDateBadge';
 import { calculateDaysRemaining } from '../utils/dateUtils';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -39,7 +38,6 @@ export const PerfilPage: React.FC = () => {
   const [isLoadingData, setIsLoadingData] = useState(false);
   const [isLoanHistoryOpen, setIsLoanHistoryOpen] = useState(false);
   const [isAccountSettingsOpen, setIsAccountSettingsOpen] = useState(false);
-  const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
   const [isProfessorRequirementsOpen, setIsProfessorRequirementsOpen] = useState(false);
   const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false);
   const [reservationToCancel, setReservationToCancel] = useState<any>(null);
@@ -915,13 +913,6 @@ export const PerfilPage: React.FC = () => {
         announce={announce}
         user={user}
         onUpdateUser={setUser}
-        onOpenChangePassword={() => setIsChangePasswordOpen(true)}
-      />
-      <ChangePasswordModal
-        isOpen={isChangePasswordOpen}
-        onClose={() => setIsChangePasswordOpen(false)}
-        announce={announce}
-        userEmail={user?.email}
       />
       <ProfessorRequirementsModal
         isOpen={isProfessorRequirementsOpen}

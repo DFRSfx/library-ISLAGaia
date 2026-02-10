@@ -156,7 +156,6 @@ export const Layout: React.FC<LayoutProps> = ({
     if (location.pathname.startsWith('/area/')) return 'area';
     if (location.pathname === '/bases-de-dados') return 'databases';
     if (location.pathname === '/ajuda') return 'help';
-    if (location.pathname === '/recuperar-senha') return 'reset-password';
     return 'catalog';
   };
 

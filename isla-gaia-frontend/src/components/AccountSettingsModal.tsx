@@ -1,5 +1,5 @@
-import React, { useState, useRef } from 'react';
-import { X, Lock, User, Camera, Info, Upload, Trash2 } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import { X, User, Info, Upload, Trash2 } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 import toast from 'react-hot-toast';
@@ -10,16 +10,14 @@ interface AccountSettingsModalProps {
   announce: (message: string) => void;
   user: any;
   onUpdateUser: (user: any) => void;
-  onOpenChangePassword: () => void;
 }
 
 /**
  * Modal for managing user account settings.
- * Provides two tabs: Profile Photo and Password Change.
+ * Provides interface for managing profile photo.
  *
  * Features:
  * - Upload/remove profile photo with validation (type and 5MB size limit)
- * - Navigate to password reset flow via forgot password modal
  * - Responsive design with dark mode support
  * - Accessibility features (ARIA labels, keyboard navigation, screen reader announcements)
  * - Real-time sync with user profile data
@@ -30,21 +28,18 @@ interface AccountSettingsModalProps {
  * @param props.announce - Function to announce messages to screen readers
  * @param props.user - Current user object containing profile data
  * @param props.onUpdateUser - Callback to update user data in parent component
- * @param props.onOpenChangePassword - Callback to open change password modal
  *
- * @returns Modal component with tabbed interface for account settings
+ * @returns Modal component for account settings
  */
 export const AccountSettingsModal: React.FC<AccountSettingsModalProps> = ({
   isOpen,
   onClose,
   announce,
   user,
-  onUpdateUser,
-  onOpenChangePassword
+  onUpdateUser
 }) => {
   const { t } = useLanguage();
   useLockBodyScroll(isOpen);
-  const [activeTab, setActiveTab] = useState<'profile' | 'password'>('profile');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
@@ -76,23 +71,10 @@ export const AccountSettingsModal: React.FC<AccountSettingsModalProps> = ({
   }, [user?.profile_img]);
 
   /**
-   * Closes the account settings modal and resets to profile tab.
-   * Ensures modal always opens on profile tab for consistent UX.
+   * Closes the account settings modal.
    */
   const handleClose = () => {
-    setActiveTab('profile');
     onClose();
-  };
-
-  /**
-   * Navigates user to password change flow.
-   * Closes current modal and triggers change password modal.
-   * Used when user wants to change their password via email link.
-   */
-  const handleGoToPasswordChange = () => {
-    handleClose();
-    // Open the change password modal
-    onOpenChangePassword();
   };
 
   /**
@@ -266,45 +248,9 @@ export const AccountSettingsModal: React.FC<AccountSettingsModalProps> = ({
             </button>
           </div>
 
-          {/* Tabs */}
-          <div className="border-b border-gray-200 dark:border-dark-border px-6">
-            <nav className="flex space-x-4" aria-label="Tabs">
-              <button
-                onClick={() => setActiveTab('profile')}
-                className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
-                  activeTab === 'profile'
-                    ? 'border-isla-primary text-isla-primary'
-                    : 'border-transparent text-gray-500 dark:text-dark-text-secondary hover:text-gray-700 dark:hover:text-dark-text hover:border-gray-300 dark:hover:border-dark-border'
-                }`}
-                aria-current={activeTab === 'profile' ? 'page' : undefined}
-              >
-                <div className="flex items-center space-x-2">
-                  <Camera size={16} />
-                  <span>{t('accountSettings.profilePhoto')}</span>
-                </div>
-              </button>
-              <button
-                onClick={() => setActiveTab('password')}
-                className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
-                  activeTab === 'password'
-                    ? 'border-isla-primary text-isla-primary'
-                    : 'border-transparent text-gray-500 dark:text-dark-text-secondary hover:text-gray-700 dark:hover:text-dark-text hover:border-gray-300 dark:hover:border-dark-border'
-                }`}
-                aria-current={activeTab === 'password' ? 'page' : undefined}
-              >
-                <div className="flex items-center space-x-2">
-                  <Lock size={16} />
-                  <span>{t('accountSettings.changePassword')}</span>
-                </div>
-              </button>
-            </nav>
-          </div>
-
           {/* Content */}
           <div className="px-6 py-6">
-            {/* Profile Photo Tab */}
-            {activeTab === 'profile' && (
-              <div className="space-y-6">
+            <div className="space-y-6">
                 <div className="flex flex-col items-center">
                   {/* Current Photo */}
                   <div className="relative mb-4">
@@ -367,46 +313,7 @@ export const AccountSettingsModal: React.FC<AccountSettingsModalProps> = ({
                     </div>
                   </div>
                 </div>
-              </div>
-            )}
-
-            {/* Password Tab */}
-            {activeTab === 'password' && (
-              <div className="space-y-6">
-                <div className="bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 rounded-md p-4">
-                  <div className="flex items-start space-x-3">
-                    <Info size={20} className="text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5" />
-                    <div>
-                      <h3 className="text-sm font-semibold text-blue-900 dark:text-blue-100 mb-2">
-                        {t('accountSettings.passwordChangeTitle')}
-                      </h3>
-                      <p className="text-sm text-blue-800 dark:text-blue-200 mb-4">
-                        {t('accountSettings.passwordChangeInfo')}
-                      </p>
-                      <button
-                        onClick={handleGoToPasswordChange}
-                        className="px-4 py-2 bg-isla-primary text-white rounded-md hover:bg-isla-primary-dark transition-colors text-sm font-medium focus:outline-none focus:ring-2 focus:ring-isla-primary"
-                      >
-                        {t('changePassword.title') || 'Alterar Palavra-passe'}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Steps Info */}
-                <div className="bg-gray-50 dark:bg-dark-bg-tertiary rounded-md p-4">
-                  <h4 className="text-sm font-medium text-gray-900 dark:text-dark-text mb-3">
-                    {t('accountSettings.passwordSteps')}
-                  </h4>
-                  <ol className="list-decimal list-inside space-y-2 text-sm text-gray-600 dark:text-dark-text-secondary">
-                    <li>{t('accountSettings.step1')}</li>
-                    <li>{t('accountSettings.step2')}</li>
-                    <li>{t('accountSettings.step3')}</li>
-                    <li>{t('accountSettings.step4')}</li>
-                  </ol>
-                </div>
-              </div>
-            )}
+            </div>
           </div>
         </div>
       </div>

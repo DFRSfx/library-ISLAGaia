@@ -42,7 +42,7 @@ interface BookDetails extends ResourceItem {
 export const LivroPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { announce } = useOutletContext<LivroContext>();
+  const { user, announce } = useOutletContext<LivroContext>();
 
   if (!id) {
     navigate('/');
@@ -259,6 +259,12 @@ export const LivroPage: React.FC = () => {
   };
 
   const checkUserReservation = async () => {
+    // Only check if user is logged in
+    if (!user) {
+      setHasReservation(false);
+      return;
+    }
+
     try {
       const response = await fetch(`${API_BASE_URL}/reservations/my-reservations`, {
         headers: {
@@ -273,6 +279,9 @@ export const LivroPage: React.FC = () => {
         // Check if user has a reservation for this book
         const hasCurrentReservation = reservations.some((r: any) => r.book_id.toString() === bookId);
         setHasReservation(hasCurrentReservation);
+      } else if (response.status === 401) {
+        // User is not authenticated, just set to false
+        setHasReservation(false);
       }
     } catch (error) {
       console.error('Failed to check user reservations:', error);

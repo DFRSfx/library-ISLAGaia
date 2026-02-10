@@ -67,7 +67,7 @@ router.get('/overdue-users', authenticateToken, requireStaffAccess, [
             INNER JOIN loan l ON u.id = l.user_id
             INNER JOIN copy c ON l.copy_id = c.id
             INNER JOIN books b ON c.book_id = b.id
-            WHERE l.estado IN (LOAN_STATUS.ACTIVE, LOAN_STATUS.OVERDUE)
+            WHERE l.estado IN ('${LOAN_STATUS.ACTIVE}', '${LOAN_STATUS.OVERDUE}')
                 AND l.data_fim_prevista < CURDATE()
             GROUP BY u.id, u.nome, u.email, u.numero_interno, u.role, u.phonenumber
         `;
@@ -204,7 +204,7 @@ router.get('/overdue-users/:userId', authenticateToken, requireStaffAccess, [
             LEFT JOIN book_author ba ON b.id = ba.book_id
             LEFT JOIN authors a ON ba.author_id = a.id
             WHERE l.user_id = ?
-                AND l.estado IN (LOAN_STATUS.ACTIVE, LOAN_STATUS.OVERDUE)
+                AND l.estado IN ('${LOAN_STATUS.ACTIVE}', '${LOAN_STATUS.OVERDUE}')
                 AND l.data_fim_prevista < CURDATE()
             GROUP BY l.id, l.data_inicio, l.data_fim_prevista, l.estado,
                      b.id, b.titulo, b.isbn, b.tipo, c.codigo_exemplar
@@ -278,7 +278,7 @@ router.get('/overdue-users/export/list', authenticateToken, requireStaffAccess, 
             INNER JOIN loan l ON u.id = l.user_id
             INNER JOIN copy c ON l.copy_id = c.id
             INNER JOIN books b ON c.book_id = b.id
-            WHERE l.estado IN (LOAN_STATUS.ACTIVE, LOAN_STATUS.OVERDUE)
+            WHERE l.estado IN ('${LOAN_STATUS.ACTIVE}', '${LOAN_STATUS.OVERDUE}')
                 AND l.data_fim_prevista < CURDATE()
             GROUP BY u.id, u.nome, u.email, u.numero_interno, u.role, u.phonenumber
             ORDER BY max_days_overdue DESC

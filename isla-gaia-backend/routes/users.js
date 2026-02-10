@@ -31,7 +31,7 @@ router.get('/stats', authenticateToken, async (req, res) => {
 
         // Contar reservas pendentes
         const [reservationsCount] = await pool.execute(
-            `SELECT COUNT(*) as count FROM reservation WHERE user_id = ? AND estado = RESERVATION_STATUS.PENDING`,
+            `SELECT COUNT(*) as count FROM reservation WHERE user_id = ? AND estado = '${RESERVATION_STATUS.PENDING}'`,
             [userId]
         );
 

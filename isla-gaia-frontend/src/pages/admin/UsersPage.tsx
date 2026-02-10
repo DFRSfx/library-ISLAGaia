@@ -55,9 +55,8 @@ export default function UsersPage() {
     // Modals
     const [showEditUserModal, setShowEditUserModal] = useState(false);
     const [selectedUser, setSelectedUser] = useState<User | null>(null);
-    
+
     // Confirmation Modals
-    const [showResetPasswordConfirm, setShowResetPasswordConfirm] = useState(false);
     const [showToggleStatusConfirm, setShowToggleStatusConfirm] = useState(false);
     const [confirmAction, setConfirmAction] = useState<{ userId: number; email?: string; action?: string } | null>(null);
     const [isConfirmLoading, setIsConfirmLoading] = useState(false);
@@ -141,37 +140,6 @@ export default function UsersPage() {
     };
 
     // Actions
-    const sendPasswordRecovery = async (userIdentifier: string | number, email: string) => {
-        setOpenMenuUserId(null);
-        setConfirmAction({ userId: userIdentifier as number, email });
-        setShowResetPasswordConfirm(true);
-    };
-
-    const handleConfirmResetPassword = async () => {
-        if (!confirmAction) return;
-        
-        setIsConfirmLoading(true);
-        try {
-            const response = await fetch(`${API_BASE_URL}/admin/users/${confirmAction.userId}/reset-password`, {
-                method: 'POST',
-                credentials: 'include',
-                headers: getAuthHeaders()
-            });
-
-            if (response.ok) {
-                toast.success(`Email enviado para ${confirmAction.email}`);
-                setShowResetPasswordConfirm(false);
-                setConfirmAction(null);
-            } else {
-                toast.error('Erro ao enviar email');
-            }
-        } catch (error) {
-            toast.error('Erro ao comunicar com servidor');
-        } finally {
-            setIsConfirmLoading(false);
-        }
-    };
-
     const toggleUserStatus = async (userIdentifier: string | number, currentStatus: string) => {
         setOpenMenuUserId(null);
         const action = currentStatus === 'activo' ? 'suspender' : 'ativar';
@@ -386,15 +354,7 @@ export default function UsersPage() {
                                                                         <Edit size={16} className="text-gray-400" />
                                                                         Editar Detalhes
                                                                     </button>
-                                                                    
-                                                                    <button
-                                                                        onClick={() => sendPasswordRecovery(user.numero_estudante || user.id, user.email)}
-                                                                        className="w-full text-left px-4 py-2.5 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-dark-bg-secondary flex items-center gap-2"
-                                                                    >
-                                                                        <Lock size={16} className="text-gray-400" />
-                                                                        Redefinir Senha
-                                                                    </button>
-                                                                    
+
                                                                     <div className="border-t border-gray-100 dark:border-dark-border my-1"></div>
                                                                     
                                                                     <button
@@ -466,21 +426,6 @@ export default function UsersPage() {
             />
 
             {/* Confirmation Modals */}
-            <ConfirmationModal
-                isOpen={showResetPasswordConfirm}
-                title="Enviar Email de Reset"
-                message={`Tem a certeza que deseja enviar um email de reset de password para ${confirmAction?.email}?`}
-                confirmText="Enviar Email"
-                cancelText="Cancelar"
-                isDangerous={false}
-                isLoading={isConfirmLoading}
-                onConfirm={handleConfirmResetPassword}
-                onCancel={() => {
-                    setShowResetPasswordConfirm(false);
-                    setConfirmAction(null);
-                }}
-            />
-
             <ConfirmationModal
                 isOpen={showToggleStatusConfirm}
                 title={confirmAction?.action === 'suspender' ? 'Suspender Utilizador' : 'Ativar Utilizador'}
