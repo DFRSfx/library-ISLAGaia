@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, User, Mail, Phone, GraduationCap, Check, UserCog } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
 import toast from 'react-hot-toast';
+import { Input } from '../primitives';
 
 interface EditUserModalProps {
     isOpen: boolean;
@@ -178,43 +179,29 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, onClose, o
                             </h3>
 
                             <div className="space-y-6">
-                                <div>
-                                    <label htmlFor="userName" className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
-                                        {t('login.firstName') || 'Nome'} *
-                                    </label>
-                                    <div className="relative">
-                                        <User className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500" size={18} />
-                                        <input
-                                            id="userName"
-                                            name="name"
-                                            type="text"
-                                            required
-                                            value={formData.nome}
-                                            onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
-                                            className="w-full pl-11 pr-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all placeholder:text-gray-400"
-                                            placeholder={t('adminPanel.userName')}
-                                        />
-                                    </div>
-                                </div>
+                                <Input
+                                    id="userName"
+                                    name="name"
+                                    label={t('login.firstName') || 'Nome'}
+                                    type="text"
+                                    required
+                                    value={formData.nome}
+                                    onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
+                                    leftIcon={<User size={18} />}
+                                    placeholder={t('adminPanel.userName')}
+                                />
 
-                                <div>
-                                    <label htmlFor="userEmail" className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
-                                        {t('login.email') || 'Email'} *
-                                    </label>
-                                    <div className="relative">
-                                        <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500" size={18} />
-                                        <input
-                                            id="userEmail"
-                                            name="email"
-                                            type="email"
-                                            required
-                                            value={formData.email}
-                                            onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                                            className="w-full pl-11 pr-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all placeholder:text-gray-400"
-                                            placeholder="email@example.com"
-                                        />
-                                    </div>
-                                </div>
+                                <Input
+                                    id="userEmail"
+                                    name="email"
+                                    label={t('login.email') || 'Email'}
+                                    type="email"
+                                    required
+                                    value={formData.email}
+                                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                                    leftIcon={<Mail size={18} />}
+                                    placeholder="email@example.com"
+                                />
 
                                 <div>
                                     <label htmlFor="accountType" className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
@@ -316,23 +303,16 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, onClose, o
                                     </div>
                                 )}
 
-                                <div>
-                                    <label htmlFor="phoneNumber" className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
-                                        {t('adminPanel.phone') || 'Telefone'}
-                                    </label>
-                                    <div className="relative">
-                                        <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500" size={18} />
-                                        <input
-                                            id="phoneNumber"
-                                            name="phone"
-                                            type="tel"
-                                            value={formData.phonenumber}
-                                            onChange={(e) => setFormData({ ...formData, phonenumber: e.target.value })}
-                                            className="w-full pl-11 pr-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all placeholder:text-gray-400"
-                                            placeholder="+351 912 345 678"
-                                        />
-                                    </div>
-                                </div>
+                                <Input
+                                    id="phoneNumber"
+                                    name="phone"
+                                    label={t('adminPanel.phone') || 'Telefone'}
+                                    type="tel"
+                                    value={formData.phonenumber}
+                                    onChange={(e) => setFormData({ ...formData, phonenumber: e.target.value })}
+                                    leftIcon={<Phone size={18} />}
+                                    placeholder="+351 912 345 678"
+                                />
                             </div>
                         </div>
                     </div>
