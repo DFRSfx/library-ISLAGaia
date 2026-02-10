@@ -131,27 +131,27 @@ export const AjudaPage: React.FC = () => {
         {/* Hero Section - More institutional */}
         <div className="bg-gradient-to-br from-isla-primary via-isla-primary-dark to-[#1a4d7a] dark:from-isla-secondary dark:via-[#3d1520] dark:to-isla-secondary rounded-xl sm:rounded-2xl shadow-2xl dark:shadow-isla-primary/20 overflow-hidden mb-6 sm:mb-8 ring-1 ring-white/10 dark:ring-isla-accent/20">
           <div className="relative px-6 sm:px-8 md:px-12 py-8 sm:py-10 md:py-14">
-            {/* Decorative Background Pattern */}
-            <div className="absolute inset-0 opacity-10 dark:opacity-5">
-              <div className="absolute top-0 left-0 w-64 h-64 bg-white dark:bg-isla-accent rounded-full -translate-x-1/2 -translate-y-1/2"></div>
-              <div className="absolute bottom-0 right-0 w-96 h-96 bg-white dark:bg-isla-accent rounded-full translate-x-1/3 translate-y-1/3"></div>
+            {/* Decorative Background Pattern - Optimized */}
+            <div className="absolute inset-0 opacity-5 dark:opacity-3 pointer-events-none">
+              <div className="absolute top-0 left-0 w-48 h-48 bg-white dark:bg-isla-accent rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2"></div>
+              <div className="absolute bottom-0 right-0 w-64 h-64 bg-white dark:bg-isla-accent rounded-full blur-3xl translate-x-1/3 translate-y-1/3"></div>
             </div>
 
             <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-6 md:gap-8">
               <div className="flex-1 text-center md:text-left">
-                <div className="inline-block px-4 py-1.5 bg-white/20 dark:bg-isla-accent/20 backdrop-blur-sm rounded-full text-xs sm:text-sm font-medium text-white mb-4 shadow-lg">
+                <div className="inline-block px-4 py-1.5 bg-white/25 dark:bg-isla-accent/25 rounded-full text-xs sm:text-sm font-medium text-white mb-4 shadow-md">
                   Centro de Ajuda Institucional
                 </div>
-                <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-3 sm:mb-4 text-white leading-tight drop-shadow-lg">
+                <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-3 sm:mb-4 text-white leading-tight">
                   {t('help.title')}
                 </h1>
-                <p className="text-base sm:text-lg md:text-xl text-white/90 dark:text-white/95 leading-relaxed max-w-2xl drop-shadow-md">
+                <p className="text-base sm:text-lg md:text-xl text-white/90 dark:text-white/95 leading-relaxed max-w-2xl">
                   {t('help.subtitle')}
                 </p>
               </div>
               <div className="flex-shrink-0">
-                <div className="bg-white/15 dark:bg-isla-accent/15 backdrop-blur-md rounded-2xl p-6 sm:p-8 border-2 border-white/20 dark:border-isla-accent/30 shadow-xl ring-1 ring-white/10 dark:ring-isla-accent/20">
-                  <svg className="w-16 h-16 sm:w-20 sm:h-20 text-white drop-shadow-lg" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div className="bg-white/20 dark:bg-isla-accent/20 rounded-2xl p-6 sm:p-8 border-2 border-white/30 dark:border-isla-accent/40 shadow-lg">
+                  <svg className="w-16 h-16 sm:w-20 sm:h-20 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                   </svg>
                 </div>
@@ -177,15 +177,15 @@ export const AjudaPage: React.FC = () => {
             {tutorialSteps.map((step, index) => (
               <div
                 key={index}
-                className="flex flex-col sm:flex-row items-start gap-4 p-4 sm:p-6 rounded-xl bg-gradient-to-br from-gray-50 to-white dark:from-dark-bg-tertiary dark:to-dark-bg border-2 border-gray-100 dark:border-dark-border hover:border-isla-primary dark:hover:border-isla-primary hover:shadow-md dark:hover:shadow-isla-primary/20 transition-all duration-300 group"
+                className="flex flex-col sm:flex-row items-start gap-4 p-4 sm:p-6 rounded-xl bg-gray-50 dark:bg-dark-bg-tertiary border-2 border-gray-100 dark:border-dark-border hover:border-isla-primary dark:hover:border-isla-primary transition-colors duration-200 group"
               >
                 <div className="flex items-start gap-4 w-full sm:w-auto">
-                  <div className="flex-shrink-0 w-14 h-14 sm:w-16 sm:h-16 bg-gradient-to-br from-isla-primary/10 to-isla-primary/5 dark:from-isla-primary/20 dark:to-isla-primary/30 group-hover:from-isla-primary group-hover:to-isla-primary-dark group-hover:text-white text-isla-primary dark:text-isla-accent rounded-xl flex items-center justify-center transition-all duration-300 shadow-sm dark:shadow-lg dark:shadow-isla-primary/30">
+                  <div className="flex-shrink-0 w-14 h-14 sm:w-16 sm:h-16 bg-isla-primary/10 dark:bg-isla-primary/25 group-hover:bg-isla-primary dark:group-hover:bg-isla-primary group-hover:text-white text-isla-primary dark:text-isla-accent rounded-xl flex items-center justify-center transition-colors duration-200">
                     {step.icon}
                   </div>
                   <div className="flex-1">
                     <div className="flex items-center gap-2 sm:gap-3 mb-2 sm:mb-3">
-                      <div className="flex-shrink-0 w-6 h-6 sm:w-7 sm:h-7 bg-gradient-to-br from-isla-primary to-isla-primary-dark dark:from-isla-primary dark:to-isla-accent rounded-full shadow-md dark:shadow-lg dark:shadow-isla-primary/50 ring-2 ring-white/50 dark:ring-isla-primary/30 grid place-items-center">
+                      <div className="flex-shrink-0 w-6 h-6 sm:w-7 sm:h-7 bg-isla-primary dark:bg-isla-accent rounded-full grid place-items-center">
                         <span className="text-white text-xs sm:text-sm font-bold leading-none -translate-y-px">
                           {index + 1}
                         </span>
@@ -222,12 +222,12 @@ export const AjudaPage: React.FC = () => {
               {features.map((feature, index) => (
                 <div
                   key={index}
-                  className="flex items-center gap-3 sm:gap-4 p-4 sm:p-5 rounded-xl bg-gradient-to-br from-isla-primary/5 via-isla-primary/10 to-isla-accent/5 dark:from-isla-primary/15 dark:via-isla-primary/20 dark:to-isla-accent/15 border-2 border-isla-primary/20 dark:border-isla-primary/30 hover:border-isla-primary dark:hover:border-isla-accent hover:shadow-lg dark:hover:shadow-xl dark:hover:shadow-isla-accent/40 hover:scale-105 dark:hover:bg-gradient-to-br dark:hover:from-isla-primary/25 dark:hover:via-isla-accent/30 dark:hover:to-isla-primary/25 transition-all duration-300 group cursor-pointer"
+                  className="flex items-center gap-3 sm:gap-4 p-4 sm:p-5 rounded-xl bg-isla-primary/8 dark:bg-isla-primary/15 border-2 border-isla-primary/20 dark:border-isla-primary/30 hover:border-isla-primary dark:hover:border-isla-accent hover:bg-isla-primary/12 dark:hover:bg-isla-primary/20 transition-colors duration-200 group cursor-pointer"
                 >
-                  <div className="flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 bg-white dark:bg-dark-bg-tertiary rounded-lg flex items-center justify-center text-isla-primary dark:text-isla-accent group-hover:bg-isla-primary dark:group-hover:bg-isla-accent group-hover:text-white transition-all duration-300 shadow-sm dark:shadow-md dark:shadow-isla-primary/20 dark:group-hover:shadow-lg dark:group-hover:shadow-isla-accent/50 ring-1 ring-isla-primary/10 dark:ring-isla-primary/30 dark:group-hover:ring-isla-accent/40 group-hover:scale-110">
+                  <div className="flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 bg-white dark:bg-dark-bg-tertiary rounded-lg flex items-center justify-center text-isla-primary dark:text-isla-accent group-hover:bg-isla-primary dark:group-hover:bg-isla-accent group-hover:text-white transition-colors duration-200">
                     {feature.icon}
                   </div>
-                  <span className="text-sm sm:text-base text-gray-900 dark:text-dark-text group-hover:text-isla-primary dark:group-hover:text-isla-accent font-semibold leading-tight transition-colors duration-300">
+                  <span className="text-sm sm:text-base text-gray-900 dark:text-dark-text group-hover:text-isla-primary dark:group-hover:text-isla-accent font-semibold leading-tight transition-colors duration-200">
                     {t(feature.titleKey)}
                   </span>
                 </div>
@@ -263,10 +263,10 @@ export const AjudaPage: React.FC = () => {
                   <span className="font-bold text-sm sm:text-base md:text-lg text-gray-900 dark:text-dark-text pr-4 leading-tight group-hover:text-isla-primary dark:group-hover:text-isla-accent transition-colors">
                     {t(faq.questionKey) || faq.questionKey}
                   </span>
-                  <div className={`flex-shrink-0 w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center transition-all duration-300 shadow-sm dark:shadow-md ${
+                  <div className={`flex-shrink-0 w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center transition-all duration-200 ${
                     openFAQ === index
-                      ? 'bg-isla-primary dark:bg-isla-accent rotate-180 shadow-md dark:shadow-lg dark:shadow-isla-primary/40'
-                      : 'bg-isla-primary/10 dark:bg-isla-primary/20 group-hover:bg-isla-primary/20 dark:group-hover:bg-isla-primary/30 dark:shadow-isla-primary/20'
+                      ? 'bg-isla-primary dark:bg-isla-accent rotate-180'
+                      : 'bg-isla-primary/10 dark:bg-isla-primary/20 group-hover:bg-isla-primary/20 dark:group-hover:bg-isla-primary/30'
                   }`}>
                     <svg
                       className={`w-5 h-5 sm:w-6 sm:h-6 transition-colors ${
@@ -311,9 +311,9 @@ export const AjudaPage: React.FC = () => {
           <div className="p-4 sm:p-6 md:p-8">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
               {/* Email Contact Card */}
-              <div className="group bg-white dark:bg-dark-bg-secondary p-5 sm:p-6 md:p-7 rounded-xl border-2 border-gray-200 dark:border-dark-border shadow-md dark:shadow-lg dark:shadow-isla-primary/10 hover:shadow-xl dark:hover:shadow-2xl dark:hover:shadow-isla-accent/30 hover:border-isla-primary dark:hover:border-isla-accent dark:hover:bg-dark-bg-tertiary hover:scale-[1.02] transition-all duration-300">
+              <div className="group bg-white dark:bg-dark-bg-secondary p-5 sm:p-6 md:p-7 rounded-xl border-2 border-gray-200 dark:border-dark-border hover:border-isla-primary dark:hover:border-isla-accent dark:hover:bg-dark-bg-tertiary transition-colors duration-200">
                 <div className="flex items-start gap-4 mb-5">
-                  <div className="flex-shrink-0 w-14 h-14 sm:w-16 sm:h-16 bg-gradient-to-br from-isla-primary/10 to-isla-primary/20 dark:from-isla-primary/20 dark:to-isla-primary/30 group-hover:from-isla-primary group-hover:to-isla-primary-dark dark:group-hover:from-isla-accent dark:group-hover:to-isla-primary rounded-xl flex items-center justify-center transition-all duration-300 shadow-sm dark:shadow-md dark:shadow-isla-primary/30 dark:group-hover:shadow-xl dark:group-hover:shadow-isla-accent/50 ring-1 ring-isla-primary/10 dark:ring-isla-primary/20 dark:group-hover:ring-2 dark:group-hover:ring-isla-accent/50 group-hover:scale-105">
+                  <div className="flex-shrink-0 w-14 h-14 sm:w-16 sm:h-16 bg-isla-primary/15 dark:bg-isla-primary/25 group-hover:bg-isla-primary dark:group-hover:bg-isla-accent rounded-xl flex items-center justify-center transition-colors duration-200">
                     <svg className="w-7 h-7 sm:w-8 sm:h-8 text-isla-primary dark:text-isla-accent group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                     </svg>
@@ -335,9 +335,9 @@ export const AjudaPage: React.FC = () => {
               </div>
 
               {/* Phone Contact Card */}
-              <div className="group bg-white dark:bg-dark-bg-secondary p-5 sm:p-6 md:p-7 rounded-xl border-2 border-gray-200 dark:border-dark-border shadow-md dark:shadow-lg dark:shadow-isla-primary/10 hover:shadow-xl dark:hover:shadow-2xl dark:hover:shadow-isla-accent/30 hover:border-isla-primary dark:hover:border-isla-accent dark:hover:bg-dark-bg-tertiary hover:scale-[1.02] transition-all duration-300">
+              <div className="group bg-white dark:bg-dark-bg-secondary p-5 sm:p-6 md:p-7 rounded-xl border-2 border-gray-200 dark:border-dark-border hover:border-isla-primary dark:hover:border-isla-accent dark:hover:bg-dark-bg-tertiary transition-colors duration-200">
                 <div className="flex items-start gap-4 mb-5">
-                  <div className="flex-shrink-0 w-14 h-14 sm:w-16 sm:h-16 bg-gradient-to-br from-isla-primary/10 to-isla-primary/20 dark:from-isla-primary/20 dark:to-isla-primary/30 group-hover:from-isla-primary group-hover:to-isla-primary-dark dark:group-hover:from-isla-accent dark:group-hover:to-isla-primary rounded-xl flex items-center justify-center transition-all duration-300 shadow-sm dark:shadow-md dark:shadow-isla-primary/30 dark:group-hover:shadow-xl dark:group-hover:shadow-isla-accent/50 ring-1 ring-isla-primary/10 dark:ring-isla-primary/20 dark:group-hover:ring-2 dark:group-hover:ring-isla-accent/50 group-hover:scale-105">
+                  <div className="flex-shrink-0 w-14 h-14 sm:w-16 sm:h-16 bg-isla-primary/15 dark:bg-isla-primary/25 group-hover:bg-isla-primary dark:group-hover:bg-isla-accent rounded-xl flex items-center justify-center transition-colors duration-200">
                     <svg className="w-7 h-7 sm:w-8 sm:h-8 text-isla-primary dark:text-isla-accent group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
                     </svg>
