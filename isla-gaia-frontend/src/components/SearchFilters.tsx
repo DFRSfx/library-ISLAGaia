@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import { Filter, X, ChevronDown } from 'lucide-react';
 import { CustomCheckbox } from './CustomCheckbox';
-import { SearchableDropdown } from './SearchableDropdown';
+import { CustomSelect, SearchableDropdown } from './primitives';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useLanguageRefetch } from '../hooks/useLanguageRefetch';
 import api from '../services/api';
@@ -119,6 +119,13 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
 
   const languages = [t('language.portuguese'), t('language.english'), t('language.spanish'), t('language.french')];
 
+  // Build language options for CustomSelect
+  const languageOptions = useMemo(() => {
+    const options = languages.map(lang => ({ value: lang, label: lang }));
+    // Add "All" option at the beginning (using empty string as value)
+    return [{ value: '', label: t('filters.all') }, ...options];
+  }, [languages, t]);
+
   // Generate year ranges from 1800 to current year
   const currentYear = new Date().getFullYear();
   const yearRanges = [
@@ -135,6 +142,12 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
     { value: '1900-1949', label: '1900-1949' },
     { value: '1800-1899', label: '1800-1899' },
   ];
+
+  // Build year options for CustomSelect
+  const yearOptions = useMemo(() => {
+    // Add "All" option at the beginning
+    return [{ value: '', label: t('filters.all') }, ...yearRanges];
+  }, [yearRanges, t]);
 
   /**
    * Handles changes to filter selections.
@@ -270,7 +283,7 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
           <SearchableDropdown
             options={areas}
             selectedValue={selectedFilters.area}
-            onSelect={(value) => handleFilterChange('area', value, value)}
+            onSelect={(value: string) => handleFilterChange('area', value, value)}
             placeholder={t('filters.all')}
             searchPlaceholder={t('filters.searchPlaceholder') || 'Procurar categorias...'}
             ariaLabel={`Filtrar por ${t('filters.area')}`}
@@ -326,19 +339,16 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
             <span className="w-1 h-4 bg-isla-primary rounded-full mr-2"></span>
             {t('common.language')}
           </h3>
-          <select
+          <CustomSelect
             id="filter-language"
-            name="language"
+            label={t('common.language')}
+            showLabel={false}
             value={selectedFilters.language}
-            onChange={(e) => handleFilterChange('language', e.target.value)}
-            className="w-full px-3 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-md focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-colors"
-            aria-label={t('common.language')}
-          >
-            <option value="">{t('filters.all')}</option>
-            {languages.map((language) => (
-              <option key={language} value={language}>{language}</option>
-            ))}
-          </select>
+            options={languageOptions}
+            onChange={(value) => handleFilterChange('language', value)}
+            placeholder={t('filters.all')}
+            dropdownDirection="up"
+          />
         </div>
 
         {/* Year Filter */}
@@ -347,19 +357,16 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
             <span className="w-1 h-4 bg-isla-primary rounded-full mr-2"></span>
             {t('filters.year')}
           </h3>
-          <select
+          <CustomSelect
             id="filter-year"
-            name="year"
+            label={t('filters.year')}
+            showLabel={false}
             value={selectedFilters.year}
-            onChange={(e) => handleFilterChange('year', e.target.value)}
-            className="w-full px-3 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-md focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-colors"
-            aria-label={t('filters.year')}
-          >
-            <option value="">{t('filters.all')}</option>
-            {yearRanges.map((yearRange) => (
-              <option key={yearRange.value} value={yearRange.value}>{yearRange.label}</option>
-            ))}
-          </select>
+            options={yearOptions}
+            onChange={(value) => handleFilterChange('year', value)}
+            placeholder={t('filters.all')}
+            dropdownDirection="up"
+          />
         </div>
       </div>
     </div>

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { X, Plus, Upload, Search, Check, Tag, User, BookOpen, Book, FileText, GraduationCap, Monitor, ChevronDown, GripVertical } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
+import { CustomSelect } from '../primitives';
 
 interface Category {
     id: number;
@@ -310,7 +311,6 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
     const [authorSearch, setAuthorSearch] = useState('');
     const [categorySearch, setCategorySearch] = useState('');
     const [dragActive, setDragActive] = useState(false);
-    const [isTypeSelectOpen, setIsTypeSelectOpen] = useState(false);
     const [draggedImageIndex, setDraggedImageIndex] = useState<number | null>(null);
     const [touchStartIndex, setTouchStartIndex] = useState<number | null>(null);
     const [dragPosition, setDragPosition] = useState({ x: 0, y: 0 });
@@ -340,6 +340,28 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
     const [imagePreviews, setImagePreviews] = useState<string[]>([]);
 
     const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
+
+    // Build options for CustomSelect primitives
+    const resourceTypeOptions = [
+        { value: 'book', label: 'Livro' },
+        { value: 'article', label: 'Artigo' },
+        { value: 'thesis', label: 'Tese' },
+        { value: 'ebook', label: 'E-book' }
+    ];
+
+    const languageOptions = [
+        { value: 'portuguese', label: '🇵🇹 Português' },
+        { value: 'english', label: '🇬🇧 English' },
+        { value: 'spanish', label: '🇪🇸 Español' },
+        { value: 'french', label: '🇫🇷 Français' }
+    ];
+
+    const conditionOptions = [
+        { value: 'novo', label: 'Novo' },
+        { value: 'bom', label: 'Bom' },
+        { value: 'aceitavel', label: 'Aceitável' },
+        { value: 'danificado', label: 'Danificado' }
+    ];
 
     const getAuthHeaders = () => {
         return {
@@ -731,36 +753,22 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
 
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                     <div>
-                                        <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
-                                            Tipo de Recurso *
-                                        </label>
-                                        <div className="relative">
-                                            <select
-                                                value={formData.tipo}
-                                                onChange={(e) => setFormData({ ...formData, tipo: e.target.value })}
-                                                onFocus={() => setIsTypeSelectOpen(true)}
-                                                onBlur={() => setIsTypeSelectOpen(false)}
-                                                className="w-full pl-11 pr-10 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all appearance-none cursor-pointer"
-                                                required
-                                            >
-                                                <option value="book">Livro</option>
-                                                <option value="article">Artigo</option>
-                                                <option value="thesis">Tese</option>
-                                                <option value="ebook">E-book</option>
-                                            </select>
-                                            <div className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                                                {formData.tipo === 'book' && <Book size={20} className="text-isla-primary" />}
-                                                {formData.tipo === 'article' && <FileText size={20} className="text-isla-primary" />}
-                                                {formData.tipo === 'thesis' && <GraduationCap size={20} className="text-isla-primary" />}
-                                                {formData.tipo === 'ebook' && <Monitor size={20} className="text-isla-primary" />}
-                                            </div>
-                                            <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                                                <ChevronDown
-                                                    size={20}
-                                                    className={`text-gray-400 transition-transform duration-200 ${isTypeSelectOpen ? 'rotate-180' : ''}`}
-                                                />
-                                            </div>
-                                        </div>
+                                        <CustomSelect
+                                            id="resourceType"
+                                            label="Tipo de Recurso *"
+                                            required
+                                            value={formData.tipo}
+                                            options={resourceTypeOptions}
+                                            onChange={(value) => setFormData({ ...formData, tipo: value })}
+                                            leftIcon={
+                                                <>
+                                                    {formData.tipo === 'book' && <Book size={20} className="text-isla-primary" />}
+                                                    {formData.tipo === 'article' && <FileText size={20} className="text-isla-primary" />}
+                                                    {formData.tipo === 'thesis' && <GraduationCap size={20} className="text-isla-primary" />}
+                                                    {formData.tipo === 'ebook' && <Monitor size={20} className="text-isla-primary" />}
+                                                </>
+                                            }
+                                        />
                                     </div>
 
                                     <div>
@@ -874,19 +882,13 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
 
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6">
                                     <div>
-                                        <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
-                                            Idioma
-                                        </label>
-                                        <select
+                                        <CustomSelect
+                                            id="language"
+                                            label="Idioma"
                                             value={formData.idioma}
-                                            onChange={(e) => setFormData({ ...formData, idioma: e.target.value })}
-                                            className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
-                                        >
-                                            <option value="portuguese">🇵🇹 Português</option>
-                                            <option value="english">🇬🇧 English</option>
-                                            <option value="spanish">🇪🇸 Español</option>
-                                            <option value="french">🇫🇷 Français</option>
-                                        </select>
+                                            options={languageOptions}
+                                            onChange={(value) => setFormData({ ...formData, idioma: value })}
+                                        />
                                     </div>
 
                                     <div>
@@ -929,20 +931,14 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
                                     </p>
 
                                     <div className="mb-6">
-                                        <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
-                                            Condição do Livro *
-                                        </label>
-                                        <select
-                                            value={formData.condicao}
-                                            onChange={(e) => setFormData({ ...formData, condicao: e.target.value })}
-                                            className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
+                                        <CustomSelect
+                                            id="bookCondition"
+                                            label="Condição do Livro *"
                                             required
-                                        >
-                                            <option value="novo">Novo</option>
-                                            <option value="bom">Bom</option>
-                                            <option value="aceitavel">Aceitável</option>
-                                            <option value="danificado">Danificado</option>
-                                        </select>
+                                            value={formData.condicao}
+                                            options={conditionOptions}
+                                            onChange={(value) => setFormData({ ...formData, condicao: value })}
+                                        />
                                     </div>
 
                                     <div>

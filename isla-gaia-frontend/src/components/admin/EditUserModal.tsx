@@ -203,6 +203,7 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, onClose, o
                                     onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
                                     leftIcon={<User size={18} />}
                                     placeholder={t('adminPanel.userName')}
+                                    variant="white"
                                 />
 
                                 <Input
@@ -215,6 +216,7 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, onClose, o
                                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                                     leftIcon={<Mail size={18} />}
                                     placeholder="email@example.com"
+                                    variant="white"
                                 />
 
                                 <CustomSelect
@@ -299,6 +301,7 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, onClose, o
                                     onChange={(e) => setFormData({ ...formData, phonenumber: e.target.value })}
                                     leftIcon={<Phone size={18} />}
                                     placeholder="+351 912 345 678"
+                                    variant="white"
                                 />
                             </div>
                         </div>

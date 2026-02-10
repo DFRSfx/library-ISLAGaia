@@ -38,6 +38,7 @@ export interface CustomSelectProps {
   leftIcon?: React.ReactNode;
   containerClassName?: string;
   labelClassName?: string;
+  dropdownDirection?: 'down' | 'up';
 }
 
 export const CustomSelect: React.FC<CustomSelectProps> = ({
@@ -55,6 +56,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
   leftIcon,
   containerClassName = '',
   labelClassName = '',
+  dropdownDirection = 'down',
 }) => {
   const generatedId = useId();
   const selectId = id || generatedId;
@@ -230,7 +232,11 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
 
         {/* Dropdown Options */}
         {isOpen && (
-          <div className="absolute top-full left-0 right-0 mt-2 bg-white dark:bg-dark-bg-secondary border border-gray-300 dark:border-dark-border rounded-md shadow-lg z-50">
+          <div className={`absolute left-0 right-0 bg-white dark:bg-dark-bg-secondary border border-gray-300 dark:border-dark-border rounded-md shadow-lg z-50 ${
+            dropdownDirection === 'up'
+              ? 'bottom-full mb-2'
+              : 'top-full mt-2'
+          }`}>
             <ul
               role="listbox"
               className="max-h-64 overflow-y-auto"

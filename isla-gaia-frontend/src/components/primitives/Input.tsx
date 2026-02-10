@@ -23,6 +23,7 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
   leftIcon?: React.ReactNode;
   rightIcon?: React.ReactNode;
   inputClassName?: string;
+  variant?: 'gray' | 'white';
 }
 
 const Input = forwardRef<HTMLInputElement, InputProps>(
@@ -38,6 +39,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
       rightIcon,
       className = '',
       inputClassName = '',
+      variant = 'gray',
       required,
       disabled,
       ...props
@@ -97,7 +99,10 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
             className={`
               w-full px-4 py-3 min-h-[44px]
               border-2 rounded-lg
-              bg-gray-50 dark:bg-dark-bg-tertiary
+              ${variant === 'white'
+                ? 'bg-white dark:bg-dark-bg-secondary'
+                : 'bg-gray-50 dark:bg-dark-bg-tertiary'
+              }
               text-gray-900 dark:text-dark-text
               placeholder:text-gray-400 dark:placeholder:text-gray-500
               focus:outline-none focus:ring-2 focus:ring-isla-primary/20 focus:border-isla-primary
