@@ -46,11 +46,12 @@ export const ToastConfig: React.FC<ToastConfigProps> = ({ darkMode }) => {
 
   return (
     <Toaster
-      position="top-center"
+      position="top-right"
       reverseOrder={false}
       gutter={8}
       containerStyle={{
-        top: '80px',
+        top: '240px', // 20px mais abaixo
+        right: '16px',
       }}
       toastOptions={{
         duration: 4000,
@@ -62,7 +63,6 @@ export const ToastConfig: React.FC<ToastConfigProps> = ({ darkMode }) => {
         },
         success: {
           duration: 3500,
-          // Custom rendering is done via useToast hook
         },
         error: {
           duration: 4500,
