@@ -84,6 +84,13 @@ export const FavoritesProvider: React.FC<FavoritesProviderProps> = ({ children, 
     const startTime = Date.now();
     console.log('[FRONTEND ADD] Started, favorites:', favorites);
 
+    // Check if user is authenticated
+    if (!user) {
+      console.log('User not authenticated, cannot add favorite');
+      toast.error(t('toast.loginRequired'));
+      throw new Error('Authentication required');
+    }
+
     // Check if already favorited
     if (favorites.includes(bookId)) {
       console.log('Book already in favorites, skipping');
@@ -137,6 +144,13 @@ export const FavoritesProvider: React.FC<FavoritesProviderProps> = ({ children, 
   const removeFavorite = async (bookId: string, bookTitle?: string) => {
     const startTime = Date.now();
     console.log('[FRONTEND REMOVE] Started, favorites:', favorites);
+
+    // Check if user is authenticated
+    if (!user) {
+      console.log('User not authenticated, cannot remove favorite');
+      toast.error(t('toast.loginRequired'));
+      throw new Error('Authentication required');
+    }
 
     // Optimistic update: remove from UI immediately and show toast
     setFavorites(prev => prev.filter(id => id !== bookId));

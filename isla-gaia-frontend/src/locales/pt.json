@@ -48,6 +48,7 @@
   "adminPanel.administrators": "Administradores",
   "adminPanel.allStatuses": "Todos os Estados",
   "adminPanel.allTypes": "Todos os Tipos",
+  "adminPanel.searchPlaceholder": "Pesquisar por nome, livro...",
   "adminPanel.articles": "Artigos",
   "adminPanel.authorBio": "Biografia",
   "adminPanel.authorCreated": "Autor criado com sucesso!",

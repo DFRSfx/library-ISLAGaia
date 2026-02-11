@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { RefreshCw } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
+import { CustomSelect } from '../../components/primitives';
 
 interface AuditLog {
     id: number;
@@ -16,7 +17,7 @@ interface AuditLog {
 }
 
 export const AuditLogsPage: React.FC = () => {
-    const { user, announce } = useOutletContext<{ user: any; announce: (msg: string) => void }>();
+    const { announce } = useOutletContext<{ user: any; announce: (msg: string) => void }>();
     const { t } = useLanguage();
 
     const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
@@ -25,7 +26,6 @@ export const AuditLogsPage: React.FC = () => {
     const [currentPage, setCurrentPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
     const [isLoading, setIsLoading] = useState(false);
-    const [showLoading, setShowLoading] = useState(false);
 
     const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
     const getAuthHeaders = () => ({ 'Content-Type': 'application/json' });
@@ -33,7 +33,6 @@ export const AuditLogsPage: React.FC = () => {
     const fetchAuditLogs = async (page = 1, action = '', targetType = '') => {
         try {
             setIsLoading(true);
-            const loadingTimer = setTimeout(() => setShowLoading(true), 500);
 
             const params = new URLSearchParams({ page: page.toString(), limit: '50' });
             if (action) params.append('action', action);
@@ -44,7 +43,6 @@ export const AuditLogsPage: React.FC = () => {
                 headers: getAuthHeaders()
             });
 
-            clearTimeout(loadingTimer);
             if (!response.ok) throw new Error('Failed to fetch audit logs');
 
             const data = await response.json();
@@ -55,9 +53,29 @@ export const AuditLogsPage: React.FC = () => {
             announce(t('adminPanel.errorLoadingLogs') || 'Erro ao carregar logs');
         } finally {
             setIsLoading(false);
-            setShowLoading(false);
         }
     };
+
+    // Memoized filter options
+    const actionFilterOptions = useMemo(() => [
+        { value: '', label: t('adminPanel.allActions') },
+        { value: 'CREATE_BOOK', label: t('adminPanel.actionCreateBook') },
+        { value: 'UPDATE_BOOK', label: t('adminPanel.actionUpdateBook') },
+        { value: 'CREATE_LOAN', label: t('adminPanel.actionCreateLoan') },
+        { value: 'RETURN_LOAN', label: t('adminPanel.actionReturnLoan') },
+        { value: 'CREATE_USER', label: t('adminPanel.actionCreateUser') },
+        { value: 'UPDATE_USER', label: t('adminPanel.actionUpdateUser') },
+        { value: 'SUSPEND_USER', label: t('adminPanel.actionSuspendUser') },
+        { value: 'RESET_PASSWORD_REQUEST', label: t('adminPanel.actionResetPassword') }
+    ], [t]);
+
+    const typeFilterOptions = useMemo(() => [
+        { value: '', label: t('adminPanel.allTypes') },
+        { value: 'USER', label: t('adminPanel.targetTypeUser') },
+        { value: 'BOOK', label: t('adminPanel.targetTypeBook') },
+        { value: 'LOAN', label: t('adminPanel.targetTypeLoan') },
+        { value: 'RESERVATION', label: t('adminPanel.targetTypeReservation') }
+    ], [t]);
 
     const formatDateTime = (dateString: string) => new Date(dateString).toLocaleString('pt-PT');
 
@@ -171,32 +189,28 @@ export const AuditLogsPage: React.FC = () => {
             <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-4 md:p-6">
                 <div className="flex flex-col md:flex-row gap-4">
                     <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <select
+                        <CustomSelect
+                            id="filter-action"
+                            label={t('adminPanel.allActions')}
                             value={filterAction}
-                            onChange={(e) => { setFilterAction(e.target.value); setCurrentPage(1); }}
-                            className="w-full px-3 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary text-sm"
-                        >
-                            <option value="">{t('adminPanel.allActions')}</option>
-                            <option value="CREATE_BOOK">{t('adminPanel.actionCreateBook')}</option>
-                            <option value="UPDATE_BOOK">{t('adminPanel.actionUpdateBook')}</option>
-                            <option value="CREATE_LOAN">{t('adminPanel.actionCreateLoan')}</option>
-                            <option value="RETURN_LOAN">{t('adminPanel.actionReturnLoan')}</option>
-                            <option value="CREATE_USER">{t('adminPanel.actionCreateUser')}</option>
-                            <option value="UPDATE_USER">{t('adminPanel.actionUpdateUser')}</option>
-                            <option value="SUSPEND_USER">{t('adminPanel.actionSuspendUser')}</option>
-                            <option value="RESET_PASSWORD_REQUEST">{t('adminPanel.actionResetPassword')}</option>
-                        </select>
-                        <select
+                            options={actionFilterOptions}
+                            onChange={(value) => {
+                                setFilterAction(value);
+                                setCurrentPage(1);
+                            }}
+                            showLabel={false}
+                        />
+                        <CustomSelect
+                            id="filter-type"
+                            label={t('adminPanel.allTypes')}
                             value={filterType}
-                            onChange={(e) => { setFilterType(e.target.value); setCurrentPage(1); }}
-                            className="w-full px-3 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary text-sm"
-                        >
-                            <option value="">{t('adminPanel.allTypes')}</option>
-                            <option value="USER">{t('adminPanel.targetTypeUser')}</option>
-                            <option value="BOOK">{t('adminPanel.targetTypeBook')}</option>
-                            <option value="LOAN">{t('adminPanel.targetTypeLoan')}</option>
-                            <option value="RESERVATION">{t('adminPanel.targetTypeReservation')}</option>
-                        </select>
+                            options={typeFilterOptions}
+                            onChange={(value) => {
+                                setFilterType(value);
+                                setCurrentPage(1);
+                            }}
+                            showLabel={false}
+                        />
                     </div>
                     <div className="flex justify-end">
                         <button

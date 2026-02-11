@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import {
     Users,
@@ -15,6 +15,7 @@ import { useLanguage } from '../../contexts/LanguageContext';
 import { EditUserModal } from '../../components/admin/EditUserModal';
 import { ConfirmationModal } from '../../components/ConfirmationModal';
 import { Breadcrumbs } from '../../components/admin/Breadcrumbs';
+import { Input, CustomSelect } from '../../components/primitives';
 import toast from 'react-hot-toast';
 
 interface AdminOutletContext {
@@ -80,6 +81,20 @@ export default function UsersPage() {
     const getInitials = (name: string) => {
         return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
     };
+
+    // Build filter options for CustomSelect
+    const typeFilterOptions = useMemo(() => [
+        { value: '', label: t('adminPanel.allTypes') },
+        { value: 'STUDENT', label: t('adminPanel.students') },
+        { value: 'LIBRARIAN', label: t('adminPanel.librarians') },
+        { value: 'ADMIN', label: t('adminPanel.administrators') }
+    ], [t]);
+
+    const statusFilterOptions = useMemo(() => [
+        { value: '', label: t('adminPanel.allStatuses') },
+        { value: 'activo', label: t('adminPanel.active'), icon: <CheckCircle size={14} /> },
+        { value: 'suspenso', label: t('adminPanel.suspended'), icon: <Ban size={14} /> }
+    ], [t]);
 
     // Render Helpers
     const getUserTypeLabel = (user: User) => {
@@ -207,42 +222,46 @@ export default function UsersPage() {
 
             {/* Actions Bar */}
             <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-4">
-                <div className="flex flex-col md:flex-row gap-4 justify-between items-center">
-                    
+                <div className="flex flex-col md:flex-row gap-4 justify-between items-end">
+
                     {/* Search */}
-                    <div className="relative w-full md:max-w-md">
-                        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
-                        <input
-                            type="text"
+                    <div className="w-full md:max-w-md">
+                        <Input
+                            id="search-users"
+                            label={t('adminPanel.searchUserPlaceholder')}
                             placeholder={t('adminPanel.searchUserPlaceholder')}
+                            type="search"
                             value={searchTerm}
                             onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
-                            className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-dark-border bg-gray-50 dark:bg-dark-bg-tertiary rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary text-sm"
+                            leftIcon={<Search size={16} />}
+                            showLabel={false}
+                            variant="gray"
                         />
                     </div>
 
                     {/* Filters */}
                     <div className="flex flex-wrap gap-3 w-full md:w-auto justify-end">
-                        <select
-                            value={filterType}
-                            onChange={(e) => { setFilterType(e.target.value); setCurrentPage(1); }}
-                            className="px-3 py-2 border border-gray-300 dark:border-dark-border rounded-lg bg-white dark:bg-dark-bg-tertiary text-sm focus:ring-2 focus:ring-isla-primary outline-none"
-                        >
-                            <option value="">{t('adminPanel.allTypes')}</option>
-                            <option value="STUDENT">{t('adminPanel.students')}</option>
-                            <option value="LIBRARIAN">{t('adminPanel.librarians')}</option>
-                            <option value="ADMIN">{t('adminPanel.administrators')}</option>
-                        </select>
+                        <div className="min-w-[160px]">
+                            <CustomSelect
+                                id="filter-type"
+                                label={t('adminPanel.allTypes')}
+                                value={filterType}
+                                options={typeFilterOptions}
+                                onChange={(value) => { setFilterType(value); setCurrentPage(1); }}
+                                showLabel={false}
+                            />
+                        </div>
 
-                        <select
-                            value={filterStatus}
-                            onChange={(e) => { setFilterStatus(e.target.value); setCurrentPage(1); }}
-                            className="px-3 py-2 border border-gray-300 dark:border-dark-border rounded-lg bg-white dark:bg-dark-bg-tertiary text-sm focus:ring-2 focus:ring-isla-primary outline-none"
-                        >
-                            <option value="">{t('adminPanel.allStatuses')}</option>
-                            <option value="activo">{t('adminPanel.active')}</option>
-                            <option value="suspenso">{t('adminPanel.suspended')}</option>
-                        </select>
+                        <div className="min-w-[160px]">
+                            <CustomSelect
+                                id="filter-status"
+                                label={t('adminPanel.allStatuses')}
+                                value={filterStatus}
+                                options={statusFilterOptions}
+                                onChange={(value) => { setFilterStatus(value); setCurrentPage(1); }}
+                                showLabel={false}
+                            />
+                        </div>
                     </div>
                 </div>
             </div>

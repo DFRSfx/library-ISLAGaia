@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import {
     Search,
@@ -20,6 +20,7 @@ import { EditBookModal } from '../../components/admin/EditBookModal';
 import { AddLoanModal } from '../../components/admin/AddLoanModal';
 import { ReservationQueueModal } from '../../components/admin/ReservationQueueModal';
 import { ConfirmationModal } from '../../components/ConfirmationModal';
+import { Input, CustomSelect } from '../../components/primitives';
 import toast from 'react-hot-toast';
 
 interface AdminOutletContext {
@@ -117,8 +118,6 @@ export default function BooksPage() {
         }
     };
 
-    // (Omitindo fetchBooksWithReservations se não for usado diretamente na view principal, mas mantive a lógica existente)
-
     const handleOpenEditBookModal = (book: BookItem) => {
         setSelectedBook(book);
         setShowViewBookModal(false);
@@ -132,7 +131,6 @@ export default function BooksPage() {
     };
 
     const handleOpenReturnModal = () => {
-        // TODO: Implement return modal or navigate to loans page with book filter
         setShowViewBookModal(false);
         toast(t('viewBook.returnNotImplemented') || 'Funcionalidade de devolução em desenvolvimento');
     };
@@ -185,6 +183,15 @@ export default function BooksPage() {
         }
     };
 
+    // Build type filter options for CustomSelect
+    const typeFilterOptions = useMemo(() => [
+        { value: '', label: t('adminPanel.allTypes') || 'Todos os Tipos' },
+        { value: 'book', label: t('resourceType.book') || 'Livro', icon: <Book size={14} /> },
+        { value: 'article', label: t('resourceType.article') || 'Artigo', icon: <FileText size={14} /> },
+        { value: 'thesis', label: t('resourceType.thesis') || 'Tese', icon: <GraduationCap size={14} /> },
+        { value: 'ebook', label: t('resourceType.ebook') || 'E-book', icon: <Smartphone size={14} /> }
+    ], [t]);
+
     return (
         <>
             <div className="space-y-6">
@@ -199,44 +206,44 @@ export default function BooksPage() {
             </div>
 
             {/* Search and Filters */}
-            <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
-                <div className="flex flex-col md:flex-row md:items-center md:justify-between space-y-4 md:space-y-0 gap-4">
-                    <div className="flex-1 max-w-md">
-                        <div className="relative">
-                            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
-                            <input
-                                type="search"
-                                placeholder={t('adminPanel.searchBooks') || 'Pesquisar por título, autor, ISBN...'}
-                                value={searchTerm}
-                                onChange={(e) => {
-                                    setSearchTerm(e.target.value);
-                                    setCurrentPage(1);
-                                }}
-                                className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
-                            />
-                        </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-3">
-                        <select
-                            value={filterType}
+            <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-4 sm:p-6">
+                <div className="flex flex-col md:flex-row md:items-end md:justify-between space-y-3 md:space-y-0 gap-3 md:gap-4">
+                    <div className="flex-1 max-w-md w-full">
+                        <Input
+                            id="search-books"
+                            label={t('adminPanel.searchBooks') || 'Pesquisar recursos'}
+                            placeholder={t('adminPanel.searchBooks') || 'Pesquisar por título, autor, ISBN...'}
+                            type="search"
+                            value={searchTerm}
                             onChange={(e) => {
-                                setFilterType(e.target.value);
+                                setSearchTerm(e.target.value);
                                 setCurrentPage(1);
                             }}
-                            className="px-3 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary text-sm"
-                        >
-                            <option value="">{t('adminPanel.allTypes') || 'Todos os Tipos'}</option>
-                            <option value="book">{t('resourceType.book') || 'Livro'}</option>
-                            <option value="article">{t('resourceType.article') || 'Artigo'}</option>
-                            <option value="thesis">{t('resourceType.thesis') || 'Tese'}</option>
-                            <option value="ebook">{t('resourceType.ebook') || 'E-book'}</option>
-                        </select>
+                            leftIcon={<Search size={16} />}
+                            showLabel={false}
+                            variant="white"
+                        />
+                    </div>
+
+                    <div className="flex items-center gap-2 sm:gap-3 w-full md:w-auto">
+                        <div className="flex-1 md:flex-none min-w-[140px] sm:min-w-[180px]">
+                            <CustomSelect
+                                id="filter-type"
+                                label={t('common.type') || 'Tipo'}
+                                value={filterType}
+                                options={typeFilterOptions}
+                                onChange={(value) => {
+                                    setFilterType(value);
+                                    setCurrentPage(1);
+                                }}
+                                showLabel={false}
+                            />
+                        </div>
 
                         <button
                             onClick={() => fetchBooks(currentPage, debouncedSearchTerm, filterType)}
                             disabled={isLoading}
-                            className="p-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark disabled:opacity-50 transition-colors flex-shrink-0 flex items-center justify-center" 
+                            className="p-2 h-[44px] min-h-[44px] bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark disabled:opacity-50 transition-colors flex-shrink-0 flex items-center justify-center"
                             aria-label="Refresh"
                         >
                             <RefreshCw size={16} className={isLoading ? 'animate-spin' : ''} />
@@ -244,7 +251,7 @@ export default function BooksPage() {
 
                         <button
                             onClick={() => setShowAddBookModal(true)}
-                            className="flex items-center space-x-2 px-4 py-2 bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark transition-colors text-sm whitespace-nowrap shadow-sm"
+                            className="flex items-center justify-center space-x-2 px-4 h-[44px] min-h-[44px] bg-isla-primary text-white rounded-lg hover:bg-isla-primary-dark transition-colors text-sm shadow-sm flex-shrink-0"
                         >
                             <Plus size={20} />
                             <span className="hidden sm:inline">{t('adminPanel.addBook') || 'Adicionar Livro'}</span>
@@ -260,7 +267,8 @@ export default function BooksPage() {
                     <table className="min-w-full text-sm">
                         <thead className="bg-gray-50 dark:bg-dark-bg-tertiary">
                             <tr>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
+                                {/* PADDING: px-3 no mobile, px-6 no desktop (como preferes) */}
+                                <th className="px-3 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
                                     {t('type.book') || 'Recurso'}
                                 </th>
                                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider hidden lg:table-cell">
@@ -272,10 +280,11 @@ export default function BooksPage() {
                                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider hidden lg:table-cell">
                                     {t('common.year') || 'Ano'}
                                 </th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
+                                {/* COLUNA STATUS: Escondida no Mobile, Visível no Desktop */}
+                                <th className="hidden sm:table-cell px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
                                     {t('adminPanel.status')}
                                 </th>
-                                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
+                                <th className="px-2 sm:px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-dark-text-muted uppercase tracking-wider">
                                     {t('adminPanel.actions') || 'Ações'}
                                 </th>
                             </tr>
@@ -294,7 +303,8 @@ export default function BooksPage() {
 
                                     return (
                                         <tr key={book.id} className="hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary transition-colors">
-                                            <td className="px-6 py-4">
+                                            {/* Coluna Imagem + Título: px-3 mobile, px-6 desktop */}
+                                            <td className="px-3 sm:px-6 py-4">
                                                 <div className="flex items-center">
                                                     <div className="flex-shrink-0 h-16 w-12 bg-gray-100 dark:bg-gray-800 rounded shadow-sm overflow-hidden flex items-center justify-center">
                                                     {(() => {
@@ -318,6 +328,8 @@ export default function BooksPage() {
                                                         );
                                                     })()}
                                                     </div>
+                                                    
+                                                    {/* INFO DO LIVRO */}
                                                     <div className="ml-4">
                                                         <div className="text-sm font-medium text-gray-900 dark:text-dark-text line-clamp-2" title={book.titulo}>
                                                             {book.titulo}
@@ -330,9 +342,24 @@ export default function BooksPage() {
                                                                 ISBN: {book.isbn}
                                                             </div>
                                                         )}
+
+                                                        {/* STATUS MOBILE ONLY: Otimizado para aparecer aqui apenas no mobile */}
+                                                        <div className="mt-2 flex items-center sm:hidden">
+                                                            <span className={`h-2 w-2 rounded-full mr-1.5 ${
+                                                                book.stock && book.stock > 0 ? 'bg-green-500' : 'bg-red-500'
+                                                            }`}></span>
+                                                            <span className={`text-xs font-medium ${
+                                                                book.stock && book.stock > 0
+                                                                ? 'text-gray-700 dark:text-gray-300'
+                                                                : 'text-red-600 dark:text-red-400'
+                                                            }`}>
+                                                                {book.stock && book.stock > 0 ? t('adminPanel.available') : t('adminPanel.unavailable')}
+                                                            </span>
+                                                        </div>
                                                     </div>
                                                 </div>
                                             </td>
+
                                             <td className="px-6 py-4 whitespace-nowrap hidden lg:table-cell">
                                                 <div className="flex items-center gap-1.5 text-xs font-medium text-gray-700 dark:text-dark-text bg-gray-100 dark:bg-dark-bg-tertiary px-2.5 py-1 rounded-full w-fit">
                                                     {getTypeIcon(book.tipo)}
@@ -344,15 +371,19 @@ export default function BooksPage() {
                                                     }</span>
                                                 </div>
                                             </td>
+                                            
                                             <td className="px-6 py-4 hidden md:table-cell">
                                                 <div className="text-sm text-gray-900 dark:text-dark-text line-clamp-2">
                                                     {book.autores || '-'}
                                                 </div>
                                             </td>
+                                            
                                             <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-dark-text-muted hidden lg:table-cell">
                                                 {book.ano || '-'}
                                             </td>
-                                            <td className="px-6 py-4 whitespace-nowrap">
+                                            
+                                            {/* COLUNA STATUS DESKTOP: Escondida no Mobile (sm:table-cell) */}
+                                            <td className="hidden sm:table-cell px-6 py-4 whitespace-nowrap">
                                                 <div className="flex items-center">
                                                     <span className={`h-2.5 w-2.5 rounded-full mr-2 ${
                                                         book.stock && book.stock > 0 ? 'bg-green-500' : 'bg-red-500'
@@ -367,8 +398,7 @@ export default function BooksPage() {
                                                 </div>
                                             </td>
                                             
-                                            {/* Action Menu Column */}
-                                            <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                            <td className="px-2 sm:px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                                                 <div className="relative inline-block text-left">
                                                     <button
                                                         onClick={(e) => {

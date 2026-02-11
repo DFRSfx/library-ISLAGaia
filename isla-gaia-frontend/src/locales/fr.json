@@ -500,6 +500,7 @@
   "login.showPassword": "Afficher le mot de passe",
   "login.studentNumber": "Numéro d'Étudiant",
   "login.studentNumberPlaceholder": "2024001",
+  "adminPanel.searchPlaceholder": "Rechercher par titre, auteur ou code...",
   "login.submit": "Se Connecter",
   "login.success": "Connexion réussie",
   "login.subtitle": "Accédez à votre compte pour gérer réservations et favoris",
