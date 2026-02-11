@@ -2,405 +2,304 @@ import React, { useState } from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { AppBreadcrumb } from '../components/AppBreadcrumb';
 import { usePublicSettings } from '../hooks/usePublicSettings';
+import {
+    HelpCircle,
+    ChevronDown,
+    Mail,
+    Phone,
+    Clock,
+    Search,
+    Filter,
+    BookOpen,
+    Database,
+    User,
+    Monitor,
+    Moon,
+    Eye,
+    Download,
+    Check
+} from 'lucide-react';
 
 interface TutorialStep {
-  icon: JSX.Element;
-  titleKey: string;
-  descriptionKey: string;
+    icon: JSX.Element;
+    titleKey: string;
+    descriptionKey: string;
 }
 
 interface FAQItem {
-  questionKey: string;
-  answerKey: string;
+    id: string;
+    questionKey: string;
+    answerKey: string;
 }
 
 export const AjudaPage: React.FC = () => {
-  const { t } = useLanguage();
-  const { settings: publicSettings } = usePublicSettings();
-  const [openFAQ, setOpenFAQ] = useState<number | null>(null);
+    const { t } = useLanguage();
+    const { settings: publicSettings } = usePublicSettings();
+    const [openFAQ, setOpenFAQ] = useState<string | null>(null);
 
-  const tutorialSteps: TutorialStep[] = [
-    {
-      icon: (
-        <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-        </svg>
-      ),
-      titleKey: 'help.step1',
-      descriptionKey: 'help.step1Description',
-    },
-    {
-      icon: (
-        <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
-        </svg>
-      ),
-      titleKey: 'help.step2',
-      descriptionKey: 'help.step2Description',
-    },
-    {
-      icon: (
-        <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-        </svg>
-      ),
-      titleKey: 'help.step3',
-      descriptionKey: 'help.step3Description',
-    },
-    {
-      icon: (
-        <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" />
-        </svg>
-      ),
-      titleKey: 'help.step4',
-      descriptionKey: 'help.step4Description',
-    },
-    {
-      icon: (
-        <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-        </svg>
-      ),
-      titleKey: 'help.step5',
-      descriptionKey: 'help.step5Description',
-    },
-  ];
+    const tutorialSteps: TutorialStep[] = [
+        {
+            icon: <Search className="w-5 h-5 text-white" />,
+            titleKey: 'help.step1',
+            descriptionKey: 'help.step1Description',
+        },
+        {
+            icon: <Filter className="w-5 h-5 text-white" />,
+            titleKey: 'help.step2',
+            descriptionKey: 'help.step2Description',
+        },
+        {
+            icon: <BookOpen className="w-5 h-5 text-white" />,
+            titleKey: 'help.step3',
+            descriptionKey: 'help.step3Description',
+        },
+        {
+            icon: <Database className="w-5 h-5 text-white" />,
+            titleKey: 'help.step4',
+            descriptionKey: 'help.step4Description',
+        },
+        {
+            icon: <User className="w-5 h-5 text-white" />,
+            titleKey: 'help.step5',
+            descriptionKey: 'help.step5Description',
+        },
+    ];
 
-  const features = [
-    {
-      icon: (
-        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-        </svg>
-      ),
-      titleKey: 'help.feature1',
-    },
-    {
-      icon: (
-        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
-        </svg>
-      ),
-      titleKey: 'help.feature2',
-    },
-    {
-      icon: (
-        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
-        </svg>
-      ),
-      titleKey: 'help.feature3',
-    },
-    {
-      icon: (
-        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-        </svg>
-      ),
-      titleKey: 'help.feature4',
-    },
-    {
-      icon: (
-        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-        </svg>
-      ),
-      titleKey: 'help.feature5',
-    },
-  ];
+    const features = [
+        { icon: <Search className="w-4 h-4" />, titleKey: 'help.feature1' },
+        { icon: <Moon className="w-4 h-4" />, titleKey: 'help.feature2' },
+        { icon: <Monitor className="w-4 h-4" />, titleKey: 'help.feature3' },
+        { icon: <Eye className="w-4 h-4" />, titleKey: 'help.feature4' },
+        { icon: <Download className="w-4 h-4" />, titleKey: 'help.feature5' },
+    ];
 
-  const faqs: FAQItem[] = [
-    { questionKey: 'help.faq1Question', answerKey: 'help.faq1Answer' },
-    { questionKey: 'help.faq2Question', answerKey: 'help.faq2Answer' },
-    { questionKey: 'help.faq3Question', answerKey: 'help.faq3Answer' },
-    { questionKey: 'help.faq4Question', answerKey: 'help.faq4Answer' },
-    { questionKey: 'help.faq5Question', answerKey: 'help.faq5Answer' },
-  ];
+    const faqs: FAQItem[] = [
+        { id: 'faq-1', questionKey: 'help.faq1Question', answerKey: 'help.faq1Answer' },
+        { id: 'faq-2', questionKey: 'help.faq2Question', answerKey: 'help.faq2Answer' },
+        { id: 'faq-3', questionKey: 'help.faq3Question', answerKey: 'help.faq3Answer' },
+        { id: 'faq-4', questionKey: 'help.faq4Question', answerKey: 'help.faq4Answer' },
+        { id: 'faq-5', questionKey: 'help.faq5Question', answerKey: 'help.faq5Answer' },
+    ];
 
-  const toggleFAQ = (index: number) => {
-    setOpenFAQ(openFAQ === index ? null : index);
-  };
+    const toggleFAQ = (id: string) => {
+        setOpenFAQ(openFAQ === id ? null : id);
+    };
 
-  return (
-    <div className="min-h-screen bg-gray-50 dark:bg-dark-bg py-4 sm:py-8">
-      <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-6">
-        <AppBreadcrumb currentView="help" />
+    return (
+        <div className="min-h-screen bg-[#F9FAFB] dark:bg-[#121212] transition-colors duration-200">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                <AppBreadcrumb currentView="help" />
 
-        {/* Hero Section - More institutional */}
-        <div className="bg-gradient-to-br from-isla-primary via-isla-primary-dark to-[#1a4d7a] dark:from-isla-secondary dark:via-[#3d1520] dark:to-isla-secondary rounded-xl sm:rounded-2xl shadow-2xl dark:shadow-isla-primary/20 overflow-hidden mb-6 sm:mb-8 ring-1 ring-white/10 dark:ring-isla-accent/20">
-          <div className="relative px-6 sm:px-8 md:px-12 py-8 sm:py-10 md:py-14">
-            {/* Decorative Background Pattern - Optimized */}
-            <div className="absolute inset-0 opacity-5 dark:opacity-3 pointer-events-none">
-              <div className="absolute top-0 left-0 w-48 h-48 bg-white dark:bg-isla-accent rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2"></div>
-              <div className="absolute bottom-0 right-0 w-64 h-64 bg-white dark:bg-isla-accent rounded-full blur-3xl translate-x-1/3 translate-y-1/3"></div>
-            </div>
-
-            <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-6 md:gap-8">
-              <div className="flex-1 text-center md:text-left">
-                <div className="inline-block px-4 py-1.5 bg-white/25 dark:bg-isla-accent/25 rounded-full text-xs sm:text-sm font-medium text-white mb-4 shadow-md">
-                  Centro de Ajuda Institucional
-                </div>
-                <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-3 sm:mb-4 text-white leading-tight">
-                  {t('help.title')}
-                </h1>
-                <p className="text-base sm:text-lg md:text-xl text-white/90 dark:text-white/95 leading-relaxed max-w-2xl">
-                  {t('help.subtitle')}
-                </p>
-              </div>
-              <div className="flex-shrink-0">
-                <div className="bg-white/20 dark:bg-isla-accent/20 rounded-2xl p-6 sm:p-8 border-2 border-white/30 dark:border-isla-accent/40 shadow-lg">
-                  <svg className="w-16 h-16 sm:w-20 sm:h-20 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Tutorial Steps - More institutional design */}
-        <div className="bg-white dark:bg-dark-bg-secondary rounded-xl shadow-lg dark:shadow-isla-primary/10 border border-gray-200 dark:border-dark-border overflow-hidden mb-6 sm:mb-8">
-          <div className="bg-gradient-to-r from-gray-50 to-gray-100 dark:from-dark-bg dark:to-dark-bg-tertiary border-b-2 border-gray-200 dark:border-isla-primary/20 px-6 sm:px-8 py-5 sm:py-6">
-            <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-900 dark:text-dark-text flex items-center gap-3">
-              <div className="flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 bg-isla-primary/10 dark:bg-isla-primary/20 rounded-lg flex items-center justify-center shadow-sm dark:shadow-md dark:shadow-isla-primary/30">
-                <svg className="w-6 h-6 sm:w-7 sm:h-7 text-isla-primary dark:text-isla-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-                </svg>
-              </div>
-              <span>{t('help.tutorialTitle')}</span>
-            </h2>
-          </div>
-
-          <div className="p-4 sm:p-6 md:p-8 space-y-4 sm:space-y-5">
-            {tutorialSteps.map((step, index) => (
-              <div
-                key={index}
-                className="flex flex-col sm:flex-row items-start gap-4 p-4 sm:p-6 rounded-xl bg-gray-50 dark:bg-dark-bg-tertiary border-2 border-gray-100 dark:border-dark-border hover:border-isla-primary dark:hover:border-isla-primary transition-colors duration-200 group"
-              >
-                <div className="flex items-start gap-4 w-full sm:w-auto">
-                  <div className="flex-shrink-0 w-14 h-14 sm:w-16 sm:h-16 bg-isla-primary/10 dark:bg-isla-primary/25 group-hover:bg-isla-primary dark:group-hover:bg-isla-primary group-hover:text-white text-isla-primary dark:text-isla-accent rounded-xl flex items-center justify-center transition-colors duration-200">
-                    {step.icon}
-                  </div>
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 sm:gap-3 mb-2 sm:mb-3">
-                      <div className="flex-shrink-0 w-6 h-6 sm:w-7 sm:h-7 bg-isla-primary dark:bg-isla-accent rounded-full grid place-items-center">
-                        <span className="text-white text-xs sm:text-sm font-bold leading-none -translate-y-px">
-                          {index + 1}
-                        </span>
-                      </div>
-                      <h3 className="text-base sm:text-lg md:text-xl font-bold text-gray-900 dark:text-dark-text leading-tight">
-                        {t(step.titleKey)}
-                      </h3>
+                {/* HERO SECTION */}
+                <div className="relative mt-6 mb-12 rounded-2xl overflow-hidden bg-gradient-to-r from-[#8B1E3F] to-[#5A1228] shadow-lg">
+                    {/* Subtle Pattern Overlay */}
+                    <div className="absolute inset-0 opacity-10" style={{ backgroundImage: 'radial-gradient(#ffffff 1px, transparent 1px)', backgroundSize: '24px 24px' }}></div>
+                    
+                    <div className="relative z-10 px-8 py-12 md:px-12 md:py-16 flex flex-col md:flex-row items-center justify-between gap-8">
+                        <div className="text-center md:text-left space-y-4 max-w-3xl">
+                            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-white text-xs font-semibold tracking-wider uppercase border border-white/10">
+                                <HelpCircle size={14} />
+                                <span>Centro de Suporte</span>
+                            </span>
+                            <h1 className="text-3xl md:text-5xl font-bold text-white tracking-tight leading-tight">
+                                {t('help.title')}
+                            </h1>
+                            <p className="text-lg text-white/80 max-w-xl leading-relaxed">
+                                {t('help.subtitle')}
+                            </p>
+                        </div>
+                        <div className="hidden md:block opacity-20 transform rotate-12">
+                            <HelpCircle size={120} className="text-white" />
+                        </div>
                     </div>
-                    <p className="text-sm sm:text-base text-gray-600 dark:text-dark-text-secondary leading-relaxed">
-                      {t(step.descriptionKey) || t(step.titleKey)}
-                    </p>
-                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
-        </div>
 
-        {/* Features Grid - More institutional */}
-        <div className="bg-white dark:bg-dark-bg-secondary rounded-xl shadow-lg dark:shadow-isla-primary/10 border border-gray-200 dark:border-dark-border overflow-hidden mb-6 sm:mb-8">
-          <div className="bg-gradient-to-r from-gray-50 to-gray-100 dark:from-dark-bg dark:to-dark-bg-tertiary border-b-2 border-gray-200 dark:border-isla-primary/20 px-6 sm:px-8 py-5 sm:py-6">
-            <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-900 dark:text-dark-text flex items-center gap-3">
-              <div className="flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 bg-isla-primary/10 dark:bg-isla-primary/20 rounded-lg flex items-center justify-center shadow-sm dark:shadow-md dark:shadow-isla-primary/30">
-                <svg className="w-6 h-6 sm:w-7 sm:h-7 text-isla-primary dark:text-isla-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
-                </svg>
-              </div>
-              <span>{t('help.featuresTitle')}</span>
-            </h2>
-          </div>
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
+                    
+                    {/* LEFT COLUMN: Content - 8 Cols */}
+                    <div className="lg:col-span-8 space-y-12">
+                        
+                        {/* TUTORIAL TIMELINE */}
+                        <section aria-labelledby="tutorial-heading">
+                            <div className="flex items-center gap-3 mb-8">
+                                <span className="flex items-center justify-center w-8 h-8 rounded-lg bg-red-100 dark:bg-red-900/30 text-isla-primary dark:text-red-400 font-bold text-sm">01</span>
+                                <h2 id="tutorial-heading" className="text-2xl font-bold text-gray-900 dark:text-white">
+                                    {t('help.tutorialTitle')}
+                                </h2>
+                            </div>
 
-          <div className="p-4 sm:p-6 md:p-8">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-              {features.map((feature, index) => (
-                <div
-                  key={index}
-                  className="flex items-center gap-3 sm:gap-4 p-4 sm:p-5 rounded-xl bg-isla-primary/8 dark:bg-isla-primary/15 border-2 border-isla-primary/20 dark:border-isla-primary/30 hover:border-isla-primary dark:hover:border-isla-accent hover:bg-isla-primary/12 dark:hover:bg-isla-primary/20 transition-colors duration-200 group cursor-pointer"
-                >
-                  <div className="flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 bg-white dark:bg-dark-bg-tertiary rounded-lg flex items-center justify-center text-isla-primary dark:text-isla-accent group-hover:bg-isla-primary dark:group-hover:bg-isla-accent group-hover:text-white transition-colors duration-200">
-                    {feature.icon}
-                  </div>
-                  <span className="text-sm sm:text-base text-gray-900 dark:text-dark-text group-hover:text-isla-primary dark:group-hover:text-isla-accent font-semibold leading-tight transition-colors duration-200">
-                    {t(feature.titleKey)}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
+                            <div className="relative pl-4">
+                                <div className="absolute left-[19px] top-4 bottom-8 w-0.5 bg-gray-200 dark:bg-gray-800" aria-hidden="true"></div>
 
-        {/* FAQ Section - More institutional */}
-        <div id="faq" className="bg-white dark:bg-dark-bg-secondary rounded-xl shadow-lg dark:shadow-isla-primary/10 border border-gray-200 dark:border-dark-border overflow-hidden mb-6 sm:mb-8 scroll-mt-20">
-          <div className="bg-gradient-to-r from-gray-50 to-gray-100 dark:from-dark-bg dark:to-dark-bg-tertiary border-b-2 border-gray-200 dark:border-isla-primary/20 px-6 sm:px-8 py-5 sm:py-6">
-            <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-900 dark:text-dark-text flex items-center gap-3">
-              <div className="flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 bg-isla-primary/10 dark:bg-isla-primary/20 rounded-lg flex items-center justify-center shadow-sm dark:shadow-md dark:shadow-isla-primary/30">
-                <svg className="w-6 h-6 sm:w-7 sm:h-7 text-isla-primary dark:text-isla-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-              </div>
-              <span>{t('help.faqTitle')}</span>
-            </h2>
-          </div>
+                                {tutorialSteps.map((step, index) => (
+                                    <div key={index} className="relative pl-12 pb-10 last:pb-0 group">
+                                        <div className="absolute left-0 top-0 w-10 h-10 rounded-full bg-isla-primary border-4 border-[#F9FAFB] dark:border-[#121212] flex items-center justify-center shadow-sm z-10 transition-transform group-hover:scale-110">
+                                            {step.icon}
+                                        </div>
 
-          <div className="p-4 sm:p-6 md:p-8 space-y-3 sm:space-y-4">
-            {faqs.map((faq, index) => (
-              <div
-                key={index}
-                className="border-2 border-gray-200 dark:border-dark-border rounded-xl overflow-hidden hover:border-isla-primary/30 dark:hover:border-isla-primary/50 transition-all duration-300 shadow-sm dark:shadow-md dark:shadow-isla-primary/10"
-              >
-                <button
-                  onClick={() => toggleFAQ(index)}
-                  className="w-full flex items-center justify-between p-4 sm:p-5 md:p-6 text-left bg-gradient-to-r from-gray-50 to-white dark:from-dark-bg-tertiary dark:to-dark-bg hover:from-gray-100 hover:to-gray-50 dark:hover:from-dark-bg/80 dark:hover:to-dark-bg-tertiary/80 transition-all duration-300 group"
-                  aria-expanded={openFAQ === index}
-                >
-                  <span className="font-bold text-sm sm:text-base md:text-lg text-gray-900 dark:text-dark-text pr-4 leading-tight group-hover:text-isla-primary dark:group-hover:text-isla-accent transition-colors">
-                    {t(faq.questionKey) || faq.questionKey}
-                  </span>
-                  <div className={`flex-shrink-0 w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center transition-all duration-200 ${
-                    openFAQ === index
-                      ? 'bg-isla-primary dark:bg-isla-accent rotate-180'
-                      : 'bg-isla-primary/10 dark:bg-isla-primary/20 group-hover:bg-isla-primary/20 dark:group-hover:bg-isla-primary/30'
-                  }`}>
-                    <svg
-                      className={`w-5 h-5 sm:w-6 sm:h-6 transition-colors ${
-                        openFAQ === index ? 'text-white' : 'text-isla-primary dark:text-isla-accent'
-                      }`}
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M19 9l-7 7-7-7" />
-                    </svg>
-                  </div>
-                </button>
-                {openFAQ === index && (
-                  <div className="px-4 sm:px-5 md:px-6 py-4 sm:py-5 bg-white dark:bg-dark-bg-secondary border-t-2 border-gray-200 dark:border-dark-border">
-                    <p className="text-sm sm:text-base text-gray-700 dark:text-dark-text-secondary leading-relaxed">
-                      {t(faq.answerKey) || faq.answerKey}
-                    </p>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
+                                        <div className="bg-white dark:bg-[#1E1E1E] p-6 rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm hover:border-isla-primary/30 dark:hover:border-isla-primary/30 transition-all duration-200">
+                                            <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2">
+                                                {t(step.titleKey)}
+                                            </h3>
+                                            <p className="text-gray-600 dark:text-gray-400 text-sm leading-relaxed">
+                                                {t(step.descriptionKey)}
+                                            </p>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </section>
 
-        {/* Contact Section - More institutional and detailed */}
-        <div id="contacto" className="bg-gradient-to-br from-isla-primary/10 via-isla-accent/5 to-isla-primary/10 dark:from-isla-primary/20 dark:via-isla-accent/10 dark:to-isla-primary/20 rounded-xl sm:rounded-2xl border-2 border-isla-primary/30 dark:border-isla-primary/40 overflow-hidden shadow-xl dark:shadow-isla-primary/20 scroll-mt-20">
-          <div className="bg-gradient-to-r from-isla-primary/5 to-isla-accent/5 dark:from-isla-primary/15 dark:to-isla-accent/15 border-b-2 border-isla-primary/20 dark:border-isla-primary/30 px-6 sm:px-8 py-5 sm:py-6">
-            <h3 className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-900 dark:text-dark-text flex items-center gap-3">
-              <div className="flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 bg-isla-primary/20 dark:bg-isla-primary/30 rounded-lg flex items-center justify-center shadow-sm dark:shadow-md dark:shadow-isla-primary/30">
-                <svg className="w-6 h-6 sm:w-7 sm:h-7 text-isla-primary dark:text-isla-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z" />
-                </svg>
-              </div>
-              <span>{t('help.needHelpTitle')}</span>
-            </h3>
-            <p className="text-sm sm:text-base md:text-lg text-gray-700 dark:text-dark-text-secondary mt-3 leading-relaxed">
-              {t('help.needHelpDescription')}
-            </p>
-          </div>
+                        {/* FAQ SECTION */}
+                        <section aria-labelledby="faq-heading" id="faq" className="scroll-mt-24">
+                            <div className="flex items-center gap-3 mb-8">
+                                <span className="flex items-center justify-center w-8 h-8 rounded-lg bg-red-100 dark:bg-red-900/30 text-isla-primary dark:text-red-400 font-bold text-sm">02</span>
+                                <h2 id="faq-heading" className="text-2xl font-bold text-gray-900 dark:text-white">
+                                    {t('help.faqTitle')}
+                                </h2>
+                            </div>
 
-          <div className="p-4 sm:p-6 md:p-8">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
-              {/* Email Contact Card */}
-              <div className="group bg-white dark:bg-dark-bg-secondary p-5 sm:p-6 md:p-7 rounded-xl border-2 border-gray-200 dark:border-dark-border hover:border-isla-primary dark:hover:border-isla-accent dark:hover:bg-dark-bg-tertiary transition-colors duration-200">
-                <div className="flex items-start gap-4 mb-5">
-                  <div className="flex-shrink-0 w-14 h-14 sm:w-16 sm:h-16 bg-isla-primary/15 dark:bg-isla-primary/25 group-hover:bg-isla-primary dark:group-hover:bg-isla-accent rounded-xl flex items-center justify-center transition-colors duration-200">
-                    <svg className="w-7 h-7 sm:w-8 sm:h-8 text-isla-primary dark:text-isla-accent group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                    </svg>
-                  </div>
-                  <div className="flex-1">
-                    <span className="text-xs sm:text-sm text-gray-500 dark:text-dark-text-muted font-medium uppercase tracking-wide group-hover:text-gray-700 dark:group-hover:text-dark-text transition-colors">{t('help.email')}</span>
-                    <p className="text-base sm:text-lg text-isla-primary dark:text-isla-accent font-bold mt-1 break-all group-hover:text-isla-primary-dark dark:group-hover:text-white transition-colors">{publicSettings.contact_email || t('help.emailContact')}</p>
-                  </div>
-                </div>
-                <a
-                  href={`mailto:${publicSettings.contact_email || t('help.emailContact')}`}
-                  className="group/btn inline-flex items-center justify-center w-full px-4 sm:px-5 py-3 sm:py-3.5 border-2 border-isla-primary dark:border-isla-accent text-isla-primary dark:text-isla-accent hover:bg-isla-primary dark:hover:bg-isla-accent hover:text-white dark:hover:text-white rounded-xl transition-all duration-300 font-bold text-sm sm:text-base shadow-sm hover:shadow-md dark:hover:shadow-lg dark:hover:shadow-isla-primary/40"
-                >
-                  <svg className="w-4 h-4 sm:w-5 sm:h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                  </svg>
-                  <span className="group-hover/btn:text-white">{t('help.sendEmail')}</span>
-                </a>
-              </div>
-
-              {/* Phone Contact Card */}
-              <div className="group bg-white dark:bg-dark-bg-secondary p-5 sm:p-6 md:p-7 rounded-xl border-2 border-gray-200 dark:border-dark-border hover:border-isla-primary dark:hover:border-isla-accent dark:hover:bg-dark-bg-tertiary transition-colors duration-200">
-                <div className="flex items-start gap-4 mb-5">
-                  <div className="flex-shrink-0 w-14 h-14 sm:w-16 sm:h-16 bg-isla-primary/15 dark:bg-isla-primary/25 group-hover:bg-isla-primary dark:group-hover:bg-isla-accent rounded-xl flex items-center justify-center transition-colors duration-200">
-                    <svg className="w-7 h-7 sm:w-8 sm:h-8 text-isla-primary dark:text-isla-accent group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-                    </svg>
-                  </div>
-                  <div className="flex-1">
-                    <span className="text-xs sm:text-sm text-gray-500 dark:text-dark-text-muted font-medium uppercase tracking-wide group-hover:text-gray-700 dark:group-hover:text-dark-text transition-colors">{t('help.telephone')}</span>
-                    <p className="text-base sm:text-lg text-isla-primary dark:text-isla-accent font-bold mt-1 group-hover:text-isla-primary-dark dark:group-hover:text-white transition-colors">{publicSettings.professor_phone || '+351 936 645 760'}</p>
-                    <span>{publicSettings.professor_name || 'Prof.Alberto Costa'}</span>
-                  </div>
-                </div>
-                <a
-                  href={`tel:${(publicSettings.professor_phone || '+351936645760').replace(/\s/g, '')}`}
-                  className="group/btn inline-flex items-center justify-center w-full px-4 sm:px-5 py-3 sm:py-3.5 border-2 border-isla-primary dark:border-isla-accent text-isla-primary dark:text-isla-accent hover:bg-isla-primary dark:hover:bg-isla-accent hover:text-white dark:hover:text-white rounded-xl transition-all duration-300 font-bold text-sm sm:text-base shadow-sm hover:shadow-md dark:hover:shadow-lg dark:hover:shadow-isla-primary/40"
-                >
-                  <svg className="w-4 h-4 sm:w-5 sm:h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-                  </svg>
-                  <span className="group-hover/btn:text-white">{t('help.callNow')}</span>
-                </a>
-                <p className="text-xs text-gray-500 dark:text-dark-text-muted italic mt-4 text-center leading-tight">
-                  {t('help.phoneDisclaimer')}
-                </p>
-              </div>
-            </div>
-
-            {/* Additional Institutional Information */}
-            <div className="mt-6 sm:mt-8 p-5 sm:p-6 bg-white/50 dark:bg-dark-bg-tertiary/80 rounded-xl border-2 border-gray-200 dark:border-isla-primary/20 shadow-sm dark:shadow-md dark:shadow-isla-primary/10">
-              <div className="flex items-start gap-3 sm:gap-4">
-                <div className="flex-shrink-0">
-                  <div className="w-10 h-10 sm:w-12 sm:h-12 bg-isla-primary/10 dark:bg-isla-primary/20 rounded-lg flex items-center justify-center">
-                    <svg className="w-6 h-6 sm:w-7 sm:h-7 text-isla-primary dark:text-isla-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                  </div>
-                </div>
-                <div className="flex-1">
-                  <h4 className="text-base sm:text-lg font-bold text-gray-900 dark:text-dark-text mb-3">Horário de Funcionamento</h4>
-                  <div className="space-y-2 text-xs sm:text-sm text-gray-700 dark:text-dark-text-secondary">
-                    <div className="flex items-center gap-2">
-                      <div className="w-2 h-2 rounded-full bg-isla-primary dark:bg-isla-accent"></div>
-                      <p className="font-semibold">{publicSettings.hours_weekday || 'Segunda a Sexta-feira: 9h30 - 21h30'}</p>
+                            <div className="space-y-4">
+                                {faqs.map((faq) => {
+                                    const isOpen = openFAQ === faq.id;
+                                    return (
+                                        <div 
+                                            key={faq.id}
+                                            className={`rounded-xl border transition-all duration-200 overflow-hidden ${
+                                                isOpen 
+                                                ? 'bg-white dark:bg-[#1E1E1E] border-isla-primary dark:border-isla-primary shadow-md' 
+                                                : 'bg-white dark:bg-[#1E1E1E] border-gray-200 dark:border-gray-800 hover:border-gray-300 dark:hover:border-gray-700'
+                                            }`}
+                                        >
+                                            <button
+                                                onClick={() => toggleFAQ(faq.id)}
+                                                aria-expanded={isOpen}
+                                                className="w-full flex items-center justify-between p-5 text-left focus:outline-none"
+                                            >
+                                                <span className={`font-semibold text-base sm:text-lg pr-6 ${isOpen ? 'text-isla-primary dark:text-red-400' : 'text-gray-900 dark:text-gray-200'}`}>
+                                                    {t(faq.questionKey)}
+                                                </span>
+                                                <ChevronDown 
+                                                    className={`w-5 h-5 flex-shrink-0 transition-transform duration-300 ${isOpen ? 'rotate-180 text-isla-primary dark:text-red-400' : 'text-gray-400'}`} 
+                                                />
+                                            </button>
+                                            
+                                            {isOpen && (
+                                                <div className="px-5 pb-6 pt-0 text-gray-600 dark:text-gray-400 leading-relaxed text-sm sm:text-base border-t border-transparent animate-in slide-in-from-top-2 duration-200">
+                                                    {t(faq.answerKey)}
+                                                </div>
+                                            )}
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </section>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <div className="w-2 h-2 rounded-full bg-gray-400 dark:bg-gray-600"></div>
-                      <p className="font-semibold">{publicSettings.hours_saturday || 'Sábado: 09h00 - 13h00'}</p>
+
+                    {/* RIGHT COLUMN: Sidebar - 4 Columns */}
+                    <div className="lg:col-span-4 space-y-8">
+                        
+                        {/* CONTACT CARD - Dynamic Light/Dark Mode */}
+                        <div className="sticky top-6">
+                            {/* Background Logic:
+                                - Light Mode: bg-white
+                                - Dark Mode: bg-[#1E1E1E] (Dark Gray)
+                            */}
+                            <div className="bg-white dark:bg-[#1E1E1E] rounded-2xl overflow-hidden shadow-lg border border-gray-200 dark:border-gray-800 transition-colors duration-200">
+                                {/* Top Red Accent Line */}
+                                <div className="h-1.5 w-full bg-gradient-to-r from-[#8B1E3F] to-[#5A1228]"></div>
+                                
+                                <div className="p-6">
+                                    <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">
+                                        {t('help.needHelpTitle')}
+                                    </h3>
+                                    <p className="text-gray-600 dark:text-gray-400 text-sm mb-6 leading-relaxed">
+                                        {t('help.needHelpDescription')}
+                                    </p>
+
+                                    <div className="space-y-4">
+                                        {/* Email Action */}
+                                        <a 
+                                            href={`mailto:${publicSettings.contact_email || 'biblioteca@islagaia.pt'}`}
+                                            className="flex items-center gap-4 p-4 rounded-xl bg-gray-50 dark:bg-[#2D2D2D] hover:bg-gray-100 dark:hover:bg-[#363636] border border-gray-100 dark:border-gray-700 hover:border-isla-primary/50 transition-all group"
+                                        >
+                                            <div className="w-10 h-10 rounded-full bg-white dark:bg-gray-800 flex items-center justify-center text-gray-400 group-hover:text-white group-hover:bg-isla-primary transition-colors shadow-sm">
+                                                <Mail size={18} />
+                                            </div>
+                                            <div className="overflow-hidden">
+                                                <span className="text-[10px] font-bold text-gray-500 dark:text-gray-500 uppercase tracking-wider">Email</span>
+                                                <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
+                                                    {publicSettings.contact_email || 'biblioteca@islagaia.pt'}
+                                                </p>
+                                            </div>
+                                        </a>
+
+                                        {/* Phone Action */}
+                                        <a 
+                                            href={`tel:${publicSettings.professor_phone || '+351936645760'}`}
+                                            className="flex items-center gap-4 p-4 rounded-xl bg-gray-50 dark:bg-[#2D2D2D] hover:bg-gray-100 dark:hover:bg-[#363636] border border-gray-100 dark:border-gray-700 hover:border-isla-primary/50 transition-all group"
+                                        >
+                                            <div className="w-10 h-10 rounded-full bg-white dark:bg-gray-800 flex items-center justify-center text-gray-400 group-hover:text-white group-hover:bg-isla-primary transition-colors shadow-sm">
+                                                <Phone size={18} />
+                                            </div>
+                                            <div>
+                                                <span className="text-[10px] font-bold text-gray-500 dark:text-gray-500 uppercase tracking-wider">Telefone</span>
+                                                <p className="text-sm font-medium text-gray-900 dark:text-white">
+                                                    {publicSettings.professor_phone || '+351 936 645 760'}
+                                                </p>
+                                                <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                                                    {publicSettings.professor_name || 'Prof. Alberto Costa'}
+                                                </p>
+                                            </div>
+                                        </a>
+                                    </div>
+
+                                    {/* Hours Section */}
+                                    <div className="mt-6 pt-6 border-t border-gray-100 dark:border-gray-800">
+                                        <div className="flex items-start gap-3">
+                                            <Clock size={18} className="text-gray-400 mt-0.5" />
+                                            <div className="space-y-2 w-full">
+                                                <p className="text-sm font-bold text-gray-900 dark:text-white">Horário</p>
+                                                <div className="flex justify-between text-xs text-gray-600 dark:text-gray-400">
+                                                    <span>Segunda - Sexta</span>
+                                                    <span className="font-mono">{publicSettings.hours_weekday || '09:00 - 18:00'}</span>
+                                                </div>
+                                                <div className="flex justify-between text-xs text-gray-600 dark:text-gray-400">
+                                                    <span>Sábado</span>
+                                                    <span className="font-mono">{publicSettings.hours_saturday || '09:00 - 13:00'}</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <p className="text-[10px] text-gray-400 dark:text-gray-500 mt-5 text-center italic">
+                                        {t('help.phoneDisclaimer')}
+                                    </p>
+                                </div>
+                            </div>
+
+                            {/* Features List - Minimalist */}
+                            <div className="mt-8 bg-white dark:bg-[#1E1E1E] rounded-xl p-6 border border-gray-200 dark:border-gray-800 transition-colors duration-200">
+                                <h4 className="text-sm font-bold text-gray-900 dark:text-white mb-4 uppercase tracking-wider flex items-center gap-2">
+                                    <Check className="w-4 h-4 text-isla-primary" />
+                                    {t('help.featuresTitle')}
+                                </h4>
+                                <ul className="space-y-3">
+                                    {features.map((feature, index) => (
+                                        <li key={index} className="flex items-center gap-3 text-sm text-gray-600 dark:text-gray-400">
+                                            <div className="w-1.5 h-1.5 rounded-full bg-gray-300 dark:bg-gray-700"></div>
+                                            <span>{t(feature.titleKey)}</span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
+                        </div>
+
                     </div>
-                    <div className="mt-3 pt-3 border-t border-gray-200 dark:border-isla-primary/20">
-                      <p className="text-xs text-gray-500 dark:text-dark-text-muted italic flex items-start gap-2">
-                        <svg className="w-3 h-3 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                          <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
-                        </svg>
-                        <span>Respostas a emails podem demorar até 48 horas úteis</span>
-                      </p>
-                    </div>
-                  </div>
                 </div>
-              </div>
             </div>
-          </div>
         </div>
-      </div>
-    </div>
-  );
+    );
 };
 
 export default AjudaPage;

@@ -162,17 +162,25 @@ export const SearchableDropdown: React.FC<SearchableDropdownProps> = ({
         </span>
         <div className="flex items-center gap-1 flex-shrink-0">
           {selectedValue && (
-            <button
-              type="button"
+            <span
+              role="button"
+              tabIndex={0}
               onClick={(e) => {
                 e.stopPropagation();
                 handleClear();
               }}
-              className="p-1 hover:bg-gray-100 dark:hover:bg-dark-bg rounded transition-colors focus:outline-none focus:ring-2 focus:ring-isla-primary"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  handleClear();
+                }
+              }}
+              className="p-1 hover:bg-gray-100 dark:hover:bg-dark-bg rounded transition-colors focus:outline-none focus:ring-2 focus:ring-isla-primary cursor-pointer"
               aria-label="Limpar seleção"
             >
               <X size={16} className="text-gray-400 dark:text-dark-text-muted" aria-hidden="true" />
-            </button>
+            </span>
           )}
           <ChevronDown
             size={18}

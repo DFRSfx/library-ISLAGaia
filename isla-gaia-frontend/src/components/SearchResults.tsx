@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import {
   BookOpen,
   FileText,
@@ -12,13 +12,19 @@ import {
   ChevronRight,
   Grid,
   List,
-  Link as LinkIcon
+  Link as LinkIcon,
+  TrendingUp,
+  ArrowDownAZ,
+  User,
+  ArrowDown,
+  ArrowUp
 } from 'lucide-react';
 import { ResourceItem } from '../types/library';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useFavorites } from '../contexts/FavoritesContext';
 import { CitationModal } from './CitationModal';
 import { useToast } from '../hooks/useToast';
+import { CustomSelect } from './primitives';
 
 interface SearchResultsProps {
   results: ResourceItem[];
@@ -43,6 +49,15 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
   const [citationModalOpen, setCitationModalOpen] = useState(false);
   const [selectedBookForCitation, setSelectedBookForCitation] = useState<ResourceItem | null>(null);
   const itemsPerPage = 6;
+
+  // Memoized sort options with icons
+  const sortOptions = useMemo(() => [
+    { value: 'relevance', label: t('results.relevance'), icon: <TrendingUp size={14} /> },
+    { value: 'title', label: t('common.title'), icon: <ArrowDownAZ size={14} /> },
+    { value: 'author', label: t('results.author'), icon: <User size={14} /> },
+    { value: 'year-desc', label: t('results.yearDesc'), icon: <ArrowDown size={14} /> },
+    { value: 'year-asc', label: t('results.yearAsc'), icon: <ArrowUp size={14} /> }
+  ], [t]);
 
   /**
    * Sorts search results based on the current sort criteria.
@@ -397,22 +412,20 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
 
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-3 sm:space-y-0">
           {/* Sort Controls */}
-          <div className="flex items-center space-x-2">
-            <label htmlFor="sort-select" className="text-sm font-medium text-gray-700 dark:text-dark-text-secondary">
+          <div className="flex items-center gap-3">
+            <span className="text-sm font-medium text-gray-700 dark:text-dark-text-secondary">
               {t('results.sortBy')}:
-            </label>
-            <select
-              id="sort-select"
-              value={sortBy}
-              onChange={(e) => handleSortChange(e.target.value)}
-              className="px-3 py-1 text-sm border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-md focus:outline-none focus:ring-2 focus:ring-isla-primary"
-            >
-              <option value="relevance">{t('results.relevance')}</option>
-              <option value="title">{t('common.title')}</option>
-              <option value="author">{t('results.author')}</option>
-              <option value="year-desc">{t('results.yearDesc')}</option>
-              <option value="year-asc">{t('results.yearAsc')}</option>
-            </select>
+            </span>
+            <div className="min-w-[200px]">
+              <CustomSelect
+                id="sort-select"
+                label={t('results.sortBy')}
+                value={sortBy}
+                options={sortOptions}
+                onChange={(value) => handleSortChange(value)}
+                showLabel={false}
+              />
+            </div>
           </div>
 
           {/* View Mode Toggle - Hidden on Mobile */}

@@ -13,6 +13,7 @@ interface BreadcrumbItem {
 interface BreadcrumbProps {
     items: BreadcrumbItem[];
     className?: string;
+    variant?: 'default' | 'light'; // default = colored links, light = white text
 }
 
 /**
@@ -29,34 +30,48 @@ interface BreadcrumbProps {
  *   { label: 'Books', current: true }
  * ]} />
  */
-export const Breadcrumb: React.FC<BreadcrumbProps> = ({ items, className = '' }) => {
+export const Breadcrumb: React.FC<BreadcrumbProps> = ({ items, className = '', variant = 'default' }) => {
+    const linkClasses = variant === 'light'
+        ? 'text-white/90 hover:text-white transition-colors'
+        : 'text-isla-primary dark:text-isla-accent hover:underline transition-colors';
+
+    const separatorClasses = variant === 'light'
+        ? 'text-white/50'
+        : 'text-gray-400';
+
+    const currentClasses = variant === 'light'
+        ? 'text-white font-medium'
+        : '';
+
+    const breadcrumbClassName = variant === 'light' ? 'breadcrumb breadcrumb-light' : 'breadcrumb';
+
     return (
-        <nav aria-label="Breadcrumb" className={`breadcrumb ${className}`}>
+        <nav aria-label="Breadcrumb" className={`${breadcrumbClassName} ${className}`}>
             <ol className="flex items-center text-sm">
                 {items.map((item, index) => {
                     const isLast = index === items.length - 1;
                     const itemHref = item.path || item.href;
                     const shouldBeLink = !isLast && !item.current && itemHref;
-                    
+
                     return (
                         <li key={index} className="breadcrumb-item">
                             {shouldBeLink ? (
                                 <Link
                                     to={itemHref}
-                                    className="text-isla-primary dark:text-isla-accent hover:underline transition-colors"
+                                    className={linkClasses}
                                 >
                                     {item.label}
                                 </Link>
                             ) : (
                                 <span
                                     aria-current={isLast || item.current ? "page" : undefined}
-                                    className={isLast || item.current ? "" : "text-isla-primary dark:text-isla-accent hover:underline transition-colors"}
+                                    className={isLast || item.current ? currentClasses : linkClasses}
                                 >
                                     {item.label}
                                 </span>
                             )}
                             {index < items.length - 1 && (
-                                <span className="breadcrumb-separator mx-2 text-gray-400" aria-hidden="true">/</span>
+                                <span className={`breadcrumb-separator mx-2 ${separatorClasses}`} aria-hidden="true">/</span>
                             )}
                         </li>
                     );
@@ -95,17 +110,19 @@ export const AppBreadcrumb: React.FC<{
     currentView?: string;
     area?: string;
     bookTitle?: string;
+    variant?: 'default' | 'light';
 }> = ({
     items: customItems,
     currentView,
     area,
-    bookTitle
+    bookTitle,
+    variant = 'default'
 }) => {
     const { t } = useLanguage();
 
     // If custom items are provided, use them directly
     if (customItems) {
-        return <Breadcrumb items={customItems} className="mb-6" />;
+        return <Breadcrumb items={customItems} className="mb-6" variant={variant} />;
     }
 
     /**
@@ -168,5 +185,5 @@ export const AppBreadcrumb: React.FC<{
         return items;
     };
 
-    return <Breadcrumb items={getBreadcrumbItems()} className="mb-6" />;
+    return <Breadcrumb items={getBreadcrumbItems()} className="mb-6" variant={variant} />;
 };
