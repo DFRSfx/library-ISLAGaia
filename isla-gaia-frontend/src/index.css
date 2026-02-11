@@ -1311,6 +1311,26 @@ input[type="checkbox"]:focus-visible {
   color: rgba(255, 255, 255, 0.6) !important;
 }
 
+/* Breadcrumb Light Variant */
+.breadcrumb-light a,
+.breadcrumb-light button {
+  color: rgba(255, 255, 255, 0.9) !important;
+}
+
+.breadcrumb-light a:hover,
+.breadcrumb-light button:hover {
+  color: white !important;
+}
+
+.breadcrumb-light span[aria-current="page"] {
+  color: white !important;
+  font-weight: 500;
+}
+
+.breadcrumb-light .breadcrumb-separator {
+  color: rgba(255, 255, 255, 0.5) !important;
+}
+
 /* 6. Melhorar focus nos checkboxes sem o outline vermelho */
 input[type="checkbox"] {
   accent-color: var(--isla-primary);
