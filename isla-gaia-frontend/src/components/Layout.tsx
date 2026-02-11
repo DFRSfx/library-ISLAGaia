@@ -200,7 +200,7 @@ export const Layout: React.FC<LayoutProps> = ({
 
   return (
     <div className={`app min-h-screen flex flex-col ${darkMode ? 'dark' : ''}`}>
-      <ToastConfig darkMode={darkMode} />
+      <ToastConfig />
 
       <div
         role="status"

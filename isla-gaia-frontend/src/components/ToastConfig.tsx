@@ -1,10 +1,6 @@
 import { Toaster, toast } from 'react-hot-toast';
 import { useEffect } from 'react';
 
-interface ToastConfigProps {
-  darkMode: boolean;
-}
-
 /**
  * Global toast notification configuration component
  *
@@ -13,9 +9,9 @@ interface ToastConfigProps {
  * - Lucide icons for consistency (rendered via useToast hook)
  * - Subtle colors appropriate for library/academic context
  * - Click-to-dismiss functionality
- * - Smooth animations
+ * - Smooth slide-in animation from right
  */
-export const ToastConfig: React.FC<ToastConfigProps> = ({ darkMode }) => {
+export const ToastConfig: React.FC = () => {
   // Add click listener to dismiss toasts on mobile and desktop
   useEffect(() => {
     const handleToastClick = (e: Event) => {

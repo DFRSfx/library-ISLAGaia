@@ -194,7 +194,7 @@ export const AdminLayout: React.FC = () => {
     return (
         <div className={`flex h-screen bg-gradient-to-br from-gray-50 via-gray-100 to-blue-50 dark:from-dark-bg dark:via-dark-bg-secondary dark:to-dark-bg overflow-hidden ${darkMode ? 'dark' : ''}`}>
             
-            <ToastConfig darkMode={darkMode} />
+            <ToastConfig />
 
             <div role="status" aria-live="polite" className="sr-only">
                 {announcements}
