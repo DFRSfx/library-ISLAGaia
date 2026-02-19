@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Book, Plus, Edit, Trash2, CheckCircle, Clock, XCircle, Search } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
-import toast from 'react-hot-toast';
+import { useToast } from '../hooks/useToast';
 
 interface CourseRequirement {
     id: number;
@@ -59,6 +59,7 @@ interface BookSearchResult {
  */
 export const ProfessorRequirements: React.FC = () => {
     const { t } = useLanguage();
+    const toast = useToast();
     const [requirements, setRequirements] = useState<CourseRequirement[]>([]);
     const [loading, setLoading] = useState(true);
     const [showAddModal, setShowAddModal] = useState(false);

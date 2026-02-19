@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { X, User, Info, Upload, Trash2 } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
-import toast from 'react-hot-toast';
+import { useToast } from '../hooks/useToast';
 
 interface AccountSettingsModalProps {
   isOpen: boolean;
@@ -39,6 +39,7 @@ export const AccountSettingsModal: React.FC<AccountSettingsModalProps> = ({
   onUpdateUser
 }) => {
   const { t } = useLanguage();
+  const toast = useToast();
   useLockBodyScroll(isOpen);
   const fileInputRef = useRef<HTMLInputElement>(null);
 

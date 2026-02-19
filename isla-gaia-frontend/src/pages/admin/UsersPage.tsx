@@ -16,7 +16,7 @@ import { EditUserModal } from '../../components/admin/EditUserModal';
 import { ConfirmationModal } from '../../components/ConfirmationModal';
 import { Breadcrumbs } from '../../components/admin/Breadcrumbs';
 import { Input, CustomSelect } from '../../components/primitives';
-import toast from 'react-hot-toast';
+import { useToast } from '../../hooks/useToast';
 
 interface AdminOutletContext {
     user: any;
@@ -40,6 +40,7 @@ interface User {
 export default function UsersPage() {
     const { user, announce } = useOutletContext<AdminOutletContext>();
     const { t } = useLanguage();
+    const toast = useToast();
 
     // State
     const [users, setUsers] = useState<User[]>([]);

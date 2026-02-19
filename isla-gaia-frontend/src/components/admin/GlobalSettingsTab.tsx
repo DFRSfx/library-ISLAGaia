@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { invalidatePublicSettingsCache } from '../../hooks/usePublicSettings';
-import toast from 'react-hot-toast';
+import { useToast } from '../../hooks/useToast';
 
 interface Setting {
     setting_key: string;
@@ -37,6 +37,7 @@ const categoryIcons: Record<string, React.ComponentType<any>> = {
 
 export const GlobalSettingsTab: React.FC<GlobalSettingsTabProps> = ({ announce }) => {
     const { t } = useLanguage();
+    const toast = useToast();
 
     // Category labels that update when language changes
     const categoryLabels: Record<string, string> = {

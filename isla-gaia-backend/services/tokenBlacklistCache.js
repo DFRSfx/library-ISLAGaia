@@ -13,9 +13,7 @@ class TokenBlacklistCache {
     constructor() {
         // Use a very long check period (1 hour) since tokens auto-expire via TTL
         this.cache = new NodeCache({ stdTTL: 0, checkperiod: 3600 });
-        this.cache.on('del', (key) => {
-            console.log('[TokenBlacklistCache] Token expired and removed:', key);
-        });
+        this.cache.on('del', (_key) => {});
     }
 
     /**
@@ -28,7 +26,6 @@ class TokenBlacklistCache {
         try {
             const ttlInSeconds = Math.max(1, ttl);
             this.cache.set(jti, metadata, ttlInSeconds);
-            console.log(`[TokenBlacklistCache] Token blacklisted for ${ttlInSeconds}s:`, jti);
         } catch (error) {
             console.error('Failed to blacklist token in cache:', error);
             throw error;
@@ -72,7 +69,6 @@ class TokenBlacklistCache {
     removeToken(jti) {
         try {
             this.cache.del(jti);
-            console.log('[TokenBlacklistCache] Token removed:', jti);
         } catch (error) {
             console.error('Failed to remove token from cache:', error);
         }
@@ -88,7 +84,6 @@ class TokenBlacklistCache {
             const key = `user-all-${userId}`;
             const ttl = 7 * 24 * 60 * 60; // 7 days
             this.cache.set(key, metadata, ttl);
-            console.log('[TokenBlacklistCache] All tokens blacklisted for user:', userId);
         } catch (error) {
             console.error('Failed to blacklist user tokens:', error);
             throw error;

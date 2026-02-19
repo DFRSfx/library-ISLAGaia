@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Users, ChevronUp, ChevronDown, Calendar, Mail, AlertCircle, Send } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
-import toast from 'react-hot-toast';
+import { useToast } from '../../hooks/useToast';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
@@ -29,6 +29,7 @@ export const ReservationQueueModal: React.FC<ReservationQueueModalProps> = ({
     bookTitle
 }) => {
     const { t } = useLanguage();
+    const toast = useToast();
     const [queue, setQueue] = useState<QueueItem[]>([]);
     const [isLoading, setIsLoading] = useState(false);
     const [isSaving, setIsSaving] = useState(false);

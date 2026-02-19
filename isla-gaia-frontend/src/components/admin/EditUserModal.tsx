@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, User, Mail, Phone, GraduationCap, Check, UserCog } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
-import toast from 'react-hot-toast';
+import { useToast } from '../../hooks/useToast';
 import { Input, CustomSelect } from '../primitives';
 
 interface EditUserModalProps {
@@ -24,6 +24,7 @@ interface EditUserModalProps {
 
 export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, onClose, onSuccess, announce, currentUserRole, user }) => {
     const { t } = useLanguage();
+    const toast = useToast();
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [formData, setFormData] = useState({
         email: '',

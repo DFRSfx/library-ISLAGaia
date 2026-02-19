@@ -1,5 +1,7 @@
 const express = require('express');
-const { setLanguageCookie } = require('../middleware/languageMiddleware');
+const jwt = require('jsonwebtoken');
+const { setLanguageCookie, SUPPORTED_LANGUAGES } = require('../middleware/languageMiddleware');
+const pool = require('../config/database');
 
 const router = express.Router();
 
@@ -55,6 +57,23 @@ const router = express.Router();
  * }
  * Set-Cookie: language=en; Max-Age=31536000; Path=/
  */
-router.post('/', setLanguageCookie);
+router.post('/', async (req, res, next) => {
+    // If user is authenticated, persist language to DB so background jobs (cron) can use it
+    const { language } = req.body;
+    if (language && SUPPORTED_LANGUAGES.includes(language)) {
+        try {
+            const token = req.cookies?.authToken;
+            if (token) {
+                const decoded = jwt.verify(token, process.env.JWT_SECRET);
+                if (decoded?.userId) {
+                    await pool.execute('UPDATE users SET language = ? WHERE id = ?', [language, decoded.userId]);
+                }
+            }
+        } catch (_err) {
+            // Non-fatal — unauthenticated or invalid token, cookie will still be set
+        }
+    }
+    next();
+}, setLanguageCookie);
 
 module.exports = router;

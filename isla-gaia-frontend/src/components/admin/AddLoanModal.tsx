@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, User, BookOpen, Calendar, Search, Check, AlertCircle } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
-import toast from 'react-hot-toast';
+import { useToast } from '../../hooks/useToast';
 
 interface AddLoanModalProps {
     isOpen: boolean;
@@ -27,6 +27,7 @@ interface Book {
 
 export const AddLoanModal: React.FC<AddLoanModalProps> = ({ isOpen, onClose, onSuccess, announce, preSelectedBook }) => {
     const { t } = useLanguage();
+    const toast = useToast();
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [users, setUsers] = useState<User[]>([]);
     const [books, setBooks] = useState<Book[]>([]);

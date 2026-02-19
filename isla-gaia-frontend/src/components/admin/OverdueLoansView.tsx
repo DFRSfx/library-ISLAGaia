@@ -9,7 +9,7 @@ import {
     Check
 } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
-import toast from 'react-hot-toast';
+import { useToast } from '../../hooks/useToast';
 
 interface OverdueLoan {
     loan_id: number;
@@ -35,6 +35,7 @@ interface OverdueUser {
 
 export const OverdueLoansView: React.FC = () => {
     const { t } = useLanguage();
+    const toast = useToast();
     const [users, setUsers] = useState<OverdueUser[]>([]);
     const [loading, setLoading] = useState(true);
     const [sortBy, setSortBy] = useState<'name' | 'days_overdue' | 'total_overdue'>('days_overdue');

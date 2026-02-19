@@ -21,7 +21,7 @@ import { AddLoanModal } from '../../components/admin/AddLoanModal';
 import { ReservationQueueModal } from '../../components/admin/ReservationQueueModal';
 import { ConfirmationModal } from '../../components/ConfirmationModal';
 import { Input, CustomSelect } from '../../components/primitives';
-import toast from 'react-hot-toast';
+import { useToast } from '../../hooks/useToast';
 
 interface AdminOutletContext {
     user: any;
@@ -54,6 +54,7 @@ interface BookItem {
 export default function BooksPage() {
     const { announce } = useOutletContext<AdminOutletContext>();
     const { t } = useLanguage();
+    const toast = useToast();
     
     // Books state
     const [books, setBooks] = useState<BookItem[]>([]);

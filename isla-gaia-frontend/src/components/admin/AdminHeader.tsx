@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Menu, Search, Bell, Sun, Moon, LogOut, ChevronDown } from 'lucide-react';
+import { Menu, Bell, Sun, Moon, LogOut, ChevronDown } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
 
 interface AdminHeaderProps {
@@ -19,6 +19,19 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
     const { language, setLanguage, t } = useLanguage();
     const [isLanguageMenuOpen, setIsLanguageMenuOpen] = useState(false);
     const languageDropdownRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        const handleCtrlK = (e: KeyboardEvent) => {
+            if (e.key === 'k' && (e.ctrlKey || e.metaKey)) {
+                e.preventDefault();
+                const pageSearch = document.querySelector<HTMLInputElement>('#main-content input[type="text"]');
+                pageSearch?.focus();
+                pageSearch?.select();
+            }
+        };
+        document.addEventListener('keydown', handleCtrlK);
+        return () => document.removeEventListener('keydown', handleCtrlK);
+    }, []);
 
     // Close language menu when clicking outside
     useEffect(() => {
@@ -58,18 +71,6 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                     <Menu size={20} />
                 </button>
 
-                {/* Search Bar */}
-                <div className="max-w-md w-full hidden md:block relative">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <Search size={16} className="text-gray-400" />
-                    </div>
-                    <input
-                        type="text"
-                        placeholder="Pesquisar utilizadores, livros, empréstimos... (Ctrl + K)"
-                        className="block w-full pl-10 pr-3 py-2 border border-gray-300 dark:border-dark-border rounded-lg leading-5 bg-gray-50 dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text placeholder-gray-500 focus:outline-none focus:bg-white focus:ring-2 focus:ring-isla-primary focus:border-isla-primary sm:text-sm transition-all duration-200"
-                        aria-label="Pesquisar no painel de administração"
-                    />
-                </div>
             </div>
 
             {/* Right: Actions */}
