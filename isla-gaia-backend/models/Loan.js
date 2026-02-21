@@ -134,12 +134,16 @@ class Loan {
                 [loan.copy_id]
             );
 
-            // Increment stock and update book availability
-            await connection.execute(
-                `UPDATE books
-                 SET stock = stock + 1, disponibilidade_status = 'disponivel'
-                 WHERE id = ?`,
+            // Recompute book availability based on active copies
+            const [[{ available }]] = await connection.execute(
+                `SELECT COUNT(*) as available FROM copy c
+                 WHERE c.book_id = ? AND c.ativo = 1
+                 AND c.id NOT IN (SELECT l2.copy_id FROM loan l2 WHERE l2.estado IN ('activo','atrasado'))`,
                 [loan.book_id]
+            );
+            await connection.execute(
+                `UPDATE books SET disponibilidade_status = ? WHERE id = ?`,
+                [available > 0 ? 'disponivel' : 'emprestado', loan.book_id]
             );
 
             // Find and update first pending reservation (FIFO)

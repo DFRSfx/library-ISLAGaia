@@ -187,7 +187,10 @@ router.get('/catalog', [
 
         // Query includes resumo for search results display (truncated by frontend with line-clamp-3)
         const query = `SELECT b.id, b.tipo, b.titulo, b.subtitulo, b.resumo, b.isbn, b.ano,
-                     b.edicao, b.idioma, b.editora, b.stock,
+                     b.edicao, b.idioma, b.editora,
+                     (SELECT COUNT(*) FROM copy c2 WHERE c2.book_id = b.id AND c2.ativo = 1
+                      AND c2.id NOT IN (SELECT l.copy_id FROM loan l WHERE l.estado IN ('activo','atrasado'))
+                     ) as stock,
                      b.disponibilidade_status, b.is_novidade,
                      b.imagens,
                      GROUP_CONCAT(DISTINCT a.nome) as autores,
@@ -515,13 +518,6 @@ router.post('/', authenticateToken, requireLibrarian, [
     body('authors.*').optional().isInt(),
     body('categories').optional().isArray(),
     body('categories.*').optional().isInt(),
-    body('condicao').optional().isIn(['novo', 'bom', 'aceitavel', 'danificado']),
-    body('notas_condicao').optional().custom((value) => {
-        if (value === null || value === '' || typeof value === 'string') {
-            return true;
-        }
-        throw new Error('notas_condicao must be a string or null');
-    }),
     body('is_novidade').optional().custom((value) => {
         if (typeof value === 'boolean' || typeof value === 'number') {
             return true;
@@ -641,18 +637,10 @@ router.put('/:id', authenticateToken, requireLibrarian, [
     body('idioma').optional().isLength({ max: 50 }),
     body('paginas').optional().isInt(),
     body('editora').optional().isLength({ max: 255 }),
-    body('stock').optional().isInt(),
     body('authors').optional().isArray(),
     body('authors.*').optional().isInt(),
     body('categories').optional().isArray(),
     body('categories.*').optional().isInt(),
-    body('condicao').optional().isIn(['novo', 'bom', 'aceitavel', 'danificado']),
-    body('notas_condicao').optional().custom((value) => {
-        if (value === null || value === '' || typeof value === 'string') {
-            return true;
-        }
-        throw new Error('notas_condicao must be a string or null');
-    }),
     body('is_novidade').optional().custom((value) => {
         if (typeof value === 'boolean' || typeof value === 'number') {
             return true;

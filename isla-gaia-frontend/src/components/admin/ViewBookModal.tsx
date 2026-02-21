@@ -115,6 +115,7 @@ export const ViewBookModal: React.FC<ViewBookModalProps> = ({
     const [isDeleting, setIsDeleting] = useState(false);
     const [hasActiveLoans, setHasActiveLoans] = useState(false);
     const [imageError, setImageError] = useState(false);
+    const [copies, setCopies] = useState<Array<{ id: number; codigo_exemplar: string; estado: string; notas_condicao: string | null; ativo: boolean }>>([]);
 
     // Memos
     const authors = useMemo(() => {
@@ -228,11 +229,27 @@ export const ViewBookModal: React.FC<ViewBookModalProps> = ({
     useEffect(() => {
         setCurrentImageIndex(0);
         setImageError(false);
-        setActiveTab('details'); 
+        setActiveTab('details');
+        setCopies([]);
         if (book?.id && isOpen) {
             fetchCirculationHistory(book.id);
+            fetchCopies(book.id);
         }
     }, [book?.id, isOpen]);
+
+    const fetchCopies = async (bookId: number) => {
+        try {
+            const res = await fetch(`${API_BASE_URL}/admin/books/${bookId}/copies`, {
+                credentials: 'include'
+            });
+            if (res.ok) {
+                const data = await res.json();
+                setCopies(data);
+            }
+        } catch {
+            // Silently fail — copies display is non-critical
+        }
+    };
 
     const fetchCirculationHistory = async (bookId: number) => {
         try {
@@ -260,7 +277,6 @@ export const ViewBookModal: React.FC<ViewBookModalProps> = ({
     // Render Logic
     if (!isOpen || !book) return null;
 
-    const conditionStyle = getConditionStyle(book.condicao);
     const hasStock = (book.stock ?? 0) > 0;
     const typeInfo = getTypeInfo(book.tipo);
 
@@ -433,21 +449,35 @@ export const ViewBookModal: React.FC<ViewBookModalProps> = ({
                                             </dl>
                                         </div>
 
-                                        {/* 3. Condição (CORRIGIDO: Texto separado do estilo) */}
-                                        <div className="bg-slate-50 dark:bg-zinc-800/50 rounded-xl p-5 border border-slate-100 dark:border-zinc-800 flex items-start gap-4">
-                                            <div className={`p-3 rounded-full shrink-0 ${conditionStyle?.bgColor} ${conditionStyle?.textColor}`}>
-                                                {conditionStyle?.icon || <Info size={20} />}
-                                            </div>
-                                            <div className="flex-1">
-                                                <h4 className="text-sm font-bold text-slate-900 dark:text-white mb-1 flex items-center gap-2">
-                                                    {getConditionLabel(book.condicao)}
-                                                    {isCopied && <span className="text-[10px] text-green-600 bg-green-50 px-2 rounded">Copiado!</span>}
+                                        {/* 3. Exemplares */}
+                                        {copies.length > 0 && (
+                                            <div className="bg-slate-50 dark:bg-zinc-800/50 rounded-xl p-5 border border-slate-100 dark:border-zinc-800">
+                                                <h4 className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3">
+                                                    {t('copies.manage') || 'Exemplares'}
                                                 </h4>
-                                                <p className="text-sm text-slate-500 dark:text-slate-400">
-                                                    {book.notas_condicao || t('viewBook.noNotes')}
-                                                </p>
+                                                <div className="space-y-2">
+                                                    {copies.map(copy => {
+                                                        const cs = getConditionStyle(copy.estado);
+                                                        return (
+                                                            <div key={copy.id} className="flex items-center gap-3 text-sm">
+                                                                <span className="font-mono text-slate-700 dark:text-slate-300 min-w-[90px]">{copy.codigo_exemplar}</span>
+                                                                <span className={`px-2 py-0.5 rounded-full text-xs font-semibold border ${cs?.bgColor} ${cs?.textColor} ${cs?.borderColor}`}>
+                                                                    {cs?.icon} {getConditionLabel(copy.estado)}
+                                                                </span>
+                                                                <span className={`text-xs font-medium ${copy.ativo ? 'text-emerald-600' : 'text-amber-500'}`}>
+                                                                    {copy.ativo ? t('copies.active') || 'Ativo' : 'Emprestado'}
+                                                                </span>
+                                                                {copy.notas_condicao && (
+                                                                    <span className="text-xs text-slate-400 truncate max-w-[180px]" title={copy.notas_condicao}>
+                                                                        {copy.notas_condicao}
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                        );
+                                                    })}
+                                                </div>
                                             </div>
-                                        </div>
+                                        )}
 
                                         {/* 4. Categorias */}
                                         {categories.length > 0 && (

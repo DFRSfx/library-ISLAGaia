@@ -66,7 +66,8 @@ class NotificationScheduler {
                     DATEDIFF(l.data_fim_prevista, CURDATE()) as days_remaining
                 FROM loan l
                 INNER JOIN users u ON l.user_id = u.id
-                INNER JOIN books b ON l.book_id = b.id
+                INNER JOIN copy c ON l.copy_id = c.id
+                INNER JOIN books b ON c.book_id = b.id
                 WHERE l.estado IN ('activo', 'atrasado')
                 AND DATEDIFF(l.data_fim_prevista, CURDATE()) <= ?
                 AND DATEDIFF(l.data_fim_prevista, CURDATE()) >= -999
@@ -181,13 +182,15 @@ class NotificationScheduler {
                     const nextReservation = await Reservation.findPendingByBookId(bookId);
 
                     if (nextReservation) {
-                        // Check if book has stock now
-                        const [bookStock] = await pool.execute(
-                            'SELECT stock FROM books WHERE id = ?',
+                        // Check if book has available copies
+                        const [[{ available }]] = await pool.execute(
+                            `SELECT COUNT(*) as available FROM copy c
+                             WHERE c.book_id = ? AND c.ativo = 1
+                             AND c.id NOT IN (SELECT l.copy_id FROM loan l WHERE l.estado IN ('activo','atrasado'))`,
                             [bookId]
                         );
 
-                        if (bookStock.length > 0 && bookStock[0].stock > 0) {
+                        if (available > 0) {
                             const [nextUser] = await pool.execute(
                                 'SELECT nome, email, language FROM users WHERE id = ?',
                                 [nextReservation.user_id]

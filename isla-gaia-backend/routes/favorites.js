@@ -1,7 +1,77 @@
 const express = require('express');
 const router = express.Router();
+const { body, validationResult } = require('express-validator');
+const pool = require('../config/database');
 const Favorite = require('../models/Favorite');
 const { authenticateToken } = require('../middleware/auth');
+
+// ─── Citation format helpers ──────────────────────────────────────────────────
+
+function parseAuthors(autoresStr) {
+    if (!autoresStr) return [];
+    return autoresStr.split('|').map(a => a.trim()).filter(Boolean);
+}
+
+function formatAuthorAPA(fullName) {
+    const parts = fullName.trim().split(/\s+/);
+    if (parts.length === 1) return parts[0];
+    const lastName = parts[parts.length - 1];
+    const initials = parts.slice(0, -1).map(p => p[0].toUpperCase() + '.').join(' ');
+    return `${lastName}, ${initials}`;
+}
+
+function formatAuthorsAPA(authors) {
+    const f = authors.map(formatAuthorAPA);
+    if (f.length === 1) return f[0];
+    if (f.length === 2) return `${f[0]}, & ${f[1]}`;
+    return `${f.slice(0, -1).join(', ')}, & ${f[f.length - 1]}`;
+}
+
+function generateAPA(book) {
+    const authors = parseAuthors(book.autores);
+    const authStr = authors.length > 0 ? formatAuthorsAPA(authors) : 'Autor desconhecido';
+    const year = book.ano || 'n.d.';
+    const publisher = book.editora ? ` ${book.editora}.` : '';
+    return `${authStr}. (${year}). ${book.titulo || 'Sem título'}.${publisher}`;
+}
+
+function generateRIS(book) {
+    const authors = parseAuthors(book.autores);
+    let ris = 'TY  - BOOK\n';
+    authors.forEach(a => { ris += `AU  - ${a}\n`; });
+    ris += `TI  - ${book.titulo || ''}\n`;
+    if (book.ano) ris += `PY  - ${book.ano}\n`;
+    if (book.editora) ris += `PB  - ${book.editora}\n`;
+    if (book.isbn) ris += `SN  - ${book.isbn}\n`;
+    ris += 'ER  -';
+    return ris;
+}
+
+function generateBibTeX(book) {
+    const authors = parseAuthors(book.autores);
+    const firstAuthor = authors[0] || '';
+    const lastNameRaw = firstAuthor.split(/\s+/).pop() || firstAuthor;
+    const lastName = lastNameRaw.toLowerCase().replace(/[^a-z]/gi, '');
+    const year = book.ano || '';
+    const key = `${lastName}${year}`;
+    const fields = [];
+    if (authors.length > 0) fields.push(`  author    = {${authors.join(' and ')}}`);
+    fields.push(`  title     = {${(book.titulo || '').replace(/[{}]/g, '')}}`);
+    if (year) fields.push(`  year      = {${year}}`);
+    if (book.editora) fields.push(`  publisher = {${book.editora}}`);
+    if (book.isbn) fields.push(`  isbn      = {${book.isbn}}`);
+    return `@book{${key},\n${fields.join(',\n')}\n}`;
+}
+
+function generateCSV(books) {
+    const esc = (v) => `"${String(v || '').replace(/"/g, '""')}"`;
+    const header = 'author,title,year,publisher,isbn';
+    const rows = books.map(b => {
+        const authStr = parseAuthors(b.autores).join('; ');
+        return [esc(authStr), esc(b.titulo), b.ano || '', esc(b.editora), esc(b.isbn)].join(',');
+    });
+    return [header, ...rows].join('\n');
+}
 
 /**
  * @route GET /api/favorites
@@ -254,6 +324,82 @@ router.get('/check/:bookId', authenticateToken, async (req, res) => {
     } catch (error) {
         console.error('Error checking favorite:', error);
         res.status(500).json({ error: 'Erro ao verificar favorito' });
+    }
+});
+
+/**
+ * @route POST /api/favorites/export
+ * @desc Exports citations for selected favorite books in the requested format
+ * @access Private
+ */
+router.post('/export', authenticateToken, [
+    body('book_ids').isArray({ min: 1 }),
+    body('book_ids.*').isInt({ min: 1 }),
+    body('format').isIn(['apa', 'ris', 'bibtex', 'csv'])
+], async (req, res) => {
+    try {
+        const errors = validationResult(req);
+        if (!errors.isEmpty()) {
+            return res.status(400).json({ errors: errors.array() });
+        }
+
+        const userId = req.user.id;
+        const { book_ids, format } = req.body;
+
+        // Verify all requested books are actually in the user's favorites
+        const placeholders = book_ids.map(() => '?').join(',');
+        const [favCheck] = await pool.execute(
+            `SELECT book_id FROM favorites WHERE user_id = ? AND book_id IN (${placeholders})`,
+            [userId, ...book_ids]
+        );
+        if (favCheck.length !== book_ids.length) {
+            return res.status(403).json({ error: 'Um ou mais recursos não pertencem aos seus favoritos' });
+        }
+
+        // Fetch full book data with authors (pipe-separated to avoid comma collision)
+        const [books] = await pool.execute(
+            `SELECT b.id, b.titulo, b.ano, b.editora, b.isbn,
+                    GROUP_CONCAT(a.nome ORDER BY a.nome SEPARATOR '|') as autores
+             FROM books b
+             LEFT JOIN book_author ba ON b.id = ba.book_id
+             LEFT JOIN authors a ON ba.author_id = a.id
+             WHERE b.id IN (${placeholders})
+             GROUP BY b.id, b.titulo, b.ano, b.editora, b.isbn`,
+            [...book_ids]
+        );
+
+        let content, contentType, extension;
+
+        switch (format) {
+            case 'apa':
+                content = books.map(generateAPA).join('\n\n');
+                contentType = 'text/plain';
+                extension = 'txt';
+                break;
+            case 'ris':
+                content = books.map(generateRIS).join('\n\n');
+                contentType = 'application/x-research-info-systems';
+                extension = 'ris';
+                break;
+            case 'bibtex':
+                content = books.map(generateBibTeX).join('\n\n');
+                contentType = 'application/x-bibtex';
+                extension = 'bib';
+                break;
+            case 'csv':
+                content = generateCSV(books);
+                contentType = 'text/csv';
+                extension = 'csv';
+                break;
+        }
+
+        const filename = `referencias_${new Date().toISOString().split('T')[0]}.${extension}`;
+        res.setHeader('Content-Type', `${contentType}; charset=utf-8`);
+        res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+        res.send(content);
+    } catch (error) {
+        console.error('Error exporting citations:', error);
+        res.status(500).json({ error: 'Erro ao exportar citações' });
     }
 });
 

@@ -182,7 +182,10 @@ class Reservation {
 
         let query = `
             SELECT r.*, u.nome as user_nome, u.email, u.numero_interno,
-                   b.titulo, b.stock,
+                   b.titulo,
+                   (SELECT COUNT(*) FROM copy c WHERE c.book_id = b.id AND c.ativo = 1
+                    AND c.id NOT IN (SELECT l2.copy_id FROM loan l2 WHERE l2.estado IN ('activo','atrasado'))
+                   ) as stock,
                    (SELECT COUNT(*) FROM reservation r2
                     WHERE r2.book_id = r.book_id AND r2.estado IN ('pendente', 'disponível')
                     AND r2.data_reserva < r.data_reserva) as position

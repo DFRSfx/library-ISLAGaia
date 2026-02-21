@@ -3,6 +3,7 @@ import { X, Plus, Upload, Search, Check, Tag, User, BookOpen, Book, FileText, Gr
 import { useLanguage } from '../../contexts/LanguageContext';
 import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
 import { CustomSelect } from '../primitives';
+import { ManageCopiesModal } from './ManageCopiesModal';
 
 interface Category {
     id: number;
@@ -317,6 +318,7 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
     const [isDraggingActive, setIsDraggingActive] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
+    const [showManageCopiesModal, setShowManageCopiesModal] = useState(false);
     const [formData, setFormData] = useState({
         tipo: 'book',
         codigo: '',
@@ -329,12 +331,9 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
         idioma: 'portuguese',
         paginas: '',
         editora: '',
-        stock: '1',
         categories: [] as number[],
         authors: [] as number[],
         images: [] as string[],
-        condicao: 'bom',
-        notas_condicao: '',
         is_novidade: false
     });
     const [imagePreviews, setImagePreviews] = useState<string[]>([]);
@@ -370,13 +369,6 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
             label: 'Français',
             icon: <img src="/images/flags/fr.svg" alt="FR" className="w-5 h-5 rounded" />
         }
-    ];
-
-    const conditionOptions = [
-        { value: 'novo', label: 'Novo' },
-        { value: 'bom', label: 'Bom' },
-        { value: 'aceitavel', label: 'Aceitável' },
-        { value: 'danificado', label: 'Danificado' }
     ];
 
     const getAuthHeaders = () => {
@@ -431,12 +423,9 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
             idioma: book.idioma || 'portuguese',
             paginas: book.paginas ? book.paginas.toString() : '',
             editora: book.editora || '',
-            stock: book.stock !== undefined ? book.stock.toString() : '0',
             categories: categoryIds,
             authors: authorIds,
             images: images,
-            condicao: (book as any).condicao || 'bom',
-            notas_condicao: (book as any).notas_condicao || '',
             is_novidade: Boolean((book as any).is_novidade)
         });
 
@@ -501,8 +490,8 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
             announce(t('adminPanel.invalidImageFile') || 'Por favor selecione um arquivo de imagem válido');
             return;
         }
-        if (file.size > 20 * 1024 * 1024) {
-            announce(t('adminPanel.imageTooLarge') || 'A imagem deve ter no máximo 20MB');
+        if (file.size > 30 * 1024 * 1024) {
+            announce(t('adminPanel.imageTooLarge') || 'A imagem deve ter no máximo 30MB');
             return;
         }
 
@@ -635,10 +624,7 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
                 ...formData,
                 ano: formData.ano ? parseInt(formData.ano) : undefined,
                 paginas: formData.paginas ? parseInt(formData.paginas) : undefined,
-                stock: formData.stock ? parseInt(formData.stock) : 0,
                 imagens: JSON.stringify(formData.images),
-                condicao: formData.condicao,
-                notas_condicao: formData.notas_condicao || null,
                 is_novidade: formData.is_novidade === true
             };
 
@@ -711,6 +697,16 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
 
     return (
         <>
+            {showManageCopiesModal && book && (
+                <ManageCopiesModal
+                    bookId={book.id}
+                    bookCodigo={(book as any).codigo || String(book.id)}
+                    isOpen={showManageCopiesModal}
+                    onClose={() => setShowManageCopiesModal(false)}
+                    announce={announce}
+                />
+            )}
+
             {/* Dragging Ghost Element */}
             {isDraggingActive && draggedImageIndex !== null && (
                 <div
@@ -771,7 +767,7 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
                                     <div>
                                         <CustomSelect
                                             id="resourceType"
-                                            label="Tipo de Recurso *"
+                                            label="Tipo de Recurso"
                                             required
                                             value={formData.tipo}
                                             options={resourceTypeOptions}
@@ -920,77 +916,49 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
                                         />
                                     </div>
 
-                                    <div>
-                                        <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
-                                            Stock Disponível *
-                                        </label>
-                                        <input
-                                            type="number"
-                                            min="0"
-                                            value={formData.stock}
-                                            onChange={(e) => setFormData({ ...formData, stock: e.target.value })}
-                                            className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
-                                            placeholder="0"
-                                            required
-                                        />
-                                    </div>
                                 </div>
 
-                                {/* Book Condition Section */}
+                                {/* Novidade Toggle */}
                                 <div className="mt-6 pt-6 border-t border-gray-300 dark:border-dark-border">
-                                    <h4 className="text-base font-semibold text-gray-900 dark:text-dark-text mb-4 flex items-center">
-                                        <span className="text-isla-primary mr-2">●</span>
-                                        Estado do Livro (Condição Física)
-                                    </h4>
-                                    <p className="text-xs text-gray-500 dark:text-dark-text-muted mb-4">
-                                        Nota: Este campo registra o estado físico do livro (novo, danificado, etc), diferente do estado de disponibilidade (disponível, emprestado).
-                                    </p>
+                                    <label className="flex items-center gap-4 cursor-pointer">
+                                        <div className="flex-1">
+                                            <p className="text-sm font-semibold text-gray-700 dark:text-dark-text">
+                                                Marcar como Novidade
+                                            </p>
+                                            <p className="text-xs text-gray-500 dark:text-dark-text-muted mt-1">
+                                                Exibir este livro na página de Novidades
+                                            </p>
+                                        </div>
+                                        <div className={`relative w-14 h-8 rounded-full transition-colors ${formData.is_novidade ? 'bg-isla-primary' : 'bg-gray-300 dark:bg-dark-border'}`}>
+                                            <input
+                                                type="checkbox"
+                                                checked={formData.is_novidade}
+                                                onChange={(e) => setFormData({ ...formData, is_novidade: e.target.checked })}
+                                                className="sr-only"
+                                            />
+                                            <div className={`absolute top-1 left-1 w-6 h-6 bg-white rounded-full shadow-md transition-transform ${formData.is_novidade ? 'translate-x-6' : ''}`}></div>
+                                        </div>
+                                    </label>
+                                </div>
 
-                                    <div className="mb-6">
-                                        <CustomSelect
-                                            id="bookCondition"
-                                            label="Condição do Livro *"
-                                            required
-                                            value={formData.condicao}
-                                            options={conditionOptions}
-                                            onChange={(value) => setFormData({ ...formData, condicao: value })}
-                                        />
-                                    </div>
-
-                                    <div>
-                                        <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
-                                            Observações Detalhadas (opcional)
-                                        </label>
-                                        <textarea
-                                            value={formData.notas_condicao}
-                                            onChange={(e) => setFormData({ ...formData, notas_condicao: e.target.value })}
-                                            rows={3}
-                                            className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all resize-none"
-                                            placeholder="Descreva o estado do livro em detalhes. Ex: 'Três páginas no meio do livro com marcas de humidade. Encadernação em bom estado. Capa com pequenos riscos.'"
-                                        />
-                                    </div>
-
-                                    {/* Novidade Toggle */}
-                                    <div className="mt-6 pt-6 border-t border-gray-200 dark:border-dark-border">
-                                        <label className="flex items-center gap-4 cursor-pointer">
-                                            <div className="flex-1">
-                                                <p className="text-sm font-semibold text-gray-700 dark:text-dark-text">
-                                                    Marcar como Novidade
-                                                </p>
-                                                <p className="text-xs text-gray-500 dark:text-dark-text-muted mt-1">
-                                                    Exibir este livro na página de Novidades
-                                                </p>
-                                            </div>
-                                            <div className={`relative w-14 h-8 rounded-full transition-colors ${formData.is_novidade ? 'bg-isla-primary' : 'bg-gray-300 dark:bg-dark-border'}`}>
-                                                <input
-                                                    type="checkbox"
-                                                    checked={formData.is_novidade}
-                                                    onChange={(e) => setFormData({ ...formData, is_novidade: e.target.checked })}
-                                                    className="sr-only"
-                                                />
-                                                <div className={`absolute top-1 left-1 w-6 h-6 bg-white rounded-full shadow-md transition-transform ${formData.is_novidade ? 'translate-x-6' : ''}`}></div>
-                                            </div>
-                                        </label>
+                                {/* Manage Copies */}
+                                <div className="mt-6 pt-6 border-t border-gray-300 dark:border-dark-border">
+                                    <div className="flex items-center justify-between">
+                                        <div>
+                                            <p className="text-sm font-semibold text-gray-700 dark:text-dark-text">
+                                                Exemplares Físicos
+                                            </p>
+                                            <p className="text-xs text-gray-500 dark:text-dark-text-muted mt-1">
+                                                Gerir exemplares, condição e localização
+                                            </p>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowManageCopiesModal(true)}
+                                            className="px-4 py-2 bg-isla-primary text-white rounded-xl text-sm font-semibold hover:bg-isla-primary-dark transition-colors"
+                                        >
+                                            Gerir Exemplares
+                                        </button>
                                     </div>
                                 </div>
                             </div>
@@ -1030,7 +998,7 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
                                         {dragActive ? 'Solte as imagens aqui!' : 'Arraste imagens ou clique para selecionar'}
                                     </p>
                                     <p className="text-sm text-gray-500 dark:text-dark-text-muted">
-                                        PNG, JPG, JPEG até 20MB cada • Máximo 3 imagens
+                                        PNG, JPG, JPEG até 30MB cada • Máximo 3 imagens
                                     </p>
                                 </div>
 

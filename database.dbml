@@ -132,7 +132,6 @@ Table "copy" {
   "book_id" int(11) [default: NULL]
   "codigo_exemplar" varchar(50) [default: NULL]
   "estado" copy_estado_enum [default: 'bom']
-  "localizacao_fisica" varchar(255) [default: NULL]
   "ativo" tinyint(1) [default: 1]
 
   Indexes {

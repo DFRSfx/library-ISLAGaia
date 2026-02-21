@@ -16,6 +16,15 @@ export interface ResourceItem {
   imagens?: string[];
 }
 
+export interface Copy {
+  id: number;
+  book_id: number;
+  codigo_exemplar: string;
+  estado: 'novo' | 'bom' | 'aceitavel' | 'danificado' | 'perdido';
+  notas_condicao: string | null;
+  ativo: boolean;
+}
+
 export interface UserProfile {
   id: string;
   name: string;

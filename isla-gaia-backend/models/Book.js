@@ -121,10 +121,12 @@ class Book {
     static async findById(id) {
         const [rows] = await pool.execute(
             `SELECT b.id, b.codigo, b.tipo, b.titulo, b.subtitulo, b.resumo, b.isbn, b.ano,
-             b.edicao, b.idioma, b.paginas, b.editora, b.stock,
+             b.edicao, b.idioma, b.paginas, b.editora,
+             (SELECT COUNT(*) FROM copy c WHERE c.book_id = b.id AND c.ativo = 1
+              AND c.id NOT IN (SELECT l.copy_id FROM loan l WHERE l.estado IN ('activo','atrasado'))
+             ) as stock,
              b.ficheiro_url, b.disponibilidade_status, b.is_novidade,
              b.created_at, b.updated_at, b.imagens,
-             b.condicao, b.notas_condicao,
              GROUP_CONCAT(DISTINCT a.nome) as autores,
              GROUP_CONCAT(DISTINCT a.id) as autor_ids,
              GROUP_CONCAT(DISTINCT c.nome) as categorias,
@@ -183,9 +185,6 @@ class Book {
             editora,
             ficheiro_url,
             imagens,
-            stock,
-            condicao,
-            notas_condicao,
             is_novidade
         } = bookData;
 
@@ -203,16 +202,13 @@ class Book {
             editora ?? null,
             ficheiro_url ?? null,
             imagens ? JSON.stringify(imagens) : null,
-            stock ?? 0,
-            condicao ?? 'bom',
-            notas_condicao ?? null,
             is_novidade ? 1 : 0
         ];
 
         const [result] = await pool.execute(
             `INSERT INTO books
-             (codigo, tipo, titulo, subtitulo, resumo, isbn, ano, edicao, idioma, paginas, editora, ficheiro_url, imagens, stock, disponibilidade_status, condicao, notas_condicao, is_novidade)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'disponivel', ?, ?, ?)`,
+             (codigo, tipo, titulo, subtitulo, resumo, isbn, ano, edicao, idioma, paginas, editora, ficheiro_url, imagens, disponibilidade_status, is_novidade)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'disponivel', ?)`,
             values
         );
 
@@ -240,9 +236,12 @@ class Book {
      */
     static async search(filters = {}, limit = 20, offset = 0) {
         let query = `SELECT b.id, b.codigo, b.tipo, b.titulo, b.subtitulo, b.resumo, b.isbn, b.ano,
-                     b.edicao, b.idioma, b.paginas, b.editora, b.stock,
+                     b.edicao, b.idioma, b.paginas, b.editora,
+                     (SELECT COUNT(*) FROM copy c2 WHERE c2.book_id = b.id AND c2.ativo = 1
+                      AND c2.id NOT IN (SELECT l.copy_id FROM loan l WHERE l.estado IN ('activo','atrasado'))
+                     ) as stock,
                      b.ficheiro_url, b.disponibilidade_status, b.is_novidade,
-                     b.created_at, b.updated_at, b.condicao, b.notas_condicao, b.imagens,
+                     b.created_at, b.updated_at, b.imagens,
                      GROUP_CONCAT(DISTINCT a.nome) as autores,
                      GROUP_CONCAT(DISTINCT a.id) as autor_ids,
                      GROUP_CONCAT(DISTINCT c.nome) as categorias,
@@ -408,9 +407,6 @@ class Book {
             editora,
             ficheiro_url,
             imagens,
-            stock,
-            condicao,
-            notas_condicao,
             is_novidade
         } = bookData;
 
@@ -428,7 +424,6 @@ class Book {
         if (idioma !== undefined) { fields.push('idioma = ?'); values.push(idioma); }
         if (paginas !== undefined) { fields.push('paginas = ?'); values.push(paginas); }
         if (editora !== undefined) { fields.push('editora = ?'); values.push(editora); }
-        if (stock !== undefined) { fields.push('stock = ?'); values.push(stock); }
 
         if (ficheiro_url !== undefined) { fields.push('ficheiro_url = ?'); values.push(ficheiro_url); }
 
@@ -437,10 +432,6 @@ class Book {
             fields.push('imagens = ?');
             values.push(imagens ? JSON.stringify(imagens) : null);
         }
-
-        // Atualizar condição física
-        if (condicao !== undefined) { fields.push('condicao = ?'); values.push(condicao); }
-        if (notas_condicao !== undefined) { fields.push('notas_condicao = ?'); values.push(notas_condicao); }
 
         // Atualizar flag de novidade
         if (is_novidade !== undefined) { fields.push('is_novidade = ?'); values.push(is_novidade ? 1 : 0); }

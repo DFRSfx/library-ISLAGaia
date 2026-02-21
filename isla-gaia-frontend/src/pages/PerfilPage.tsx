@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useOutletContext, Navigate, useNavigate } from 'react-router-dom';
-import { User, Book, Clock, Star, Download, X, XCircle, BookOpen, RefreshCw } from 'lucide-react';
+import { User, Book, Clock, Star, Download, X, XCircle, BookOpen, RefreshCw, FileDown, ChevronDown } from 'lucide-react';
 import { AppBreadcrumb } from '../components/AppBreadcrumb';
 import { LoanHistoryModal } from '../components/LoanHistoryModal';
 import { AccountSettingsModal } from '../components/AccountSettingsModal';
@@ -44,6 +44,9 @@ export const PerfilPage: React.FC = () => {
   const [reservationToCancel, setReservationToCancel] = useState<any>(null);
   const [isCancellingReservation, setIsCancellingReservation] = useState(false);
   const [isRenewing, setIsRenewing] = useState<number | null>(null);
+  const [selectedFavorites, setSelectedFavorites] = useState<Set<number>>(new Set());
+  const [showExportDropdown, setShowExportDropdown] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
   const [readingStats, setReadingStats] = useState({
     totalBooksLoaned: 0,
     favoriteCategory: '',
@@ -340,6 +343,36 @@ export const PerfilPage: React.FC = () => {
     }
   };
 
+
+  const handleExportCitations = async (format: string) => {
+    setShowExportDropdown(false);
+    if (selectedFavorites.size === 0) return;
+    setIsExporting(true);
+    try {
+      const res = await fetch(`${API_BASE_URL}/favorites/export`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ book_ids: [...selectedFavorites], format })
+      });
+      if (!res.ok) throw new Error('export failed');
+      const blob = await res.blob();
+      const ext: Record<string, string> = { apa: 'txt', ris: 'ris', bibtex: 'bib', csv: 'csv' };
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `referencias_${new Date().toISOString().split('T')[0]}.${ext[format] || 'txt'}`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      announce(t('userProfile.exportSuccess'));
+    } catch {
+      toast.error(t('userProfile.exportError'));
+    } finally {
+      setIsExporting(false);
+    }
+  };
 
   const handleOpenCancelConfirm = (reservation: any) => {
     setReservationToCancel(reservation);
@@ -767,16 +800,80 @@ export const PerfilPage: React.FC = () => {
 
             {/* Favorites */}
             <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-4">{t('userProfile.recentFavorites')}</h2>
+              {/* Header */}
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-dark-text">{t('userProfile.recentFavorites')}</h2>
+                {favoriteBooks.length > 0 && (
+                  <div className="relative">
+                    <button
+                      onClick={() => setShowExportDropdown(v => !v)}
+                      disabled={selectedFavorites.size === 0 || isExporting}
+                      className="flex items-center gap-1 px-2 py-1 text-xs font-medium text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent border border-gray-200 dark:border-dark-border rounded-lg hover:border-isla-primary disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                      title={selectedFavorites.size === 0 ? t('userProfile.selectToExport') : t('userProfile.exportCitations')}
+                    >
+                      <FileDown size={13} />
+                      <ChevronDown size={11} />
+                    </button>
+                    {showExportDropdown && (
+                      <>
+                        <div className="fixed inset-0 z-10" onClick={() => setShowExportDropdown(false)} />
+                        <div className="absolute right-0 top-full mt-1 z-20 w-44 bg-white dark:bg-dark-bg-secondary border border-gray-200 dark:border-dark-border rounded-lg shadow-lg overflow-hidden">
+                          {([
+                            { label: 'APA 7ª (.txt)', format: 'apa' },
+                            { label: 'RIS (.ris)', format: 'ris' },
+                            { label: 'BibTeX (.bib)', format: 'bibtex' },
+                            { label: 'CSV (.csv)', format: 'csv' },
+                          ] as const).map(opt => (
+                            <button
+                              key={opt.format}
+                              onClick={() => handleExportCitations(opt.format)}
+                              className="w-full text-left px-3 py-2 text-xs text-gray-700 dark:text-dark-text hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary transition-colors"
+                            >
+                              {opt.label}
+                            </button>
+                          ))}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
+
               {isLoadingFavorites ? (
                 <p className="text-gray-600 dark:text-dark-text-secondary text-sm">{t('common.loading')}...</p>
               ) : favoriteBooks.length === 0 ? (
                 <p className="text-gray-600 dark:text-dark-text-secondary text-sm">{t('userProfile.noFavorites')}</p>
               ) : (
-                <div className="space-y-3">
-                  {favoriteBooks.slice(0, 5).map((favorite) => (
+                <div className="space-y-2">
+                  {/* Select all */}
+                  <label className="flex items-center gap-2 mb-3 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      className="w-3.5 h-3.5 rounded accent-isla-primary"
+                      checked={selectedFavorites.size === favoriteBooks.length}
+                      onChange={e => setSelectedFavorites(
+                        e.target.checked ? new Set(favoriteBooks.map((f: any) => f.book_id)) : new Set()
+                      )}
+                    />
+                    <span className="text-xs text-gray-500 dark:text-dark-text-muted">
+                      {t('userProfile.selectAll')}
+                      {selectedFavorites.size > 0 && ` (${selectedFavorites.size})`}
+                    </span>
+                  </label>
+
+                  {favoriteBooks.map((favorite: any) => (
                     <div key={favorite.book_id} className="flex items-start justify-between group">
-                      <div className="flex items-start space-x-2 flex-1 min-w-0">
+                      <div className="flex items-start gap-2 flex-1 min-w-0">
+                        <input
+                          type="checkbox"
+                          className="mt-0.5 w-3.5 h-3.5 flex-shrink-0 rounded accent-isla-primary"
+                          checked={selectedFavorites.has(favorite.book_id)}
+                          onChange={e => {
+                            const next = new Set(selectedFavorites);
+                            e.target.checked ? next.add(favorite.book_id) : next.delete(favorite.book_id);
+                            setSelectedFavorites(next);
+                          }}
+                        />
                         <Star size={14} className="text-isla-accent flex-shrink-0 mt-0.5" fill="currentColor" />
                         <div className="flex-1 min-w-0">
                           <p className="text-sm text-gray-900 dark:text-dark-text font-medium truncate">

@@ -76,7 +76,9 @@ class CourseRequirement {
                 b.titulo,
                 b.isbn,
                 b.tipo,
-                b.stock,
+                (SELECT COUNT(*) FROM copy c WHERE c.book_id = b.id AND c.ativo = 1
+                 AND c.id NOT IN (SELECT l2.copy_id FROM loan l2 WHERE l2.estado IN ('activo','atrasado'))
+                ) as stock,
                 GROUP_CONCAT(DISTINCT a.nome SEPARATOR ', ') as authors
             FROM course_requirements cr
             JOIN books b ON cr.book_id = b.id
@@ -176,7 +178,9 @@ class CourseRequirement {
                 b.titulo,
                 b.isbn,
                 b.tipo,
-                b.stock,
+                (SELECT COUNT(*) FROM copy c WHERE c.book_id = b.id AND c.ativo = 1
+                 AND c.id NOT IN (SELECT l2.copy_id FROM loan l2 WHERE l2.estado IN ('activo','atrasado'))
+                ) as stock,
                 GROUP_CONCAT(DISTINCT a.nome SEPARATOR ', ') as authors
             FROM course_requirements cr
             JOIN users u ON cr.professor_id = u.id
@@ -277,7 +281,9 @@ class CourseRequirement {
                 b.titulo,
                 b.isbn,
                 b.tipo,
-                b.stock
+                (SELECT COUNT(*) FROM copy c WHERE c.book_id = b.id AND c.ativo = 1
+                 AND c.id NOT IN (SELECT l2.copy_id FROM loan l2 WHERE l2.estado IN ('activo','atrasado'))
+                ) as stock
             FROM course_requirements cr
             JOIN users u ON cr.professor_id = u.id
             JOIN books b ON cr.book_id = b.id

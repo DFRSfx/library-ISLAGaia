@@ -5,6 +5,7 @@ export const BOOK_CONDITIONS = {
   BOM: 'bom',
   ACEITAVEL: 'aceitavel',
   DANIFICADO: 'danificado',
+  PERDIDO: 'perdido',
 } as const;
 
 export const CONDITION_STYLES = {
@@ -31,6 +32,12 @@ export const CONDITION_STYLES = {
     textColor: 'text-red-700 dark:text-red-300',
     bgColor: 'bg-red-50 dark:bg-red-900/20',
     borderColor: 'border-red-200 dark:border-red-800',
+  },
+  [BOOK_CONDITIONS.PERDIDO]: {
+    icon: '✕',
+    textColor: 'text-gray-500 dark:text-gray-400',
+    bgColor: 'bg-gray-100 dark:bg-gray-800/30',
+    borderColor: 'border-gray-200 dark:border-gray-700',
   },
 } as const;
 

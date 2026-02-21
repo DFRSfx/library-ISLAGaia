@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { X, Plus, Upload, Search, Check, Tag, User, BookOpen, Book, FileText, GraduationCap, Monitor, ChevronDown, GripVertical } from 'lucide-react';
+import { X, Plus, Upload, Search, Check, Tag, User, BookOpen, Book, FileText, GraduationCap, Monitor, GripVertical } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
 import { Input, CustomSelect } from '../primitives';
@@ -53,12 +53,9 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
         idioma: 'portuguese',
         paginas: '',
         editora: '',
-        stock: '0',
         categories: [] as number[],
         authors: [] as number[],
         images: [] as string[],
-        condicao: 'bom',
-        notas_condicao: '',
         is_novidade: false
     });
     const [imagePreviews, setImagePreviews] = useState<string[]>([]);
@@ -94,13 +91,6 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
             label: t('language.french'),
             icon: <img src="/images/flags/fr.svg" alt="FR" className="w-5 h-5 rounded" />
         }
-    ];
-
-    const conditionOptions = [
-        { value: 'novo', label: t('bookCondition.novo') || 'Novo' },
-        { value: 'bom', label: t('bookCondition.bom') || 'Bom' },
-        { value: 'aceitavel', label: t('bookCondition.aceitavel') || 'Aceitável' },
-        { value: 'danificado', label: t('bookCondition.danificado') || 'Danificado' }
     ];
 
     const getAuthHeaders = () => {
@@ -174,7 +164,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
             announce(t('addBook.invalidImageFile'));
             return;
         }
-        if (file.size > 20 * 1024 * 1024) {
+        if (file.size > 30 * 1024 * 1024) {
             announce(t('addBook.imageTooLarge'));
             return;
         }
@@ -311,10 +301,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                 ...formData,
                 ano: formData.ano ? parseInt(formData.ano) : undefined,
                 paginas: formData.paginas ? parseInt(formData.paginas) : undefined,
-                stock: formData.stock ? parseInt(formData.stock) : 0,
                 imagens: JSON.stringify(formData.images),
-                condicao: formData.condicao,
-                notas_condicao: formData.notas_condicao || null,
                 is_novidade: formData.is_novidade === true
             };
 
@@ -356,12 +343,9 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
             idioma: 'portuguese',
             paginas: '',
             editora: '',
-            stock: '0',
             categories: [],
             authors: [],
             images: [],
-            condicao: 'bom',
-            notas_condicao: '',
             is_novidade: false
         });
         setImagePreviews([]);
@@ -446,7 +430,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                                 <BookOpen size={24} className="text-white" />
                             </div>
                             <div className="flex-1 pt-1">
-                                <h2 className="text-xl font-bold text-gray-900 dark:text-dark-text mb-1">
+                                <h2 className="text-base md:text-xl font-bold text-gray-900 dark:text-dark-text mb-1">
                                     {t('addBook.title')}
                                 </h2>
                                 <p className="text-sm text-gray-500 dark:text-dark-text-secondary">
@@ -628,81 +612,29 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                                         />
                                     </div>
 
-                                    <div>
-                                        <Input
-                                            id="book-stock"
-                                            name="stock"
-                                            label={`${t('addBook.stock')}`}
-                                            type="number"
-                                            min="0"
-                                            required
-                                            value={formData.stock}
-                                            onChange={(e) => setFormData({ ...formData, stock: e.target.value })}
-                                            placeholder={t('addBook.stockPlaceholder')}
-                                            variant="white"
-                                            inputClassName="rounded-xl"
-                                        />
-                                    </div>
                                 </div>
 
-                                {/* Book Condition Section */}
+                                {/* Novidade Toggle */}
                                 <div className="mt-6 pt-6 border-t border-gray-300 dark:border-dark-border">
-                                    <h4 className="text-base font-semibold text-gray-900 dark:text-dark-text mb-4 flex items-center">
-                                        <span className="text-isla-primary mr-2">●</span>
-                                        {t('addBook.conditionSection')}
-                                    </h4>
-                                    <p className="text-xs text-gray-500 dark:text-dark-text-muted mb-4">
-                                        {t('addBook.conditionNote')}
-                                    </p>
-
-                                    <div className="mb-6">
-                                        <CustomSelect
-                                            id="book-condicao"
-                                            label={`${t('addBook.condition')}`}
-                                            required
-                                            value={formData.condicao}
-                                            options={conditionOptions}
-                                            onChange={(value) => setFormData({ ...formData, condicao: value })}
-                                        />
-                                    </div>
-
-                                    <div>
-                                        <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
-                                            {t('addBook.conditionNotes')}
-                                        </label>
-                                        <textarea
-                                            id="book-notas-condicao"
-                                            name="notas_condicao"
-                                            value={formData.notas_condicao}
-                                            onChange={(e) => setFormData({ ...formData, notas_condicao: e.target.value })}
-                                            rows={3}
-                                            className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all resize-none"
-                                            placeholder={t('addBook.conditionNotesPlaceholder')}
-                                        />
-                                    </div>
-
-                                    {/* Novidade Toggle */}
-                                    <div className="mt-6 pt-6 border-t border-gray-200 dark:border-dark-border">
-                                        <label className="flex items-center gap-4 cursor-pointer">
-                                            <div className="flex-1">
-                                                <p className="text-sm font-semibold text-gray-700 dark:text-dark-text">
-                                                    {t('addBook.markAsFeatured')}
-                                                </p>
-                                                <p className="text-xs text-gray-500 dark:text-dark-text-muted mt-1">
-                                                    {t('addBook.featuredDescription')}
-                                                </p>
-                                            </div>
-                                            <div className={`relative w-14 h-8 rounded-full transition-colors ${formData.is_novidade ? 'bg-isla-primary' : 'bg-gray-300 dark:bg-dark-border'}`}>
-                                                <input
-                                                    type="checkbox"
-                                                    checked={formData.is_novidade}
-                                                    onChange={(e) => setFormData({ ...formData, is_novidade: e.target.checked })}
-                                                    className="sr-only"
-                                                />
-                                                <div className={`absolute top-1 left-1 w-6 h-6 bg-white rounded-full shadow-md transition-transform ${formData.is_novidade ? 'translate-x-6' : ''}`}></div>
-                                            </div>
-                                        </label>
-                                    </div>
+                                    <label className="flex items-center gap-4 cursor-pointer">
+                                        <div className="flex-1">
+                                            <p className="text-sm font-semibold text-gray-700 dark:text-dark-text">
+                                                {t('addBook.markAsFeatured')}
+                                            </p>
+                                            <p className="text-xs text-gray-500 dark:text-dark-text-muted mt-1">
+                                                {t('addBook.featuredDescription')}
+                                            </p>
+                                        </div>
+                                        <div className={`relative w-14 h-8 rounded-full transition-colors ${formData.is_novidade ? 'bg-isla-primary' : 'bg-gray-300 dark:bg-dark-border'}`}>
+                                            <input
+                                                type="checkbox"
+                                                checked={formData.is_novidade}
+                                                onChange={(e) => setFormData({ ...formData, is_novidade: e.target.checked })}
+                                                className="sr-only"
+                                            />
+                                            <div className={`absolute top-1 left-1 w-6 h-6 bg-white rounded-full shadow-md transition-transform ${formData.is_novidade ? 'translate-x-6' : ''}`}></div>
+                                        </div>
+                                    </label>
                                 </div>
                             </div>
 

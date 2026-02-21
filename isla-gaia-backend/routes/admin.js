@@ -8,6 +8,7 @@ const Reservation = require('../models/Reservation');
 const emailService = require('../services/emailService');
 const db = require('../config/database');
 const { logAudit } = require('../utils/auditLog');
+const { recomputeBookAvailability } = require('../utils/copyHelpers');
 const {
     USER_STATUS,
     LOAN_STATUS,
@@ -212,7 +213,9 @@ router.get('/statistics/top-requested-books', authenticateToken, requireAdminOrL
                 b.codigo,
                 b.titulo,
                 b.tipo,
-                b.stock,
+                (SELECT COUNT(*) FROM copy c WHERE c.book_id = b.id AND c.ativo = 1
+                 AND c.id NOT IN (SELECT l2.copy_id FROM loan l2 WHERE l2.estado IN ('activo','atrasado'))
+                ) as stock,
                 b.disponibilidade_status,
                 b.imagens,
                 GROUP_CONCAT(DISTINCT a.nome SEPARATOR ', ') as authors,
@@ -241,7 +244,7 @@ router.get('/statistics/top-requested-books', authenticateToken, requireAdminOrL
                 WHERE estado = '${RESERVATION_STATUS.PENDING}'
                 GROUP BY book_id
             ) pr ON b.id = pr.book_id
-            GROUP BY b.id, b.codigo, b.titulo, b.tipo, b.stock, b.disponibilidade_status,
+            GROUP BY b.id, b.codigo, b.titulo, b.tipo, b.disponibilidade_status,
                      b.imagens, reservation_count, loan_count, pending_reservations
             HAVING total_requests > 0
             ORDER BY total_requests DESC, pending_reservations DESC
@@ -255,7 +258,9 @@ router.get('/statistics/top-requested-books', authenticateToken, requireAdminOrL
                 b.codigo,
                 b.titulo,
                 b.tipo,
-                b.stock,
+                (SELECT COUNT(*) FROM copy c WHERE c.book_id = b.id AND c.ativo = 1
+                 AND c.id NOT IN (SELECT l2.copy_id FROM loan l2 WHERE l2.estado IN ('activo','atrasado'))
+                ) as stock,
                 b.disponibilidade_status,
                 b.imagens,
                 GROUP_CONCAT(DISTINCT a.nome SEPARATOR ', ') as authors,
@@ -277,7 +282,7 @@ router.get('/statistics/top-requested-books', authenticateToken, requireAdminOrL
                   AND DATE(data_reserva) > DATE_SUB(CURDATE(), INTERVAL 90 DAY)
                 GROUP BY book_id
             ) oos ON b.id = oos.book_id
-            GROUP BY b.id, b.codigo, b.titulo, b.tipo, b.stock, b.disponibilidade_status,
+            GROUP BY b.id, b.codigo, b.titulo, b.tipo, b.disponibilidade_status,
                      b.imagens, pending_reservations, out_of_stock_count
             HAVING (pending_reservations > stock OR (stock = 0 AND out_of_stock_count > 3))
             ORDER BY pending_reservations DESC, out_of_stock_count DESC
@@ -834,9 +839,9 @@ router.post('/loans', authenticateToken, requireAdminOrLibrarian, [
             return res.status(404).json({ error: 'Utilizador não encontrado ou inativo' });
         }
 
-        // Verificar se o livro existe e tem stock
+        // Verificar se o livro existe
         const [bookResult] = await db.query(
-            'SELECT id, titulo, stock FROM books WHERE id = ?',
+            'SELECT id, titulo, codigo FROM books WHERE id = ?',
             [resource_id]
         );
 
@@ -846,14 +851,12 @@ router.post('/loans', authenticateToken, requireAdminOrLibrarian, [
 
         const book = bookResult[0];
 
-        // Verificar stock disponível
-        if (book.stock <= 0) {
-            return res.status(400).json({ error: 'Não há exemplares disponíveis em stock' });
-        }
-
-        // Buscar um exemplar disponível
+        // Buscar um exemplar disponível (ativo e sem empréstimo activo/atrasado)
         let [availableCopy] = await db.query(
-            'SELECT id FROM copy WHERE book_id = ? AND ativo = TRUE LIMIT 1',
+            `SELECT id FROM copy
+             WHERE book_id = ? AND ativo = TRUE
+             AND id NOT IN (SELECT copy_id FROM loan WHERE estado IN ('activo','atrasado'))
+             LIMIT 1`,
             [resource_id]
         );
 
@@ -861,19 +864,17 @@ router.post('/loans', authenticateToken, requireAdminOrLibrarian, [
 
         // Se não existir exemplar disponível, criar um novo
         if (availableCopy.length === 0) {
-            // Verificar se existe algum exemplar para este livro
             const [existingCopies] = await db.query(
                 'SELECT COUNT(*) as count FROM copy WHERE book_id = ?',
                 [resource_id]
             );
 
-            // Criar um novo exemplar
             const copyNumber = existingCopies[0].count + 1;
-            const codigoExemplar = `${resource_id}-${copyNumber}`;
+            const codigoExemplar = `${book.codigo}-${copyNumber}`;
 
             const [newCopy] = await db.query(
-                `INSERT INTO copy (book_id, codigo_exemplar, localizacao_fisica, estado, ativo)
-                 VALUES (?, ?, 'Biblioteca Principal', 'bom', TRUE)`,
+                `INSERT INTO copy (book_id, codigo_exemplar, estado, ativo)
+                 VALUES (?, ?, 'bom', TRUE)`,
                 [resource_id, codigoExemplar]
             );
             copyId = newCopy.insertId;
@@ -902,11 +903,8 @@ router.post('/loans', authenticateToken, requireAdminOrLibrarian, [
             [copyId]
         );
 
-        // Decrementar stock e atualizar status do livro
-        await db.query(
-            'UPDATE books SET stock = stock - 1, disponibilidade_status = IF(stock - 1 = 0, "emprestado", "disponivel") WHERE id = ?',
-            [resource_id]
-        );
+        // Recompute book availability based on active copies
+        await recomputeBookAvailability(db, resource_id);
 
         // Eliminar reserva para este utilizador se existir
         await db.query(
@@ -1157,11 +1155,13 @@ router.get('/books-with-reservations', authenticateToken, requireAdminOrLibraria
                 b.id,
                 b.titulo,
                 b.codigo,
-                b.stock,
+                (SELECT COUNT(*) FROM copy c WHERE c.book_id = b.id AND c.ativo = 1
+                 AND c.id NOT IN (SELECT l2.copy_id FROM loan l2 WHERE l2.estado IN ('activo','atrasado'))
+                ) as stock,
                 COUNT(r.id) as pending_reservations
             FROM books b
             LEFT JOIN reservation r ON b.id = r.book_id AND r.estado = '${RESERVATION_STATUS.PENDING}'
-            GROUP BY b.id, b.titulo, b.codigo, b.stock
+            GROUP BY b.id, b.titulo, b.codigo
             HAVING COUNT(r.id) > 0
             LIMIT ? OFFSET ?
         `, [limit, offset]);
@@ -1326,6 +1326,162 @@ router.put('/reservations/reorder', authenticateToken, requireAdminOrLibrarian, 
         res.json({ message: 'Fila reordenada com sucesso' });
     } catch (error) {
         console.error('Erro ao reordenar:', error);
+        res.status(500).json({ error: 'Erro interno do servidor' });
+    }
+});
+
+// ─── Copy Management Routes ─────────────────────────────────────────────────
+
+/**
+ * GET /api/admin/books/:id/copies - List all copies for a book
+ */
+router.get('/books/:id/copies', authenticateToken, requireAdminOrLibrarian, [
+    param('id').isInt({ min: 1 })
+], async (req, res) => {
+    try {
+        const errors = validationResult(req);
+        if (!errors.isEmpty()) {
+            return res.status(400).json({ errors: errors.array() });
+        }
+
+        const bookId = parseInt(req.params.id);
+        const [copies] = await db.query(
+            `SELECT c.id, c.book_id, c.codigo_exemplar, c.estado, c.notas_condicao,
+                    c.ativo,
+                    (SELECT COUNT(*) FROM loan l WHERE l.copy_id = c.id AND l.estado IN ('activo','atrasado')) as has_active_loan
+             FROM copy c
+             WHERE c.book_id = ?
+             ORDER BY c.id ASC`,
+            [bookId]
+        );
+
+        res.json(copies);
+    } catch (error) {
+        console.error('Erro ao listar exemplares:', error);
+        res.status(500).json({ error: 'Erro interno do servidor' });
+    }
+});
+
+/**
+ * POST /api/admin/books/:id/copies - Create a new copy for a book
+ */
+router.post('/books/:id/copies', authenticateToken, requireAdminOrLibrarian, [
+    param('id').isInt({ min: 1 }),
+    body('estado').optional().isIn(['novo', 'bom', 'aceitavel', 'danificado', 'perdido']),
+    body('notas_condicao').optional().custom((v) => v === null || typeof v === 'string')
+], async (req, res) => {
+    try {
+        const errors = validationResult(req);
+        if (!errors.isEmpty()) {
+            return res.status(400).json({ errors: errors.array() });
+        }
+
+        const bookId = parseInt(req.params.id);
+        const { estado = 'bom', notas_condicao = null } = req.body;
+
+        const [[book]] = await db.query('SELECT codigo FROM books WHERE id = ?', [bookId]);
+        if (!book) {
+            return res.status(404).json({ error: 'Livro não encontrado' });
+        }
+
+        const [[{ count }]] = await db.query('SELECT COUNT(*) as count FROM copy WHERE book_id = ?', [bookId]);
+        const copyNumber = count + 1;
+        const codigoExemplar = `${book.codigo}-${copyNumber}`;
+
+        const [result] = await db.query(
+            `INSERT INTO copy (book_id, codigo_exemplar, estado, notas_condicao, ativo)
+             VALUES (?, ?, ?, ?, TRUE)`,
+            [bookId, codigoExemplar, estado, notas_condicao]
+        );
+
+        await recomputeBookAvailability(db, bookId);
+
+        res.status(201).json({ id: result.insertId, codigo_exemplar: codigoExemplar });
+    } catch (error) {
+        console.error('Erro ao criar exemplar:', error);
+        res.status(500).json({ error: 'Erro interno do servidor' });
+    }
+});
+
+/**
+ * PUT /api/admin/copies/:id - Update a copy
+ */
+router.put('/copies/:id', authenticateToken, requireAdminOrLibrarian, [
+    param('id').isInt({ min: 1 }),
+    body('estado').optional().isIn(['novo', 'bom', 'aceitavel', 'danificado', 'perdido']),
+    body('notas_condicao').optional().custom((v) => v === null || typeof v === 'string'),
+    body('ativo').optional().isBoolean()
+], async (req, res) => {
+    try {
+        const errors = validationResult(req);
+        if (!errors.isEmpty()) {
+            return res.status(400).json({ errors: errors.array() });
+        }
+
+        const copyId = parseInt(req.params.id);
+        const { estado, notas_condicao, ativo } = req.body;
+
+        const [[copy]] = await db.query('SELECT book_id FROM copy WHERE id = ?', [copyId]);
+        if (!copy) {
+            return res.status(404).json({ error: 'Exemplar não encontrado' });
+        }
+
+        const fields = [];
+        const values = [];
+        if (estado !== undefined) { fields.push('estado = ?'); values.push(estado); }
+        if (notas_condicao !== undefined) { fields.push('notas_condicao = ?'); values.push(notas_condicao); }
+        if (ativo !== undefined) { fields.push('ativo = ?'); values.push(ativo ? 1 : 0); }
+
+        if (fields.length === 0) {
+            return res.status(400).json({ error: 'Nenhum campo para atualizar' });
+        }
+
+        values.push(copyId);
+        await db.query(`UPDATE copy SET ${fields.join(', ')} WHERE id = ?`, values);
+
+        if (ativo !== undefined) {
+            await recomputeBookAvailability(db, copy.book_id);
+        }
+
+        res.json({ message: 'Exemplar atualizado com sucesso' });
+    } catch (error) {
+        console.error('Erro ao atualizar exemplar:', error);
+        res.status(500).json({ error: 'Erro interno do servidor' });
+    }
+});
+
+/**
+ * DELETE /api/admin/copies/:id - Delete a copy (only if no active loans)
+ */
+router.delete('/copies/:id', authenticateToken, requireAdminOrLibrarian, [
+    param('id').isInt({ min: 1 })
+], async (req, res) => {
+    try {
+        const errors = validationResult(req);
+        if (!errors.isEmpty()) {
+            return res.status(400).json({ errors: errors.array() });
+        }
+
+        const copyId = parseInt(req.params.id);
+        const [[copy]] = await db.query('SELECT book_id FROM copy WHERE id = ?', [copyId]);
+        if (!copy) {
+            return res.status(404).json({ error: 'Exemplar não encontrado' });
+        }
+
+        const [[{ activeLoans }]] = await db.query(
+            `SELECT COUNT(*) as activeLoans FROM loan WHERE copy_id = ? AND estado IN ('activo','atrasado')`,
+            [copyId]
+        );
+        if (activeLoans > 0) {
+            return res.status(400).json({ error: 'Não é possível eliminar um exemplar com empréstimo ativo' });
+        }
+
+        await db.query('DELETE FROM copy WHERE id = ?', [copyId]);
+        await recomputeBookAvailability(db, copy.book_id);
+
+        res.json({ message: 'Exemplar eliminado com sucesso' });
+    } catch (error) {
+        console.error('Erro ao eliminar exemplar:', error);
         res.status(500).json({ error: 'Erro interno do servidor' });
     }
 });
