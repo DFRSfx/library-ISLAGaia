@@ -1,7 +1,7 @@
 const express = require('express');
 const { body, param, validationResult } = require('express-validator');
-const Category = require('../models/Category');
-const { authenticateToken, requireLibrarian } = require('../middleware/auth');
+const Category = require('../../models/Category');
+const { authenticateToken, requireLibrarian } = require('../../middleware/auth');
 const router = express.Router();
 
 /**

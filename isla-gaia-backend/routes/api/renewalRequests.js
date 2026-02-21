@@ -1,11 +1,11 @@
 const express = require('express');
 const { body, param, query, validationResult } = require('express-validator');
-const RenewalRequest = require('../models/RenewalRequest');
-const Loan = require('../models/Loan');
-const pool = require('../config/database');
-const { authenticateToken, requireLibrarian } = require('../middleware/auth');
-const { logAudit } = require('../utils/auditLog');
-const { LOAN_STATUS, RENEWAL_REQUEST_STATUS } = require('../constants/status');
+const RenewalRequest = require('../../models/RenewalRequest');
+const Loan = require('../../models/Loan');
+const pool = require('../../config/database');
+const { authenticateToken, requireLibrarian } = require('../../middleware/auth');
+const { logAudit } = require('../../utils/auditLog');
+const { LOAN_STATUS, RENEWAL_REQUEST_STATUS } = require('../../constants/status');
 const router = express.Router();
 
 // Alias for backward compatibility
@@ -200,7 +200,7 @@ router.put('/:id/approve', authenticateToken, requireAdminOrLibrarian, [
                 if (renewalResult.error && renewalResult.error.includes('reservas pendentes')) {
                     // Add user to reservation queue (FIFO) if not already reserved
                     try {
-                        const Reservation = require('../models/Reservation');
+                        const Reservation = require('../../models/Reservation');
 
                         // Check if user already has a reservation for this book
                         const existingReservation = await pool.execute(

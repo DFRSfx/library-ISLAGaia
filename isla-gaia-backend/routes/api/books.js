@@ -3,11 +3,11 @@ const { body, query, param, validationResult } = require('express-validator');
 const fs = require('fs');
 const path = require('path');
 const sharp = require('sharp');
-const Book = require('../models/Book');
-const pool = require('../config/database');
-const { authenticateToken, requireLibrarian } = require('../middleware/auth');
-const { logAudit } = require('../utils/auditLog');
-const { IMAGE_SIZES, WEBP_QUALITY } = require('../constants/imageSizes');
+const Book = require('../../models/Book');
+const pool = require('../../config/database');
+const { authenticateToken, requireLibrarian } = require('../../middleware/auth');
+const { logAudit } = require('../../utils/auditLog');
+const { IMAGE_SIZES, WEBP_QUALITY } = require('../../constants/imageSizes');
 const router = express.Router();
 
 /**
@@ -63,7 +63,7 @@ async function convertBase64ToWebPVariants(bookId, imagemData) {
         if (!Array.isArray(images)) return [];
 
         // Create book directory
-        const bookDir = path.join(__dirname, '../public/uploads/books', String(bookId));
+        const bookDir = path.join(__dirname, '../../public/uploads/books', String(bookId));
         if (!fs.existsSync(bookDir)) {
             fs.mkdirSync(bookDir, { recursive: true });
         }
@@ -737,7 +737,7 @@ router.put('/:id', authenticateToken, requireLibrarian, [
         }
 
         // Buscar autores e categorias atuais
-        const db = require('../config/database');
+        const db = require('../../config/database');
         const [previousAuthors] = await db.query(
             'SELECT author_id FROM book_author WHERE book_id = ? ORDER BY author_id',
             [bookId]
@@ -779,9 +779,9 @@ router.put('/:id', authenticateToken, requireLibrarian, [
         // Check if stock was increased and notify users with pending reservations
         if (bookData.stock !== undefined && bookData.stock > previousBook.stock) {
             try {
-                const Reservation = require('../models/Reservation');
-                const emailService = require('../services/emailService');
-                const pool = require('../config/database');
+                const Reservation = require('../../models/Reservation');
+                const emailService = require('../../services/emailService');
+                const pool = require('../../config/database');
 
                 const stockIncrease = bookData.stock - previousBook.stock;
                 console.log(`Stock increased for book ${bookId} by ${stockIncrease}. Checking for pending reservations...`);

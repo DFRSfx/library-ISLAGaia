@@ -1,9 +1,9 @@
 const express = require('express');
 const { body, param, validationResult } = require('express-validator');
-const pool = require('../config/database');
-const Reservation = require('../models/Reservation');
-const { authenticateToken } = require('../middleware/auth');
-const { RESERVATION_STATUS, STATUS_DB_TO_API, STATUS_API_TO_DB } = require('../constants/status');
+const pool = require('../../config/database');
+const Reservation = require('../../models/Reservation');
+const { authenticateToken } = require('../../middleware/auth');
+const { RESERVATION_STATUS, STATUS_DB_TO_API, STATUS_API_TO_DB } = require('../../constants/status');
 const router = express.Router();
 
 /**
@@ -220,9 +220,9 @@ router.post('/:id/resend-notification', authenticateToken, [
         }
 
         try {
-            const emailService = require('../services/emailService');
-            const User = require('../models/User');
-            const pool = require('../config/database');
+            const emailService = require('../../services/emailService');
+            const User = require('../../models/User');
+            const pool = require('../../config/database');
 
             const user = await User.findById(reservation.user_id);
 

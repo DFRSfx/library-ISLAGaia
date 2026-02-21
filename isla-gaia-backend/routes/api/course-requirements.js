@@ -1,8 +1,8 @@
 const express = require('express');
 const { body, param, query, validationResult } = require('express-validator');
-const { authenticateToken, requireRole, requireLibrarian } = require('../middleware/auth');
-const CourseRequirement = require('../models/CourseRequirement');
-const Book = require('../models/Book');
+const { authenticateToken, requireRole, requireLibrarian } = require('../../middleware/auth');
+const CourseRequirement = require('../../models/CourseRequirement');
+const Book = require('../../models/Book');
 const router = express.Router();
 
 // Middleware aliases for role-based access

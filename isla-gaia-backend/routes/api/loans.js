@@ -1,13 +1,13 @@
 const express = require('express');
 const { body, param, validationResult } = require('express-validator');
-const Loan = require('../models/Loan');
-const Fine = require('../models/Fine');
-const RenewalRequest = require('../models/RenewalRequest');
-const { authenticateToken, requireLibrarian } = require('../middleware/auth');
-const { getFinePerDay, getMaxBooksPerUser, getMaxRenewals } = require('../utils/settingsHelper');
-const { logAudit } = require('../utils/auditLog');
-const pool = require('../config/database');
-const { LOAN_STATUS } = require('../constants/status');
+const Loan = require('../../models/Loan');
+const Fine = require('../../models/Fine');
+const RenewalRequest = require('../../models/RenewalRequest');
+const { authenticateToken, requireLibrarian } = require('../../middleware/auth');
+const { getFinePerDay, getMaxBooksPerUser, getMaxRenewals } = require('../../utils/settingsHelper');
+const { logAudit } = require('../../utils/auditLog');
+const pool = require('../../config/database');
+const { LOAN_STATUS } = require('../../constants/status');
 const router = express.Router();
 
 /**

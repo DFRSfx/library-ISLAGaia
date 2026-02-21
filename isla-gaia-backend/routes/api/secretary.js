@@ -1,8 +1,8 @@
 const express = require('express');
 const { query, param, validationResult } = require('express-validator');
-const { authenticateToken, requireLibrarian } = require('../middleware/auth');
-const db = require('../config/database');
-const { LOAN_STATUS } = require('../constants/status');
+const { authenticateToken, requireLibrarian } = require('../../middleware/auth');
+const db = require('../../config/database');
+const { LOAN_STATUS } = require('../../constants/status');
 const router = express.Router();
 
 // Alias for staff access (ADMIN or LIBRARIAN)

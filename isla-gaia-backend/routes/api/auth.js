@@ -3,15 +3,15 @@ const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const { body, validationResult } = require('express-validator');
-const User = require('../models/User');
-const TokenBlacklist = require('../models/TokenBlacklist');
-const { authenticateToken } = require('../middleware/auth');
-const { convertImagePathToUrlFromRequest } = require('../utils/imageUrlHelper');
-const emailService = require('../services/emailService');
-const ldapService = require('../services/ldapService');
-const { logAudit } = require('../utils/auditLog');
-const { JWT_TOKEN_EXPIRES_MS, JWT_REFRESH_TOKEN_EXPIRES_MS } = require('../constants/timing');
-const { USER_STATUS } = require('../constants/status');
+const User = require('../../models/User');
+const TokenBlacklist = require('../../models/TokenBlacklist');
+const { authenticateToken } = require('../../middleware/auth');
+const { convertImagePathToUrlFromRequest } = require('../../utils/imageUrlHelper');
+const emailService = require('../../services/emailService');
+const ldapService = require('../../services/ldapService');
+const { logAudit } = require('../../utils/auditLog');
+const { JWT_TOKEN_EXPIRES_MS, JWT_REFRESH_TOKEN_EXPIRES_MS } = require('../../constants/timing');
+const { USER_STATUS } = require('../../constants/status');
 const router = express.Router();
 
 /**

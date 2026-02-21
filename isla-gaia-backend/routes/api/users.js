@@ -3,15 +3,15 @@ const { param, body, validationResult } = require('express-validator');
 const fs = require('fs');
 const path = require('path');
 const sharp = require('sharp');
-const Loan = require('../models/Loan');
-const Fine = require('../models/Fine');
-const User = require('../models/User');
-const Reservation = require('../models/Reservation');
-const pool = require('../config/database');
-const { authenticateToken } = require('../middleware/auth');
-const { convertImagePathToUrlFromRequest } = require('../utils/imageUrlHelper');
-const { LOAN_STATUS, RESERVATION_STATUS } = require('../constants/status');
-const { UPLOAD_LIMITS } = require('../constants/timing');
+const Loan = require('../../models/Loan');
+const Fine = require('../../models/Fine');
+const User = require('../../models/User');
+const Reservation = require('../../models/Reservation');
+const pool = require('../../config/database');
+const { authenticateToken } = require('../../middleware/auth');
+const { convertImagePathToUrlFromRequest } = require('../../utils/imageUrlHelper');
+const { LOAN_STATUS, RESERVATION_STATUS } = require('../../constants/status');
+const { UPLOAD_LIMITS } = require('../../constants/timing');
 const router = express.Router();
 
 /**
@@ -177,7 +177,7 @@ router.post('/profile-image', authenticateToken, [
         const buffer = Buffer.from(base64String, 'base64');
 
         // Criar diretório de perfil se não existir
-        const profileDir = path.join(__dirname, '../public/uploads/profiles', userId.toString());
+        const profileDir = path.join(__dirname, '../../public/uploads/profiles', userId.toString());
         if (!fs.existsSync(profileDir)) {
             fs.mkdirSync(profileDir, { recursive: true });
         }
@@ -190,7 +190,7 @@ router.post('/profile-image', authenticateToken, [
             );
 
             if (user[0]?.profile_img) {
-                const oldImagePath = path.join(__dirname, '../public', user[0].profile_img);
+                const oldImagePath = path.join(__dirname, '../../public', user[0].profile_img);
                 if (fs.existsSync(oldImagePath)) {
                     fs.unlinkSync(oldImagePath);
                 }
@@ -251,13 +251,13 @@ router.delete('/profile-image', authenticateToken, async (req, res) => {
         // Remover arquivo físico se existir
         if (user[0]?.profile_img) {
             try {
-                const imagePath = path.join(__dirname, '../public', user[0].profile_img);
+                const imagePath = path.join(__dirname, '../../public', user[0].profile_img);
                 if (fs.existsSync(imagePath)) {
                     fs.unlinkSync(imagePath);
                 }
 
                 // Tentar remover diretório se estiver vazio
-                const profileDir = path.join(__dirname, '../public/uploads/profiles', userId.toString());
+                const profileDir = path.join(__dirname, '../../public/uploads/profiles', userId.toString());
                 if (fs.existsSync(profileDir) && fs.readdirSync(profileDir).length === 0) {
                     fs.rmdirSync(profileDir);
                 }

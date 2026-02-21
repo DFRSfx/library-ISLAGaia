@@ -1,6 +1,6 @@
 const express = require('express');
-const Loan = require('../models/Loan');
-const { authenticateToken, requireLibrarian } = require('../middleware/auth');
+const Loan = require('../../models/Loan');
+const { authenticateToken, requireLibrarian } = require('../../middleware/auth');
 const router = express.Router();
 
 /**

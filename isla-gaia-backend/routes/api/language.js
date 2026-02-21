@@ -1,7 +1,7 @@
 const express = require('express');
 const jwt = require('jsonwebtoken');
-const { setLanguageCookie, SUPPORTED_LANGUAGES } = require('../middleware/languageMiddleware');
-const pool = require('../config/database');
+const { setLanguageCookie, SUPPORTED_LANGUAGES } = require('../../middleware/languageMiddleware');
+const pool = require('../../config/database');
 
 const router = express.Router();
 

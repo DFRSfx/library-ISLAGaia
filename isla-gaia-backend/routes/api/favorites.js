@@ -1,9 +1,9 @@
 const express = require('express');
 const router = express.Router();
 const { body, validationResult } = require('express-validator');
-const pool = require('../config/database');
-const Favorite = require('../models/Favorite');
-const { authenticateToken } = require('../middleware/auth');
+const pool = require('../../config/database');
+const Favorite = require('../../models/Favorite');
+const { authenticateToken } = require('../../middleware/auth');
 
 // ─── Citation format helpers ──────────────────────────────────────────────────
 

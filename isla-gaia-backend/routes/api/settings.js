@@ -1,10 +1,10 @@
 const express = require('express');
 const router = express.Router();
 const { body, param, query, validationResult } = require('express-validator');
-const Setting = require('../models/Setting');
-const settingsCache = require('../services/settingsCache');
-const { logAudit } = require('../utils/auditLog');
-const { authenticateToken, requireAdmin } = require('../middleware/auth');
+const Setting = require('../../models/Setting');
+const settingsCache = require('../../services/settingsCache');
+const { logAudit } = require('../../utils/auditLog');
+const { authenticateToken, requireAdmin } = require('../../middleware/auth');
 
 /**
  * Helper: Validar valor baseado no tipo de setting
