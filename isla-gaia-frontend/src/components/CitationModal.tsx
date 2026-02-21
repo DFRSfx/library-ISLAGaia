@@ -109,27 +109,25 @@ export const CitationModal: React.FC<CitationModalProps> = ({ isOpen, onClose, b
     const title = book.titulo || 'Sem título';
     const year = book.ano || 'n.d.';
 
-    switch (selectedFormat) {
-      case 'APA':
-        // Formato APA 7ª edição
-        const authorsAPA = formatAuthorsAPA(authors);
-        return `${authorsAPA}. (${year}). ${title}. ${book.area || 'Editora'}.`;
+    const authorPart = (str: string) => str.endsWith('.') ? str : `${str}.`;
 
-      case 'ABNT':
-        // Formato ABNT NBR 6023:2018
+    switch (selectedFormat) {
+      case 'APA': {
+        const authStr = formatAuthorsAPA(authors);
+        return `${authorPart(authStr)} (${year}). ${title}. ${book.area || 'Editora'}.`;
+      }
+      case 'ABNT': {
         const authorsABNT = formatAuthorsABNT(authors);
         return `${authorsABNT}. ${title}. ${book.area || '[S.l.]'}, ${year}.`;
-
-      case 'MLA':
-        // Formato MLA 9ª edição
+      }
+      case 'MLA': {
         const authorsMLA = authors.length > 0 ? authors[0] : 'Autor Desconhecido';
         return `${authorsMLA}. ${title}. ${book.area || 'Editora'}, ${year}.`;
-
-      case 'Chicago':
-        // Formato Chicago 17ª edição
-        const authorsChicago = formatAuthorsAPA(authors);
-        return `${authorsChicago}. ${year}. ${title}. ${book.area || 'Editora'}.`;
-
+      }
+      case 'Chicago': {
+        const authStr = formatAuthorsAPA(authors);
+        return `${authorPart(authStr)} ${year}. ${title}. ${book.area || 'Editora'}.`;
+      }
       default:
         return '';
     }
@@ -256,7 +254,7 @@ export const CitationModal: React.FC<CitationModalProps> = ({ isOpen, onClose, b
               className="w-full px-4 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary"
             >
               <option value="APA">APA 7ª edição</option>
-              <option value="ABNT">ABNT NBR 6023:2018</option>
+<option value="ABNT">ABNT NBR 6023:2018</option>
               <option value="MLA">MLA 9ª edição</option>
               <option value="Chicago">Chicago 17ª edição</option>
             </select>
@@ -281,7 +279,7 @@ export const CitationModal: React.FC<CitationModalProps> = ({ isOpen, onClose, b
             </h4>
             <p className="text-xs text-blue-800 dark:text-blue-400">
               {selectedFormat === 'APA' && t('citation.apaNote')}
-              {selectedFormat === 'ABNT' && t('citation.abntNote')}
+{selectedFormat === 'ABNT' && t('citation.abntNote')}
               {selectedFormat === 'MLA' && t('citation.mlaNote')}
               {selectedFormat === 'Chicago' && t('citation.chicagoNote')}
             </p>

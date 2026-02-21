@@ -30,10 +30,13 @@ function formatAuthorsAPA(authors) {
 function generateAPA(book) {
     const authors = parseAuthors(book.autores);
     const authStr = authors.length > 0 ? formatAuthorsAPA(authors) : 'Autor desconhecido';
+    // APA: if authStr already ends with "." (from initials), don't add another
+    const authorPart = authStr.endsWith('.') ? authStr : `${authStr}.`;
     const year = book.ano || 'n.d.';
     const publisher = book.editora ? ` ${book.editora}.` : '';
-    return `${authStr}. (${year}). ${book.titulo || 'Sem título'}.${publisher}`;
+    return `${authorPart} (${year}). ${book.titulo || 'Sem título'}.${publisher}`;
 }
+
 
 function generateRIS(book) {
     const authors = parseAuthors(book.autores);
@@ -61,6 +64,37 @@ function generateBibTeX(book) {
     if (book.editora) fields.push(`  publisher = {${book.editora}}`);
     if (book.isbn) fields.push(`  isbn      = {${book.isbn}}`);
     return `@book{${key},\n${fields.join(',\n')}\n}`;
+}
+
+function generateABNT(book) {
+    const authors = parseAuthors(book.autores);
+    const authStr = authors.length > 0
+        ? authors.map(a => {
+            const parts = a.trim().split(/\s+/);
+            const lastName = parts[parts.length - 1].toUpperCase();
+            const firstNames = parts.slice(0, -1).join(' ');
+            return firstNames ? `${lastName}, ${firstNames}` : lastName;
+        }).join('; ')
+        : 'AUTOR DESCONHECIDO';
+    const publisher = book.editora ? `${book.editora}, ` : '';
+    return `${authStr}. ${book.titulo || 'Sem título'}. ${publisher}${book.ano || 'n.d.'}.`;
+}
+
+function generateMLA(book) {
+    const authors = parseAuthors(book.autores);
+    const firstAuthor = authors[0] || 'Autor Desconhecido';
+    const year = book.ano || 'n.d.';
+    const publisher = book.editora ? `${book.editora}, ` : '';
+    return `${firstAuthor}. ${book.titulo || 'Sem título'}. ${publisher}${year}.`;
+}
+
+function generateChicago(book) {
+    const authors = parseAuthors(book.autores);
+    const authStr = authors.length > 0 ? formatAuthorsAPA(authors) : 'Autor Desconhecido';
+    const authorPart = authStr.endsWith('.') ? authStr : `${authStr}.`;
+    const year = book.ano || 'n.d.';
+    const publisher = book.editora ? ` ${book.editora}.` : '';
+    return `${authorPart} ${year}. ${book.titulo || 'Sem título'}.${publisher}`;
 }
 
 function generateCSV(books) {
@@ -335,7 +369,7 @@ router.get('/check/:bookId', authenticateToken, async (req, res) => {
 router.post('/export', authenticateToken, [
     body('book_ids').isArray({ min: 1 }),
     body('book_ids.*').isInt({ min: 1 }),
-    body('format').isIn(['apa', 'ris', 'bibtex', 'csv'])
+    body('format').isIn(['apa', 'abnt', 'mla', 'chicago', 'ris', 'bibtex', 'csv'])
 ], async (req, res) => {
     try {
         const errors = validationResult(req);
@@ -373,6 +407,21 @@ router.post('/export', authenticateToken, [
         switch (format) {
             case 'apa':
                 content = books.map(generateAPA).join('\n\n');
+                contentType = 'text/plain';
+                extension = 'txt';
+                break;
+            case 'abnt':
+                content = books.map(generateABNT).join('\n\n');
+                contentType = 'text/plain';
+                extension = 'txt';
+                break;
+            case 'mla':
+                content = books.map(generateMLA).join('\n\n');
+                contentType = 'text/plain';
+                extension = 'txt';
+                break;
+            case 'chicago':
+                content = books.map(generateChicago).join('\n\n');
                 contentType = 'text/plain';
                 extension = 'txt';
                 break;

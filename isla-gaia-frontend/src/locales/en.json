@@ -962,5 +962,8 @@
   "userProfile.selectAll": "Select all",
   "userProfile.selectToExport": "Select favorites to export",
   "userProfile.exportSuccess": "Citations exported successfully",
-  "userProfile.exportError": "Error exporting citations"
+  "userProfile.exportError": "Error exporting citations",
+  "userProfile.citationStyles": "Citation styles",
+  "userProfile.referenceManagers": "Reference managers",
+  "userProfile.selected": "selected"
 }
