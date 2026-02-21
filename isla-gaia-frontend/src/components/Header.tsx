@@ -58,6 +58,7 @@ export const Header: React.FC<HeaderProps> = ({
 }) => {
   const [isLanguageMenuOpen, setIsLanguageMenuOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isMobileMenuVisible, setIsMobileMenuVisible] = useState(false);
   const languageDropdownRef = useRef<HTMLDivElement>(null);
   const { language, setLanguage, t } = useLanguage();
 
@@ -153,6 +154,16 @@ export const Header: React.FC<HeaderProps> = ({
     if (e.key === 'Enter') {
       handleSearchSubmit(e as any);
     }
+  };
+
+  const handleOpenMobileMenu = () => {
+    setIsMobileMenuOpen(true);
+    setTimeout(() => setIsMobileMenuVisible(true), 10);
+  };
+
+  const handleCloseMobileMenu = () => {
+    setIsMobileMenuVisible(false);
+    setTimeout(() => setIsMobileMenuOpen(false), 300);
   };
 
   /**
@@ -500,7 +511,7 @@ export const Header: React.FC<HeaderProps> = ({
             {/* User Area Mobile - Hamburger Menu */}
             <div className="user-area">
               <button
-                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                onClick={handleOpenMobileMenu}
                 className="p-2 flex items-center justify-center text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary transition-colors"
                 aria-label="Menu"
                 aria-expanded={isMobileMenuOpen}
@@ -543,18 +554,18 @@ export const Header: React.FC<HeaderProps> = ({
             <>
               {/* Overlay */}
               <div
-                className="fixed inset-0 bg-black/50 z-[999] md:hidden"
-                onClick={() => setIsMobileMenuOpen(false)}
+                className={`fixed inset-0 bg-black/60 backdrop-blur-sm z-[999] md:hidden transition-opacity duration-300 ease-out ${isMobileMenuVisible ? 'opacity-100' : 'opacity-0'}`}
+                onClick={handleCloseMobileMenu}
                 aria-hidden="true"
               />
 
               {/* Drawer */}
-              <div className="fixed top-0 right-0 h-full w-80 max-w-[85vw] bg-white dark:bg-dark-bg-secondary shadow-2xl z-[1000] md:hidden overflow-y-auto">
+              <div className={`fixed top-0 right-0 h-full w-80 max-w-[85vw] bg-white dark:bg-dark-bg-secondary shadow-2xl z-[1000] md:hidden overflow-y-auto transform transition-transform duration-300 ease-out ${isMobileMenuVisible ? 'translate-x-0' : 'translate-x-full'}`}>
                 {/* Drawer Header */}
                 <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-dark-border">
                   <h2 className="text-lg font-semibold text-gray-900 dark:text-dark-text">Menu</h2>
                   <button
-                    onClick={() => setIsMobileMenuOpen(false)}
+                    onClick={handleCloseMobileMenu}
                     className="p-2 text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-lg transition-colors"
                     aria-label="Fechar menu"
                   >
@@ -570,7 +581,7 @@ export const Header: React.FC<HeaderProps> = ({
                       <Link
                         to="/perfil"
                         onClick={() => {
-                          setIsMobileMenuOpen(false);
+                          handleCloseMobileMenu();
                           announce('Navegando para perfil do utilizador');
                         }}
                         className="flex items-center space-x-3 p-3 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary rounded-lg transition-colors border-2 border-gray-200 dark:border-dark-border hover:border-isla-primary dark:hover:border-isla-accent"
@@ -613,41 +624,41 @@ export const Header: React.FC<HeaderProps> = ({
                         <button
                           onClick={() => {
                             handleLanguageChange('pt');
-                            setIsMobileMenuOpen(false);
+                            handleCloseMobileMenu();
                           }}
                           className={`w-full flex items-center space-x-3 p-3 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary rounded-lg transition-colors ${language === 'pt' ? 'bg-isla-primary/10 text-isla-primary dark:bg-isla-primary/20' : 'text-gray-700 dark:text-dark-text'}`}
                         >
-                          <img src="https://cdn.jsdelivr.net/gh/twitter/twemoji@latest/assets/svg/1f1f5-1f1f9.svg" alt="Português" className="w-6 h-6" />
+                          <img src="/images/flags/pt.svg" alt="Português" className="w-6 h-6" />
                           <span className="text-sm font-medium">Português</span>
                         </button>
                         <button
                           onClick={() => {
                             handleLanguageChange('en');
-                            setIsMobileMenuOpen(false);
+                            handleCloseMobileMenu();
                           }}
                           className={`w-full flex items-center space-x-3 p-3 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary rounded-lg transition-colors ${language === 'en' ? 'bg-isla-primary/10 text-isla-primary dark:bg-isla-primary/20' : 'text-gray-700 dark:text-dark-text'}`}
                         >
-                          <img src="https://cdn.jsdelivr.net/gh/twitter/twemoji@latest/assets/svg/1f1ec-1f1e7.svg" alt="English" className="w-6 h-6" />
+                          <img src="/images/flags/en.svg" alt="English" className="w-6 h-6" />
                           <span className="text-sm font-medium">English</span>
                         </button>
                         <button
                           onClick={() => {
                             handleLanguageChange('fr');
-                            setIsMobileMenuOpen(false);
+                            handleCloseMobileMenu();
                           }}
                           className={`w-full flex items-center space-x-3 p-3 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary rounded-lg transition-colors ${language === 'fr' ? 'bg-isla-primary/10 text-isla-primary dark:bg-isla-primary/20' : 'text-gray-700 dark:text-dark-text'}`}
                         >
-                          <img src="https://cdn.jsdelivr.net/gh/twitter/twemoji@latest/assets/svg/1f1eb-1f1f7.svg" alt="Français" className="w-6 h-6" />
+                          <img src="/images/flags/fr.svg" alt="Français" className="w-6 h-6" />
                           <span className="text-sm font-medium">Français</span>
                         </button>
                         <button
                           onClick={() => {
                             handleLanguageChange('es');
-                            setIsMobileMenuOpen(false);
+                            handleCloseMobileMenu();
                           }}
                           className={`w-full flex items-center space-x-3 p-3 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary rounded-lg transition-colors ${language === 'es' ? 'bg-isla-primary/10 text-isla-primary dark:bg-isla-primary/20' : 'text-gray-700 dark:text-dark-text'}`}
                         >
-                          <img src="https://cdn.jsdelivr.net/gh/twitter/twemoji@latest/assets/svg/1f1ea-1f1f8.svg" alt="Español" className="w-6 h-6" />
+                          <img src="/images/flags/es.svg" alt="Español" className="w-6 h-6" />
                           <span className="text-sm font-medium">Español</span>
                         </button>
                       </div>
@@ -657,7 +668,7 @@ export const Header: React.FC<HeaderProps> = ({
                           <Link
                             to="/admin"
                             onClick={() => {
-                              setIsMobileMenuOpen(false);
+                              handleCloseMobileMenu();
                               window.scrollTo({ top: 0, behavior: 'smooth' });
                               announce('Navegando para painel de administração');
                             }}
@@ -674,7 +685,7 @@ export const Header: React.FC<HeaderProps> = ({
                         {/* Logout Button */}
                         <button
                           onClick={() => {
-                            setIsMobileMenuOpen(false);
+                            handleCloseMobileMenu();
                             onLogout();
                           }}
                           className="w-full flex items-center space-x-3 px-4 py-3 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors text-red-600 dark:text-red-400 border-2 border-red-500 dark:border-red-400 shadow-sm"
@@ -710,31 +721,31 @@ export const Header: React.FC<HeaderProps> = ({
                           <button
                             onClick={() => {
                               handleLanguageChange('pt');
-                              setIsMobileMenuOpen(false);
+                              handleCloseMobileMenu();
                             }}
                             className={`w-full flex items-center space-x-3 p-3 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary rounded-lg transition-colors ${language === 'pt' ? 'bg-isla-primary/10 text-isla-primary dark:bg-isla-primary/20' : 'text-gray-700 dark:text-dark-text'}`}
                           >
-                            <img src="https://cdn.jsdelivr.net/gh/twitter/twemoji@latest/assets/svg/1f1f5-1f1f9.svg" alt="Português" className="w-6 h-6" />
+                            <img src="/images/flags/pt.svg" alt="Português" className="w-6 h-6" />
                             <span className="text-sm font-medium">Português</span>
                           </button>
                           <button
                             onClick={() => {
                               handleLanguageChange('en');
-                              setIsMobileMenuOpen(false);
+                              handleCloseMobileMenu();
                             }}
                             className={`w-full flex items-center space-x-3 p-3 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary rounded-lg transition-colors ${language === 'en' ? 'bg-isla-primary/10 text-isla-primary dark:bg-isla-primary/20' : 'text-gray-700 dark:text-dark-text'}`}
                           >
-                            <img src="https://cdn.jsdelivr.net/gh/twitter/twemoji@latest/assets/svg/1f1ec-1f1e7.svg" alt="English" className="w-6 h-6" />
+                            <img src="/images/flags/en.svg" alt="English" className="w-6 h-6" />
                             <span className="text-sm font-medium">English</span>
                           </button>
                           <button
                             onClick={() => {
                               handleLanguageChange('fr');
-                              setIsMobileMenuOpen(false);
+                              handleCloseMobileMenu();
                             }}
                             className={`w-full flex items-center space-x-3 p-3 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary rounded-lg transition-colors ${language === 'fr' ? 'bg-isla-primary/10 text-isla-primary dark:bg-isla-primary/20' : 'text-gray-700 dark:text-dark-text'}`}
                           >
-                            <img src="https://cdn.jsdelivr.net/gh/twitter/twemoji@latest/assets/svg/1f1eb-1f1f7.svg" alt="Français" className="w-6 h-6" />
+                            <img src="/images/flags/fr.svg" alt="Français" className="w-6 h-6" />
                             <span className="text-sm font-medium">Français</span>
                           </button>
                         </div>
@@ -742,7 +753,7 @@ export const Header: React.FC<HeaderProps> = ({
                         {/* Login Button */}
                         <button
                           onClick={() => {
-                            setIsMobileMenuOpen(false);
+                            handleCloseMobileMenu();
                             onLogin();
                           }}
                           className="w-full flex items-center justify-center space-x-2 px-4 py-3 bg-isla-primary text-white hover:bg-isla-primary-dark rounded-lg transition-colors shadow-sm"

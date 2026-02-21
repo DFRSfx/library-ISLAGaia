@@ -117,8 +117,6 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
     return baseAvailabilities;
   }, [user, t]);
 
-  const languages = [t('language.portuguese'), t('language.english'), t('language.spanish'), t('language.french')];
-
   // Build language options for CustomSelect
   const languageOptions = useMemo(() => {
     const options = [
