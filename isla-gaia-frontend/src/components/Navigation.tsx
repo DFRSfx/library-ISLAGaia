@@ -309,6 +309,7 @@ export const Navigation: React.FC<NavigationProps> = ({
               <Link
                 to={getNavUrl(item)}
                 onClick={() => handleNavigation(item, item.label)}
+                onMouseEnter={item.id === 'databases' ? () => import('../pages/BasesDadosPage') : undefined}
                 data-nav-id={item.id}
                 className={`nav-item flex items-center space-x-2 px-4 py-3 text-sm font-medium rounded-t-lg transition-all duration-200 ${isActive(item)
                   ? 'bg-isla-primary text-white border-b-2 border-isla-accent shadow-sm'
@@ -368,6 +369,7 @@ export const Navigation: React.FC<NavigationProps> = ({
                   to={getNavUrl(item)}
                   data-nav-id={item.id}
                   onClick={() => handleNavigation(item, item.label)}
+                  onMouseEnter={item.id === 'databases' ? () => import('../pages/BasesDadosPage') : undefined}
                   className={`nav-item flex flex-col items-center justify-center p-3 min-w-[4rem] rounded-lg transition-all duration-200 relative ${isActive(item)
                     ? 'bg-isla-primary text-white shadow-sm'
                     : 'text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary'

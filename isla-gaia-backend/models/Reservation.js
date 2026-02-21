@@ -163,7 +163,11 @@ class Reservation {
      */
     static async checkBookAvailability(bookId) {
         const [rows] = await pool.execute(
-            `SELECT stock FROM books WHERE id = ?`,
+            `SELECT (SELECT COUNT(*) FROM copy c
+                     WHERE c.book_id = b.id AND c.ativo = 1
+                     AND c.id NOT IN (SELECT l.copy_id FROM loan l WHERE l.estado IN ('activo','atrasado'))
+                    ) AS stock
+             FROM books b WHERE b.id = ?`,
             [bookId]
         );
         if (rows.length === 0) {

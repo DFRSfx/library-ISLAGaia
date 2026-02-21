@@ -1280,7 +1280,12 @@ router.get('/reservations/queue/:bookId', authenticateToken, requireAdminOrLibra
 
         // Get book info
         const [bookInfo] = await db.query(
-            `SELECT titulo, stock, disponibilidade_status FROM books WHERE id = ?`,
+            `SELECT titulo, disponibilidade_status,
+                (SELECT COUNT(*) FROM copy c
+                 WHERE c.book_id = b.id AND c.ativo = 1
+                 AND c.id NOT IN (SELECT l.copy_id FROM loan l WHERE l.estado IN ('activo','atrasado'))
+                ) AS stock
+             FROM books b WHERE b.id = ?`,
             [bookId]
         );
 

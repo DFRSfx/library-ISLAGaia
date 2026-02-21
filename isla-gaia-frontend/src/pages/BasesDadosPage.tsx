@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import {
   Database,
@@ -20,14 +20,8 @@ interface BasesDadosContext {
   announce: (message: string) => void;
 }
 
-export const BasesDadosPage: React.FC = () => {
-  const { announce } = useOutletContext<BasesDadosContext>();
-  const { t } = useLanguage();
-  const [selectedCategory, setSelectedCategory] = useState('all');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [showOpenOnly, setShowOpenOnly] = useState(false);
-
-  const databases = [
+// Static data — defined outside component so it's never recreated on render
+const databases = [
     {
       id: 1,
       name: 'EBSCO Academic Search Complete',
@@ -301,9 +295,26 @@ export const BasesDadosPage: React.FC = () => {
       usage: 'medium',
       lastUpdated: '2024-01-14'
     }
-  ];
+];
 
-  const categories = [
+const getAccessIcon = (access: string) => access === 'open' ? Unlock : Lock;
+
+const getUsageColor = (usage: string) => {
+  switch (usage) {
+    case 'high': return 'text-emerald-700 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-900/30 border border-emerald-300 dark:border-emerald-700';
+    case 'medium': return 'text-amber-700 dark:text-amber-400 bg-amber-100 dark:bg-amber-900/30 border border-amber-300 dark:border-amber-700';
+    default: return 'text-gray-700 dark:text-gray-400 bg-gray-100 dark:bg-gray-800/30 border border-gray-300 dark:border-gray-600';
+  }
+};
+
+export const BasesDadosPage: React.FC = () => {
+  const { announce } = useOutletContext<BasesDadosContext>();
+  const { t } = useLanguage();
+  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [showOpenOnly, setShowOpenOnly] = useState(false);
+
+  const categories = useMemo(() => [
     { id: 'all', label: t('databases.allDatabases'), count: databases.length },
     { id: 'multidisciplinary', label: t('databases.multidisciplinary'), count: databases.filter(db => db.category === 'multidisciplinary').length },
     { id: 'business', label: t('databases.businessEconomics'), count: databases.filter(db => db.category === 'business').length },
@@ -315,32 +326,17 @@ export const BasesDadosPage: React.FC = () => {
     { id: 'social_sciences', label: t('databases.socialSciences'), count: databases.filter(db => db.category === 'social_sciences').length },
     { id: 'open', label: t('databases.openAccess'), count: databases.filter(db => db.access === 'open').length },
     { id: 'institutional', label: t('databases.institutional'), count: databases.filter(db => db.access === 'institutional').length }
-  ];
+  ], [t]);
 
-
-  const filteredDatabases = databases.filter(db => {
+  const filteredDatabases = useMemo(() => databases.filter(db => {
     const matchesCategory = selectedCategory === 'all' || db.category === selectedCategory;
     const matchesSearch = searchQuery === '' ||
       db.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       db.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
       db.subjects.some(subject => subject.toLowerCase().includes(searchQuery.toLowerCase()));
     const matchesOpenFilter = !showOpenOnly || db.access === 'open';
-
     return matchesCategory && matchesSearch && matchesOpenFilter;
-  });
-
-  const getAccessIcon = (access: string) => {
-    return access === 'open' ? Unlock : Lock;
-  };
-
-  const getUsageColor = (usage: string) => {
-    switch (usage) {
-      case 'high': return 'text-emerald-700 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-900/30 border border-emerald-300 dark:border-emerald-700';
-      case 'medium': return 'text-amber-700 dark:text-amber-400 bg-amber-100 dark:bg-amber-900/30 border border-amber-300 dark:border-amber-700';
-      case 'low': return 'text-gray-700 dark:text-gray-400 bg-gray-100 dark:bg-gray-800/30 border border-gray-300 dark:border-gray-600';
-      default: return 'text-gray-700 dark:text-gray-400 bg-gray-100 dark:bg-gray-800/30 border border-gray-300 dark:border-gray-600';
-    }
-  };
+  }), [selectedCategory, searchQuery, showOpenOnly]);
 
   const handleCategoryChange = (categoryId: string) => {
     setSelectedCategory(categoryId);

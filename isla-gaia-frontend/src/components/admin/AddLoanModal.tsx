@@ -43,6 +43,7 @@ export const AddLoanModal: React.FC<AddLoanModalProps> = ({ isOpen, onClose, onS
         dueDate: '',
         notes: ''
     });
+    const [dueDateDisplay, setDueDateDisplay] = useState('');
 
     const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
@@ -190,6 +191,7 @@ export const AddLoanModal: React.FC<AddLoanModalProps> = ({ isOpen, onClose, onS
             dueDate: '',
             notes: ''
         });
+        setDueDateDisplay('');
         setUserSearch('');
         setBookSearch('');
         setUsers([]);
@@ -205,17 +207,32 @@ export const AddLoanModal: React.FC<AddLoanModalProps> = ({ isOpen, onClose, onS
         onClose();
     };
 
-    // Default due date: +15 days
+    // Default due date: +15 days (local time to avoid UTC offset shifting the date)
     useEffect(() => {
         if (isOpen && !formData.dueDate) {
             const defaultDate = new Date();
             defaultDate.setDate(defaultDate.getDate() + 15);
-            setFormData(prev => ({
-                ...prev,
-                dueDate: defaultDate.toISOString().split('T')[0]
-            }));
+            const y = defaultDate.getFullYear();
+            const m = String(defaultDate.getMonth() + 1).padStart(2, '0');
+            const d = String(defaultDate.getDate()).padStart(2, '0');
+            setFormData(prev => ({ ...prev, dueDate: `${y}-${m}-${d}` }));
+            setDueDateDisplay(`${d}/${m}/${y}`);
         }
     }, [isOpen]);
+
+    const handleDateInput = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const raw = e.target.value.replace(/[^\d]/g, '').slice(0, 8);
+        let display = raw;
+        if (raw.length > 4) display = `${raw.slice(0, 2)}/${raw.slice(2, 4)}/${raw.slice(4)}`;
+        else if (raw.length > 2) display = `${raw.slice(0, 2)}/${raw.slice(2)}`;
+        setDueDateDisplay(display);
+        if (raw.length === 8) {
+            const iso = `${raw.slice(4)}-${raw.slice(2, 4)}-${raw.slice(0, 2)}`;
+            setFormData(prev => ({ ...prev, dueDate: iso }));
+        } else {
+            setFormData(prev => ({ ...prev, dueDate: '' }));
+        }
+    };
 
     // Handle pre-selection
     useEffect(() => {
@@ -481,13 +498,15 @@ export const AddLoanModal: React.FC<AddLoanModalProps> = ({ isOpen, onClose, onS
                                     <div className="relative">
                                         <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
                                         <input
-                                            type="date"
+                                            type="text"
                                             id="loan-dueDate"
                                             name="dueDate"
                                             required
-                                            value={formData.dueDate}
-                                            onChange={(e) => setFormData({ ...formData, dueDate: e.target.value })}
-                                            min={new Date().toISOString().split('T')[0]}
+                                            value={dueDateDisplay}
+                                            onChange={handleDateInput}
+                                            placeholder="DD/MM/AAAA"
+                                            inputMode="numeric"
+                                            maxLength={10}
                                             className="w-full pl-10 pr-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
                                         />
                                     </div>
