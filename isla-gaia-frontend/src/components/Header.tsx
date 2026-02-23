@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Search, User, LogIn, LogOut, Shield, Moon, Sun, Menu, X, ChevronDown } from 'lucide-react';
+import { Search, User, LogIn, LogOut, Shield, Moon, Sun, Menu, X, ChevronDown, Check } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 
 interface HeaderProps {
@@ -560,209 +560,127 @@ export const Header: React.FC<HeaderProps> = ({
               />
 
               {/* Drawer */}
-              <div className={`fixed top-0 right-0 h-full w-80 max-w-[85vw] bg-white dark:bg-dark-bg-secondary shadow-2xl z-[1000] md:hidden overflow-y-auto transform transition-transform duration-300 ease-out ${isMobileMenuVisible ? 'translate-x-0' : 'translate-x-full'}`}>
+              <div className={`fixed top-0 right-0 h-full w-[85vw] max-w-sm bg-gray-50 dark:bg-dark-bg-secondary shadow-2xl z-[1000] md:hidden flex flex-col transform transition-transform duration-300 ease-out ${isMobileMenuVisible ? 'translate-x-0' : 'translate-x-full'}`}>
                 {/* Drawer Header */}
-                <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-dark-border">
-                  <h2 className="text-lg font-semibold text-gray-900 dark:text-dark-text">Menu</h2>
+                <div className="flex items-center justify-between p-5 bg-white dark:bg-dark-bg-tertiary border-b border-gray-200 dark:border-dark-border shrink-0">
+                  <h2 className="text-xl font-bold text-gray-900 dark:text-dark-text tracking-tight">Menu</h2>
                   <button
                     onClick={handleCloseMobileMenu}
-                    className="p-2 text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-100 dark:hover:bg-dark-bg-tertiary rounded-lg transition-colors"
+                    className="p-2 -mr-2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-dark-bg-secondary rounded-full transition-colors"
                     aria-label="Fechar menu"
                   >
-                    <X size={20} />
+                    <X size={24} />
                   </button>
                 </div>
 
                 {/* Drawer Content */}
-                <div className="p-4 space-y-6">
+                <div className="flex-1 overflow-y-auto p-5 space-y-8">
+                  
+                  {/* NON-LOGGED IN & LOGGED IN COMMON SETTINGS */}
+                  <div className="space-y-6">
+                    
+                    {/* Preferences Group */}
+                    {darkMode !== undefined && setDarkMode && (
+                      <section>
+                        <h3 className="px-1 mb-2 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                          Definições
+                        </h3>
+                        <div className="bg-white dark:bg-dark-bg-tertiary rounded-xl shadow-sm border border-gray-200 dark:border-dark-border overflow-hidden">
+                          <button
+                            onClick={() => toggleDarkMode()}
+                            className="w-full flex items-center justify-between p-4 hover:bg-gray-50 dark:hover:bg-dark-bg-secondary transition-colors focus:outline-none focus:ring-2 focus:ring-inset focus:ring-isla-primary"
+                            aria-pressed={darkMode}
+                          >
+                            <div className="flex items-center space-x-3">
+                              <div className="text-gray-500 dark:text-gray-400 flex-shrink-0">
+                                {darkMode ? <Sun size={20} /> : <Moon size={20} />}
+                              </div>
+                              <span className="font-medium text-gray-700 dark:text-gray-200">
+                                {darkMode ? (t('accessibility.lightMode') || 'Modo Claro') : (t('accessibility.darkMode') || 'Modo Escuro')}
+                              </span>
+                            </div>
+                            
+                            {/* Visual Toggle Switch */}
+                            <div className={`relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors duration-200 ease-in-out ${darkMode ? 'bg-isla-primary' : 'bg-gray-300 dark:bg-gray-600'}`}>
+                              <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition duration-200 ease-in-out ${darkMode ? 'translate-x-6' : 'translate-x-1'}`} />
+                            </div>
+                          </button>
+                        </div>
+                      </section>
+                    )}
+
+                    {/* Language Group */}
+                    <section>
+                      <h3 className="px-1 mb-2 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                        {t('common.language') || 'Idioma'}
+                      </h3>
+                      <div className="bg-white dark:bg-dark-bg-tertiary rounded-xl shadow-sm border border-gray-200 dark:border-dark-border overflow-hidden flex flex-col">
+                        {[
+                          { code: 'pt', label: 'Português' },
+                          { code: 'en', label: 'English' },
+                          { code: 'fr', label: 'Français' },
+                          { code: 'es', label: 'Español' }
+                        ].map((l) => (
+                          <button
+                            key={l.code}
+                            onClick={() => {
+                              handleLanguageChange(l.code as any);
+                              handleCloseMobileMenu();
+                            }}
+                            className="w-full flex items-center justify-between p-4 border-b border-gray-100 dark:border-dark-border last:border-0 hover:bg-gray-50 dark:hover:bg-dark-bg-secondary transition-colors focus:outline-none focus:bg-gray-50 dark:focus:bg-dark-bg-secondary"
+                            aria-current={language === l.code ? 'true' : 'false'}
+                          >
+                            <div className="flex items-center space-x-4">
+                              <img 
+                                src={`/images/flags/${l.code}.svg`} 
+                                alt={`${l.label} flag`} 
+                                className="w-6 h-6 rounded-[4px] shadow-sm object-cover flex-shrink-0" 
+                              />
+                              <span className={`text-base ${
+                                language === l.code 
+                                  ? 'font-bold text-gray-900 dark:text-white' 
+                                  : 'font-medium text-gray-600 dark:text-gray-300'
+                              }`}>
+                                {l.label}
+                              </span>
+                            </div>
+                            
+                            {/* Slightly thicker checkmark for better visibility */}
+                            {language === l.code && (
+                              <Check size={20} strokeWidth={2.5} className="text-isla-primary dark:text-isla-accent" aria-hidden="true" />
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    </section>
+
+                  </div>
+                </div>
+
+                {/* Footer Actions (Sticky Bottom) */}
+                <div className="p-5 bg-white dark:bg-dark-bg-tertiary border-t border-gray-200 dark:border-dark-border shrink-0">
                   {user ? (
-                    <>
-                      {/* User Profile Section */}
-                      <Link
-                        to="/perfil"
-                        onClick={() => {
-                          handleCloseMobileMenu();
-                          announce('Navegando para perfil do utilizador');
-                        }}
-                        className="flex items-center space-x-3 p-3 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary rounded-lg transition-colors border-2 border-gray-200 dark:border-dark-border hover:border-isla-primary dark:hover:border-isla-accent"
-                      >
-                        <div className="w-12 h-12 rounded-full overflow-hidden bg-isla-primary flex items-center justify-center flex-shrink-0">
-                          {user.profile_img ? (
-                            <img src={user.profile_img} alt="Profile" className="w-full h-full object-cover" />
-                          ) : (
-                            <User size={24} className="text-white" />
-                          )}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium text-gray-900 dark:text-dark-text truncate">{user.name}</p>
-                          <p className="text-xs text-gray-600 dark:text-dark-text-secondary truncate">{user.type ? t(`userType.${user.type}`) : ''}</p>
-                        </div>
-                      </Link>
-
-                      {/* Dark Mode Toggle with separator */}
-                      {darkMode !== undefined && setDarkMode && (
-                        <div className="border-t border-gray-200 dark:border-dark-border pt-4 mt-4">
-                          <button
-                            onClick={() => {
-                              toggleDarkMode();
-                            }}
-                            className="w-full flex items-center justify-between p-3 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary rounded-lg transition-colors text-left border-2 border-gray-200 dark:border-dark-border hover:border-isla-primary dark:hover:border-isla-accent"
-                          >
-                            <span className="text-sm font-medium text-gray-700 dark:text-dark-text">
-                              {darkMode ? (t('accessibility.lightMode') || 'Modo Claro') : (t('accessibility.darkMode') || 'Modo Escuro')}
-                            </span>
-                            <div className="flex items-center space-x-2">
-                              {darkMode ? <Sun size={18} className="text-gray-600 dark:text-dark-text-secondary" /> : <Moon size={18} className="text-gray-600 dark:text-dark-text-secondary" />}
-                            </div>
-                          </button>
-                        </div>
-                      )}
-
-                      {/* Language Selector with separator */}
-                      <div className="border-t border-gray-200 dark:border-dark-border pt-4 mt-4 space-y-1">
-                        <p className="text-xs font-semibold text-gray-500 dark:text-dark-text-muted px-3 py-1">{t('common.language') || 'Idioma'}</p>
-                        <button
-                          onClick={() => {
-                            handleLanguageChange('pt');
-                            handleCloseMobileMenu();
-                          }}
-                          className={`w-full flex items-center space-x-3 p-3 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary rounded-lg transition-colors ${language === 'pt' ? 'bg-isla-primary/10 text-isla-primary dark:bg-isla-primary/20' : 'text-gray-700 dark:text-dark-text'}`}
-                        >
-                          <img src="/images/flags/pt.svg" alt="Português" className="w-6 h-6" />
-                          <span className="text-sm font-medium">Português</span>
-                        </button>
-                        <button
-                          onClick={() => {
-                            handleLanguageChange('en');
-                            handleCloseMobileMenu();
-                          }}
-                          className={`w-full flex items-center space-x-3 p-3 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary rounded-lg transition-colors ${language === 'en' ? 'bg-isla-primary/10 text-isla-primary dark:bg-isla-primary/20' : 'text-gray-700 dark:text-dark-text'}`}
-                        >
-                          <img src="/images/flags/en.svg" alt="English" className="w-6 h-6" />
-                          <span className="text-sm font-medium">English</span>
-                        </button>
-                        <button
-                          onClick={() => {
-                            handleLanguageChange('fr');
-                            handleCloseMobileMenu();
-                          }}
-                          className={`w-full flex items-center space-x-3 p-3 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary rounded-lg transition-colors ${language === 'fr' ? 'bg-isla-primary/10 text-isla-primary dark:bg-isla-primary/20' : 'text-gray-700 dark:text-dark-text'}`}
-                        >
-                          <img src="/images/flags/fr.svg" alt="Français" className="w-6 h-6" />
-                          <span className="text-sm font-medium">Français</span>
-                        </button>
-                        <button
-                          onClick={() => {
-                            handleLanguageChange('es');
-                            handleCloseMobileMenu();
-                          }}
-                          className={`w-full flex items-center space-x-3 p-3 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary rounded-lg transition-colors ${language === 'es' ? 'bg-isla-primary/10 text-isla-primary dark:bg-isla-primary/20' : 'text-gray-700 dark:text-dark-text'}`}
-                        >
-                          <img src="/images/flags/es.svg" alt="Español" className="w-6 h-6" />
-                          <span className="text-sm font-medium">Español</span>
-                        </button>
-                      </div>
-
-                        {/* Admin Panel Button */}
-                        {(user.role?.toUpperCase() === 'ADMIN' || user.role?.toUpperCase() === 'LIBRARIAN') && (
-                          <Link
-                            to="/admin"
-                            onClick={() => {
-                              handleCloseMobileMenu();
-                              window.scrollTo({ top: 0, behavior: 'smooth' });
-                              announce('Navegando para painel de administração');
-                            }}
-                            className="w-full flex items-center space-x-3 p-4 hover:bg-isla-primary/10 dark:hover:bg-isla-accent/10 rounded-lg transition-all duration-300 text-isla-primary dark:text-isla-accent font-medium border-2 border-isla-primary/20 dark:border-isla-accent/20 hover:border-isla-primary dark:hover:border-isla-accent group"
-                          >
-                            <Shield size={20} className="group-hover:scale-110 transition-transform duration-300" />
-                            <span className="text-sm">{user.role?.toUpperCase() === 'LIBRARIAN' ? (t('header.librarian') || 'Painel Bibliotecário') : (t('header.admin') || 'Painel Admin')}</span>
-                            <span className="ml-auto text-xs bg-isla-primary/10 dark:bg-isla-accent/10 px-2 py-1 rounded-full">
-                              {user.role?.toUpperCase() === 'ADMIN' ? 'Admin' : 'Bibliotecário'}
-                            </span>
-                          </Link>
-                        )}
-
-                        {/* Logout Button */}
-                        <button
-                          onClick={() => {
-                            handleCloseMobileMenu();
-                            onLogout();
-                          }}
-                          className="w-full flex items-center space-x-3 px-4 py-3 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors text-red-600 dark:text-red-400 border-2 border-red-500 dark:border-red-400 shadow-sm"
-                        >
-                          <LogOut size={18} />
-                          <span className="text-sm font-medium">{t('header.logout') || 'Sair'}</span>
-                        </button>
-                    </>
+                    <button
+                      onClick={() => {
+                        handleCloseMobileMenu();
+                        onLogout();
+                      }}
+                      className="w-full flex items-center justify-center space-x-2 px-4 py-3.5 bg-red-50 hover:bg-red-100 dark:bg-red-900/20 dark:hover:bg-red-900/40 text-red-700 dark:text-red-400 rounded-xl transition-colors font-bold active:scale-[0.98]"
+                    >
+                      <LogOut size={20} />
+                      <span>{t('header.logout') || 'Sair'}</span>
+                    </button>
                   ) : (
-                    <>
-                      {/* Non-logged User */}
-                      <div className="space-y-4">
-                        {/* Dark Mode Toggle */}
-                        {darkMode !== undefined && setDarkMode && (
-                          <button
-                            onClick={() => {
-                              toggleDarkMode();
-                            }}
-                            className="w-full flex items-center justify-between p-3 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary rounded-lg transition-colors text-left border-2 border-gray-200 dark:border-dark-border hover:border-isla-primary dark:hover:border-isla-accent"
-                          >
-                            <span className="text-sm font-medium text-gray-700 dark:text-dark-text">
-                              {darkMode ? (t('accessibility.lightMode') || 'Modo Claro') : (t('accessibility.darkMode') || 'Modo Escuro')}
-                            </span>
-                            <div className="flex items-center space-x-2">
-                              {darkMode ? <Sun size={18} className="text-gray-600 dark:text-dark-text-secondary" /> : <Moon size={18} className="text-gray-600 dark:text-dark-text-secondary" />}
-                            </div>
-                          </button>
-                        )}
-
-                        {/* Language Selector */}
-                        <div className="space-y-1">
-                          <p className="text-xs font-semibold text-gray-500 dark:text-dark-text-muted px-3 py-1">{t('common.language') || 'Idioma'}</p>
-                          <button
-                            onClick={() => {
-                              handleLanguageChange('pt');
-                              handleCloseMobileMenu();
-                            }}
-                            className={`w-full flex items-center space-x-3 p-3 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary rounded-lg transition-colors ${language === 'pt' ? 'bg-isla-primary/10 text-isla-primary dark:bg-isla-primary/20' : 'text-gray-700 dark:text-dark-text'}`}
-                          >
-                            <img src="/images/flags/pt.svg" alt="Português" className="w-6 h-6" />
-                            <span className="text-sm font-medium">Português</span>
-                          </button>
-                          <button
-                            onClick={() => {
-                              handleLanguageChange('en');
-                              handleCloseMobileMenu();
-                            }}
-                            className={`w-full flex items-center space-x-3 p-3 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary rounded-lg transition-colors ${language === 'en' ? 'bg-isla-primary/10 text-isla-primary dark:bg-isla-primary/20' : 'text-gray-700 dark:text-dark-text'}`}
-                          >
-                            <img src="/images/flags/en.svg" alt="English" className="w-6 h-6" />
-                            <span className="text-sm font-medium">English</span>
-                          </button>
-                          <button
-                            onClick={() => {
-                              handleLanguageChange('fr');
-                              handleCloseMobileMenu();
-                            }}
-                            className={`w-full flex items-center space-x-3 p-3 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary rounded-lg transition-colors ${language === 'fr' ? 'bg-isla-primary/10 text-isla-primary dark:bg-isla-primary/20' : 'text-gray-700 dark:text-dark-text'}`}
-                          >
-                            <img src="/images/flags/fr.svg" alt="Français" className="w-6 h-6" />
-                            <span className="text-sm font-medium">Français</span>
-                          </button>
-                        </div>
-
-                        {/* Login Button */}
-                        <button
-                          onClick={() => {
-                            handleCloseMobileMenu();
-                            onLogin();
-                          }}
-                          className="w-full flex items-center justify-center space-x-2 px-4 py-3 bg-isla-primary text-white hover:bg-isla-primary-dark rounded-lg transition-colors shadow-sm"
-                        >
-                          <LogIn size={18} />
-                          <span className="font-medium">{t('header.login') || 'Entrar'}</span>
-                        </button>
-                      </div>
-                    </>
+                    <button
+                      onClick={() => {
+                        handleCloseMobileMenu();
+                        onLogin();
+                      }}
+                      className="w-full flex items-center justify-center space-x-2 px-4 py-3.5 bg-isla-primary text-white hover:bg-isla-primary-dark rounded-xl transition-all shadow-md font-bold active:scale-[0.98]"
+                    >
+                      <LogIn size={20} />
+                      <span>{t('header.login') || 'Entrar'}</span>
+                    </button>
                   )}
                 </div>
               </div>
