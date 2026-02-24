@@ -4,6 +4,7 @@ import { SearchFilters } from '../components/SearchFilters';
 import { SearchResults } from '../components/SearchResults';
 import { ResourceItem } from '../types/library';
 import { useLanguageRefetch } from '../hooks/useLanguageRefetch';
+import { useLanguage } from '../contexts/LanguageContext';
 import api from '../services/api';
 
 interface CatalogoContext {
@@ -13,6 +14,7 @@ interface CatalogoContext {
 
 export const CatalogoPage: React.FC = () => {
   const { user, announce } = useOutletContext<CatalogoContext>();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [selectedFilters, setSelectedFilters] = useState({
     area: '',
@@ -115,7 +117,7 @@ export const CatalogoPage: React.FC = () => {
           });
 
           setSearchResults(transformedResults);
-          announce(`${transformedResults.length} resultados encontrados`);
+          announce(`${transformedResults.length} ${t('results.found')}`);
       }
     } catch (error: any) {
       if (error.name !== 'AbortError') {

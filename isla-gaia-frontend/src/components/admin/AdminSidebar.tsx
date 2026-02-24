@@ -8,7 +8,6 @@ import {
     Clock,
     FileText,
     Settings,
-    X,
     ArrowLeft,
     GraduationCap,
     AlertTriangle,
@@ -153,7 +152,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ user, isOpen, onClos
             <aside
                 ref={sidebarRef}
                 style={{ width: `${sidebarWidth}px` }}
-                className={`fixed top-0 left-0 z-50 h-full bg-[#f3f4f6] dark:bg-[#1a1a1a] flex flex-col lg:translate-x-0 lg:static lg:z-auto ${
+                className={`fixed top-0 left-0 z-50 h-full bg-[#f3f4f6] dark:bg-[#1a1a1a] flex flex-col lg:translate-x-0 lg:static lg:z-auto transition-transform duration-300 ease-in-out ${
                     isOpen ? 'translate-x-0 shadow-2xl lg:shadow-none' : '-translate-x-full'
                 }`}
             >
@@ -181,9 +180,6 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ user, isOpen, onClos
                             className="h-24 w-auto object-contain hidden dark:block"
                         />
                     </div>
-                    <button onClick={onClose} className="lg:hidden absolute right-4 p-1 text-gray-500">
-                        <X size={20} />
-                    </button>
                 </div>
 
                 {/* Perfil */}

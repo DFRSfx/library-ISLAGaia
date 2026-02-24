@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Search, User, LogIn, LogOut, Shield, Moon, Sun, Menu, X, ChevronDown, Check } from 'lucide-react';
+import { Search, User, LogIn, LogOut, Shield, Moon, Menu, X, ChevronDown, Check } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 
 interface HeaderProps {
@@ -13,7 +13,7 @@ interface HeaderProps {
   currentView: string;
   setCurrentView: (view: string) => void;
   darkMode?: boolean;
-  setDarkMode?: (enabled: boolean) => void;
+  setDarkMode?: React.Dispatch<React.SetStateAction<boolean>>;
 }
 
 /**
@@ -91,10 +91,9 @@ export const Header: React.FC<HeaderProps> = ({
    * - Persists preference through parent component's state management
    */
   const toggleDarkMode = () => {
-    if (setDarkMode && darkMode !== undefined) {
-      const newState = !darkMode;
-      setDarkMode(newState);
-      announce(newState ? (t('accessibility.darkModeActive') || 'Modo escuro ativado') : (t('accessibility.lightModeActive') || 'Modo claro ativado'));
+    if (setDarkMode) {
+      setDarkMode((prev: boolean) => !prev);
+      announce(!darkMode ? (t('accessibility.darkModeActive') || 'Modo escuro ativado') : (t('accessibility.lightModeActive') || 'Modo claro ativado'));
     }
   };
 
@@ -583,28 +582,37 @@ export const Header: React.FC<HeaderProps> = ({
                     {darkMode !== undefined && setDarkMode && (
                       <section>
                         <h3 className="px-1 mb-2 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                          Definições
+                          {t('adminPanel.settings') || 'Definições'}
                         </h3>
                         <div className="bg-white dark:bg-dark-bg-tertiary rounded-xl shadow-sm border border-gray-200 dark:border-dark-border overflow-hidden">
-                          <button
-                            onClick={() => toggleDarkMode()}
-                            className="w-full flex items-center justify-between p-4 hover:bg-gray-50 dark:hover:bg-dark-bg-secondary transition-colors focus:outline-none focus:ring-2 focus:ring-inset focus:ring-isla-primary"
-                            aria-pressed={darkMode}
-                          >
+                          
+                          {/* Replaced <button> with <label> for perfect mobile touch target */}
+                          <label className="w-full flex items-center justify-between p-4 hover:bg-gray-50 dark:hover:bg-dark-bg-secondary transition-colors cursor-pointer focus-within:ring-2 focus-within:ring-inset focus-within:ring-isla-primary">
                             <div className="flex items-center space-x-3">
                               <div className="text-gray-500 dark:text-gray-400 flex-shrink-0">
-                                {darkMode ? <Sun size={20} /> : <Moon size={20} />}
+                                <Moon size={20} />
                               </div>
                               <span className="font-medium text-gray-700 dark:text-gray-200">
-                                {darkMode ? (t('accessibility.lightMode') || 'Modo Claro') : (t('accessibility.darkMode') || 'Modo Escuro')}
+                                {t('accessibility.darkMode') || 'Modo Escuro'}
                               </span>
                             </div>
                             
-                            {/* Visual Toggle Switch */}
-                            <div className={`relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors duration-200 ease-in-out ${darkMode ? 'bg-isla-primary' : 'bg-gray-300 dark:bg-gray-600'}`}>
-                              <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition duration-200 ease-in-out ${darkMode ? 'translate-x-6' : 'translate-x-1'}`} />
+                            {/* Native Checkbox + Visual Toggle Switch */}
+                            <div className="relative inline-flex h-6 w-11 flex-shrink-0 items-center">
+                              <input 
+                                type="checkbox" 
+                                className="sr-only peer" 
+                                checked={darkMode}
+                                onChange={toggleDarkMode}
+                                aria-label={t('accessibility.darkMode') || 'Modo Escuro'}
+                              />
+                              {/* Background track (uses peer-checked for instant native update) */}
+                              <div className="absolute inset-0 rounded-full bg-gray-300 dark:bg-gray-600 peer-checked:bg-isla-primary transition-colors duration-200 ease-in-out"></div>
+                              {/* Thumb (uses peer-checked for instant native update) */}
+                              <span className="absolute left-0 inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform duration-200 ease-in-out translate-x-1 peer-checked:translate-x-6" />
                             </div>
-                          </button>
+                          </label>
+
                         </div>
                       </section>
                     )}

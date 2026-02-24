@@ -99,7 +99,7 @@ export const AjudaPage: React.FC = () => {
                         <div className="text-center md:text-left space-y-4 max-w-3xl">
                             <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-white text-xs font-semibold tracking-wider uppercase border border-white/10">
                                 <HelpCircle size={14} />
-                                <span>Centro de Suporte</span>
+                                <span>{t('help.supportCenterTitle')}</span>
                             </span>
                             <h1 className="text-3xl md:text-5xl font-bold text-white tracking-tight leading-tight">
                                 {t('help.title')}
@@ -243,7 +243,7 @@ export const AjudaPage: React.FC = () => {
                                                 <Phone size={18} />
                                             </div>
                                             <div>
-                                                <span className="text-[10px] font-bold text-gray-500 dark:text-gray-500 uppercase tracking-wider">Telefone</span>
+                                                <span className="text-[10px] font-bold text-gray-500 dark:text-gray-500 uppercase tracking-wider">{t('help.telephone')}</span>
                                                 <p className="text-sm font-medium text-gray-900 dark:text-white">
                                                     {publicSettings.professor_phone || '+351 936 645 760'}
                                                 </p>
@@ -259,7 +259,7 @@ export const AjudaPage: React.FC = () => {
                                         <div className="flex items-start gap-3">
                                             <Clock size={18} className="text-gray-400 mt-0.5" />
                                             <div className="space-y-2 w-full">
-                                                <p className="text-sm font-bold text-gray-900 dark:text-white">Horário</p>
+                                                <p className="text-sm font-bold text-gray-900 dark:text-white">{t('footer.librarySchedule')}</p>
                                                 <div className="flex justify-between text-xs text-gray-600 dark:text-gray-400">
                                                     <span>Segunda - Sexta</span>
                                                     <span className="font-mono">{publicSettings.hours_weekday || '09:00 - 18:00'}</span>

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useOutletContext, useNavigate } from 'react-router-dom';
-import { BookOpen, Layers, Library, FileText } from 'lucide-react';
+import { Layers, Library, FileText } from 'lucide-react';
 import { SearchFilters } from '../components/SearchFilters';
 import { SearchResults } from '../components/SearchResults';
 import { ResourceItem } from '../types/library';
@@ -229,7 +229,7 @@ export const AreaPageWrapper: React.FC = () => {
                                 {t('results.catalog')} {translatedCategoryName}
                             </h2>
                             <span className="text-sm text-gray-500 dark:text-gray-400">
-                                {filteredResults.length} {filteredResults.length === 1 ? 'resultado encontrado' : 'resultados encontrados'}
+                                {filteredResults.length} {filteredResults.length === 1 ? t('result.found') : t('results.found')}
                             </span>
                         </div>
 

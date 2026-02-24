@@ -101,7 +101,7 @@ export const ReservationQueueModal: React.FC<ReservationQueueModalProps> = ({
                 console.log(`Notificação reenviada para ${userEmail}`);
             } else if (response.status === 400) {
                 if (data.alreadySent) {
-                    toast(t('admin.notificationAlreadySent') || 'A notificação já foi enviada hoje');
+                    toast.info(t('admin.notificationAlreadySent') || 'A notificação já foi enviada hoje');
                 } else {
                     toast.error(data.error || t('admin.errorSendingNotification') || 'Erro ao enviar notificação');
                 }
@@ -196,73 +196,76 @@ export const ReservationQueueModal: React.FC<ReservationQueueModalProps> = ({
                             {queue.map((item, index) => (
                                 <div
                                     key={item.id}
-                                    className="flex items-center gap-3 p-4 bg-gray-50 dark:bg-dark-bg-tertiary rounded-lg border border-gray-200 dark:border-dark-border"
+                                    className="flex flex-col sm:flex-row sm:items-center gap-4 p-4 bg-gray-50 dark:bg-dark-bg-tertiary rounded-xl border border-gray-200 dark:border-dark-border relative"
                                 >
-                                    {/* Position */}
-                                    <div className="flex items-center justify-center w-10 h-10 bg-isla-primary text-white rounded-full font-bold flex-shrink-0">
-                                        {index + 1}
-                                    </div>
+                                    {/* Top Row: Position & User Info */}
+                                    <div className="flex items-start sm:items-center gap-3 flex-1 min-w-0 pr-8 sm:pr-0">
+                                        {/* Position Bubble */}
+                                        <div className="flex items-center justify-center w-10 h-10 bg-isla-primary text-white rounded-full font-bold flex-shrink-0 shadow-sm mt-1 sm:mt-0">
+                                            {index + 1}
+                                        </div>
 
-                                    {/* User Info */}
-                                    <div className="flex-1 min-w-0">
-                                        <p className="font-semibold text-gray-900 dark:text-dark-text truncate">
-                                            {item.user_nome}
-                                        </p>
-                                        <div className="flex items-center gap-3 mt-1 text-xs text-gray-600 dark:text-dark-text-secondary">
-                                            <span className="flex items-center gap-1 truncate">
-                                                <Mail size={12} className="flex-shrink-0" />
-                                                {item.email}
-                                            </span>
-                                            <span className="flex items-center gap-1 flex-shrink-0">
-                                                <Calendar size={12} />
-                                                {new Date(item.data_reserva).toLocaleDateString('pt-PT')}
-                                            </span>
+                                        {/* User Details */}
+                                        <div className="flex-1 min-w-0">
+                                            <p className="font-bold text-gray-900 dark:text-dark-text truncate text-[15px] sm:text-base">
+                                                {item.user_nome}
+                                            </p>
+                                            <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3 mt-1 text-xs text-gray-500 dark:text-dark-text-secondary">
+                                                <span className="flex items-center gap-1.5 truncate">
+                                                    <Mail size={12} className="flex-shrink-0" />
+                                                    <span className="truncate">{item.email}</span>
+                                                </span>
+                                                <span className="flex items-center gap-1.5 flex-shrink-0 text-gray-400 sm:text-gray-500">
+                                                    <Calendar size={12} />
+                                                    {new Date(item.data_reserva).toLocaleDateString('pt-PT')}
+                                                </span>
+                                            </div>
                                         </div>
                                     </div>
 
-                                    {/* Action Buttons */}
-                                    <div className="flex items-center gap-2">
-                                        {/* Resend Notification Button - Only for first in queue */}
-                                        {index === 0 && (
+                                    {/* Bottom/Right Action Area */}
+                                    <div className="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto border-t border-gray-200 dark:border-dark-border sm:border-0 pt-3 sm:pt-0 mt-2 sm:mt-0">
+                                        
+                                        {/* Resend Notification Button */}
+                                        {index === 0 ? (
                                             <button
                                                 onClick={() => resendNotification(item.id, item.email)}
                                                 disabled={sendingNotificationId === item.id}
-                                                className="flex items-center gap-2 px-3 py-1.5 text-white rounded-lg transition-all text-xs whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-offset-2 bg-isla-primary hover:bg-isla-primary-dark dark:bg-isla-accent dark:hover:bg-isla-accent-dark focus:ring-isla-primary dark:focus:ring-isla-accent disabled:opacity-50 disabled:cursor-not-allowed"
-                                                title={t('admin.resendNotification')}
+                                                className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2 text-white rounded-lg transition-all text-sm font-medium focus:outline-none focus:ring-2 focus:ring-offset-2 bg-isla-primary hover:bg-isla-primary-dark dark:bg-isla-accent dark:hover:bg-isla-accent-dark focus:ring-isla-primary shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
                                             >
                                                 {sendingNotificationId === item.id ? (
                                                     <>
-                                                        <div className="animate-spin">
-                                                            <Send size={14} />
-                                                        </div>
-                                                        {t('common.sending') || 'Enviando...'}
+                                                        <Send size={16} className="animate-pulse" />
+                                                        <span className="hidden xs:inline">{t('common.sending') || 'A Enviar...'}</span>
                                                     </>
                                                 ) : (
                                                     <>
-                                                        <Send size={14} />
-                                                        {t('admin.resendNotification') || 'Reenviar'}
+                                                        <Send size={16} />
+                                                        <span className="whitespace-nowrap">Reenviar</span>
                                                     </>
                                                 )}
                                             </button>
+                                        ) : (
+                                            <div className="flex-1 sm:hidden"></div>
                                         )}
 
-                                        {/* Reorder Buttons */}
-                                        <div className="flex flex-col gap-1">
+                                        {/* Mobile Absolute Reorder Buttons OR Desktop Flex Reorder Buttons */}
+                                        <div className="absolute top-4 right-4 sm:relative sm:top-0 sm:right-0 flex flex-col sm:flex-row gap-1">
                                             <button
                                                 onClick={() => moveUp(index)}
                                                 disabled={index === 0}
-                                                className="p-1.5 text-gray-600 hover:text-isla-primary hover:bg-white dark:hover:bg-dark-bg-secondary rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                                                className="p-1.5 text-gray-500 bg-white sm:bg-transparent dark:bg-dark-bg-secondary sm:dark:bg-transparent shadow-sm sm:shadow-none hover:text-isla-primary hover:bg-white dark:hover:bg-dark-bg-secondary rounded-md transition-colors disabled:opacity-30 disabled:cursor-not-allowed border border-gray-100 sm:border-transparent dark:border-dark-border sm:dark:border-transparent"
                                                 title={t('admin.moveUp')}
                                             >
-                                                <ChevronUp size={18} />
+                                                <ChevronUp size={20} className="sm:w-[18px] sm:h-[18px]" />
                                             </button>
                                             <button
                                                 onClick={() => moveDown(index)}
                                                 disabled={index === queue.length - 1}
-                                                className="p-1.5 text-gray-600 hover:text-isla-primary hover:bg-white dark:hover:bg-dark-bg-secondary rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                                                className="p-1.5 text-gray-500 bg-white sm:bg-transparent dark:bg-dark-bg-secondary sm:dark:bg-transparent shadow-sm sm:shadow-none hover:text-isla-primary hover:bg-white dark:hover:bg-dark-bg-secondary rounded-md transition-colors disabled:opacity-30 disabled:cursor-not-allowed border border-gray-100 sm:border-transparent dark:border-dark-border sm:dark:border-transparent"
                                                 title={t('admin.moveDown')}
                                             >
-                                                <ChevronDown size={18} />
+                                                <ChevronDown size={20} className="sm:w-[18px] sm:h-[18px]" />
                                             </button>
                                         </div>
                                     </div>

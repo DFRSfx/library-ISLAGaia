@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
-import { Filter, X, ChevronDown } from 'lucide-react';
+import { Filter, X, ChevronLeft, Check } from 'lucide-react';
 import { CustomCheckbox } from './CustomCheckbox';
 import { CustomSelect, SearchableDropdown } from './primitives';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -40,36 +40,16 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
 
   const [areas, setAreas] = useState<CategoryOption[]>(fallbackAreas);
 
-  /**
-   * Fetches all categories from the API and updates the areas state.
-   * This function is called on component mount and when the language changes.
-   * Fetches all unique categories from the backend, which automatically
-   * returns translated category names based on the current language cookie.
-   * Falls back to predefined categories if the API request fails.
-   *
-   * @returns {Promise<void>} A promise that resolves when categories are fetched
-   *
-   * @sideEffects
-   * - Updates the `areas` state with fetched categories
-   * - Silently handles errors and falls back to default categories
-   * - Sends a GET request to /categories endpoint with authentication cookies
-   */
   const fetchCategories = useCallback(async () => {
     try {
-      // Usa o serviço api que envia cookies automaticamente
       const data = await api.get<any>('/categories');
-
       const rawCategories = Array.isArray(data) ? data : Array.isArray(data?.data) ? data.data : [];
-
       const uniqueCategories: CategoryOption[] = [];
       const seenLabels = new Set<string>();
 
       for (const category of rawCategories) {
-        // Backend já retorna 'nome' traduzido automaticamente
         const label = (category?.nome || category?.name || '').trim();
-        if (!label || seenLabels.has(label)) {
-          continue;
-        }
+        if (!label || seenLabels.has(label)) continue;
 
         const idValue = category?.id ?? category?.category_id ?? category?.categoryId;
         uniqueCategories.push({
@@ -86,17 +66,12 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
     } catch (error) {
       console.error('Error fetching categories:', error);
     }
-
-    // Fallback se não conseguir buscar
     setAreas(fallbackAreas);
   }, [fallbackAreas]);
 
-  // ✅ Refetch automático quando idioma mudar
   useLanguageRefetch(fetchCategories);
 
-  // Defer initial fetch to after render to avoid blocking
   useEffect(() => {
-    // Use setTimeout to defer to next macrotask
     const timeoutId = setTimeout(() => {
       fetchCategories();
     }, 0);
@@ -105,47 +80,24 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
 
   const types = [t('type.book'), t('type.article'), t('type.thesis'), 'Multimédia', t('type.document')];
 
-  // Disponibilidade condicional baseada no utilizador
   const availabilities = useMemo(() => {
     const baseAvailabilities = [t('common.available'), t('common.borrowed')];
-
-    // Apenas utilizadores autenticados podem ver "Reservado"
     if (user) {
       baseAvailabilities.push(t('common.reserved'));
     }
-
     return baseAvailabilities;
   }, [user, t]);
 
-  // Build language options for CustomSelect
   const languageOptions = useMemo(() => {
     const options = [
-      {
-        value: t('language.portuguese'),
-        label: t('language.portuguese'),
-        icon: <img src="/images/flags/pt.svg" alt="PT" className="w-5 h-5 rounded" />
-      },
-      {
-        value: t('language.english'),
-        label: t('language.english'),
-        icon: <img src="/images/flags/en.svg" alt="EN" className="w-5 h-5 rounded" />
-      },
-      {
-        value: t('language.spanish'),
-        label: t('language.spanish'),
-        icon: <img src="/images/flags/es.svg" alt="ES" className="w-5 h-5 rounded" />
-      },
-      {
-        value: t('language.french'),
-        label: t('language.french'),
-        icon: <img src="/images/flags/fr.svg" alt="FR" className="w-5 h-5 rounded" />
-      }
+      { value: t('language.portuguese'), label: t('language.portuguese'), icon: <img src="/images/flags/pt.svg" alt="PT" className="w-5 h-5 rounded" /> },
+      { value: t('language.english'), label: t('language.english'), icon: <img src="/images/flags/en.svg" alt="EN" className="w-5 h-5 rounded" /> },
+      { value: t('language.spanish'), label: t('language.spanish'), icon: <img src="/images/flags/es.svg" alt="ES" className="w-5 h-5 rounded" /> },
+      { value: t('language.french'), label: t('language.french'), icon: <img src="/images/flags/fr.svg" alt="FR" className="w-5 h-5 rounded" /> }
     ];
-    // Add "All" option at the beginning (using empty string as value)
     return [{ value: '', label: t('filters.all') }, ...options];
   }, [t]);
 
-  // Generate year ranges from 1800 to current year
   const currentYear = new Date().getFullYear();
   const yearRanges = [
     { value: `${currentYear}-${currentYear}`, label: `${currentYear}` },
@@ -162,29 +114,10 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
     { value: '1800-1899', label: '1800-1899' },
   ];
 
-  // Build year options for CustomSelect
   const yearOptions = useMemo(() => {
-    // Add "All" option at the beginning
     return [{ value: '', label: t('filters.all') }, ...yearRanges];
   }, [yearRanges, t]);
 
-  /**
-   * Handles changes to filter selections.
-   * Toggles a filter value on or off - if the filter is already selected,
-   * it will be cleared; otherwise, it will be set to the new value.
-   * Announces the change to screen readers for accessibility.
-   *
-   * @param {string} filterType - The type of filter being changed (e.g., 'area', 'type', 'availability')
-   * @param {string} value - The value to set for the filter
-   * @param {string} [announcementLabel] - Optional custom label for screen reader announcement. If not provided, uses the value
-   *
-   * @sideEffects
-   * - Updates filter state through setSelectedFilters
-   * - Announces filter changes to screen readers via the announce function
-   *
-   * @example
-   * handleFilterChange('area', 'Technology', 'Tecnologia')
-   */
   const handleFilterChange = (filterType: string, value: string, announcementLabel?: string) => {
     const newFilters = {
       ...selectedFilters,
@@ -202,192 +135,233 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
     }
   };
 
-  /**
-   * Clears all active filters and resets them to their default empty state.
-   * Announces the action to screen readers for accessibility.
-   *
-   * @sideEffects
-   * - Resets all filter values to empty strings via setSelectedFilters
-   * - Announces "Todos os filtros foram limpos" to screen readers
-   */
   const clearAllFilters = () => {
-    setSelectedFilters({
-      area: '',
-      type: '',
-      availability: '',
-      language: '',
-      year: ''
-    });
+    setSelectedFilters({ area: '', type: '', availability: '', language: '', year: '' });
     announce('Todos os filtros foram limpos');
   };
 
   const hasActiveFilters = Object.values(selectedFilters).some(filter => filter !== '');
+  const activeFilterCount = Object.values(selectedFilters).filter(filter => filter !== '').length;
 
-  /**
-   * Toggles the filters panel open/closed state on mobile devices.
-   * Announces the state change to screen readers using translated messages.
-   *
-   * @sideEffects
-   * - Toggles the isFiltersOpen state
-   * - Announces the new state (collapsed/expanded) to screen readers
-   */
-  const toggleFilters = () => {
-    setIsFiltersOpen(!isFiltersOpen);
-    announce(isFiltersOpen ? t('filters.collapsed') : t('filters.expanded'));
-  };
-
-  /**
-   * Handles clicks on the filter header.
-   * Only triggers the toggle functionality on mobile and tablet devices (screen width < 1024px).
-   * On desktop, this function has no effect to prevent accidental collapsing of filters.
-   *
-   * @sideEffects
-   * - Conditionally calls toggleFilters() based on screen width
-   * - Accesses window.innerWidth to detect mobile and tablet devices
-   */
-  const handleHeaderClick = () => {
-    // Only toggle on mobile and tablets (screen width < 1024px)
-    if (window.innerWidth < 1024) {
-      toggleFilters();
+  // Prevent scrolling on the body when mobile filter drawer is open
+  useEffect(() => {
+    if (isFiltersOpen && window.innerWidth < 1024) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = 'unset';
     }
-  };
+    return () => { document.body.style.overflow = 'unset'; };
+  }, [isFiltersOpen]);
 
   return (
-    <div className="filters-container bg-white dark:bg-dark-bg-secondary rounded-lg shadow-md lg:shadow-sm border border-gray-200 dark:border-dark-border overflow-hidden">
-      {/* Header - always visible with professional styling */}
-      <div className="bg-gradient-to-r from-isla-primary/5 to-transparent dark:from-isla-primary/10 lg:bg-none border-b border-gray-200 dark:border-dark-border lg:border-0 p-3 md:p-6 lg:pb-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <button
-            onClick={handleHeaderClick}
-            className="lg:cursor-default flex items-center justify-start min-h-[44px] text-base md:text-lg font-semibold text-gray-900 dark:text-dark-text lg:pointer-events-none focus:outline-none focus:ring-2 focus:ring-isla-primary rounded-md lg:focus:ring-0 transition-all px-3 py-2 lg:px-0 lg:py-0 border border-transparent hover:border-isla-primary/30 dark:hover:border-isla-primary/30 lg:border-0 lg:hover:border-0 active:bg-white/50 dark:active:bg-dark-bg-tertiary/50 lg:active:bg-transparent hover:shadow-sm lg:hover:shadow-none"
-            aria-expanded={isFiltersOpen}
-            aria-label={isFiltersOpen ? t('filters.collapse') : t('filters.expand')}
-          >
-            <div className="p-1.5 rounded-md bg-isla-primary/10 dark:bg-isla-primary/20 mr-2.5 flex-shrink-0">
-              <Filter size={18} className="text-isla-primary" aria-hidden="true" />
-            </div>
-            <span className="tracking-tight">{t('filters.title')}</span>
-            {/* Chevron visible on mobile and tablets (< 1024px) with smooth rotation */}
-            <span className={`ml-auto lg:hidden flex-shrink-0 transition-transform duration-300 ${isFiltersOpen ? 'rotate-180' : 'rotate-0'}`}>
-              <ChevronDown size={20} aria-hidden="true" className="text-gray-600 dark:text-dark-text-secondary" />
+    <>
+      {/* ======================================================================
+          MOBILE TRIGGER BUTTON (Visible only on < 1024px)
+          ====================================================================== */}
+      <button
+        onClick={() => setIsFiltersOpen(true)}
+        className="lg:hidden w-full flex items-center justify-between bg-white dark:bg-dark-bg-secondary border border-gray-200 dark:border-dark-border rounded-xl px-4 py-3.5 text-gray-900 dark:text-dark-text shadow-sm focus:outline-none focus:ring-2 focus:ring-isla-primary active:scale-[0.98] transition-all mb-4"
+        aria-expanded={isFiltersOpen}
+        aria-label="Abrir filtros"
+      >
+        <div className="flex items-center gap-3">
+          <div className="p-1.5 rounded-md bg-isla-primary/10 dark:bg-isla-primary/20 text-isla-primary">
+            <Filter size={18} />
+          </div>
+          <span className="font-semibold text-[15px]">{t('filters.title')}</span>
+          
+          {activeFilterCount > 0 && (
+            <span className="bg-isla-primary text-white text-xs font-bold px-2 py-0.5 rounded-full ml-1 animate-in zoom-in">
+              {activeFilterCount}
             </span>
-          </button>
-          {hasActiveFilters && (
-            <button
-              onClick={clearAllFilters}
-              className="text-xs font-medium text-isla-primary hover:text-white dark:hover:text-white bg-isla-primary/10 hover:bg-isla-primary dark:bg-isla-primary/20 dark:hover:bg-isla-primary focus:outline-none focus:ring-2 focus:ring-isla-primary rounded-md px-3 py-2 min-h-[44px] min-w-[44px] flex items-center justify-center sm:justify-start transition-all shadow-sm hover:shadow-md active:scale-95"
-              aria-label={t('filters.clear')}
-            >
-              <X size={16} className="sm:mr-1.5 flex-shrink-0" aria-hidden="true" />
-              <span className="hidden sm:inline uppercase tracking-wide">{t('filters.clear')}</span>
-            </button>
           )}
         </div>
-      </div>
+        <ChevronLeft size={20} className="text-gray-400 dark:text-gray-500" />
+      </button>
 
-      {/* Filters content - collapsible on mobile and tablets (< 1024px), always open on desktop */}
+      {/* ======================================================================
+          MOBILE OVERLAY BACKDROP
+          ====================================================================== */}
+      {isFiltersOpen && (
+        <div
+          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[999] lg:hidden transition-opacity duration-300"
+          onClick={() => setIsFiltersOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      {/* ======================================================================
+          MAIN FILTERS CONTAINER: Mobile Drawer OR Desktop Sidebar
+          ====================================================================== */}
       <div
-        className={`p-3 md:px-6 md:pb-6 lg:pt-0 space-y-6 transition-all duration-500 ease-in-out lg:block ${
-          isFiltersOpen
-            ? 'block opacity-100 max-h-[2000px] translate-y-0'
-            : 'hidden opacity-0 max-h-0 -translate-y-4 lg:opacity-100 lg:max-h-none lg:translate-y-0'
-        }`}
+        className={`
+          /* MOBILE DRAWER STYLES */
+          fixed inset-y-0 right-0 w-[85vw] max-w-sm bg-gray-50 dark:bg-dark-bg-secondary shadow-2xl z-[1000] flex flex-col transform transition-transform duration-300 ease-in-out
+          ${isFiltersOpen ? 'translate-x-0' : 'translate-x-full'}
+          
+          /* DESKTOP SIDEBAR STYLES (Overrides mobile drawer behavior) */
+          lg:relative lg:inset-auto lg:translate-x-0 lg:w-full lg:max-w-none lg:bg-white lg:dark:bg-dark-bg-secondary lg:shadow-sm lg:border lg:border-gray-200 lg:dark:border-dark-border lg:rounded-lg lg:z-auto lg:transition-none lg:block lg:overflow-hidden
+        `}
       >
-        {/* Area Filter - Searchable Dropdown */}
-        <div>
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-dark-text-secondary mb-3 flex items-center">
-            <span className="w-1 h-4 bg-isla-primary rounded-full mr-2"></span>
-            {t('filters.area')}
-          </h3>
-          <SearchableDropdown
-            options={areas}
-            selectedValue={selectedFilters.area}
-            onSelect={(value: string) => handleFilterChange('area', value, value)}
-            placeholder={t('filters.all')}
-            searchPlaceholder={t('filters.searchPlaceholder') || 'Procurar categorias...'}
-            ariaLabel={`Filtrar por ${t('filters.area')}`}
-            id="filter-area"
-          />
+        {/* === MOBILE DRAWER HEADER === (Hidden on Desktop) */}
+        <div className="flex lg:hidden items-center justify-between p-5 bg-white dark:bg-dark-bg-tertiary border-b border-gray-200 dark:border-dark-border shrink-0">
+          <div className="flex items-center gap-2">
+            <div className="p-1.5 rounded-md bg-isla-primary/10 text-isla-primary dark:bg-isla-primary/20">
+              <Filter size={20} />
+            </div>
+            <h2 className="text-xl font-bold text-gray-900 dark:text-dark-text tracking-tight">{t('filters.title')}</h2>
+          </div>
+          <button
+            onClick={() => setIsFiltersOpen(false)}
+            className="p-2 -mr-2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-dark-bg-secondary rounded-full transition-colors"
+            aria-label="Fechar filtros"
+          >
+            <X size={24} />
+          </button>
         </div>
 
-        {/* Type Filter */}
-        <div>
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-dark-text-secondary mb-3 flex items-center">
-            <span className="w-1 h-4 bg-isla-primary rounded-full mr-2"></span>
-            {t('filters.type')}
-          </h3>
-          <div className="space-y-2">
-            {types.map((type) => (
-              <CustomCheckbox
-                key={type}
-                id={`filter-type-${type.toLowerCase().replace(/\s+/g, '-')}`}
-                name={`type-${type.toLowerCase().replace(/\s+/g, '-')}`}
-                checked={selectedFilters.type === type}
-                onChange={() => handleFilterChange('type', type)}
-                label={type}
-                aria-label={`Filtrar por tipo ${type}`}
-              />
-            ))}
+        {/* === ORIGINAL DESKTOP HEADER === (Hidden on Mobile) */}
+        <div className="hidden lg:block bg-none border-0 p-6 pb-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center justify-start min-h-[44px] text-lg font-semibold text-gray-900 dark:text-dark-text">
+              <div className="p-1.5 rounded-md bg-isla-primary/10 dark:bg-isla-primary/20 mr-2.5 flex-shrink-0">
+                <Filter size={18} className="text-isla-primary" aria-hidden="true" />
+              </div>
+              <span className="tracking-tight">{t('filters.title')}</span>
+            </div>
+            {hasActiveFilters && (
+              <button
+                onClick={clearAllFilters}
+                className="text-xs font-medium text-isla-primary hover:text-white dark:hover:text-white bg-isla-primary/10 hover:bg-isla-primary dark:bg-isla-primary/20 dark:hover:bg-isla-primary focus:outline-none focus:ring-2 focus:ring-isla-primary rounded-md px-3 py-2 min-h-[44px] min-w-[44px] flex items-center justify-center transition-all shadow-sm hover:shadow-md active:scale-95"
+                aria-label={t('filters.clear')}
+              >
+                <X size={16} className="mr-1.5 flex-shrink-0" aria-hidden="true" />
+                <span className="uppercase tracking-wide">{t('filters.clear')}</span>
+              </button>
+            )}
           </div>
         </div>
 
-        {/* Availability Filter */}
-        <div>
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-dark-text-secondary mb-3 flex items-center">
-            <span className="w-1 h-4 bg-isla-primary rounded-full mr-2"></span>
-            {t('filters.availability')}
-          </h3>
-          <div className="space-y-2">
-            {availabilities.map((availability) => (
-              <CustomCheckbox
-                key={availability}
-                id={`filter-availability-${availability.toLowerCase().replace(/\s+/g, '-')}`}
-                name={`availability-${availability.toLowerCase().replace(/\s+/g, '-')}`}
-                checked={selectedFilters.availability === availability}
-                onChange={() => handleFilterChange('availability', availability)}
-                label={availability}
-                aria-label={`Filtrar por disponibilidade ${availability}`}
-              />
-            ))}
+        {/* === FILTERS CONTENT === */}
+        <div className="flex-1 overflow-y-auto p-5 space-y-8 lg:p-6 lg:pt-0 lg:space-y-6 lg:overflow-visible">
+          
+          {/* Area Filter */}
+          <div>
+            <h3 className="text-xs font-semibold lg:font-semibold lg:text-gray-600 uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-3 flex items-center">
+              <span className="hidden lg:block w-1 h-4 bg-isla-primary rounded-full mr-2"></span>
+              {t('filters.area')}
+            </h3>
+            <SearchableDropdown
+              options={areas}
+              selectedValue={selectedFilters.area}
+              onSelect={(value: string) => handleFilterChange('area', value, value)}
+              placeholder={t('filters.all')}
+              searchPlaceholder={t('filters.searchPlaceholder') || 'Procurar categorias...'}
+              ariaLabel={`Filtrar por ${t('filters.area')}`}
+              id="filter-area"
+            />
+          </div>
+
+          {/* Type Filter */}
+          <div>
+            <h3 className="text-xs font-semibold lg:font-semibold lg:text-gray-600 uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-3 flex items-center">
+              <span className="hidden lg:block w-1 h-4 bg-isla-primary rounded-full mr-2"></span>
+              {t('filters.type')}
+            </h3>
+            <div className="space-y-3 lg:space-y-2">
+              {types.map((type) => (
+                <CustomCheckbox
+                  key={type}
+                  id={`filter-type-${type.toLowerCase().replace(/\s+/g, '-')}`}
+                  name={`type-${type.toLowerCase().replace(/\s+/g, '-')}`}
+                  checked={selectedFilters.type === type}
+                  onChange={() => handleFilterChange('type', type)}
+                  label={type}
+                  aria-label={`Filtrar por tipo ${type}`}
+                />
+              ))}
+            </div>
+          </div>
+
+          {/* Availability Filter */}
+          <div>
+            <h3 className="text-xs font-semibold lg:font-semibold lg:text-gray-600 uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-3 flex items-center">
+              <span className="hidden lg:block w-1 h-4 bg-isla-primary rounded-full mr-2"></span>
+              {t('filters.availability')}
+            </h3>
+            <div className="space-y-3 lg:space-y-2">
+              {availabilities.map((availability) => (
+                <CustomCheckbox
+                  key={availability}
+                  id={`filter-availability-${availability.toLowerCase().replace(/\s+/g, '-')}`}
+                  name={`availability-${availability.toLowerCase().replace(/\s+/g, '-')}`}
+                  checked={selectedFilters.availability === availability}
+                  onChange={() => handleFilterChange('availability', availability)}
+                  label={availability}
+                  aria-label={`Filtrar por disponibilidade ${availability}`}
+                />
+              ))}
+            </div>
+          </div>
+
+          {/* Language Filter */}
+          <div>
+            <h3 className="text-xs font-semibold lg:font-semibold lg:text-gray-600 uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-3 flex items-center">
+              <span className="hidden lg:block w-1 h-4 bg-isla-primary rounded-full mr-2"></span>
+              {t('common.language')}
+            </h3>
+            <CustomSelect
+              id="filter-language"
+              label={t('common.language')}
+              showLabel={false}
+              value={selectedFilters.language}
+              options={languageOptions}
+              onChange={(value) => handleFilterChange('language', value)}
+              placeholder={t('filters.all')}
+              dropdownDirection="up"
+            />
+          </div>
+
+          {/* Year Filter */}
+          <div>
+            <h3 className="text-xs font-semibold lg:font-semibold lg:text-gray-600 uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-3 flex items-center">
+              <span className="hidden lg:block w-1 h-4 bg-isla-primary rounded-full mr-2"></span>
+              {t('filters.year')}
+            </h3>
+            <CustomSelect
+              id="filter-year"
+              label={t('filters.year')}
+              showLabel={false}
+              value={selectedFilters.year}
+              options={yearOptions}
+              onChange={(value) => handleFilterChange('year', value)}
+              placeholder={t('filters.all')}
+              dropdownDirection="up"
+            />
           </div>
         </div>
 
-        {/* Language Filter */}
-        <div>
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-dark-text-secondary mb-3 flex items-center">
-            <span className="w-1 h-4 bg-isla-primary rounded-full mr-2"></span>
-            {t('common.language')}
-          </h3>
-          <CustomSelect
-            id="filter-language"
-            label={t('common.language')}
-            showLabel={false}
-            value={selectedFilters.language}
-            options={languageOptions}
-            onChange={(value) => handleFilterChange('language', value)}
-            placeholder={t('filters.all')}
-            dropdownDirection="up"
-          />
+        {/* === MOBILE DRAWER FOOTER === (Hidden on Desktop) */}
+       <div className="flex lg:hidden p-4 bg-white dark:bg-dark-bg-tertiary border-t border-gray-200 dark:border-dark-border shrink-0 gap-3">
+          <button
+            onClick={clearAllFilters}
+            disabled={!hasActiveFilters}
+            className="flex-[0.9] flex items-center justify-center px-2 py-3.5 bg-gray-100 hover:bg-gray-200 dark:bg-dark-bg-secondary dark:hover:bg-gray-800 text-gray-700 dark:text-gray-300 rounded-xl text-[13px] sm:text-sm font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed overflow-hidden"
+          >
+            <span className="whitespace-nowrap truncate">
+              {t('filters.clear') || 'Limpar'}
+            </span>
+          </button>
+          <button
+            onClick={() => setIsFiltersOpen(false)}
+            className="flex-[1.1] flex justify-center items-center gap-1.5 px-3 py-3.5 bg-isla-primary text-white hover:bg-isla-primary-dark rounded-xl text-sm sm:text-base font-bold transition-colors shadow-md active:scale-[0.98] overflow-hidden"
+          >
+            <Check size={18} className="flex-shrink-0" />
+            <span className="whitespace-nowrap truncate">Ver Resultados</span>
+          </button>
         </div>
 
-        {/* Year Filter */}
-        <div>
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-dark-text-secondary mb-3 flex items-center">
-            <span className="w-1 h-4 bg-isla-primary rounded-full mr-2"></span>
-            {t('filters.year')}
-          </h3>
-          <CustomSelect
-            id="filter-year"
-            label={t('filters.year')}
-            showLabel={false}
-            value={selectedFilters.year}
-            options={yearOptions}
-            onChange={(value) => handleFilterChange('year', value)}
-            placeholder={t('filters.all')}
-            dropdownDirection="up"
-          />
-        </div>
       </div>
-    </div>
+    </>
   );
 };
