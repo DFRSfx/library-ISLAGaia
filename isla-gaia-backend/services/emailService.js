@@ -171,41 +171,35 @@ class EmailService {
                     <meta name="viewport" content="width=device-width, initial-scale=1.0">
                 </head>
                 <body style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f9fafb;">
-                    <!-- Header -->
-                    <div style="background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); padding: 40px 20px; border-radius: 10px 10px 0 0; text-align: center;">
-                        <h1 style="color: white; margin: 0; font-size: 28px; font-weight: bold;">${t.daysRemainingLabel}</h1>
+                    <div style="background-color: #1e40af; background-image: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); padding: 40px 20px; border-radius: 10px 10px 0 0; text-align: center;">
+                        <h1 style="color: #ffffff; margin: 0; font-size: 28px; font-weight: bold;">${t.daysRemainingLabel}</h1>
                         <p style="color: #dbeafe; margin: 10px 0 0 0; font-size: 16px;">${t.reminderMessage}</p>
                     </div>
 
-                    <!-- Main Content -->
-                    <div style="background: white; padding: 40px 20px; border-radius: 0 0 10px 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+                    <div style="background-color: #ffffff; padding: 40px 20px; border-radius: 0 0 10px 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
                         <p style="font-size: 16px; color: #374151; margin: 0 0 20px 0;">${t.greeting},</p>
 
-                        <!-- Book Card -->
-                        <div style="background: #f3f4f6; border-left: 4px solid ${daysRemaining <= 0 ? '#dc2626' : '#2563eb'}; padding: 20px; border-radius: 5px; margin: 20px 0;">
+                        <div style="background-color: #f3f4f6; border-left: 4px solid ${daysRemaining <= 0 ? '#dc2626' : '#2563eb'}; padding: 20px; border-radius: 5px; margin: 20px 0;">
                             <p style="color: ${daysRemaining <= 0 ? '#7f1d1d' : '#1e40af'}; font-size: 18px; font-weight: bold; margin: 0 0 10px 0;">${t.bookTitle}</p>
                             <p style="color: #6b7280; font-size: 14px; margin: 5px 0;">
                                 <strong>${t.dueDateLabel}</strong> ${dueDateFormatted}
                             </p>
                         </div>
 
-                        <!-- Urgent Notice for Overdue -->
                         ${t.urgentNotice ? `
-                        <div style="background: #fee2e2; border-left: 4px solid #dc2626; padding: 15px; border-radius: 5px; margin: 20px 0;">
+                        <div style="background-color: #fee2e2; border-left: 4px solid #dc2626; padding: 15px; border-radius: 5px; margin: 20px 0;">
                             <p style="color: #7f1d1d; font-size: 14px; margin: 0; font-weight: 500;">${t.urgentNotice}</p>
                         </div>
                         ` : ''}
 
-                        <!-- Action Button -->
                         <div style="text-align: center; margin: 30px 0;">
-                            <a href="${frontendUrl}/meus-emprestimos" style="display: inline-block; background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; font-weight: bold; font-size: 16px;">
+                            <a href="${frontendUrl}/meus-emprestimos" style="display: inline-block; background-color: #2563eb; background-image: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); color: #ffffff; padding: 12px 30px; text-decoration: none; border-radius: 5px; font-weight: bold; font-size: 16px;">
                                 ${t.actionText}
                             </a>
                         </div>
 
                         <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 30px 0;">
 
-                        <!-- Footer -->
                         <p style="color: #6b7280; font-size: 12px; margin: 0; text-align: center;">
                             ${t.footer}<br>
                             © ${new Date().getFullYear()} ISLA Gaia - Biblioteca Digital<br>

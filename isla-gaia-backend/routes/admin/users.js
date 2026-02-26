@@ -1,6 +1,8 @@
 const express = require('express');
 const { query, body, validationResult } = require('express-validator');
 const db = require('../../config/database');
+const User = require('../../models/User');
+const ldapService = require('../../services/ldapService');
 const { logAudit } = require('../../utils/auditLog');
 const { USER_STATUS } = require('../../constants/status');
 
@@ -85,27 +87,42 @@ router.get('/users', [
         const [countResult] = await db.query(countQuery, countParams);
         const total = countResult[0]?.count || 0;
 
-        // Se não houver resultados, retornar imediatamente
-        if (total === 0) {
-            return res.json({
-                data: [],
-                pagination: {
-                    page,
-                    limit,
-                    total: 0,
-                    totalPages: 0
-                }
-            });
+        // Fetch DB rows only when there are results
+        let result = [];
+        if (total > 0) {
+            query += ` ORDER BY created_at DESC LIMIT ? OFFSET ?`;
+            params.push(limit, offset);
+            const [rows] = await db.query(query, params);
+            result = rows;
         }
 
-        // Adicionar ordenação e paginação
-        query += ` ORDER BY created_at DESC LIMIT ? OFFSET ?`;
-        params.push(limit, offset);
-
-        const [result] = await db.query(query, params);
+        // Append LDAP results for users not yet in the database
+        // (runs even when DB returns 0 results)
+        let ldapUsers = [];
+        if (search && search.length >= 2) {
+            try {
+                const ldapResults = await ldapService.searchUsersByTerm(search);
+                const dbNumeros = result.map(u => u.numero_estudante).filter(Boolean);
+                ldapUsers = ldapResults
+                    .filter(lu => lu.username && !dbNumeros.includes(lu.username))
+                    .map(lu => ({
+                        id: null,
+                        email: lu.email,
+                        nome: lu.displayName,
+                        numero_estudante: lu.username,
+                        phonenumber: null,
+                        estado: null,
+                        profile_img: null,
+                        source: 'ldap'
+                    }));
+            } catch (ldapErr) {
+                // LDAP search failure is non-fatal
+                console.error('LDAP search error (non-fatal):', ldapErr.message);
+            }
+        }
 
         res.json({
-            data: result,
+            data: [...result, ...ldapUsers],
             pagination: {
                 page,
                 limit,
@@ -115,6 +132,56 @@ router.get('/users', [
         });
     } catch (error) {
         console.error('Erro ao listar utilizadores:', error);
+        res.status(500).json({ error: 'Erro interno do servidor' });
+    }
+});
+
+/**
+ * POST /api/admin/users/provision-from-ldap - Create a user from LDAP data
+ * Used when a librarian creates a loan for a user who has never logged in before
+ *
+ * @route POST /api/admin/users/provision-from-ldap
+ * @access Admin, Librarian
+ */
+router.post('/users/provision-from-ldap', [
+    body('numero_interno').notEmpty().trim()
+], async (req, res) => {
+    try {
+        const errors = validationResult(req);
+        if (!errors.isEmpty()) {
+            return res.status(400).json({ errors: errors.array() });
+        }
+
+        const { numero_interno } = req.body;
+
+        // Return existing user if already in DB
+        const existing = await User.findByNumeroInterno(numero_interno);
+        if (existing) {
+            return res.json({ data: existing });
+        }
+
+        // Fetch from LDAP using service account
+        const ldapUser = await ldapService.getUserByServiceAccount(numero_interno);
+        if (!ldapUser) {
+            return res.status(404).json({ error: 'Utilizador não encontrado no LDAP' });
+        }
+
+        // Map role from numero_interno prefix
+        const roleMap = { a: 'STUDENT', p: 'PROFESSOR', b: 'LIBRARIAN', f: 'LIBRARIAN', s: 'LIBRARIAN' };
+        const prefix = numero_interno.charAt(0).toLowerCase();
+        const role = roleMap[prefix] || 'STUDENT';
+
+        const newUser = await User.createFromLDAP({ ...ldapUser, role });
+
+        await logAudit(req.user.id, 'PROVISION_LDAP_USER', 'USER', newUser.id, {
+            numero_interno,
+            nome: newUser.nome,
+            role
+        });
+
+        return res.status(201).json({ data: newUser });
+    } catch (error) {
+        console.error('Erro ao provisionar utilizador LDAP:', error);
         res.status(500).json({ error: 'Erro interno do servidor' });
     }
 });

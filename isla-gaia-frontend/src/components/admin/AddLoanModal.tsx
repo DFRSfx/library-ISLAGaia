@@ -12,10 +12,11 @@ interface AddLoanModalProps {
 }
 
 interface User {
-    id: number;
+    id: number | null;
     email: string;
     nome: string;
     numero_estudante?: string;
+    source?: 'ldap';
 }
 
 interface Book {
@@ -31,6 +32,7 @@ export const AddLoanModal: React.FC<AddLoanModalProps> = ({ isOpen, onClose, onS
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [users, setUsers] = useState<User[]>([]);
     const [books, setBooks] = useState<Book[]>([]);
+    const [selectedLdapNumero, setSelectedLdapNumero] = useState('');
     const [userSearch, setUserSearch] = useState('');
     const [bookSearch, setBookSearch] = useState('');
     const [reservationQueue, setReservationQueue] = useState<any[]>([]);
@@ -145,7 +147,7 @@ export const AddLoanModal: React.FC<AddLoanModalProps> = ({ isOpen, onClose, onS
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
 
-        if (!formData.userId || !formData.resourceId) {
+        if ((!formData.userId && !selectedLdapNumero) || !formData.resourceId) {
             toast.error(t('adminPanel.selectUserAndBook') || 'Selecione um utilizador e um livro');
             return;
         }
@@ -153,12 +155,33 @@ export const AddLoanModal: React.FC<AddLoanModalProps> = ({ isOpen, onClose, onS
         setIsSubmitting(true);
 
         try {
+            let finalUserId: number;
+
+            if (selectedLdapNumero) {
+                // User was found in LDAP but not yet in DB — provision them first
+                const provisionResponse = await fetch(`${API_BASE_URL}/admin/users/provision-from-ldap`, {
+                    method: 'POST',
+                    headers: getAuthHeaders(),
+                    credentials: 'include',
+                    body: JSON.stringify({ numero_interno: selectedLdapNumero })
+                });
+                if (!provisionResponse.ok) {
+                    const err = await provisionResponse.json();
+                    toast.error(err.error || 'Erro ao registar utilizador LDAP');
+                    return;
+                }
+                const provisionData = await provisionResponse.json();
+                finalUserId = provisionData.data.id;
+            } else {
+                finalUserId = parseInt(formData.userId);
+            }
+
             const response = await fetch(`${API_BASE_URL}/admin/loans`, {
                 method: 'POST',
                 headers: getAuthHeaders(),
                 credentials: 'include',
                 body: JSON.stringify({
-                    user_id: parseInt(formData.userId),
+                    user_id: finalUserId,
                     resource_id: parseInt(formData.resourceId),
                     due_date: formData.dueDate,
                     notes: formData.notes || undefined
@@ -200,6 +223,7 @@ export const AddLoanModal: React.FC<AddLoanModalProps> = ({ isOpen, onClose, onS
         setHasReservations(false);
         setIsLoadingReservations(false);
         setSelectedBookDisplay(preSelectedBook || null);
+        setSelectedLdapNumero('');
     };
 
     const handleClose = () => {
@@ -435,15 +459,15 @@ export const AddLoanModal: React.FC<AddLoanModalProps> = ({ isOpen, onClose, onS
                                         value={userSearch}
                                         onChange={(e) => {
                                             setUserSearch(e.target.value);
-                                            // Se o utilizador apagar a pesquisa, limpamos a seleção (opcional)
                                             if (e.target.value === '' && !hasReservations) {
                                                 setFormData({ ...formData, userId: '' });
+                                                setSelectedLdapNumero('');
                                             }
                                         }}
                                         placeholder={t('adminPanel.searchUserPlaceholder') || 'Digite nome, email ou número...'}
                                         className={`w-full pl-10 pr-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary transition-all ${
-                                            formData.userId && !hasReservations // Se selecionado via pesquisa normal
-                                            ? 'border-isla-primary bg-isla-primary/5 text-isla-primary font-medium' 
+                                            (formData.userId || selectedLdapNumero) && !hasReservations
+                                            ? 'border-isla-primary bg-isla-primary/5 text-isla-primary font-medium'
                                             : 'border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-secondary text-gray-900 dark:text-dark-text'
                                         }`}
                                     />
@@ -452,27 +476,46 @@ export const AddLoanModal: React.FC<AddLoanModalProps> = ({ isOpen, onClose, onS
                                 {/* Resultados de Utilizadores */}
                                 {users.length > 0 && (
                                     <div className="mt-2 border border-gray-200 dark:border-dark-border rounded-xl bg-white dark:bg-dark-bg-secondary max-h-48 overflow-y-auto shadow-lg z-10 relative">
-                                        {users.map((user) => (
+                                        {users.map((user, idx) => (
                                             <button
-                                                key={user.id}
+                                                key={user.id ?? `ldap-${user.numero_estudante}-${idx}`}
                                                 type="button"
                                                 onClick={() => {
-                                                    setFormData({ ...formData, userId: user.id.toString() });
-                                                    setUserSearch(`${user.nome} (${user.email})`);
+                                                    if (user.source === 'ldap') {
+                                                        setSelectedLdapNumero(user.numero_estudante || '');
+                                                        setFormData({ ...formData, userId: '' });
+                                                        setUserSearch(`${user.nome} (${user.numero_estudante})`);
+                                                    } else {
+                                                        setSelectedLdapNumero('');
+                                                        setFormData({ ...formData, userId: user.id!.toString() });
+                                                        setUserSearch(`${user.nome} (${user.email})`);
+                                                    }
                                                     setUsers([]);
                                                 }}
                                                 className={`w-full text-left px-4 py-3 hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary transition-colors border-b border-gray-100 dark:border-dark-border last:border-0 ${
-                                                    formData.userId === user.id.toString() ? 'bg-isla-primary/10' : ''
+                                                    (user.source === 'ldap'
+                                                        ? selectedLdapNumero === user.numero_estudante
+                                                        : formData.userId === user.id?.toString())
+                                                        ? 'bg-isla-primary/10' : ''
                                                 }`}
                                             >
                                                 <div className="flex items-center gap-3">
                                                     <User size={18} className="text-gray-400 flex-shrink-0" />
-                                                    <div>
-                                                        <p className="text-sm font-medium text-gray-900 dark:text-dark-text">
-                                                            {user.nome}
-                                                        </p>
-                                                        <p className="text-xs text-gray-500 dark:text-dark-text-muted">
-                                                            {user.email} {user.numero_estudante && `• ${user.numero_estudante}`}
+                                                    <div className="flex-1 min-w-0">
+                                                        <div className="flex items-center gap-2">
+                                                            <p className="text-sm font-medium text-gray-900 dark:text-dark-text truncate">
+                                                                {user.nome}
+                                                            </p>
+                                                            {user.source === 'ldap' && (
+                                                                <span className="flex-shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 uppercase tracking-wide">
+                                                                    Não Registado
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                        <p className="text-xs text-gray-500 dark:text-dark-text-muted truncate">
+                                                            {user.source === 'ldap'
+                                                                ? `${user.numero_estudante} • Será registado no primeiro empréstimo`
+                                                                : `${user.email}${user.numero_estudante ? ` • ${user.numero_estudante}` : ''}`}
                                                         </p>
                                                     </div>
                                                 </div>
@@ -542,7 +585,7 @@ export const AddLoanModal: React.FC<AddLoanModalProps> = ({ isOpen, onClose, onS
                         </button>
                         <button
                             type="submit"
-                            disabled={isSubmitting || !formData.userId || !formData.resourceId}
+                            disabled={isSubmitting || (!formData.userId && !selectedLdapNumero) || !formData.resourceId}
                             className="px-8 py-3 bg-isla-primary dark:bg-isla-primary text-white dark:text-white rounded-xl hover:bg-isla-primary-dark dark:hover:bg-isla-primary-dark hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed font-semibold transition-all flex items-center space-x-2"
                         >
                             {isSubmitting ? (

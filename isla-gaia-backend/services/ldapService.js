@@ -194,6 +194,144 @@ class LDAPService {
     }
 
     /**
+     * Pesquisa utilizadores no LDAP usando a conta de serviço (sem necessidade de password do utilizador)
+     * @param {string} searchTerm - Termo de pesquisa (nome ou número interno)
+     * @returns {Promise<Array>} - Lista de utilizadores encontrados
+     */
+    async searchUsersByTerm(searchTerm) {
+        const ldapEnabled = process.env.LDAP_ENABLED === 'true';
+        if (!ldapEnabled || !this.config.bindUser || !this.config.bindPassword) {
+            return [];
+        }
+
+        // Sanitize: remove special LDAP filter chars to prevent injection
+        const safeTerm = searchTerm.replace(/[*()\\\x00]/g, '');
+        if (!safeTerm) return [];
+
+        return new Promise((resolve) => {
+            const client = this.createClient();
+            const serviceAccount = `${this.config.bindUser}@${this.config.domain}`;
+
+            client.bind(serviceAccount, this.config.bindPassword, (err) => {
+                if (err) {
+                    console.error('LDAP service account bind error:', err.message);
+                    client.unbind();
+                    return resolve([]);
+                }
+
+                const searchOptions = {
+                    filter: `(|(sAMAccountName=*${safeTerm}*)(displayName=*${safeTerm}*))`,
+                    scope: 'sub',
+                    attributes: ['sAMAccountName', 'mail', 'userPrincipalName', 'displayName', 'givenName', 'sn', 'telephoneNumber'],
+                    sizeLimit: 10
+                };
+
+                const results = [];
+
+                client.search(this.config.baseDN, searchOptions, (searchErr, res) => {
+                    if (searchErr) {
+                        client.unbind();
+                        return resolve([]);
+                    }
+
+                    res.on('searchEntry', (entry) => {
+                        try {
+                            const obj = entry.object;
+                            if (obj && Object.keys(obj).length > 0) {
+                                results.push({
+                                    username: obj.sAMAccountName,
+                                    email: obj.userPrincipalName || obj.mail || `${obj.sAMAccountName}@alunos.local`,
+                                    displayName: obj.displayName || obj.givenName || obj.sAMAccountName,
+                                    firstName: obj.givenName || '',
+                                    lastName: obj.sn || '',
+                                    telephoneNumber: obj.telephoneNumber || '',
+                                    groups: obj.memberOf || []
+                                });
+                            } else if (entry.attributes && entry.attributes.length > 0) {
+                                const getAttr = (name) => {
+                                    const attr = entry.attributes.find(a => a.type === name);
+                                    if (!attr) return null;
+                                    const vals = attr.values || attr._vals || [];
+                                    return vals.length === 1 ? vals[0] : vals;
+                                };
+                                const sAMAccountName = getAttr('sAMAccountName');
+                                if (sAMAccountName) {
+                                    results.push({
+                                        username: sAMAccountName,
+                                        email: getAttr('userPrincipalName') || getAttr('mail') || `${sAMAccountName}@alunos.local`,
+                                        displayName: getAttr('displayName') || getAttr('givenName') || sAMAccountName,
+                                        firstName: getAttr('givenName') || '',
+                                        lastName: getAttr('sn') || '',
+                                        telephoneNumber: getAttr('telephoneNumber') || '',
+                                        groups: []
+                                    });
+                                }
+                            }
+                        } catch (parseErr) {
+                            console.error('LDAP entry parse error:', parseErr.message);
+                        }
+                    });
+
+                    res.on('error', () => {
+                        client.unbind();
+                        resolve(results);
+                    });
+
+                    res.on('end', () => {
+                        client.unbind();
+                        resolve(results);
+                    });
+                });
+            });
+
+            client.on('error', (err) => {
+                console.error('LDAP client error during search:', err.message);
+                resolve([]);
+            });
+        });
+    }
+
+    /**
+     * Obtém dados de um utilizador específico do LDAP usando a conta de serviço
+     * @param {string} username - Número interno exato (ex: a22307370)
+     * @returns {Promise<Object|null>} - Dados do utilizador ou null
+     */
+    async getUserByServiceAccount(username) {
+        const ldapEnabled = process.env.LDAP_ENABLED === 'true';
+        if (!ldapEnabled || !this.config.bindUser || !this.config.bindPassword) {
+            return null;
+        }
+
+        return new Promise((resolve) => {
+            const client = this.createClient();
+            const serviceAccount = `${this.config.bindUser}@${this.config.domain}`;
+
+            client.bind(serviceAccount, this.config.bindPassword, (err) => {
+                if (err) {
+                    console.error('LDAP service account bind error:', err.message);
+                    client.unbind();
+                    return resolve(null);
+                }
+
+                this.searchUser(client, username)
+                    .then(userData => {
+                        client.unbind();
+                        resolve(userData);
+                    })
+                    .catch(() => {
+                        client.unbind();
+                        resolve(null);
+                    });
+            });
+
+            client.on('error', (err) => {
+                console.error('LDAP client error during getUserByServiceAccount:', err.message);
+                resolve(null);
+            });
+        });
+    }
+
+    /**
      * Testa conexão com servidor LDAP
      */
     async testConnection() {
