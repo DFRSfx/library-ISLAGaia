@@ -344,11 +344,15 @@ export const LoansPage: React.FC = () => {
                                         </div>
                                     </div>
 
-                                    {/* Action Button - Big Green */}
-                                    {loan.status === 'active' && (
+                                    {/* Action Button */}
+                                    {(loan.status === 'active' || loan.status === 'overdue') && (
                                         <button
                                             onClick={() => handleReturnLoan(loan.id)}
-                                            className="w-full h-[40px] flex items-center justify-center gap-2 bg-[#10B981] hover:bg-[#059669] text-white rounded-lg text-sm font-bold shadow-sm transition-colors"
+                                            className={`w-full h-[40px] flex items-center justify-center gap-2 text-white rounded-lg text-sm font-bold shadow-sm transition-colors ${
+                                                loan.status === 'overdue'
+                                                    ? 'bg-red-600 hover:bg-red-700'
+                                                    : 'bg-[#10B981] hover:bg-[#059669]'
+                                            }`}
                                         >
                                             <CheckCircle size={18} />
                                             <span>Devolver</span>
@@ -400,10 +404,14 @@ export const LoansPage: React.FC = () => {
                                                     </span>
                                                 </td>
                                                 <td className="px-6 py-4 text-right">
-                                                    {loan.status === 'active' && (
+                                                    {(loan.status === 'active' || loan.status === 'overdue') && (
                                                         <button
                                                             onClick={() => handleReturnLoan(loan.id)}
-                                                            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white rounded text-xs font-medium transition-colors duration-150"
+                                                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-white rounded text-xs font-medium transition-colors duration-150 ${
+                                                                loan.status === 'overdue'
+                                                                    ? 'bg-red-600 hover:bg-red-700'
+                                                                    : 'bg-green-600 hover:bg-green-700'
+                                                            }`}
                                                         >
                                                             <CheckCircle size={14} />
                                                             {t('adminPanel.return')}
