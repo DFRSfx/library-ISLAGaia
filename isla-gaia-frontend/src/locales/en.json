@@ -968,5 +968,6 @@
   "userProfile.exportError": "Error exporting citations",
   "userProfile.citationStyles": "Citation styles",
   "userProfile.referenceManagers": "Reference managers",
-  "userProfile.selected": "selected"
+  "userProfile.selected": "selected",
+  "searchableDropdown.allCategories": "All Categories"
 }

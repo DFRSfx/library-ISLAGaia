@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Search, ChevronDown, X } from 'lucide-react';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 interface SearchableDropdownOption {
   id: string | number;
@@ -47,6 +48,7 @@ export const SearchableDropdown: React.FC<SearchableDropdownProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const { t } = useLanguage();
 
   // Filter options based on search term
   const filteredOptions = options.filter((option) =>
@@ -234,7 +236,7 @@ export const SearchableDropdown: React.FC<SearchableDropdownProps> = ({
                 aria-selected={!selectedValue}
                 id="option-0"
               >
-                Todas as categorias
+                {t('searchableDropdown.allCategories') || "Todas as categorias"}
               </button>
             </li>
 

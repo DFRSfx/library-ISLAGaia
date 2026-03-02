@@ -53,37 +53,53 @@ interface NewCategoryModalProps {
     announce: (message: string) => void;
 }
 
+type LangCode = 'pt' | 'en' | 'fr' | 'es';
+
+const LANG_LABELS: Record<LangCode, string> = {
+    pt: 'PT',
+    en: 'EN',
+    fr: 'FR',
+    es: 'ES',
+};
+
+const LANG_NAMES: Record<LangCode, string> = {
+    pt: 'Português',
+    en: 'English',
+    fr: 'Français',
+    es: 'Español',
+};
+
 const NewCategoryModal: React.FC<NewCategoryModalProps> = ({ onClose, onSuccess, announce }) => {
     const { t } = useLanguage();
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const [formData, setFormData] = useState({
-        nome: '',
-        descricao: ''
+    const [activeLang, setActiveLang] = useState<LangCode>('pt');
+    const [formData, setFormData] = useState({ nome: '', descricao: '' });
+    const [translations, setTranslations] = useState<Record<string, { translated_name: string; translated_description: string }>>({
+        en: { translated_name: '', translated_description: '' },
+        fr: { translated_name: '', translated_description: '' },
+        es: { translated_name: '', translated_description: '' },
     });
 
     const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
-
-    const getAuthHeaders = () => {
-        return {
-            'Content-Type': 'application/json'
-        };
-    };
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setIsSubmitting(true);
 
         try {
+            const body = {
+                ...formData,
+                translations,
+            };
+
             const response = await fetch(`${API_BASE_URL}/categories`, {
                 method: 'POST',
-                headers: getAuthHeaders(),
+                headers: { 'Content-Type': 'application/json' },
                 credentials: 'include',
-                body: JSON.stringify(formData)
+                body: JSON.stringify(body),
             });
 
-            if (!response.ok) {
-                throw new Error('Erro ao criar categoria');
-            }
+            if (!response.ok) throw new Error('Erro ao criar categoria');
 
             const result = await response.json();
             announce(t('adminPanel.categoryCreated') || 'Categoria criada com sucesso!');
@@ -96,9 +112,12 @@ const NewCategoryModal: React.FC<NewCategoryModalProps> = ({ onClose, onSuccess,
         }
     };
 
+    const langs: LangCode[] = ['pt', 'en', 'fr', 'es'];
+
     return (
         <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-[60]">
             <div className="bg-white dark:bg-dark-bg-secondary rounded-2xl shadow-2xl max-w-md w-full mx-4">
+                {/* Header */}
                 <div className="relative px-6 pt-6 pb-6 border-b border-gray-100 dark:border-dark-border">
                     <button
                         onClick={onClose}
@@ -123,33 +142,112 @@ const NewCategoryModal: React.FC<NewCategoryModalProps> = ({ onClose, onSuccess,
                     </div>
                 </div>
 
-                <form onSubmit={handleSubmit} className="p-6 space-y-4">
-                    <div>
-                        <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
-                            Nome da Categoria *
-                        </label>
-                        <input
-                            type="text"
-                            value={formData.nome}
-                            onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
-                            className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
-                            placeholder="Ex: Ficção Científica"
-                            required
-                        />
+                {/* Language tabs */}
+                <div className="px-6 pt-4">
+                    <div className="flex gap-1 bg-gray-100 dark:bg-dark-bg-tertiary rounded-xl p-1" role="tablist" aria-label="Idioma">
+                        {langs.map((lang) => (
+                            <button
+                                key={lang}
+                                type="button"
+                                role="tab"
+                                aria-selected={activeLang === lang}
+                                onClick={() => setActiveLang(lang)}
+                                className={`flex-1 py-2 text-xs font-semibold rounded-lg transition-all ${
+                                    activeLang === lang
+                                        ? 'bg-white dark:bg-dark-bg-secondary text-isla-primary shadow-sm'
+                                        : 'text-gray-500 dark:text-dark-text-secondary hover:text-gray-700 dark:hover:text-dark-text'
+                                }`}
+                                title={LANG_NAMES[lang]}
+                            >
+                                {LANG_LABELS[lang]}
+                            </button>
+                        ))}
                     </div>
+                </div>
 
-                    <div>
-                        <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
-                            Descrição
-                        </label>
-                        <textarea
-                            value={formData.descricao}
-                            onChange={(e) => setFormData({ ...formData, descricao: e.target.value })}
-                            rows={3}
-                            className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all resize-none"
-                            placeholder="Breve descrição da categoria (opcional)"
-                        />
-                    </div>
+                <form onSubmit={handleSubmit} className="p-6 space-y-4">
+                    {/* Portuguese tab – nome + descricao */}
+                    {activeLang === 'pt' && (
+                        <>
+                            <div>
+                                <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
+                                    Nome da Categoria *
+                                </label>
+                                <input
+                                    type="text"
+                                    value={formData.nome}
+                                    onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
+                                    className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
+                                    placeholder="Ex: Ficção Científica"
+                                    required
+                                />
+                            </div>
+
+                            <div>
+                                <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-2">
+                                    Descrição
+                                </label>
+                                <textarea
+                                    value={formData.descricao}
+                                    onChange={(e) => setFormData({ ...formData, descricao: e.target.value })}
+                                    rows={3}
+                                    className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all resize-none"
+                                    placeholder="Breve descrição da categoria (opcional)"
+                                />
+                            </div>
+                        </>
+                    )}
+
+                    {/* EN / FR / ES tabs – optional nome + description overrides */}
+                    {activeLang !== 'pt' && (
+                        <>
+                            <div>
+                                <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-1">
+                                    Nome da Categoria ({LANG_NAMES[activeLang]})
+                                </label>
+                                <p className="text-xs text-gray-400 dark:text-dark-text-muted mb-2">
+                                    Opcional — se deixar em branco, o nome será traduzido automaticamente a partir do Português.
+                                </p>
+                                <input
+                                    type="text"
+                                    value={translations[activeLang].translated_name}
+                                    onChange={(e) =>
+                                        setTranslations({
+                                            ...translations,
+                                            [activeLang]: { ...translations[activeLang], translated_name: e.target.value },
+                                        })
+                                    }
+                                    className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all"
+                                    placeholder={formData.nome ? `Tradução de: "${formData.nome}"` : 'Nome traduzido (opcional)'}
+                                />
+                            </div>
+
+                            <div>
+                                <label className="block text-sm font-semibold text-gray-700 dark:text-dark-text mb-1">
+                                    Descrição ({LANG_NAMES[activeLang]})
+                                </label>
+                                <p className="text-xs text-gray-400 dark:text-dark-text-muted mb-2">
+                                    Opcional — se deixar em branco, a descrição será traduzida automaticamente a partir do Português.
+                                </p>
+                                <textarea
+                                    value={translations[activeLang].translated_description}
+                                    onChange={(e) =>
+                                        setTranslations({
+                                            ...translations,
+                                            [activeLang]: { ...translations[activeLang], translated_description: e.target.value },
+                                        })
+                                    }
+                                    rows={3}
+                                    className="w-full px-4 py-3 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-xl focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-all resize-none"
+                                    placeholder={
+                                        formData.descricao
+                                            ? `Tradução automática de: "${formData.descricao}"`
+                                            : 'Tradução da descrição (opcional)'
+                                    }
+                                />
+                            </div>
+                        </>
+                    )}
 
                     <div className="flex justify-end space-x-3 pt-4">
                         <button

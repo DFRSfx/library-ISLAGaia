@@ -57,7 +57,7 @@ export const Navigation: React.FC<NavigationProps> = ({
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
   const [categories, setCategories] = useState<Category[]>([]);
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
   /**
    * Fetches top categories from backend sorted by book count
@@ -75,9 +75,8 @@ export const Navigation: React.FC<NavigationProps> = ({
    */
   const fetchCategories = useCallback(async () => {
     try {
-      // Use api service that sends cookies automatically
-      // Fetch from /top endpoint to get categories sorted by book count
-      const data = await api.get<any>('/categories/top');
+      // Include language in URL so each language has its own browser cache entry
+      const data = await api.get<any>(`/categories/top?lang=${language}`);
 
       // Map categories with book count information (backend returns 'nome' and 'nome_original')
       const categoriesArray = data.map((cat: any) => ({
@@ -91,7 +90,7 @@ export const Navigation: React.FC<NavigationProps> = ({
     } catch (error) {
       console.debug('Error fetching top categories:', error);
     }
-  }, []);
+  }, [language]);
 
   // ✅ Refetch categories when language changes
   useLanguageRefetch(fetchCategories);

@@ -996,5 +996,6 @@
   "userProfile.exportError": "Erro ao exportar citações",
   "userProfile.citationStyles": "Estilos de citação",
   "userProfile.referenceManagers": "Gestores de referências",
-  "userProfile.selected": "selecionados"
+  "userProfile.selected": "selecionados",
+  "searchableDropdown.allCategories": "Todas as categorias"
 }

@@ -42,19 +42,13 @@ const router = express.Router();
  */
 router.get('/', async (req, res) => {
     try {
-        const categories = await Category.findAll();
+        const language = req.userLanguage || 'pt';
+        const categories = await Category.findAll(language);
 
-        // Add nome_original for URL routing (always the original Portuguese name)
-        const categoriesWithOriginal = categories.map(cat => ({
-            ...cat,
-            nome_original: cat.nome  // Original name (Portuguese) used for URL routing
-        }));
+        // Cache per-user since response varies by language cookie
+        res.set('Cache-Control', 'private, max-age=3600');
 
-        // Cache categories for 1 hour - they change infrequently
-        res.set('Cache-Control', 'public, max-age=3600');
-
-        // Return categories without translation - frontend handles i18n
-        res.json(categoriesWithOriginal);
+        res.json(categories);
     } catch (error) {
         console.error('❌ [CATEGORIES] Erro ao buscar categorias:', error);
         res.status(500).json({ error: 'Erro interno do servidor' });
@@ -100,18 +94,13 @@ router.get('/', async (req, res) => {
 router.get('/top', async (req, res) => {
     try {
         const limit = Math.min(Math.max(parseInt(req.query.limit) || 6, 1), 50);
-        const categories = await Category.findTopByBookCount(limit);
+        const language = req.userLanguage || 'pt';
+        const categories = await Category.findTopByBookCount(limit, language);
 
-        // Add nome_original for URL routing (always the original Portuguese name)
-        const categoriesWithOriginal = categories.map(cat => ({
-            ...cat,
-            nome_original: cat.nome
-        }));
+        // Cache per-user since response varies by language cookie
+        res.set('Cache-Control', 'private, max-age=3600');
 
-        // Cache categories for 1 hour - they change infrequently
-        res.set('Cache-Control', 'public, max-age=3600');
-
-        res.json(categoriesWithOriginal);
+        res.json(categories);
     } catch (error) {
         console.error('❌ [CATEGORIES] Erro ao buscar categorias principais:', error);
         res.status(500).json({ error: 'Erro interno do servidor' });
@@ -211,7 +200,8 @@ router.get('/:id', [
 router.post('/', authenticateToken, [
     body('nome').notEmpty().isLength({ max: 255 }),
     body('descricao').optional().isString(),
-    body('parent_id').optional().isInt()
+    body('parent_id').optional().isInt(),
+    body('translations').optional().isObject()
 ], async (req, res) => {
     try {
         const errors = validationResult(req);
@@ -219,7 +209,7 @@ router.post('/', authenticateToken, [
             return res.status(400).json({ errors: errors.array() });
         }
 
-        const categoryId = await Category.create(req.body);
+        const categoryId = await Category.createWithTranslations(req.body);
 
         res.status(201).json({
             message: 'Categoria criada com sucesso',
@@ -282,6 +272,93 @@ router.put('/:id', authenticateToken, requireLibrarian, [
         res.json({ message: 'Categoria atualizada com sucesso' });
     } catch (error) {
         console.error('Erro ao atualizar categoria:', error);
+        res.status(500).json({ error: 'Erro interno do servidor' });
+    }
+});
+
+/**
+ * GET /api/categories/:id/translations - Retrieve stored translations for a category
+ *
+ * @route GET /api/categories/:id/translations
+ * @access Public
+ * @returns {Object} 200 - { en: { descricao: '...' }, fr: { ... }, es: { ... } }
+ * @returns {Object} 404 - Category not found
+ */
+router.get('/:id/translations', [
+    param('id').isInt()
+], async (req, res) => {
+    try {
+        const errors = validationResult(req);
+        if (!errors.isEmpty()) {
+            return res.status(400).json({ errors: errors.array() });
+        }
+
+        const category = await Category.findById(req.params.id);
+        if (!category) {
+            return res.status(404).json({ error: 'Categoria não encontrada' });
+        }
+
+        const rows = await Category.findTranslations(req.params.id);
+
+        // Shape into { en: { translated_name: '...', translated_description: '...' }, ... }
+        const result = {};
+        for (const row of rows) {
+            result[row.language_code] = {
+                translated_name: row.translated_name,
+                translated_description: row.translated_description
+            };
+        }
+
+        res.json(result);
+    } catch (error) {
+        console.error('Erro ao buscar traduções da categoria:', error);
+        res.status(500).json({ error: 'Erro interno do servidor' });
+    }
+});
+
+/**
+ * PUT /api/categories/:id/translations - Update/insert translations for a category
+ *
+ * @route PUT /api/categories/:id/translations
+ * @access Librarian only
+ * @body {Object} translations - e.g. { en: { translated_name: '...', translated_description: '...' }, ... }
+ * @returns {Object} 200 - Translations updated successfully
+ */
+router.put('/:id/translations', authenticateToken, requireLibrarian, [
+    param('id').isInt(),
+    body('translations').isObject()
+], async (req, res) => {
+    try {
+        const errors = validationResult(req);
+        if (!errors.isEmpty()) {
+            return res.status(400).json({ errors: errors.array() });
+        }
+
+        const category = await Category.findById(req.params.id);
+        if (!category) {
+            return res.status(404).json({ error: 'Categoria não encontrada' });
+        }
+
+        const { translations } = req.body;
+        const supported = ['en', 'fr', 'es'];
+
+        await Promise.all(
+            supported
+                .filter((lang) => translations[lang] && typeof translations[lang] === 'object')
+                .filter((lang) => typeof translations[lang].translated_name === 'string')
+                .map((lang) =>
+                    Category.upsertTranslation(
+                        req.params.id,
+                        lang,
+                        translations[lang].translated_name,
+                        translations[lang].translated_description || null
+                    )
+                )
+        );
+
+        res.json({ message: 'Traduções atualizadas com sucesso' });
+    } catch (error) {
+        console.error('Erro ao atualizar traduções da categoria:', error);
         res.status(500).json({ error: 'Erro interno do servidor' });
     }
 });
