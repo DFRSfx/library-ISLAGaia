@@ -6,7 +6,6 @@ import {
     BookOpen,
     Calendar,
     TrendingUp,
-    AlertCircle,
     AlertTriangle
 } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
@@ -71,9 +70,9 @@ interface BookStatistics {
 }
 
 export default function DashboardPage() {
-    const { user, announce } = useOutletContext<AdminOutletContext>();
+    const { announce } = useOutletContext<AdminOutletContext>();
     const { t } = useLanguage();
-    const [isLoading, setIsLoading] = useState(false);
+    const [, setIsLoading] = useState(false);
     const [stats, setStats] = useState<DashboardStats | null>(null);
     const [bookStats, setBookStats] = useState<BookStatistics | null>(null);
 

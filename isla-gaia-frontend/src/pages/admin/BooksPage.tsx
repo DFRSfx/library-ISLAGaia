@@ -133,7 +133,7 @@ export default function BooksPage() {
 
     const handleOpenReturnModal = () => {
         setShowViewBookModal(false);
-        toast(t('viewBook.returnNotImplemented') || 'Funcionalidade de devolução em desenvolvimento');
+        toast.info(t('viewBook.returnNotImplemented') || 'Funcionalidade de devolução em desenvolvimento');
     };
 
     const handleRemoveBook = async (bookId: number) => {

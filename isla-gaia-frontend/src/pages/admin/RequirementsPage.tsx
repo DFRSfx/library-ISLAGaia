@@ -1,12 +1,6 @@
-import { useOutletContext } from 'react-router-dom';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { AdminRequirementsView } from '../../components/admin/AdminRequirementsView';
 import { BookOpen } from 'lucide-react';
-
-interface AdminOutletContext {
-    user: any;
-    announce: (message: string) => void;
-}
 
 /**
  * Admin page for managing course book requirements submitted by professors
@@ -21,7 +15,6 @@ interface AdminOutletContext {
  * @returns {JSX.Element} Requirements management page
  */
 export default function RequirementsPage() {
-    const { announce } = useOutletContext<AdminOutletContext>();
     const { t } = useLanguage();
 
     return (

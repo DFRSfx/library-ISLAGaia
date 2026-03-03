@@ -13,7 +13,7 @@ interface LayoutProps {
   user: any;
   setUser: (user: any) => void;
   darkMode: boolean;
-  setDarkMode: (enabled: boolean) => void;
+  setDarkMode: React.Dispatch<React.SetStateAction<boolean>>;
   searchQuery: string;
   setSearchQuery: (query: string) => void;
   handleLogout: () => void;
@@ -107,7 +107,7 @@ export const Layout: React.FC<LayoutProps> = ({
    * - Closes login modal
    * - Announces successful login to screen readers
    */
-  const handleLoginSuccess = async (token: string, refreshToken: string) => {
+  const handleLoginSuccess = async (_token: string, _refreshToken: string) => {
     // Tokens are now in HTTP-only cookies, no need to store in localStorage
     await fetchUserProfile();
     setIsLoginModalOpen(false);

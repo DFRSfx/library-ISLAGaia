@@ -4,7 +4,7 @@ import { GlobalSettingsTab } from '../../components/admin/GlobalSettingsTab';
 
 interface AdminOutletContext {
   user: any;
-  announce: (message: string, type: 'success' | 'error' | 'info') => void;
+  announce: (message: string) => void;
 }
 
 export default function SettingsPage() {

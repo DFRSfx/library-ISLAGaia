@@ -1,14 +1,11 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import {
-    Users,
     Search,
     Edit,
     RefreshCw,
-    AlertTriangle,
     CheckCircle,
     MoreVertical,
-    Lock,
     Ban
 } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
