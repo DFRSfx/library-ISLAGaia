@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Filter, X, ChevronLeft, Check } from 'lucide-react';
 import { CustomCheckbox } from './CustomCheckbox';
 import { CustomSelect, SearchableDropdown } from './primitives';
@@ -26,6 +27,7 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
   user
 }) => {
   const { t, language } = useLanguage();
+  const navigate = useNavigate();
   const [isFiltersOpen, setIsFiltersOpen] = useState(false);
 
   type CategoryOption = { id: string; label: string };
@@ -138,6 +140,7 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
   const clearAllFilters = () => {
     setSelectedFilters({ area: '', type: '', availability: '', language: '', year: '' });
     announce('Todos os filtros foram limpos');
+    navigate('/');
   };
 
   const hasActiveFilters = Object.values(selectedFilters).some(filter => filter !== '');
@@ -184,7 +187,7 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
           ====================================================================== */}
       {isFiltersOpen && (
         <div
-          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[999] lg:hidden transition-opacity duration-300"
+          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[9999] lg:hidden transition-opacity duration-300"
           onClick={() => setIsFiltersOpen(false)}
           aria-hidden="true"
         />
@@ -196,7 +199,7 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
       <div
         className={`
           /* MOBILE DRAWER STYLES */
-          fixed inset-y-0 right-0 w-[85vw] max-w-sm bg-gray-50 dark:bg-dark-bg-secondary shadow-2xl z-[1000] flex flex-col transform transition-transform duration-300 ease-in-out
+          fixed inset-y-0 right-0 w-[85vw] max-w-sm bg-gray-50 dark:bg-dark-bg-secondary shadow-2xl z-[10000] flex flex-col transform transition-transform duration-300 ease-in-out
           ${isFiltersOpen ? 'translate-x-0' : 'translate-x-full'}
           
           /* DESKTOP SIDEBAR STYLES (Overrides mobile drawer behavior) */

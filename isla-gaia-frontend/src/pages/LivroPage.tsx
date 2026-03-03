@@ -22,6 +22,7 @@ import {
 import { AppBreadcrumb } from '../components/AppBreadcrumb';
 import { CitationModal } from '../components/CitationModal';
 import { useLanguage } from '../contexts/LanguageContext';
+import api from '../services/api';
 import { useFavorites } from '../contexts/FavoritesContext';
 import { ResourceItem } from '../types/library';
 import { useToast } from '../hooks/useToast';
@@ -71,6 +72,7 @@ export const LivroPage: React.FC = () => {
   const [touchEnd, setTouchEnd] = useState(0);
   const [relatedBooks, setRelatedBooks] = useState<BookDetails[]>([]);
   const [isLoadingRelated, setIsLoadingRelated] = useState(false);
+  const [categoryMap, setCategoryMap] = useState<Record<string, string>>({});
 
   const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
@@ -78,6 +80,20 @@ export const LivroPage: React.FC = () => {
     fetchBookDetails();
     checkUserReservation();
   }, [bookId, language]); // Re-fetch when language changes
+
+  // Build a map of original PT category name → translated name
+  useEffect(() => {
+    api.get<any[]>(`/categories?lang=${language}`)
+      .then(data => {
+        const map: Record<string, string> = {};
+        for (const cat of data) {
+          const original = (cat.nome_original || cat.nome || '').toLowerCase();
+          if (original) map[original] = cat.nome;
+        }
+        setCategoryMap(map);
+      })
+      .catch(() => {});
+  }, [language]);
 
   const fetchRelatedBooks = async (category: string) => {
     setIsLoadingRelated(true);
@@ -145,7 +161,6 @@ export const LivroPage: React.FC = () => {
             area: item.categorias || 'Geral',
             idioma: item.idioma || 'Português',
             disponibilidade: disponibilidadeKey,
-            localizacao: 'Biblioteca',
             resumo: item.resumo || '',
             isbn: item.isbn,
             editora: item.editora,
@@ -225,7 +240,6 @@ export const LivroPage: React.FC = () => {
           area: data.categorias || 'Geral',
           idioma: data.idioma || 'Português',
           disponibilidade: disponibilidadeKey,
-          localizacao: 'Biblioteca',
           resumo: data.resumo || '',
           isbn: data.isbn,
           editora: data.editora,
@@ -816,21 +830,13 @@ export const LivroPage: React.FC = () => {
                   <Tag size={14} className="mr-1.5 md:mr-2 mt-0.5 text-gray-500 flex-shrink-0" />
                   <div className="min-w-0">
                     <p className="text-xs text-gray-500 dark:text-dark-text-muted">{t('bookDetail.area')}</p>
-                    <p className="font-medium text-sm text-gray-900 dark:text-dark-text truncate">{book.area}</p>
+                    <p className="font-medium text-sm text-gray-900 dark:text-dark-text truncate">
+                      {book.area.split(',').map(c => categoryMap[c.trim().toLowerCase()] ?? c.trim()).join(', ')}
+                    </p>
                   </div>
                 </div>
               )}
 
-              {/* Location */}
-              {book.localizacao && (
-                <div className="flex items-start">
-                  <MapPin size={14} className="mr-1.5 md:mr-2 mt-0.5 text-gray-500 flex-shrink-0" />
-                  <div className="min-w-0">
-                    <p className="text-xs text-gray-500 dark:text-dark-text-muted">{t('bookDetail.location')}</p>
-                    <p className="font-medium text-sm text-gray-900 dark:text-dark-text">{book.localizacao}</p>
-                  </div>
-                </div>
-              )}
 
               {/* ISBN */}
               {book.isbn && (

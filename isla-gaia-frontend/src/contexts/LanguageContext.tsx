@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { translations } from '../locales';
-import { languageApi, getCookie, setCookie } from '../services/api';
+import { languageApi, getCookie, setCookie, setApiLanguage } from '../services/api';
 import { getStorageItem, setStorageItem } from '../utils/storage';
 
 type Language = 'pt' | 'en' | 'fr' | 'es';
@@ -57,11 +57,14 @@ export function LanguageProvider({ children }: LanguageProviderProps) {
       console.log('🍪 [LANGUAGE CONTEXT] Setting local cookie...');
       setCookie('userLanguage', lang, 365);
 
-      // 3. Update state (triggers re-render)
+      // 3. Update Accept-Language header used by api service
+      setApiLanguage(lang);
+
+      // 4. Update state (triggers re-render)
       console.log('🔄 [LANGUAGE CONTEXT] Updating state...');
       setLanguageState(lang);
 
-      // 4. Notify all registered callbacks (for data refetch)
+      // 5. Notify all registered callbacks (for data refetch)
       console.log(`📢 [LANGUAGE CONTEXT] Notifying ${languageChangeCallbacks.size} callbacks...`);
       languageChangeCallbacks.forEach((callback) => {
         try {

@@ -230,7 +230,7 @@ export const AreaPageWrapper: React.FC = () => {
                     
                     {/* SIDEBAR FILTERS */}
                     <aside className="lg:col-span-1">
-                        <div className="bg-white dark:bg-[#1E1E1E] rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm sticky top-6 overflow-hidden">
+                        <div className="bg-white dark:bg-[#1E1E1E] rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm sticky top-6">
                             {/* Barra decorativa removida conforme pedido */}
                             
                                 <SearchFilters

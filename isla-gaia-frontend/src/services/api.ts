@@ -7,6 +7,25 @@
 // API base URL from environment variable or default
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
 
+// Module-level language tracking for Accept-Language header
+let _currentLanguage = 'pt';
+
+// Initialize from cookie on module load (browser environment only)
+if (typeof document !== 'undefined') {
+  const match = document.cookie.match(/(^| )userLanguage=([^;]+)/);
+  if (match && ['pt', 'en', 'fr', 'es'].includes(match[2])) {
+    _currentLanguage = match[2];
+  }
+}
+
+/**
+ * Update the language used in Accept-Language header for all API requests.
+ * Call this whenever the user's language preference changes.
+ */
+export const setApiLanguage = (lang: string): void => {
+  _currentLanguage = lang;
+};
+
 /**
  * API Configuration
  */
@@ -32,7 +51,8 @@ async function apiFetch<T>(
     credentials: 'include', // Include cookies in requests
     headers: {
       ...API_CONFIG.headers,
-      ...options.headers,
+      'Accept-Language': _currentLanguage,
+      ...options.headers, // Allow per-call override
     },
   };
 
