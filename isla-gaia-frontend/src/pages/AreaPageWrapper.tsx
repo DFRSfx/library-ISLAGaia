@@ -18,7 +18,7 @@ export const AreaPageWrapper: React.FC = () => {
     const { areaName } = useParams<{ areaName: string }>();
     const { user, announce } = useOutletContext<AreaContext>();
     const navigate = useNavigate();
-    const { t } = useLanguage();
+    const { t, language } = useLanguage();
 
     if (!areaName) {
         navigate('/');
@@ -38,6 +38,8 @@ export const AreaPageWrapper: React.FC = () => {
     const [isLoading, setIsLoading] = useState(false);
     const [categoryData, setCategoryData] = useState<any>(null);
     const [translatedCategoryName, setTranslatedCategoryName] = useState<string>(decodedAreaName);
+    // Map of translated name → original PT name, used for navigation when area filter changes
+    const [categoryOriginalMap, setCategoryOriginalMap] = useState<Record<string, string>>({});
     const abortControllerRef = useRef<AbortController | null>(null);
 
     // Fetch category data and books
@@ -50,7 +52,15 @@ export const AreaPageWrapper: React.FC = () => {
         setIsLoading(true);
 
         try {
-            const categoriesData = await api.get<any>('/categories');
+            const categoriesData = await api.get<any>(`/categories?lang=${language}`);
+
+            // Build map: translated name → original PT name (for area filter navigation)
+            const origMap: Record<string, string> = {};
+            for (const cat of categoriesData) {
+                if (cat.nome && cat.nome_original) origMap[cat.nome] = cat.nome_original;
+            }
+            setCategoryOriginalMap(origMap);
+
             const currentCategory = categoriesData.find((cat: any) => cat.nome_original === decodedAreaName);
             let categoryNameToMatch = decodedAreaName;
             if (currentCategory) {
@@ -93,7 +103,7 @@ export const AreaPageWrapper: React.FC = () => {
                             titulo: item.titulo,
                             autores: item.autores ? (Array.isArray(item.autores) ? item.autores : item.autores.split(',')) : [],
                             ano: item.ano,
-                            area: item.categorias || 'Geral',
+                            area: categoryNameToMatch,
                             idioma: idiomaMap[item.idioma] || item.idioma || 'Português',
                             disponibilidade: dispMap[item.disponibilidade_status] || 'Disponível',
                             localizacao: 'Biblioteca',
@@ -107,6 +117,8 @@ export const AreaPageWrapper: React.FC = () => {
                     });
 
                 setSearchResults(transformedResults);
+                // Sync the area filter to reflect the current page's category in SearchFilters dropdown
+                setSelectedFilters(prev => ({ ...prev, area: categoryNameToMatch }));
                 setCategoryData({
                     nome: categoryNameToMatch,
                     descricao: `${t('areaPage.academicResources')} ${categoryNameToMatch}`,
@@ -119,13 +131,9 @@ export const AreaPageWrapper: React.FC = () => {
         } finally {
             setIsLoading(false);
         }
-    }, [decodedAreaName, t]);
+    }, [decodedAreaName, t, language]);
 
     useLanguageRefetch(fetchData);
-
-    useEffect(() => {
-        setSelectedFilters(prev => ({ ...prev, area: decodedAreaName }));
-    }, [decodedAreaName]);
 
     useEffect(() => {
         fetchData();
@@ -134,8 +142,23 @@ export const AreaPageWrapper: React.FC = () => {
 
     const handleViewDetails = (bookId: string) => navigate(`/livro/${bookId}`);
 
+    // When a different area is selected in filters, navigate to that area page instead of
+    // trying to filter within the current category's results (which would always give 0 results)
+    const handleSetSelectedFilters = (newFilters: typeof selectedFilters) => {
+        const newArea = newFilters.area;
+        if (newArea && newArea !== translatedCategoryName) {
+            const originalName = categoryOriginalMap[newArea] ?? newArea;
+            // Pass translated name in router state so Navigation can display the correct label
+            navigate(`/area/${encodeURIComponent(originalName)}`, {
+                state: { translatedCategoryName: newArea }
+            });
+            return;
+        }
+        setSelectedFilters(newFilters);
+    };
+
     const filteredResults = searchResults.filter((item) => {
-        if (selectedFilters.area && item.area !== selectedFilters.area) return false;
+        // Area filter navigates to a new page (handled in handleSetSelectedFilters), not filtered here
         if (selectedFilters.type && item.tipo !== selectedFilters.type) return false;
         if (selectedFilters.availability && item.disponibilidade !== selectedFilters.availability) return false;
         if (selectedFilters.language && item.idioma !== selectedFilters.language) return false;
@@ -212,7 +235,7 @@ export const AreaPageWrapper: React.FC = () => {
                             
                                 <SearchFilters
                                     selectedFilters={selectedFilters}
-                                    setSelectedFilters={setSelectedFilters}
+                                    setSelectedFilters={handleSetSelectedFilters}
                                     announce={announce}
                                     user={user}
                                 />

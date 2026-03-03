@@ -12,7 +12,6 @@ export const AdminLayout: React.FC = () => {
     const navigate = useNavigate();
     const { t } = useLanguage();
     const [sidebarOpen, setSidebarOpen] = useState(false);
-    const [sidebarWidth, setSidebarWidth] = useState(256);
     const [user, setUser] = useState<any>(null);
     const [isAuthChecking, setIsAuthChecking] = useState(true);
     const [announcements, setAnnouncements] = useState('');
@@ -38,7 +37,7 @@ export const AdminLayout: React.FC = () => {
     const mapRoles = (roles: string | string[]): string => {
         const roleKeyMap: { [key: string]: string } = {
             'ADMIN': 'admin', 'STUDENT': 'student', 'PROFESSOR': 'professor',
-            'TEACHER': 'teacher', 'LIBRARIAN': 'librarian', 'STAFF': 'staff', 'RESEARCHER': 'researcher'
+            'TEACHER': 'teacher', 'LIBRARIAN': 'librarian', 'STAFF': 'staff'
         };
         let rolesArray: string[] = [];
         if (typeof roles === 'string') {
@@ -213,7 +212,7 @@ export const AdminLayout: React.FC = () => {
                 user={user}
                 isOpen={sidebarOpen}
                 onClose={() => setSidebarOpen(false)}
-                onWidthChange={setSidebarWidth}
+
             />
 
             {/* Content Wrapper */}

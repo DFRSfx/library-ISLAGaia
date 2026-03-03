@@ -179,7 +179,7 @@ export default function DashboardPage() {
                             Dashboard
                         </h1>
                         <p className="text-gray-700 dark:text-dark-text-secondary mt-1 font-medium">
-                            Visão geral do sistema e estatísticas
+                            {t('adminPanel.dashboardOverview') || 'Visão geral do sistema e estatísticas'}
                         </p>
                     </div>
                 </div>
@@ -263,7 +263,7 @@ export default function DashboardPage() {
                     <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6">
                         <h3 className="text-lg font-semibold text-gray-900 dark:text-dark-text mb-5 flex items-center gap-2">
                             <TrendingUp className="w-5 h-5 text-isla-primary" />
-                            Distribuição do Sistema
+                            {t('adminPanel.systemDistribution')}
                         </h3>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                             {/* Users by Type */}

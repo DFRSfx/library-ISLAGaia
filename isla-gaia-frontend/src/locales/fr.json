@@ -12,14 +12,12 @@
   "accountType.admin": "Administrateur",
   "accountType.librarian": "Bibliothécaire",
   "accountType.professor": "Professeur",
-  "accountType.researcher": "Chercheur",
   "accountType.staff": "Personnel",
   "accountType.student": "Étudiant",
   "accountType.teacher": "Enseignant",
   "userType.admin": "Administrateur",
   "userType.librarian": "Bibliothécaire",
   "userType.professor": "Professeur",
-  "userType.researcher": "Chercheur",
   "userType.staff": "Personnel",
   "userType.student": "Étudiant",
   "userType.teacher": "Enseignant",
@@ -122,7 +120,6 @@
   "adminPanel.professorNumber": "Numéro de Professeur",
   "adminPanel.professorNumberHint": "Commence par \"p\" pour professeur",
   "adminPanel.publisher": "Éditeur",
-  "adminPanel.researchers": "Chercheurs",
   "adminPanel.resource": "Ressource",
   "adminPanel.resourcesByType": "Ressources par Type",
   "adminPanel.return": "Retourner",
@@ -969,5 +966,7 @@
   "userProfile.citationStyles": "Styles de citation",
   "userProfile.referenceManagers": "Gestionnaires de références",
   "userProfile.selected": "sélectionnés",
-  "searchableDropdown.allCategories": "Toutes les catégories"
+  "searchableDropdown.allCategories": "Toutes les catégories",
+  "adminPanel.dashboardOverview" : "Présentation du système et statistiques",
+  "adminPanel.systemDistribution": "Distribution du système"
 }

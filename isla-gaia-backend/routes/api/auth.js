@@ -16,7 +16,7 @@ const router = express.Router();
 
 /**
  * @route POST /api/auth/login
- * @desc Hybrid authentication: LDAP (Active Directory) for students/professors/staff, local database for admins/librarians
+ * @desc Hybrid authentication: LDAP (Active Directory) for students/professors/s-staff and network admins, local database for email-based accounts
  * @access Public
  *
  * @param {Object} req.body - Login credentials
@@ -49,8 +49,9 @@ const router = express.Router();
  * @authenticationFlow
  * 1. Identifier Detection:
  *    - Contains '@' → Email → Try LOCAL authentication
- *    - Matches '[letter][8 digits]' pattern (ex: a12345678, p12345678) → Internal number → Try LDAP first, then LOCAL fallback
- * 
+ *    - Matches '[a|p|s][8 digits]' pattern (ex: a12345678, p12345678, s11223344) → Internal number → Try LDAP first, then LOCAL fallback
+ *    - Free-format AD username (ex: jalvarenga) → Network admin → Try LDAP first, then LOCAL (must exist in DB)
+ *
  * 2. LDAP Authentication (if enabled and internal number detected):
  *    - Binds to Active Directory with user credentials
  *    - On success: Creates/updates user in local database with appropriate role
@@ -62,12 +63,10 @@ const router = express.Router();
  *    - Requires password_hash to be set
  *
  * @supportedNumberFormats
- * - a[8 digits]: Students (alunos) - ex: a22307370
- * - p[8 digits]: Professors (professores) - ex: p12345678
- * - b[8 digits]: Librarians (bibliotecários) - ex: b20001234
- * - f[8 digits]: Staff (funcionários) - ex: f98765432
- * - s[8 digits]: Other staff types - ex: s11223344
- * - Any letter prefix followed by 8 digits is accepted
+ * - a[8 digits]: Students (alunos) - ex: a22307370 → role STUDENT
+ * - p[8 digits]: Professors (professores) - ex: p12345678 → role PROFESSOR
+ * - s[8 digits]: Other staff types - ex: s11223344 → role STUDENT
+ * - Free-format AD usernames (ex: jalvarenga) → network/admin users, must exist in local DB
  *
  * @sideEffects
  * - Attempts LDAP bind if LDAP_ENABLED=true and identifier is internal number
@@ -196,10 +195,13 @@ router.post('/login', [
         // DETEÇÃO DO TIPO DE IDENTIFIER
         // ============================================
         const isEmail = identifier.includes('@');
-        
-        // Suporta múltiplos prefixos: a (aluno), p (professor), b (bibliotecário), f (funcionário), etc.
-        // Formato: [letra][8 dígitos] - Ex: a22307370, p12345678, b20001234
-        const isInternalNumber = /^[a-zA-Z]\d{8}$/.test(identifier);
+
+        // Apenas alunos (a) e professores (p) e outros staff (s) seguem o formato [letra][8 dígitos]
+        // Bibliotecários e funcionários (b, f) foram removidos — autenticam com email ou são geridos localmente
+        const isInternalNumber = /^[apsAPS]\d{8}$/.test(identifier);
+
+        // Admins de rede ou outros utilizadores AD com formato livre (ex: jalvarenga)
+        const isNetworkUser = !isEmail && !isInternalNumber && /^[a-zA-Z]/.test(identifier) && identifier.length > 1;
 
         // ============================================
         // ESTRATÉGIA 1: Email → Autenticação LOCAL
@@ -254,12 +256,12 @@ router.post('/login', [
                             console.log('Creating new user from LDAP data');
                             
                             // Mapeia role baseado no prefixo do número interno
+                            // Apenas a (aluno) e p (professor) são os tipos primários via LDAP
+                            // s = outros tipos de staff tratados como estudantes
                             const roleMap = {
-                                'a': 'STUDENT',      // aluno
-                                'p': 'PROFESSOR',    // professor
-                                'b': 'LIBRARIAN',    // bibliotecário
-                                'f': 'LIBRARIAN',    // funcionário (pode ajustar)
-                                's': 'LIBRARIAN'     // staff (pode ajustar)
+                                'a': 'STUDENT',
+                                'p': 'PROFESSOR',
+                                's': 'STUDENT'
                             };
                             
                             const prefix = ldapUser.username.charAt(0).toLowerCase();
@@ -335,7 +337,51 @@ router.post('/login', [
         }
         
         // ============================================
-        // ESTRATÉGIA 3: Formato desconhecido
+        // ESTRATÉGIA 3: Admin de rede / utilizador AD com formato livre (ex: jalvarenga)
+        // ============================================
+        else if (isNetworkUser) {
+            console.log(`Network/AD user detected: ${identifier} - trying LDAP then LOCAL`);
+
+            if (ldapEnabled) {
+                try {
+                    const ldapUser = await ldapService.authenticate(identifier, password);
+                    if (ldapUser) {
+                        authMethod = 'ldap';
+                        console.log('✅ LDAP authentication successful (network user)');
+                        user = await User.findByNumeroInterno(ldapUser.username);
+                        if (!user) {
+                            // Não auto-cria admins de rede — devem ser adicionados manualmente
+                            console.warn(`Network user ${identifier} authenticated via LDAP but not in local DB`);
+                        }
+                    }
+                } catch (ldapError) {
+                    console.error('LDAP error for network user (trying local):', ldapError.message);
+                }
+            }
+
+            if (!user) {
+                console.log('Trying LOCAL auth for network user');
+                user = await User.findByNumeroInterno(identifier);
+                if (user) {
+                    if (!user.password_hash) {
+                        return res.status(401).json({
+                            error: 'Esta conta usa autenticação institucional. Disponível apenas na rede da escola.'
+                        });
+                    }
+                    const validPassword = await bcrypt.compare(password, user.password_hash);
+                    if (!validPassword) {
+                        return res.status(401).json({ error: 'Credenciais inválidas' });
+                    }
+                    authMethod = 'local';
+                    console.log('✅ Local authentication successful (network user)');
+                } else {
+                    return res.status(401).json({ error: 'Credenciais inválidas' });
+                }
+            }
+        }
+
+        // ============================================
+        // ESTRATÉGIA 4: Formato desconhecido
         // ============================================
         else {
             console.log(`Unknown identifier format: ${identifier}`);

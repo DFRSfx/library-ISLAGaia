@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useCallback, useEffect } from 'react';
 import {
   BookOpen,
   FileText,
@@ -21,7 +21,9 @@ import {
 } from 'lucide-react';
 import { ResourceItem } from '../types/library';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useLanguageRefetch } from '../hooks/useLanguageRefetch';
 import { useFavorites } from '../contexts/FavoritesContext';
+import api from '../services/api';
 import { CitationModal } from './CitationModal';
 import { useToast } from '../hooks/useToast';
 import { CustomSelect } from './primitives';
@@ -40,8 +42,26 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
   announce,
   onViewDetails
 }) => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { addFavorite, removeFavorite, isFavorite } = useFavorites();
+  const [categoryTranslations, setCategoryTranslations] = useState<Record<string, string>>({});
+
+  const fetchCategoryTranslations = useCallback(async () => {
+    try {
+      const data = await api.get<any>(`/categories?lang=${language}`);
+      const map: Record<string, string> = {};
+      for (const cat of data) {
+        const original = (cat.nome_original || cat.nome || '').toLowerCase();
+        if (original) map[original] = cat.nome;
+      }
+      setCategoryTranslations(map);
+    } catch {
+      // silent fail — fallback to raw value in translateValue
+    }
+  }, [language]);
+
+  useLanguageRefetch(fetchCategoryTranslations);
+  useEffect(() => { fetchCategoryTranslations(); }, [fetchCategoryTranslations]);
   const toast = useToast();
   const [currentPage, setCurrentPage] = useState(1);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('list');
@@ -160,21 +180,7 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
         'espanhol': t('language.spanish'),
         'francês': t('language.french')
       },
-      area: {
-        'general': t('category.geral'),
-        'geral': t('category.geral'),
-        'gestão e economia': t('nav.management'),
-        'tecnologia e multimédia': t('nav.technology'),
-        'turismo e hotelaria': t('nav.tourism'),
-        'comunicação': t('nav.communication'),
-        'multidisciplinar': t('category.multidisciplinar'),
-        'direito': t('category.direito'),
-        'ficção': t('category.ficcao'),
-        'literatura portuguesa': t('category.literatura portuguesa'),
-        'poesia': t('category.poesia'),
-        'programação': t('category.programacao'),
-        'tecnologia': t('category.tecnologia')
-      },
+      area: categoryTranslations,
       localizacao: {
         'library': t('common.library'),
         'physical': t('common.physical')

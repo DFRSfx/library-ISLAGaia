@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useState, useCallback } from 'react';
+import React, { useRef, useEffect, useState, useCallback, useMemo } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   BookOpen,
@@ -57,6 +57,7 @@ export const Navigation: React.FC<NavigationProps> = ({
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [categoriesLoaded, setCategoriesLoaded] = useState(false);
   const { t, language } = useLanguage();
 
   /**
@@ -66,7 +67,7 @@ export const Navigation: React.FC<NavigationProps> = ({
    * @returns {Promise<void>}
    *
    * @remarks
-   * - Fetches top 6 categories by number of books from `/categories/top` API endpoint
+   * - Fetches top 5 categories by number of books from `/categories/top` API endpoint
    * - Backend returns both translated name (nome) and original Portuguese name (nome_original)
    * - Uses translated name for display, original for URL routing
    * - Includes book_count field showing how many books are in each category
@@ -87,8 +88,10 @@ export const Navigation: React.FC<NavigationProps> = ({
       }));
 
       setCategories(categoriesArray);
+      setCategoriesLoaded(true);
     } catch (error) {
       console.debug('Error fetching top categories:', error);
+      setCategoriesLoaded(true);
     }
   }, [language]);
 
@@ -100,6 +103,31 @@ export const Navigation: React.FC<NavigationProps> = ({
     fetchCategories();
   }, [fetchCategories]);
 
+  const location = useLocation();
+
+  // Dynamic nav item: shows the current area category even if it's not in the top 5
+  // Label comes from router state (set on navigation) or falls back to the decoded URL name
+  const dynamicAreaItem = useMemo(() => {
+    if (!categoriesLoaded || !location.pathname.startsWith('/area/')) return null;
+
+    const currentAreaOriginal = decodeURIComponent(location.pathname.slice('/area/'.length));
+    const isInTopNav = categories.some(
+      cat => cat.originalName.toLowerCase() === currentAreaOriginal.toLowerCase()
+    );
+    if (isInTopNav) return null;
+
+    const translatedLabel = (location.state as any)?.translatedCategoryName as string | undefined;
+    const label = translatedLabel || currentAreaOriginal;
+
+    return {
+      id: 'category-dynamic',
+      label,
+      shortLabel: label.split(' ')[0],
+      icon: FolderOpen,
+      category: currentAreaOriginal
+    };
+  }, [categoriesLoaded, location.pathname, location.state, categories]);
+
   const baseNavItems = [
     { id: 'catalog', label: t('nav.catalog'), shortLabel: t('nav.catalog'), icon: BookOpen },
     ...categories.map(cat => {
@@ -110,12 +138,13 @@ export const Navigation: React.FC<NavigationProps> = ({
         icon: FolderOpen,
         category: cat.originalName // Original name for URL
       };
-      // Debug: Log if originalName is missing
       if (!cat.originalName) {
         console.warn('Category missing originalName:', cat);
       }
       return categoryItem;
     }),
+    // Area not in top 6 — shown as active item while on that page
+    ...(dynamicAreaItem ? [dynamicAreaItem] : []),
     { id: 'databases', label: t('nav.databases'), shortLabel: t('nav.databases').split(' ')[0], icon: Database },
   ];
 
@@ -195,8 +224,6 @@ export const Navigation: React.FC<NavigationProps> = ({
       }
     };
   }, []);
-
-  const location = useLocation();
 
   /**
    * Maps navigation item to its corresponding URL path

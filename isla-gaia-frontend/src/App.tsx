@@ -67,8 +67,7 @@ function AppContent() {
       'PROFESSOR': 'professor',
       'TEACHER': 'teacher',
       'LIBRARIAN': 'librarian',
-      'STAFF': 'staff',
-      'RESEARCHER': 'researcher'
+      'STAFF': 'staff'
     };
 
     let rolesArray: string[] = [];

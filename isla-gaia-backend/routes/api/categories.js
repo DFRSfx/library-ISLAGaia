@@ -93,7 +93,7 @@ router.get('/', async (req, res) => {
  */
 router.get('/top', async (req, res) => {
     try {
-        const limit = Math.min(Math.max(parseInt(req.query.limit) || 6, 1), 50);
+        const limit = Math.min(Math.max(parseInt(req.query.limit) || 5, 1), 50);
         const language = req.userLanguage || 'pt';
         const categories = await Category.findTopByBookCount(limit, language);
 

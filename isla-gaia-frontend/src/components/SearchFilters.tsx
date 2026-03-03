@@ -25,7 +25,7 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
   announce,
   user
 }) => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [isFiltersOpen, setIsFiltersOpen] = useState(false);
 
   type CategoryOption = { id: string; label: string };
@@ -42,7 +42,7 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
 
   const fetchCategories = useCallback(async () => {
     try {
-      const data = await api.get<any>('/categories');
+      const data = await api.get<any>(`/categories?lang=${language}`);
       const rawCategories = Array.isArray(data) ? data : Array.isArray(data?.data) ? data.data : [];
       const uniqueCategories: CategoryOption[] = [];
       const seenLabels = new Set<string>();
@@ -67,7 +67,7 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
       console.error('Error fetching categories:', error);
     }
     setAreas(fallbackAreas);
-  }, [fallbackAreas]);
+  }, [fallbackAreas, language]);
 
   useLanguageRefetch(fetchCategories);
 
