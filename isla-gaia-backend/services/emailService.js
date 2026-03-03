@@ -76,7 +76,7 @@ class EmailService {
             });
     }
 
-    /**
+  /**
      * Sends a notification email about an upcoming loan deadline
      * Sent daily starting 3+ days before due date until overdue
      * @param {string} email - User's email
@@ -159,6 +159,13 @@ class EmailService {
             { year: 'numeric', month: 'long', day: 'numeric' }
         );
 
+        // Define colors based on the state (Normal vs Overdue)
+        const headerGradient = daysRemaining <= 0 
+            ? 'linear-gradient(135deg, #a5061f 0%, #5c202f 100%)' // Darker red gradient for overdue
+            : 'linear-gradient(135deg, #c7072c 0%, #5c202f 100%)'; // Primary ISLA gradient
+            
+        const accentColor = daysRemaining <= 0 ? '#a5061f' : '#c7072c';
+
         const mailOptions = {
             from: `"${process.env.EMAIL_FROM_NAME || 'ISLA Gaia Library'}" <${process.env.EMAIL_USER}>`,
             to: email,
@@ -170,39 +177,55 @@ class EmailService {
                     <meta charset="UTF-8">
                     <meta name="viewport" content="width=device-width, initial-scale=1.0">
                 </head>
-                <body style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f9fafb;">
-                    <div style="background-color: #1e40af; background-image: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); padding: 40px 20px; border-radius: 10px 10px 0 0; text-align: center;">
-                        <h1 style="color: #ffffff; margin: 0; font-size: 28px; font-weight: bold;">${t.daysRemainingLabel}</h1>
-                        <p style="color: #dbeafe; margin: 10px 0 0 0; font-size: 16px;">${t.reminderMessage}</p>
-                    </div>
-
-                    <div style="background-color: #ffffff; padding: 40px 20px; border-radius: 0 0 10px 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
-                        <p style="font-size: 16px; color: #374151; margin: 0 0 20px 0;">${t.greeting},</p>
-
-                        <div style="background-color: #f3f4f6; border-left: 4px solid ${daysRemaining <= 0 ? '#dc2626' : '#2563eb'}; padding: 20px; border-radius: 5px; margin: 20px 0;">
-                            <p style="color: ${daysRemaining <= 0 ? '#7f1d1d' : '#1e40af'}; font-size: 18px; font-weight: bold; margin: 0 0 10px 0;">${t.bookTitle}</p>
-                            <p style="color: #6b7280; font-size: 14px; margin: 5px 0;">
-                                <strong>${t.dueDateLabel}</strong> ${dueDateFormatted}
+                <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #F7FAFC; margin: 0; padding: 40px 20px;">
+                    
+                    <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border-radius: 16px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); overflow: hidden;">
+                        
+                        <div style="background-image: ${headerGradient}; padding: 40px 30px; text-align: center;">
+                            <h1 style="color: #ffffff; margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.5px;">
+                                ${t.daysRemainingLabel}
+                            </h1>
+                            <p style="color: #bb969b; margin: 12px 0 0 0; font-size: 16px; font-weight: 400;">
+                                ${t.reminderMessage}
                             </p>
                         </div>
 
-                        ${t.urgentNotice ? `
-                        <div style="background-color: #fee2e2; border-left: 4px solid #dc2626; padding: 15px; border-radius: 5px; margin: 20px 0;">
-                            <p style="color: #7f1d1d; font-size: 14px; margin: 0; font-weight: 500;">${t.urgentNotice}</p>
+                        <div style="padding: 40px 30px;">
+                            <p style="font-size: 18px; font-weight: 600; color: #2D3748; margin: 0 0 24px 0;">
+                                ${t.greeting},
+                            </p>
+
+                            <div style="background-color: #F7FAFC; border: 1px solid #edf2f7; border-left: 4px solid ${accentColor}; padding: 24px; border-radius: 12px; margin: 24px 0;">
+                                <p style="color: #2D3748; font-size: 18px; font-weight: 700; margin: 0 0 8px 0; line-height: 1.4;">
+                                    ${t.bookTitle}
+                                </p>
+                                <p style="color: #718096; font-size: 15px; margin: 0;">
+                                    <strong style="color: #2D3748;">${t.dueDateLabel}</strong> ${dueDateFormatted}
+                                </p>
+                            </div>
+
+                            ${t.urgentNotice ? `
+                            <div style="background-color: #fff5f5; border: 1px solid #fed7d7; padding: 16px 20px; border-radius: 12px; margin: 24px 0;">
+                                <p style="color: #a5061f; font-size: 14px; margin: 0; font-weight: 600; text-align: center;">
+                                    ⚠️ ${t.urgentNotice}
+                                </p>
+                            </div>
+                            ` : ''}
+
+                            <div style="text-align: center; margin: 36px 0 20px 0;">
+                                <a href="${frontendUrl}/meus-emprestimos" style="display: inline-block; background-color: #c7072c; background-image: linear-gradient(135deg, #d63851 0%, #c7072c 100%); color: #ffffff; padding: 14px 32px; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 16px; box-shadow: 0 4px 6px rgba(199, 7, 44, 0.2);">
+                                    ${t.actionText}
+                                </a>
+                            </div>
                         </div>
-                        ` : ''}
+                    </div>
 
-                        <div style="text-align: center; margin: 30px 0;">
-                            <a href="${frontendUrl}/meus-emprestimos" style="display: inline-block; background-color: #2563eb; background-image: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); color: #ffffff; padding: 12px 30px; text-decoration: none; border-radius: 5px; font-weight: bold; font-size: 16px;">
-                                ${t.actionText}
-                            </a>
-                        </div>
-
-                        <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 30px 0;">
-
-                        <p style="color: #6b7280; font-size: 12px; margin: 0; text-align: center;">
+                    <div style="max-width: 600px; margin: 0 auto; padding: 30px 20px; text-align: center;">
+                        <p style="color: #718096; font-size: 13px; margin: 0 0 8px 0; line-height: 1.5;">
                             ${t.footer}<br>
-                            © ${new Date().getFullYear()} ISLA Gaia - Biblioteca Digital<br>
+                            © ${new Date().getFullYear()} ISLA Gaia - Biblioteca Digital
+                        </p>
+                        <p style="color: #a0aec0; font-size: 12px; margin: 0;">
                             Este é um email automático, por favor não responda.
                         </p>
                     </div>

@@ -145,15 +145,15 @@ router.get('/my-loans', authenticateToken, async (req, res) => {
         const limit = parseInt(req.query.limit) || 20;
         const offset = (page - 1) * limit;
 
-        // Get total count of active loans
+        // Get total count of active and overdue loans
         const [countResult] = await pool.execute(
             `SELECT COUNT(*) as count FROM loan
-             WHERE user_id = ? AND estado = '${LOAN_STATUS.ACTIVE}'`,
+             WHERE user_id = ? AND estado IN ('${LOAN_STATUS.ACTIVE}', '${LOAN_STATUS.OVERDUE}')`,
             [req.user.id]
         );
         const total = countResult[0]?.count || 0;
 
-        // Early return if no active loans
+        // Early return if no active/overdue loans
         if (total === 0) {
             return res.json({
                 data: [],
@@ -161,7 +161,7 @@ router.get('/my-loans', authenticateToken, async (req, res) => {
             });
         }
 
-        // Fetch paginated active loans with book details
+        // Fetch paginated active and overdue loans with book details
         const [rows] = await pool.execute(
             `SELECT l.*, c.codigo_exemplar, b.titulo, b.tipo, b.id as book_id,
                     GROUP_CONCAT(DISTINCT a.nome ORDER BY a.nome SEPARATOR ', ') as autores
@@ -170,7 +170,7 @@ router.get('/my-loans', authenticateToken, async (req, res) => {
              INNER JOIN books b ON c.book_id = b.id
              LEFT JOIN book_author ba ON b.id = ba.book_id
              LEFT JOIN authors a ON ba.author_id = a.id
-             WHERE l.user_id = ? AND l.estado = '${LOAN_STATUS.ACTIVE}'
+             WHERE l.user_id = ? AND l.estado IN ('${LOAN_STATUS.ACTIVE}', '${LOAN_STATUS.OVERDUE}')
              GROUP BY l.id, c.codigo_exemplar, b.titulo, b.tipo, b.id
              ORDER BY l.data_inicio DESC
              LIMIT ? OFFSET ?`,
