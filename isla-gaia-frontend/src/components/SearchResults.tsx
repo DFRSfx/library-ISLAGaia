@@ -475,40 +475,42 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
               onClick={() => onViewDetails?.(item.id)}
             >
               {/* Mobile Layout - Horizontal */}
-              <div className="flex items-start space-x-4 md:hidden">
+              <div className="flex items-start space-x-3 md:hidden">
                 <div className="flex-shrink-0">
                   {item.imagens && item.imagens.length > 0 ? (
                     <img
                       src={item.imagens[0]}
                       alt={item.titulo}
-                      className="w-16 h-24 object-cover rounded-lg shadow-md"
+                      className="w-16 h-24 object-cover rounded-md shadow-sm"
                       onError={(e) => {
                         const parent = (e.target as HTMLImageElement).parentElement;
                         if (parent) {
-                          parent.innerHTML = `<div class="w-16 h-24 bg-isla-primary rounded-lg flex items-center justify-center shadow-md"><svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-white"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg></div>`;
+                          parent.innerHTML = `<div class="w-16 h-24 bg-isla-primary rounded-md flex items-center justify-center shadow-sm"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-white"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg></div>`;
                         }
                       }}
                     />
                   ) : (
-                    <div className="w-16 h-24 bg-isla-primary rounded-lg flex items-center justify-center shadow-md">
-                      <Icon size={28} className="text-white" aria-hidden="true" />
+                    <div className="w-16 h-24 bg-isla-primary rounded-md flex items-center justify-center shadow-sm">
+                      <Icon size={24} className="text-white" aria-hidden="true" />
                     </div>
                   )}
                 </div>
 
-                <div className="flex-1 min-w-0">
-                  <h2 id={`result-title-${item.id}`} className="text-base font-semibold text-gray-900 dark:text-dark-text mb-2 line-clamp-2">
-                    {item.titulo}
-                  </h2>
+                <div className="flex-1 min-w-0 flex flex-col justify-between h-full">
+                  <div>
+                    <h2 id={`result-title-${item.id}`} className="text-sm font-semibold text-gray-900 dark:text-dark-text mb-1.5 line-clamp-2 leading-tight">
+                      {item.titulo}
+                    </h2>
 
-                  <div id={`result-meta-${item.id}`} className="text-xs text-gray-600 dark:text-dark-text-secondary space-y-1 mb-2">
-                    {(item as any).codigo && <p><strong>Código:</strong> {(item as any).codigo}</p>}
-                    <p><strong>{t('common.authors')}:</strong> {item.autores.join(', ')}</p>
-                    <p><strong>{t('common.year')}:</strong> {item.ano} | <strong>{t('common.area')}:</strong> {translateValue(item.area, 'area')}</p>
+                    <div id={`result-meta-${item.id}`} className="text-xs text-gray-600 dark:text-dark-text-secondary space-y-1 mb-2">
+                      {(item as any).codigo && <p><strong>Código:</strong> {(item as any).codigo}</p>}
+                      <p className="line-clamp-1"><strong>{t('common.authors')}:</strong> {item.autores.join(', ')}</p>
+                      <p className="truncate"><strong>{t('common.year')}:</strong> {item.ano} | <strong>{t('common.area')}:</strong> {translateValue(item.area, 'area')}</p>
+                    </div>
                   </div>
 
-                  <div className="flex items-center justify-between mt-3">
-                    <span className={`inline-flex items-center px-3 py-1.5 rounded-full text-sm font-semibold ${
+                  <div className="flex flex-wrap items-center justify-between gap-2 mt-2 pt-1">
+                    <span className={`inline-flex items-center px-2 py-1 rounded-full text-[10px] sm:text-xs font-semibold whitespace-nowrap ${
                       item.stock !== undefined && item.stock > 0
                         ? 'text-green-800 bg-green-100 dark:text-green-200 dark:bg-green-900/40'
                         : 'text-red-800 bg-red-100 dark:text-red-200 dark:bg-red-900/40'
@@ -518,38 +520,39 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
                         : t('common.unavailable') || 'Indisponível'}
                     </span>
 
-                    <div className="flex items-center space-x-1" onClick={(e) => e.stopPropagation()}>
+                    {/* Botões com alvos de toque aumentados para Mobile */}
+                    <div className="flex items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
                       <button
                         onClick={() => handleToggleFavorite(item.id, item.titulo)}
-                        className={`p-1.5 transition-colors focus:outline-none focus:ring-2 focus:ring-isla-primary rounded ${
+                        className={`p-2 transition-colors focus:outline-none focus:ring-2 focus:ring-isla-primary rounded-full min-h-[36px] min-w-[36px] flex items-center justify-center ${
                           isFavorite(item.id)
                             ? 'text-red-500 hover:text-red-600'
                             : 'text-gray-400 dark:text-dark-text-muted hover:text-isla-primary dark:hover:text-isla-accent'
                         }`}
                         aria-label={`${isFavorite(item.id) ? t('action.removeFromFavorites') : t('action.addToFavorites')} ${item.titulo}`}
                       >
-                        <Heart size={14} fill={isFavorite(item.id) ? 'currentColor' : 'none'} />
+                        <Heart size={16} fill={isFavorite(item.id) ? 'currentColor' : 'none'} />
                       </button>
                       <button
                         onClick={() => handleCopyLink(item.id, item.titulo)}
-                        className="p-1.5 text-gray-400 dark:text-dark-text-muted hover:text-isla-primary dark:hover:text-isla-accent focus:outline-none focus:ring-2 focus:ring-isla-primary rounded transition-colors"
+                        className="p-2 text-gray-400 dark:text-dark-text-muted hover:text-isla-primary dark:hover:text-isla-accent focus:outline-none focus:ring-2 focus:ring-isla-primary rounded-full min-h-[36px] min-w-[36px] flex items-center justify-center transition-colors"
                         aria-label={`${t('action.copyLink') || 'Copiar link'} ${item.titulo}`}
                       >
-                        <LinkIcon size={14} />
+                        <LinkIcon size={16} />
                       </button>
                       <button
                         onClick={() => handleOpenCitation(item)}
-                        className="p-1.5 text-gray-400 dark:text-dark-text-muted hover:text-isla-primary dark:hover:text-isla-accent focus:outline-none focus:ring-2 focus:ring-isla-primary rounded transition-colors"
+                        className="p-2 text-gray-400 dark:text-dark-text-muted hover:text-isla-primary dark:hover:text-isla-accent focus:outline-none focus:ring-2 focus:ring-isla-primary rounded-full min-h-[36px] min-w-[36px] flex items-center justify-center transition-colors"
                         aria-label={`${t('action.cite')} ${item.titulo}`}
                       >
-                        <Quote size={14} />
+                        <Quote size={16} />
                       </button>
                       {item.formatosDisponiveis.includes('PDF') && (
                         <button
-                          className="p-1.5 text-gray-400 dark:text-dark-text-muted hover:text-isla-primary dark:hover:text-isla-accent focus:outline-none focus:ring-2 focus:ring-isla-primary rounded transition-colors"
+                          className="p-2 text-gray-400 dark:text-dark-text-muted hover:text-isla-primary dark:hover:text-isla-accent focus:outline-none focus:ring-2 focus:ring-isla-primary rounded-full min-h-[36px] min-w-[36px] flex items-center justify-center transition-colors"
                           aria-label={`${t('action.downloadPDF')} ${item.titulo}`}
                         >
-                          <Download size={14} />
+                          <Download size={16} />
                         </button>
                       )}
                     </div>

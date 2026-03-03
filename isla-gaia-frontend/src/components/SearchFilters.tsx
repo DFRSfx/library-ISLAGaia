@@ -235,7 +235,7 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
             {hasActiveFilters && (
               <button
                 onClick={clearAllFilters}
-                className="text-xs font-medium text-isla-primary hover:text-white dark:hover:text-white bg-isla-primary/10 hover:bg-isla-primary dark:bg-isla-primary/20 dark:hover:bg-isla-primary focus:outline-none focus:ring-2 focus:ring-isla-primary rounded-md px-3 py-2 min-h-[44px] min-w-[44px] flex items-center justify-center transition-all shadow-sm hover:shadow-md active:scale-95"
+                className="text-xs font-medium text-isla-primary hover:text-white dark:hover:text-white bg-isla-primary/10 hover:bg-isla-primary dark:bg-isla-primary/20 dark:hover:bg-isla-primary focus:outline-none focus:ring-2 focus:ring-isla-primary focus:ring-offset-1 rounded-md px-3 py-2 min-h-[44px] min-w-[44px] flex items-center justify-center transition-all duration-200 ease-in-out shadow-sm hover:shadow-md hover:-translate-y-px active:scale-95 active:translate-y-0"
                 aria-label={t('filters.clear')}
               >
                 <X size={16} className="mr-1.5 flex-shrink-0" aria-hidden="true" />
@@ -349,7 +349,7 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
           <button
             onClick={clearAllFilters}
             disabled={!hasActiveFilters}
-            className="flex-[0.9] flex items-center justify-center px-2 py-3.5 bg-gray-100 hover:bg-gray-200 dark:bg-dark-bg-secondary dark:hover:bg-gray-800 text-gray-700 dark:text-gray-300 rounded-xl text-[13px] sm:text-sm font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed overflow-hidden"
+            className="flex-[0.9] flex items-center justify-center px-2 py-3.5 bg-gray-100 hover:bg-red-50 dark:bg-dark-bg-secondary dark:hover:bg-red-950/40 text-gray-700 hover:text-red-600 dark:text-gray-300 dark:hover:text-red-400 border border-transparent hover:border-red-200 dark:hover:border-red-800/50 rounded-xl text-[13px] sm:text-sm font-bold transition-all duration-200 ease-in-out active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed overflow-hidden"
           >
             <span className="whitespace-nowrap truncate">
               {t('filters.clear') || 'Limpar'}

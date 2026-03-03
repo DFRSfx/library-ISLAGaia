@@ -25,6 +25,7 @@ interface ScrollToTopProps {
  */
 export const ScrollToTop: React.FC<ScrollToTopProps> = ({ announce }) => {
     const [isVisible, setIsVisible] = useState(false);
+    const [isNearBottom, setIsNearBottom] = useState(false);
     const location = useLocation();
 
     /**
@@ -49,11 +50,12 @@ export const ScrollToTop: React.FC<ScrollToTopProps> = ({ announce }) => {
      */
     useEffect(() => {
         const toggleVisibility = () => {
-            if (window.pageYOffset > 300) {
-                setIsVisible(true);
-            } else {
-                setIsVisible(false);
-            }
+            const scrolled = window.pageYOffset;
+            setIsVisible(scrolled > 300);
+
+            const distanceFromBottom =
+                document.documentElement.scrollHeight - scrolled - window.innerHeight;
+            setIsNearBottom(distanceFromBottom < 160);
         };
 
         window.addEventListener('scroll', toggleVisibility);
@@ -87,7 +89,7 @@ export const ScrollToTop: React.FC<ScrollToTopProps> = ({ announce }) => {
     return (
         <button
             onClick={scrollToTop}
-            className="scroll-to-top fixed bottom-4 right-4 md:bottom-6 md:right-6 z-50 w-12 h-12 bg-isla-primary hover:bg-isla-primary-dark text-white rounded-full shadow-lg hover:shadow-xl transition-all duration-300 flex items-center justify-center group focus:outline-none focus:ring-2 focus:ring-isla-primary focus:ring-offset-2 dark:focus:ring-offset-gray-800"
+            className={`scroll-to-top fixed right-4 md:bottom-6 md:right-6 z-50 w-12 h-12 bg-isla-primary hover:bg-isla-primary-dark text-white rounded-full shadow-lg hover:shadow-xl transition-all duration-300 flex items-center justify-center group focus:outline-none focus:ring-2 focus:ring-isla-primary focus:ring-offset-2 dark:focus:ring-offset-gray-800 ${isNearBottom ? 'bottom-28' : 'bottom-4'}`}
             aria-label="Voltar para o topo da página"
             title="Voltar para o topo"
         >

@@ -7,7 +7,6 @@ import {
   Globe,
   FileText,
   Tag,
-  MapPin,
   Heart,
   Share2,
   Quote,
@@ -71,7 +70,7 @@ export const LivroPage: React.FC = () => {
   const [touchStart, setTouchStart] = useState(0);
   const [touchEnd, setTouchEnd] = useState(0);
   const [relatedBooks, setRelatedBooks] = useState<BookDetails[]>([]);
-  const [isLoadingRelated, setIsLoadingRelated] = useState(false);
+  const [, setIsLoadingRelated] = useState(false);
   const [categoryMap, setCategoryMap] = useState<Record<string, string>>({});
 
   const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';

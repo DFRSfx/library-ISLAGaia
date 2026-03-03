@@ -14,7 +14,7 @@ interface CatalogoContext {
 
 export const CatalogoPage: React.FC = () => {
   const { user, announce } = useOutletContext<CatalogoContext>();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const navigate = useNavigate();
   const [selectedFilters, setSelectedFilters] = useState({
     area: '',
@@ -23,6 +23,7 @@ export const CatalogoPage: React.FC = () => {
     language: '',
     year: ''
   });
+  const [categoryOriginalMap, setCategoryOriginalMap] = useState<Record<string, string>>({});
   const [searchResults, setSearchResults] = useState<ResourceItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -145,6 +146,31 @@ export const CatalogoPage: React.FC = () => {
     };
   }, [fetchBooks]);
 
+  // Build translated → original-Portuguese map so area navigation uses the correct URL slug
+  useEffect(() => {
+    api.get<any>(`/categories?lang=${language}`)
+      .then((data) => {
+        const raw = Array.isArray(data) ? data : Array.isArray(data?.data) ? data.data : [];
+        const map: Record<string, string> = {};
+        for (const cat of raw) {
+          const translated = (cat?.nome || cat?.name || '').trim();
+          const original = (cat?.nome_original || translated).trim();
+          if (translated) map[translated] = original;
+        }
+        setCategoryOriginalMap(map);
+      })
+      .catch(() => {});
+  }, [language]);
+
+  const handleSetSelectedFilters = (newFilters: typeof selectedFilters) => {
+    if (newFilters.area) {
+      const originalName = categoryOriginalMap[newFilters.area] ?? newFilters.area;
+      navigate(`/area/${encodeURIComponent(originalName)}`);
+      return;
+    }
+    setSelectedFilters(newFilters);
+  };
+
   const handleViewDetails = (bookId: string) => {
     navigate(`/livro/${bookId}`);
   };
@@ -201,7 +227,7 @@ export const CatalogoPage: React.FC = () => {
         <aside className="lg:col-span-1">
           <SearchFilters
             selectedFilters={selectedFilters}
-            setSelectedFilters={setSelectedFilters}
+            setSelectedFilters={handleSetSelectedFilters}
             announce={announce}
             user={user}
           />

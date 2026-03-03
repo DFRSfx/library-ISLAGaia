@@ -182,39 +182,40 @@ export const AreaPageWrapper: React.FC = () => {
                 {/* Texture Pattern */}
                 <div className="absolute inset-0 opacity-10" style={{ backgroundImage: 'radial-gradient(#ffffff 1px, transparent 1px)', backgroundSize: '24px 24px' }}></div>
                 
-                <div className="relative container mx-auto px-4 py-8 sm:py-10 z-10">
+                {/* Reduzido o padding vertical de py-8 para py-6 no mobile */}
+                <div className="relative container mx-auto px-4 py-6 sm:py-10 z-10">
                     
                     {/* BREADCRUMB */}
                     <div className="mb-4 opacity-90 [&_nav]:text-white [&_ol]:text-white [&_li]:!text-white [&_span]:!text-white [&_a]:!text-white/80 hover:[&_a]:!text-white [&_svg]:!text-white/70">
                         <AppBreadcrumb currentView="area" area={translatedCategoryName} variant="light" />
                     </div>
 
-                    <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+                    <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 md:gap-6">
                         
                         {/* Title Column */}
                         <div className="max-w-3xl">
-                            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-xs font-bold uppercase tracking-wider mb-3">
+                            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 border border-white/20 text-[10px] sm:text-xs font-bold uppercase tracking-wider mb-2">
                                 <Layers size={14} />
                                 <span>{t('areaPage.category')}</span>
                             </div>
                             
-                            <h1 className="text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight mb-3">
+                            <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight mb-2">
                                 {translatedCategoryName}
                             </h1>
-                            <p className="text-base md:text-lg text-white/80 font-light leading-relaxed">
+                            <p className="text-sm sm:text-base md:text-lg text-white/80 font-light leading-relaxed">
                                 {areaInfo.description}
                             </p>
                         </div>
 
                         {/* Stats Row */}
                         {categoryData && (
-                            <div className="flex items-center gap-4 bg-black/20 rounded-xl p-2 pr-6 border border-white/10 backdrop-blur-sm">
-                                <div className="h-12 w-12 rounded-lg bg-white/10 flex items-center justify-center text-white">
-                                    <Library size={24} />
+                            <div className="flex items-center gap-3 bg-black/20 rounded-xl p-3 md:pr-6 border border-white/10 backdrop-blur-sm w-full md:w-auto mt-1 md:mt-0">
+                                <div className="h-10 w-10 sm:h-12 sm:w-12 shrink-0 rounded-lg bg-white/10 flex items-center justify-center text-white">
+                                    <Library size={20} className="sm:w-6 sm:h-6" />
                                 </div>
-                                <div>
-                                    <p className="text-2xl font-bold leading-none">{filteredResults.length}</p>
-                                    <p className="text-xs text-white/70 uppercase font-semibold tracking-wide mt-1">
+                                <div className="flex flex-col justify-center">
+                                    <p className="text-xl sm:text-2xl font-bold leading-none mb-0.5">{filteredResults.length}</p>
+                                    <p className="text-[10px] sm:text-xs text-white/70 uppercase font-semibold tracking-wide">
                                         {t('areaPage.availableResources') || 'Recursos'}
                                     </p>
                                 </div>
