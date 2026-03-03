@@ -102,13 +102,13 @@ const databases = [
     },
     {
       id: 7,
-      name: 'Directory of Open Access Journals (DOAJ)',
+      name: 'DOAJ - Directory of Open Access Journals',
       category: 'open',
-      description: 'Diretório de revistas académicas de acesso aberto de alta qualidade.',
+      description: 'Extenso índice de revistas de acesso aberto de todo o mundo, assegurando que conteúdo de qualidade esteja livremente disponível online.',
       access: 'open',
       subjects: ['Multidisciplinar'],
       contentTypes: ['Artigos', 'Revistas'],
-      url: 'https://doaj.org',
+      url: 'https://www.doaj.org',
       featured: false,
       usage: 'medium',
       lastUpdated: '2024-01-13'
@@ -134,7 +134,7 @@ const databases = [
       access: 'open',
       subjects: ['Saúde', 'Enfermagem'],
       contentTypes: ['Artigos', 'Revistas'],
-      url: 'https://pesquisa.bvsalud.org/enfermagem',
+      url: 'https://bvsenfermeria.bvsalud.org/pt/portugal/',
       featured: false,
       usage: 'medium',
       lastUpdated: '2024-01-18'
@@ -186,7 +186,7 @@ const databases = [
       access: 'open',
       subjects: ['História', 'Cultura', 'Multidisciplinar'],
       contentTypes: ['Imagens', 'Mapas', 'Documentos'],
-      url: 'https://www.wdl.org',
+      url: 'https://www.loc.gov/collections/world-digital-library/about-this-collection/',
       featured: false,
       usage: 'medium',
       lastUpdated: '2024-01-09'
@@ -212,7 +212,7 @@ const databases = [
       access: 'open',
       subjects: ['Comunicação', 'Sociologia'],
       contentTypes: ['Livros'],
-      url: 'https://www.cecs.uminho.pt/publicacoes/',
+      url: 'http://www.lasics.uminho.pt/ojs/index.php/cecs_ebooks/issue/archive',
       featured: false,
       usage: 'low',
       lastUpdated: '2024-01-05'
@@ -238,7 +238,7 @@ const databases = [
       access: 'open',
       subjects: ['Informática'],
       contentTypes: ['Artigos', 'Conferências'],
-      url: 'https://dblp.org',
+      url: 'https://dblp.uni-trier.de/',
       featured: false,
       usage: 'high',
       lastUpdated: '2024-01-15'
@@ -286,11 +286,11 @@ const databases = [
       id: 21,
       name: 'OAPEN Library',
       category: 'open',
-      description: 'Livros de acesso aberto sobre o processo de publicação académica e investigação.',
+      description: 'Plataforma com artigos relevantes sobre a publicação de livros de acesso aberto, explorando questões frequentes e pesquisa por palavras-chave.',
       access: 'open',
       subjects: ['Multidisciplinar'],
       contentTypes: ['Livros'],
-      url: 'https://www.oapen.org',
+      url: 'https://www.oapen.org/home',
       featured: false,
       usage: 'medium',
       lastUpdated: '2024-01-14'
