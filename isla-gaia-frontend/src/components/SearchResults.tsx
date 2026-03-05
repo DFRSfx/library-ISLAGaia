@@ -656,9 +656,9 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
       {results.length === 0 && (
         <div className="text-center py-12">
           <BookOpen size={48} className="mx-auto text-gray-400 dark:text-dark-text-muted mb-4" />
-          <h2 className="text-lg font-medium text-gray-900 dark:text-dark-text mb-2">Nenhum resultado encontrado</h2>
+          <h2 className="text-lg font-medium text-gray-900 dark:text-dark-text mb-2">{t('results.noResultsFound')}</h2>
           <p className="text-gray-600 dark:text-dark-text-secondary">
-            Tente ajustar os filtros ou termo de pesquisa.
+            {t('results.noResultsFoundDesc')}
           </p>
         </div>
       )}

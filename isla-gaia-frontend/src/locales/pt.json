@@ -568,6 +568,8 @@
   "results.viewModeChanged": "Modo de visualização alterado para",
   "results.yearAsc": "Ano (Mais antigo)",
   "results.yearDesc": "Ano (Mais recente)",
+  "results.noResultsFound": "Não foram encontrados resultados para a sua pesquisa.",
+  "results.noResultsFoundDesc": "Tente ajustar os filtros ou termo de pesquisa.",
   "type.article": "Artigo",
   "type.book": "Livro",
   "type.document": "Documento",

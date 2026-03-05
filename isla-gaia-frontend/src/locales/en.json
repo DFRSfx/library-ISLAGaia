@@ -544,6 +544,8 @@
   "results.viewModeChanged": "View mode changed to",
   "results.yearAsc": "Year (Oldest first)",
   "results.yearDesc": "Year (Newest first)",
+  "results.noResultsFound": "No results found",
+  "results.noResultsFoundDesc": "Try adjusting the filters or search term.",
   "type.article": "Article",
   "type.book": "Book",
   "type.document": "Document",

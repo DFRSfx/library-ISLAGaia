@@ -547,6 +547,8 @@
   "results.viewModeChanged": "Mode d'affichage modifié pour",
   "results.yearAsc": "Année (Plus ancien)",
   "results.yearDesc": "Année (Plus récent)",
+  "results.noResultsFound": "Aucun résultat trouvé pour votre recherche.",
+  "results.noResultsFoundDesc": "Tente ajuster les filtres ou le terme de recherche.",
   "type.article": "Article",
   "type.book": "Livre",
   "type.document": "Document",
