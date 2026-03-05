@@ -45,6 +45,14 @@ export default defineConfig({
             'src/components/admin/GlobalSettingsTab.tsx'
           ],
 
+          // Feature chunks - Secondary pages (lazy loaded)
+          'pages-secondary': [
+            'src/pages/NovidadesPage.tsx',
+            'src/pages/LivroPage.tsx',
+            'src/pages/PerfilPage.tsx',
+            'src/pages/AreaPageWrapper.tsx'
+          ],
+
           // Feature chunks - Auth
           'auth': [
             'src/components/LoginModal.tsx'

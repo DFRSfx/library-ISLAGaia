@@ -485,6 +485,7 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
                       width="64"
                       height="96"
                       loading="lazy"
+                      decoding="async"
                       onError={(e) => {
                         const parent = (e.target as HTMLImageElement).parentElement;
                         if (parent) {
@@ -574,6 +575,7 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
                       width="96"
                       height="128"
                       loading="lazy"
+                      decoding="async"
                       onError={(e) => {
                         const parent = (e.target as HTMLImageElement).parentElement;
                         if (parent) {

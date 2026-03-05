@@ -25,7 +25,7 @@ export const CatalogoPage: React.FC = () => {
   });
   const [categoryOriginalMap, setCategoryOriginalMap] = useState<Record<string, string>>({});
   const [searchResults, setSearchResults] = useState<ResourceItem[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const abortControllerRef = useRef<AbortController | null>(null);
 
   // Get search query from URL

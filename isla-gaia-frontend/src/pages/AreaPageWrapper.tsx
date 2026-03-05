@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { useParams, useOutletContext, useNavigate } from 'react-router-dom';
+import { useParams, useOutletContext, useNavigate, useLocation } from 'react-router-dom';
 import { Layers, Library, FileText } from 'lucide-react';
 import { SearchFilters } from '../components/SearchFilters';
 import { SearchResults } from '../components/SearchResults';
@@ -18,6 +18,7 @@ export const AreaPageWrapper: React.FC = () => {
     const { areaName } = useParams<{ areaName: string }>();
     const { user, announce } = useOutletContext<AreaContext>();
     const navigate = useNavigate();
+    const location = useLocation();
     const { t, language } = useLanguage();
 
     if (!areaName) {
@@ -41,6 +42,8 @@ export const AreaPageWrapper: React.FC = () => {
     // Map of translated name → original PT name, used for navigation when area filter changes
     const [categoryOriginalMap, setCategoryOriginalMap] = useState<Record<string, string>>({});
     const abortControllerRef = useRef<AbortController | null>(null);
+    const locationRef = useRef(location);
+    useEffect(() => { locationRef.current = location; }, [location]);
 
     // Fetch category data and books
     const fetchData = useCallback(async () => {
@@ -66,6 +69,13 @@ export const AreaPageWrapper: React.FC = () => {
             if (currentCategory) {
                 setTranslatedCategoryName(currentCategory.nome);
                 categoryNameToMatch = currentCategory.nome;
+                // Sync router state so Navigation.tsx dynamicAreaItem reads the correct translated label
+                if ((locationRef.current.state as any)?.translatedCategoryName !== currentCategory.nome) {
+                    navigate(locationRef.current.pathname, {
+                        replace: true,
+                        state: { ...(locationRef.current.state as object), translatedCategoryName: currentCategory.nome }
+                    });
+                }
             }
 
             const data = await api.get<any>('/books');

@@ -2,13 +2,15 @@ import { useState, useEffect, lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { CatalogoPage } from './pages/CatalogoPage';
-import { NovidadesPage } from './pages/NovidadesPage';
-import { LivroPage } from './pages/LivroPage';
-import { PerfilPage } from './pages/PerfilPage';
-import { AreaPageWrapper } from './pages/AreaPageWrapper';
 import { FavoritesProvider } from './contexts/FavoritesContext';
 import { ROUTES } from './routes';
 import { getStorageItem, setStorageItem } from './utils/storage';
+
+// Lazy load pages not needed on initial render
+const NovidadesPage = lazy(() => import('./pages/NovidadesPage').then(m => ({ default: m.NovidadesPage })));
+const LivroPage = lazy(() => import('./pages/LivroPage').then(m => ({ default: m.LivroPage })));
+const PerfilPage = lazy(() => import('./pages/PerfilPage').then(m => ({ default: m.PerfilPage })));
+const AreaPageWrapper = lazy(() => import('./pages/AreaPageWrapper').then(m => ({ default: m.AreaPageWrapper })));
 
 // Lazy load heavy pages
 const BasesDadosPage = lazy(() => import('./pages/BasesDadosPage'));
@@ -288,10 +290,26 @@ function AppContent() {
           />
         }>
           <Route index element={<CatalogoPage />} />
-          <Route path={ROUTES.NOVIDADES} element={<NovidadesPage />} />
-          <Route path={ROUTES.LIVRO} element={<LivroPage />} />
-          <Route path={ROUTES.PERFIL} element={<PerfilPage />} />
-          <Route path={ROUTES.AREA} element={<AreaPageWrapper />} />
+          <Route path={ROUTES.NOVIDADES} element={
+            <Suspense fallback={<PageLoader />}>
+              <NovidadesPage />
+            </Suspense>
+          } />
+          <Route path={ROUTES.LIVRO} element={
+            <Suspense fallback={<PageLoader />}>
+              <LivroPage />
+            </Suspense>
+          } />
+          <Route path={ROUTES.PERFIL} element={
+            <Suspense fallback={<PageLoader />}>
+              <PerfilPage />
+            </Suspense>
+          } />
+          <Route path={ROUTES.AREA} element={
+            <Suspense fallback={<PageLoader />}>
+              <AreaPageWrapper />
+            </Suspense>
+          } />
           <Route path={ROUTES.BASES_DADOS} element={
             <Suspense fallback={<PageLoader />}>
               <BasesDadosPage />

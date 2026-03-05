@@ -62,10 +62,12 @@ export const Footer: React.FC = () => {
           <div className="text-center sm:text-left mb-8 sm:mb-0 border-b border-white/10 sm:border-0 pb-6 sm:pb-0">
             {/* LOGO BRANCO */}
             <div className="mb-5 flex items-center justify-center sm:justify-start">
-                <img 
-                  src="/images/isla-gaia-logo-dark.svg" 
-                  alt="ISLA Gaia" 
+                <img
+                  src="/images/isla-gaia-logo-dark.svg"
+                  alt="ISLA Gaia"
                   className="h-12 w-auto opacity-95 hover:opacity-100 transition-opacity"
+                  width="107"
+                  height="48"
                 />
             </div>
 
