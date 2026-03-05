@@ -448,6 +448,7 @@ a:focus-visible {
 .line-clamp-3 {
   display: -webkit-box;
   -webkit-line-clamp: 3;
+  line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
@@ -853,7 +854,7 @@ button.text-isla-accent:hover {
   }
 
   /* Area highlights - Horizontal layout */
-  .area-page .bg-white\\/10 {
+  .area-page [class*="bg-white/10"] {
     display: flex !important;
     flex-direction: row !important;
     align-items: center !important;
@@ -862,18 +863,18 @@ button.text-isla-accent:hover {
     gap: 0.75rem !important;
   }
 
-  .area-page .bg-white\\/10 svg {
+  .area-page [class*="bg-white/10"] svg {
     flex-shrink: 0 !important;
     width: 1.5rem !important;
     height: 1.5rem !important;
   }
 
-  .area-page .bg-white\\/10 h3 {
+  .area-page [class*="bg-white/10"] h3 {
     font-size: 0.75rem !important;
     margin-bottom: 0.125rem !important;
   }
 
-  .area-page .bg-white\\/10 p {
+  .area-page [class*="bg-white/10"] p {
     font-size: 0.625rem !important;
     margin: 0 !important;
   }
@@ -1008,35 +1009,6 @@ button.text-isla-accent:hover {
 
   .pagination .flex.items-center.space-x-2 {
     order: 1;
-  }
-
-  /* Estilos para checkboxes no modo dark */
-  .dark input[type="checkbox"] {
-    background-color: var(--bg-tertiary) !important;
-    border: 1px solid var(--border-color);
-    color: var(--text-primary);
-  }
-
-  .dark input[type="checkbox"]:hover {
-    background-color: var(--bg-secondary) !important;
-    border-color: var(--isla-accent);
-  }
-
-  .dark input[type="checkbox"]:checked {
-    background-color: var(--isla-primary) !important;
-    border-color: var(--isla-primary);
-  }
-
-  /* Garantir que o checkmark seja visível */
-  .dark input[type="checkbox"]:checked::before {
-    color: white;
-  }
-
-  /* Para navegadores que não suportam accent-color totalmente */
-  @supports not (accent-color: auto) {
-    .dark input[type="checkbox"] {
-      filter: invert(0.8);
-    }
   }
 
   .pagination p {
@@ -1334,13 +1306,39 @@ input[type="checkbox"]:focus-visible {
 /* 6. Melhorar focus nos checkboxes sem o outline vermelho */
 input[type="checkbox"] {
   accent-color: var(--isla-primary);
-  background-color: #374151;
   transition: all 0.2s ease;
 }
 
 input[type="checkbox"]:checked {
   background-color: var(--isla-primary);
   border-color: var(--isla-primary);
+}
+
+/* Dark mode checkbox styles */
+.dark input[type="checkbox"] {
+  background-color: var(--bg-tertiary) !important;
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+}
+
+.dark input[type="checkbox"]:hover {
+  background-color: var(--bg-secondary) !important;
+  border-color: var(--isla-accent);
+}
+
+.dark input[type="checkbox"]:checked {
+  background-color: var(--isla-primary) !important;
+  border-color: var(--isla-primary);
+}
+
+.dark input[type="checkbox"]:checked::before {
+  color: white;
+}
+
+@supports not (accent-color: auto) {
+  .dark input[type="checkbox"] {
+    filter: invert(0.8);
+  }
 }
 
 /* 7. Garantir que os links do breadcrumb são sempre visíveis */

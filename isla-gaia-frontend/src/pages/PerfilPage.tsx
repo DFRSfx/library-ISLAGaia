@@ -452,49 +452,79 @@ export const PerfilPage: React.FC = () => {
 
       <div className="max-w-6xl mx-auto">
         {/* User Info Card */}
-        <div className="bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6 mb-6">
-          <div className="flex items-center space-x-4 mb-6">
-            <div className="w-16 h-16 bg-isla-primary rounded-full flex items-center justify-center overflow-hidden">
+        <section aria-label="Informações do Perfil" className="bg-white dark:bg-dark-bg-secondary rounded-xl shadow-sm border border-gray-200 dark:border-dark-border p-5 md:p-6 mb-6">
+          
+          {/* Header do Perfil */}
+          <header className="flex items-center space-x-4 mb-6">
+            <div className="w-16 h-16 bg-isla-primary rounded-full flex items-center justify-center overflow-hidden shrink-0">
               {user.profile_img ? (
                 <img
                   src={user.profile_img}
-                  alt={user.name}
+                  alt={`Avatar de ${user.name}`}
                   className="w-full h-full object-cover"
                 />
               ) : (
-                <User size={32} className="text-white" />
+                <User size={32} className="text-white" aria-hidden="true" />
               )}
             </div>
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900 dark:text-dark-text">{user.name}</h1>
-              <p className="text-gray-600 dark:text-dark-text-secondary">{user.type ? t(`userType.${user.type}`) : ''}</p>
-              <p className="text-sm text-gray-500 dark:text-dark-text-muted">{t('userProfile.memberSince')} {stats.memberSince}</p>
+            <div className="flex-1 min-w-0">
+              <h1 className="text-2xl font-bold text-gray-900 dark:text-dark-text truncate">
+                {user.name}
+              </h1>
+              <p className="text-gray-600 dark:text-dark-text-secondary truncate">
+                {user.type ? t(`userType.${user.type}`) : ''}
+              </p>
+              <p className="text-sm text-gray-500 dark:text-dark-text-muted mt-0.5">
+                {t('userProfile.memberSince')} {stats.memberSince}
+              </p>
             </div>
-          </div>
+          </header>
 
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-            <div className="text-center p-4 bg-gray-50 dark:bg-dark-bg-tertiary rounded-lg">
-              <Book size={24} className="mx-auto text-isla-primary mb-2" />
-              <p className="text-2xl font-bold text-gray-900 dark:text-dark-text">{stats.activeLoans}</p>
-              <p className="text-sm text-gray-600 dark:text-dark-text-secondary">{t('common.activeLoans')}</p>
+          {/* Grelha de Estatísticas (2 colunas em mobile, 4 no desktop) */}
+          <dl className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
+            
+            <div className="flex flex-col items-center text-center p-4 bg-gray-50 dark:bg-dark-bg-tertiary rounded-xl">
+              <Book size={24} className="text-isla-primary mb-2 shrink-0" aria-hidden="true" />
+              <dd className="text-2xl font-bold text-gray-900 dark:text-dark-text leading-tight">
+                {stats.activeLoans}
+              </dd>
+              <dt className="text-xs md:text-sm font-medium text-gray-600 dark:text-dark-text-secondary mt-1">
+                {t('common.activeLoans') || 'Empréstimos Ativos'}
+              </dt>
             </div>
-            <div className="text-center p-4 bg-gray-50 dark:bg-dark-bg-tertiary rounded-lg">
-              <Clock size={24} className="mx-auto text-isla-primary mb-2" />
-              <p className="text-2xl font-bold text-gray-900 dark:text-dark-text">{stats.pendingReservations}</p>
-              <p className="text-sm text-gray-600 dark:text-dark-text-secondary">{t('userProfile.pendingReservations')}</p>
+
+            <div className="flex flex-col items-center text-center p-4 bg-gray-50 dark:bg-dark-bg-tertiary rounded-xl">
+              <Clock size={24} className="text-isla-primary mb-2 shrink-0" aria-hidden="true" />
+              <dd className="text-2xl font-bold text-gray-900 dark:text-dark-text leading-tight">
+                {stats.pendingReservations}
+              </dd>
+              <dt className="text-xs md:text-sm font-medium text-gray-600 dark:text-dark-text-secondary mt-1">
+                {t('userProfile.pendingReservations') || 'Reservas Pendentes'}
+              </dt>
             </div>
-            <div className="text-center p-4 bg-gray-50 dark:bg-dark-bg-tertiary rounded-lg">
-              <Star size={24} className="mx-auto text-isla-primary mb-2" />
-              <p className="text-2xl font-bold text-gray-900 dark:text-dark-text">{stats.favorites}</p>
-              <p className="text-sm text-gray-600 dark:text-dark-text-secondary">{t('userProfile.favorites')}</p>
+
+            <div className="flex flex-col items-center text-center p-4 bg-gray-50 dark:bg-dark-bg-tertiary rounded-xl">
+              <Star size={24} className="text-isla-primary mb-2 shrink-0" aria-hidden="true" />
+              <dd className="text-2xl font-bold text-gray-900 dark:text-dark-text leading-tight">
+                {stats.favorites}
+              </dd>
+              <dt className="text-xs md:text-sm font-medium text-gray-600 dark:text-dark-text-secondary mt-1">
+                {t('userProfile.favorites') || 'Favoritos'}
+              </dt>
             </div>
-            <div className="text-center p-4 bg-gray-50 dark:bg-dark-bg-tertiary rounded-lg">
-              <Download size={24} className="mx-auto text-isla-primary mb-2" />
-              <p className="text-2xl font-bold text-gray-900 dark:text-dark-text">{stats.downloads}</p>
-              <p className="text-sm text-gray-600 dark:text-dark-text-secondary">{t('userProfile.downloads')}</p>
+
+            <div className="flex flex-col items-center text-center p-4 bg-gray-50 dark:bg-dark-bg-tertiary rounded-xl">
+              <Download size={24} className="text-isla-primary mb-2 shrink-0" aria-hidden="true" />
+              <dd className="text-2xl font-bold text-gray-900 dark:text-dark-text leading-tight">
+                {stats.downloads}
+              </dd>
+              <dt className="text-xs md:text-sm font-medium text-gray-600 dark:text-dark-text-secondary mt-1">
+                {t('userProfile.downloads') || 'Downloads'}
+              </dt>
             </div>
-          </div>
-        </div>
+
+          </dl>
+        </section>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Loans Section */}

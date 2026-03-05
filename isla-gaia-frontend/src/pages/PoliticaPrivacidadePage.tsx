@@ -4,226 +4,229 @@ import { AppBreadcrumb } from '../components/AppBreadcrumb';
 import { useLanguage } from '../contexts/LanguageContext';
 
 export const PoliticaPrivacidadePage: React.FC = () => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [expandedSection, setExpandedSection] = useState<number | null>(null);
 
   const toggleSection = (index: number) => {
     setExpandedSection(expandedSection === index ? null : index);
   };
 
+  const localeMap: Record<string, string> = { pt: 'pt-PT', en: 'en-GB', es: 'es-ES', fr: 'fr-FR' };
+  const dateStr = new Date().toLocaleDateString(localeMap[language] || 'pt-PT', { year: 'numeric', month: 'long', day: 'numeric' });
+
   const sections = [
     {
       id: 1,
       icon: Info,
-      title: '1. Introdução',
+      title: t('privacyPolicy.s1.title'),
       content: [
-        'A Biblioteca do ISLA Gaia compromete-se a proteger a privacidade e os dados pessoais dos seus utilizadores, em conformidade com o Regulamento Geral sobre a Proteção de Dados (RGPD) - Regulamento (UE) 2016/679.',
+        t('privacyPolicy.s1.l1'),
         '',
-        'Esta Política de Privacidade explica como recolhemos, utilizamos, armazenamos e protegemos os seus dados pessoais quando utiliza o nosso site e serviços.'
+        t('privacyPolicy.s1.l2')
       ],
       color: 'blue'
     },
     {
       id: 2,
       icon: Users,
-      title: '2. Responsável pelo Tratamento de Dados',
+      title: t('privacyPolicy.s2.title'),
       content: [
-        'Entidade: ISLA Gaia - Instituto Politécnico de Gestão e Tecnologia',
-        'Morada: Vila Nova de Gaia, Portugal',
-        'Email: biblioteca@islagaia.pt',
-        'Telefone: +351 22 377 2980',
+        t('privacyPolicy.s2.l1'),
+        t('privacyPolicy.s2.l2'),
+        t('privacyPolicy.s2.l3'),
+        t('privacyPolicy.s2.l4'),
         '',
-        'Para questões relacionadas com a proteção de dados pessoais, contacte-nos através dos meios indicados acima.'
+        t('privacyPolicy.s2.l5')
       ],
       color: 'purple'
     },
     {
       id: 3,
       icon: Database,
-      title: '3. Dados Pessoais Recolhidos',
+      title: t('privacyPolicy.s3.title'),
       content: [
-        'Recolhemos e tratamos os seguintes tipos de dados pessoais:',
+        t('privacyPolicy.s3.l1'),
         '',
-        '• Dados de Identificação: nome, número de estudante/professor/funcionário, email institucional;',
-        '• Dados de Contacto: email, número de telefone (opcional);',
-        '• Dados de Conta: credenciais de acesso, histórico de empréstimos e reservas;',
-        '• Dados de Navegação: endereço IP, tipo de navegador, páginas visitadas, data e hora de acesso;',
-        '• Dados Académicos: curso, departamento (quando aplicável).',
+        t('privacyPolicy.s3.l2'),
+        t('privacyPolicy.s3.l3'),
+        t('privacyPolicy.s3.l4'),
+        t('privacyPolicy.s3.l5'),
+        t('privacyPolicy.s3.l6'),
         '',
-        'Não recolhemos dados sensíveis (origem racial ou étnica, opiniões políticas, crenças religiosas, dados de saúde, etc.).'
+        t('privacyPolicy.s3.l7')
       ],
       color: 'green'
     },
     {
       id: 4,
       icon: FileText,
-      title: '4. Finalidade do Tratamento de Dados',
+      title: t('privacyPolicy.s4.title'),
       content: [
-        'Os seus dados pessoais são tratados para as seguintes finalidades:',
+        t('privacyPolicy.s4.l1'),
         '',
-        '• Gestão de contas de utilizador e autenticação;',
-        '• Processamento de empréstimos e reservas de livros;',
-        '• Comunicação relacionada com os serviços da biblioteca;',
-        '• Gestão de devoluções, renovações e multas;',
-        '• Estatísticas de utilização dos serviços (dados anonimizados);',
-        '• Cumprimento de obrigações legais e regulamentares;',
-        '• Melhoria dos nossos serviços e experiência do utilizador.'
+        t('privacyPolicy.s4.l2'),
+        t('privacyPolicy.s4.l3'),
+        t('privacyPolicy.s4.l4'),
+        t('privacyPolicy.s4.l5'),
+        t('privacyPolicy.s4.l6'),
+        t('privacyPolicy.s4.l7'),
+        t('privacyPolicy.s4.l8')
       ],
       color: 'indigo'
     },
     {
       id: 5,
       icon: Shield,
-      title: '5. Base Legal do Tratamento',
+      title: t('privacyPolicy.s5.title'),
       content: [
-        'O tratamento dos seus dados pessoais fundamenta-se nas seguintes bases legais:',
+        t('privacyPolicy.s5.l1'),
         '',
-        '• Execução de Contrato: gestão da sua conta e prestação dos serviços solicitados;',
-        '• Obrigação Legal: cumprimento de requisitos legais e regulamentares;',
-        '• Interesse Legítimo: segurança do sistema, prevenção de fraudes, melhoria dos serviços;',
-        '• Consentimento: quando expressamente solicitado para finalidades específicas (ex: newsletters).'
+        t('privacyPolicy.s5.l2'),
+        t('privacyPolicy.s5.l3'),
+        t('privacyPolicy.s5.l4'),
+        t('privacyPolicy.s5.l5')
       ],
       color: 'teal'
     },
     {
       id: 6,
       icon: Users,
-      title: '6. Partilha de Dados',
+      title: t('privacyPolicy.s6.title'),
       content: [
-        'Os seus dados pessoais não serão vendidos, alugados ou partilhados com terceiros para fins comerciais.',
+        t('privacyPolicy.s6.l1'),
         '',
-        'Podemos partilhar dados apenas nas seguintes situações:',
+        t('privacyPolicy.s6.l2'),
         '',
-        '• Com prestadores de serviços técnicos (hosting, manutenção) sob acordos de confidencialidade;',
-        '• Quando legalmente obrigados (autoridades judiciais, fiscais ou reguladoras);',
-        '• Com o seu consentimento expresso para finalidades específicas.',
+        t('privacyPolicy.s6.l3'),
+        t('privacyPolicy.s6.l4'),
+        t('privacyPolicy.s6.l5'),
         '',
-        'Todos os terceiros que acedem aos seus dados estão contratualmente obrigados a garantir a sua proteção.'
+        t('privacyPolicy.s6.l6')
       ],
       color: 'orange'
     },
     {
       id: 7,
       icon: Lock,
-      title: '7. Segurança dos Dados',
+      title: t('privacyPolicy.s7.title'),
       content: [
-        'Implementamos medidas técnicas e organizativas adequadas para proteger os seus dados pessoais contra acesso não autorizado, perda, destruição ou alteração:',
+        t('privacyPolicy.s7.l1'),
         '',
-        '• Encriptação de dados em trânsito (HTTPS/SSL);',
-        '• Controlo de acessos e autenticação segura;',
-        '• Backups regulares e seguros;',
-        '• Monitorização de segurança e deteção de ameaças;',
-        '• Formação contínua da equipa em proteção de dados;',
-        '• Revisão regular de políticas e procedimentos de segurança.',
+        t('privacyPolicy.s7.l2'),
+        t('privacyPolicy.s7.l3'),
+        t('privacyPolicy.s7.l4'),
+        t('privacyPolicy.s7.l5'),
+        t('privacyPolicy.s7.l6'),
+        t('privacyPolicy.s7.l7'),
         '',
-        'Apesar das medidas implementadas, nenhum sistema é 100% seguro. Recomendamos que mantenha as suas credenciais confidenciais.'
+        t('privacyPolicy.s7.l8')
       ],
       color: 'red'
     },
     {
       id: 8,
       icon: AlertCircle,
-      title: '8. Prazo de Conservação',
+      title: t('privacyPolicy.s8.title'),
       content: [
-        'Os seus dados pessoais são conservados apenas pelo tempo necessário para as finalidades para as quais foram recolhidos:',
+        t('privacyPolicy.s8.l1'),
         '',
-        '• Dados de conta ativa: durante o período de vinculação ao ISLA Gaia;',
-        '• Histórico de empréstimos: 5 anos após a última atividade (fins estatísticos e auditoria);',
-        '• Dados de navegação: até 12 meses;',
-        '• Dados para cumprimento legal: conforme exigido por lei.',
+        t('privacyPolicy.s8.l2'),
+        t('privacyPolicy.s8.l3'),
+        t('privacyPolicy.s8.l4'),
+        t('privacyPolicy.s8.l5'),
         '',
-        'Após os prazos estabelecidos, os dados são eliminados ou anonimizados de forma segura.'
+        t('privacyPolicy.s8.l6')
       ],
       color: 'yellow'
     },
     {
       id: 9,
       icon: CheckCircle,
-      title: '9. Os Seus Direitos',
+      title: t('privacyPolicy.s9.title'),
       content: [
-        'Nos termos do RGPD, tem os seguintes direitos sobre os seus dados pessoais:',
+        t('privacyPolicy.s9.l1'),
         '',
-        '• Direito de Acesso: obter confirmação sobre o tratamento dos seus dados e aceder aos mesmos;',
-        '• Direito de Retificação: corrigir dados inexatos ou incompletos;',
-        '• Direito ao Apagamento: solicitar a eliminação dos seus dados ("direito a ser esquecido");',
-        '• Direito à Limitação: restringir o tratamento em determinadas circunstâncias;',
-        '• Direito à Portabilidade: receber os seus dados em formato estruturado e legível por máquina;',
-        '• Direito de Oposição: opor-se ao tratamento dos seus dados;',
-        '• Direito de Retirar Consentimento: quando o tratamento se baseia no seu consentimento.',
+        t('privacyPolicy.s9.l2'),
+        t('privacyPolicy.s9.l3'),
+        t('privacyPolicy.s9.l4'),
+        t('privacyPolicy.s9.l5'),
+        t('privacyPolicy.s9.l6'),
+        t('privacyPolicy.s9.l7'),
+        t('privacyPolicy.s9.l8'),
         '',
-        'Para exercer os seus direitos, contacte-nos através de biblioteca@islagaia.pt.',
-        'Responderemos ao seu pedido no prazo máximo de 30 dias.'
+        t('privacyPolicy.s9.l9'),
+        t('privacyPolicy.s9.l10')
       ],
       color: 'green'
     },
     {
       id: 10,
       icon: Eye,
-      title: '10. Cookies e Tecnologias Similares',
+      title: t('privacyPolicy.s10.title'),
       content: [
-        'O nosso site utiliza cookies e tecnologias similares para:',
+        t('privacyPolicy.s10.l1'),
         '',
-        '• Garantir o funcionamento correto do site;',
-        '• Manter a sessão do utilizador ativa;',
-        '• Melhorar a experiência de navegação;',
-        '• Recolher estatísticas de utilização (dados anonimizados).',
+        t('privacyPolicy.s10.l2'),
+        t('privacyPolicy.s10.l3'),
+        t('privacyPolicy.s10.l4'),
+        t('privacyPolicy.s10.l5'),
         '',
-        'Tipos de cookies utilizados:',
-        '• Cookies Essenciais: necessários para o funcionamento do site (não requerem consentimento);',
-        '• Cookies de Preferências: guardam as suas escolhas (ex: modo escuro);',
-        '• Cookies Analíticos: estatísticas de uso do site (anonimizados).',
+        t('privacyPolicy.s10.l6'),
+        t('privacyPolicy.s10.l7'),
+        t('privacyPolicy.s10.l8'),
+        t('privacyPolicy.s10.l9'),
         '',
-        'Pode gerir as suas preferências de cookies nas definições do seu navegador.'
+        t('privacyPolicy.s10.l10')
       ],
       color: 'purple'
     },
     {
       id: 11,
       icon: FileText,
-      title: '11. Transferências Internacionais',
+      title: t('privacyPolicy.s11.title'),
       content: [
-        'Os seus dados pessoais são armazenados e processados dentro da União Europeia.',
+        t('privacyPolicy.s11.l1'),
         '',
-        'Caso seja necessário transferir dados para fora da UE, garantiremos que:',
-        '• Existem decisões de adequação da Comissão Europeia; ou',
-        '• São aplicadas salvaguardas apropriadas (Cláusulas Contratuais-Tipo); ou',
-        '• Obtemos o seu consentimento explícito.',
+        t('privacyPolicy.s11.l2'),
+        t('privacyPolicy.s11.l3'),
+        t('privacyPolicy.s11.l4'),
+        t('privacyPolicy.s11.l5'),
         '',
-        'Atualmente, não realizamos transferências internacionais de dados.'
+        t('privacyPolicy.s11.l6')
       ],
       color: 'blue'
     },
     {
       id: 12,
       icon: Shield,
-      title: '12. Alterações à Política de Privacidade',
+      title: t('privacyPolicy.s12.title'),
       content: [
-        'Reservamo-nos o direito de atualizar esta Política de Privacidade periodicamente.',
+        t('privacyPolicy.s12.l1'),
         '',
-        'Alterações significativas serão comunicadas através de:',
-        '• Aviso no site com antecedência;',
-        '• Email para os utilizadores registados;',
-        '• Atualização da data no topo desta política.',
+        t('privacyPolicy.s12.l2'),
+        t('privacyPolicy.s12.l3'),
+        t('privacyPolicy.s12.l4'),
+        t('privacyPolicy.s12.l5'),
         '',
-        'Recomendamos que consulte regularmente esta página.'
+        t('privacyPolicy.s12.l6')
       ],
       color: 'indigo'
     },
     {
       id: 13,
       icon: FileText,
-      title: '13. Reclamações',
+      title: t('privacyPolicy.s13.title'),
       content: [
-        'Se considerar que os seus direitos de proteção de dados foram violados, pode apresentar reclamação junto da Comissão Nacional de Proteção de Dados (CNPD):',
+        t('privacyPolicy.s13.l1'),
         '',
-        'Comissão Nacional de Proteção de Dados',
-        'Av. D. Carlos I, 134 - 1º',
-        '1200-651 Lisboa',
-        'Tel: +351 213 928 400',
-        'Email: geral@cnpd.pt',
-        'Website: www.cnpd.pt',
+        t('privacyPolicy.s13.l2'),
+        t('privacyPolicy.s13.l3'),
+        t('privacyPolicy.s13.l4'),
+        t('privacyPolicy.s13.l5'),
+        t('privacyPolicy.s13.l6'),
+        t('privacyPolicy.s13.l7'),
         '',
-        'No entanto, encorajamos-o a contactar-nos primeiro para resolvermos a sua preocupação.'
+        t('privacyPolicy.s13.l8')
       ],
       color: 'red'
     }
@@ -259,14 +262,14 @@ export const PoliticaPrivacidadePage: React.FC = () => {
               <Shield size={40} className="text-white" />
             </div>
             <h1 className="text-4xl md:text-5xl font-bold text-gray-900 dark:text-dark-text mb-4">
-              Política de Privacidade
+              {t('privacyPolicy.pageTitle')}
             </h1>
             <p className="text-xl text-gray-600 dark:text-dark-text-secondary max-w-3xl mx-auto mb-4">
-              Biblioteca do ISLA Gaia
+              {t('privacyPolicy.pageSubtitle')}
           </p>
           <div className="inline-flex items-center px-4 py-2 bg-isla-primary/10 dark:bg-isla-primary/20 rounded-full text-sm font-medium text-isla-primary dark:text-isla-primary-light">
             <CheckCircle size={16} className="mr-2" />
-            Última atualização: {new Date().toLocaleDateString('pt-PT', { year: 'numeric', month: 'long', day: 'numeric' })}
+            {t('privacyPolicy.lastUpdated')} {dateStr}
           </div>
         </div>
 
@@ -278,10 +281,10 @@ export const PoliticaPrivacidadePage: React.FC = () => {
             </div>
             <div className="flex-1">
               <h3 className="text-lg font-bold text-gray-900 dark:text-dark-text mb-2">
-                Conformidade com o RGPD
+                {t('privacyPolicy.rgpdTitle')}
               </h3>
               <p className="text-gray-700 dark:text-dark-text-secondary leading-relaxed">
-                Esta Política de Privacidade está em conformidade com o Regulamento Geral sobre a Proteção de Dados (RGPD) - Regulamento (UE) 2016/679 do Parlamento Europeu e do Conselho, de 27 de abril de 2016.
+                {t('privacyPolicy.rgpdText')}
               </p>
             </div>
           </div>
@@ -346,9 +349,9 @@ export const PoliticaPrivacidadePage: React.FC = () => {
         {/* Contact Section */}
         <div className="bg-gradient-to-br from-isla-primary to-isla-primary-dark dark:from-isla-primary-dark dark:to-gray-900 rounded-2xl shadow-xl p-8 text-white border border-isla-primary/20 dark:border-gray-700">
           <div className="text-center mb-8">
-            <h2 className="text-2xl md:text-3xl font-bold mb-3 text-white">14. Contactos</h2>
+            <h2 className="text-2xl md:text-3xl font-bold mb-3 text-white">{t('privacyPolicy.contactTitle')}</h2>
             <p className="text-lg text-white/90 dark:text-gray-200">
-              Para questões relacionadas com a proteção de dados pessoais ou para exercer os seus direitos:
+              {t('privacyPolicy.contactSubtitle')}
             </p>
           </div>
 
@@ -361,7 +364,7 @@ export const PoliticaPrivacidadePage: React.FC = () => {
                 <Phone size={24} className="text-white" />
               </div>
               <div className="flex-1 text-left">
-                <div className="text-sm text-white/80 dark:text-gray-300 mb-1">Telefone</div>
+                <div className="text-sm text-white/80 dark:text-gray-300 mb-1">{t('privacyPolicy.phoneLabel')}</div>
                 <div className="font-semibold text-white">+351 22 377 2980</div>
               </div>
             </a>
@@ -374,7 +377,7 @@ export const PoliticaPrivacidadePage: React.FC = () => {
                 <Mail size={24} className="text-white" />
               </div>
               <div className="flex-1 text-left">
-                <div className="text-sm text-white/80 dark:text-gray-300 mb-1">E-mail</div>
+                <div className="text-sm text-white/80 dark:text-gray-300 mb-1">{t('privacyPolicy.emailLabel')}</div>
                 <div className="font-semibold text-white break-all">biblioteca@islagaia.pt</div>
               </div>
             </a>
@@ -384,7 +387,7 @@ export const PoliticaPrivacidadePage: React.FC = () => {
         {/* Footer Note */}
         <div className="mt-12 text-center">
           <p className="text-sm text-gray-500 dark:text-dark-text-muted">
-            © {new Date().getFullYear()} Biblioteca do ISLA Gaia. Todos os direitos reservados.
+            {t('privacyPolicy.copyright', { year: new Date().getFullYear() })}
           </p>
         </div>
         </div>

@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Search, User, LogIn, LogOut, Shield, Moon, Menu, X, ChevronDown, Check } from 'lucide-react';
+import { Search, User, LogIn, LogOut, Shield, Moon, Menu, X, ChevronDown, Check, ChevronRight } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 
 interface HeaderProps {
@@ -209,7 +209,7 @@ export const Header: React.FC<HeaderProps> = ({
                 className="h-20 w-auto dark:hidden"
                 width="178"
                 height="80"
-                fetchpriority="high"
+                fetchPriority="high"
               />
               <img
                 src="/images/isla-gaia-logo-dark.svg"
@@ -563,46 +563,133 @@ export const Header: React.FC<HeaderProps> = ({
                 aria-hidden="true"
               />
 
-              {/* Drawer */}
-              <div className={`fixed top-0 right-0 h-full w-[85vw] max-w-sm bg-gray-50 dark:bg-dark-bg-secondary shadow-2xl z-[1000] md:hidden flex flex-col transform transition-transform duration-300 ease-out ${isMobileMenuVisible ? 'translate-x-0' : 'translate-x-full'}`}>
-                {/* Drawer Header */}
-                <div className="flex items-center justify-between p-5 bg-white dark:bg-dark-bg-tertiary border-b border-gray-200 dark:border-dark-border shrink-0">
-                  <h2 className="text-xl font-bold text-gray-900 dark:text-dark-text tracking-tight">Menu</h2>
+              {/* Drawer (Usando a tag semântica <aside> para painéis laterais/menus) */}
+              <aside 
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="mobile-menu-title"
+                className={`fixed top-0 right-0 h-full w-[85vw] max-w-sm bg-gray-50 dark:bg-dark-bg-secondary shadow-2xl z-[1000] md:hidden flex flex-col transform transition-transform duration-300 ease-out ${isMobileMenuVisible ? 'translate-x-0' : 'translate-x-full'}`}
+              >
+                
+                {/* Drawer Header (<header> do menu) */}
+                <header className="flex items-center justify-between p-5 bg-white dark:bg-dark-bg-tertiary border-b border-gray-200 dark:border-dark-border shrink-0">
+                  <h2 id="mobile-menu-title" className="text-xl font-bold text-gray-900 dark:text-dark-text tracking-tight">
+                    Menu
+                  </h2>
                   <button
                     onClick={handleCloseMobileMenu}
-                    className="p-2 -mr-2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-dark-bg-secondary rounded-full transition-colors"
+                    className="p-2 -mr-2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-dark-bg-secondary rounded-full transition-colors focus:ring-2 focus:ring-isla-primary focus:outline-none"
                     aria-label="Fechar menu"
+                    autoFocus
                   >
-                    <X size={24} />
+                    <X size={24} aria-hidden="true" />
                   </button>
-                </div>
+                </header>
 
-                {/* Drawer Content */}
-                <div className="flex-1 overflow-y-auto p-5 space-y-8">
-                  
-                  {/* NON-LOGGED IN & LOGGED IN COMMON SETTINGS */}
+                {/* Drawer Content (<nav> principal) */}
+                <nav className="flex-1 overflow-y-auto overscroll-contain p-5 space-y-8">
                   <div className="space-y-6">
-                    
-                    {/* Preferences Group */}
-                    {darkMode !== undefined && setDarkMode && (
-                      <section>
-                        <h3 className="px-1 mb-2 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                          {t('adminPanel.settings') || 'Definições'}
+
+                    {/* 1. Secção de Perfil e Administração */}
+                    {user && (
+                      <section aria-labelledby="profile-heading">
+                        <h3 id="profile-heading" className="px-1 mb-2 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                          {t('header.profile') || 'A Minha Conta'}
                         </h3>
                         <div className="bg-white dark:bg-dark-bg-tertiary rounded-xl shadow-sm border border-gray-200 dark:border-dark-border overflow-hidden">
                           
-                          {/* Replaced <button> with <label> for perfect mobile touch target */}
+                          {/* Link do Perfil */}
+                          <Link
+                            to="/perfil"
+                            onClick={() => { handleCloseMobileMenu(); announce('Navegando para perfil'); }}
+                            className="w-full flex items-center space-x-3 p-4 border-b border-gray-100 dark:border-dark-border hover:bg-gray-50 dark:hover:bg-dark-bg-secondary transition-colors focus:outline-none focus:bg-gray-50 dark:focus:bg-dark-bg-secondary"
+                          >
+                            <div className="w-10 h-10 rounded-full overflow-hidden bg-isla-primary flex items-center justify-center ring-2 ring-white dark:ring-dark-bg-secondary shrink-0">
+                              {user.profile_img ? (
+                                <img src={user.profile_img} alt={`Avatar de ${user.name}`} className="w-full h-full object-cover" />
+                              ) : (
+                                <User size={20} className="text-white" aria-hidden="true" />
+                              )}
+                            </div>
+                            <div className="flex-1 min-w-0 text-left">
+                              <p className="text-sm font-semibold text-gray-900 dark:text-dark-text truncate">
+                                {user.name}
+                              </p>
+                              <p className="text-xs text-gray-500 dark:text-dark-text-secondary truncate">
+                                {user.type ? t(`userType.${user.type}`) : ''}
+                              </p>
+                            </div>
+                            <ChevronRight size={18} className="text-gray-400 shrink-0" aria-hidden="true" /> 
+                          </Link>
+
+                          {/* Link do Painel de Administração / Bibliotecário */}
+                          {(user.role?.toUpperCase() === 'ADMIN' || user.role?.toUpperCase() === 'LIBRARIAN') && (
+                            <Link
+                              to="/admin"
+                              onClick={() => { handleCloseMobileMenu(); window.scrollTo(0, 0); }}
+                              className="w-full flex items-center space-x-3 p-4 hover:bg-gray-50 dark:hover:bg-dark-bg-secondary transition-colors focus:outline-none focus:bg-gray-50 dark:focus:bg-dark-bg-secondary"
+                            >
+                              <div className="w-10 h-10 rounded-xl bg-isla-primary/10 dark:bg-isla-primary/20 flex items-center justify-center shrink-0">
+                                <Shield size={20} className="text-isla-primary dark:text-isla-accent" aria-hidden="true" />
+                              </div>
+                              <div className="flex-1 text-left min-w-0">
+                                <p className="text-sm font-semibold text-gray-900 dark:text-dark-text truncate">
+                                  {user.role?.toUpperCase() === 'LIBRARIAN' ? (t('header.librarian') || 'Painel Bibliotecário') : (t('header.admin') || 'Painel Admin')}
+                                </p>
+                              </div>
+                              <ChevronRight size={18} className="text-gray-400 shrink-0" aria-hidden="true" />
+                            </Link>
+                          )}
+                        </div>
+                      </section>
+                    )}
+
+                    {/* 2. Secção de Idiomas */}
+                    <section aria-labelledby="lang-heading">
+                      <h3 id="lang-heading" className="px-1 mb-2 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                        {t('common.language') || 'Idioma'}
+                      </h3>
+                      {/* Lista <ul> e <li> para agrupamento semântico */}
+                      <ul className="bg-white dark:bg-dark-bg-tertiary rounded-xl shadow-sm border border-gray-200 dark:border-dark-border overflow-hidden m-0 p-0 list-none">
+                        {[
+                          { code: 'pt', label: 'Português' },
+                          { code: 'en', label: 'English' },
+                          { code: 'fr', label: 'Français' },
+                          { code: 'es', label: 'Español' }
+                        ].map((l) => (
+                          <li key={l.code} className="border-b border-gray-100 dark:border-dark-border last:border-0 m-0 p-0">
+                            <button
+                              onClick={() => { handleLanguageChange(l.code as 'pt' | 'en' | 'fr' | 'es'); handleCloseMobileMenu(); }}
+                              className="w-full flex items-center justify-between p-4 hover:bg-gray-50 dark:hover:bg-dark-bg-secondary transition-colors focus:outline-none focus:bg-gray-50 dark:focus:bg-dark-bg-secondary"
+                              aria-current={language === l.code ? 'true' : 'false'}
+                            >
+                              <div className="flex items-center space-x-4">
+                                <img src={`/images/flags/${l.code}.svg`} alt="" className="w-6 h-6 rounded-[4px] object-cover shrink-0" aria-hidden="true" />
+                                <span className={`text-base ${language === l.code ? 'font-bold text-gray-900 dark:text-white' : 'font-medium text-gray-600 dark:text-gray-300'}`}>
+                                  {l.label}
+                                </span>
+                              </div>
+                              {language === l.code && <Check size={20} strokeWidth={2.5} className="text-isla-primary shrink-0" aria-hidden="true" />}
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+
+                    {/* 3. Secção de Definições Visuais (Dark Mode) */}
+                    {darkMode !== undefined && setDarkMode && (
+                      <section aria-labelledby="settings-heading">
+                        <h3 id="settings-heading" className="px-1 mb-2 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                          {t('adminPanel.settings') || 'Definições Visuais'}
+                        </h3>
+                        <div className="bg-white dark:bg-dark-bg-tertiary rounded-xl shadow-sm border border-gray-200 dark:border-dark-border overflow-hidden">
                           <label className="w-full flex items-center justify-between p-4 hover:bg-gray-50 dark:hover:bg-dark-bg-secondary transition-colors cursor-pointer focus-within:ring-2 focus-within:ring-inset focus-within:ring-isla-primary">
                             <div className="flex items-center space-x-3">
-                              <div className="text-gray-500 dark:text-gray-400 flex-shrink-0">
-                                <Moon size={20} />
-                              </div>
+                              <Moon size={20} className="text-gray-500 dark:text-gray-400 shrink-0" aria-hidden="true" />
                               <span className="font-medium text-gray-700 dark:text-gray-200">
                                 {t('accessibility.darkMode') || 'Modo Escuro'}
                               </span>
                             </div>
-                            
-                            {/* Native Checkbox + Visual Toggle Switch */}
                             <div className="relative inline-flex h-6 w-11 flex-shrink-0 items-center">
                               <input 
                                 type="checkbox" 
@@ -611,94 +698,33 @@ export const Header: React.FC<HeaderProps> = ({
                                 onChange={toggleDarkMode}
                                 aria-label={t('accessibility.darkMode') || 'Modo Escuro'}
                               />
-                              {/* Background track (uses peer-checked for instant native update) */}
-                              <div className="absolute inset-0 rounded-full bg-gray-300 dark:bg-gray-600 peer-checked:bg-isla-primary transition-colors duration-200 ease-in-out"></div>
-                              {/* Thumb (uses peer-checked for instant native update) */}
-                              <span className="absolute left-0 inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform duration-200 ease-in-out translate-x-1 peer-checked:translate-x-6" />
+                              <div className="absolute inset-0 rounded-full bg-gray-300 dark:bg-gray-600 peer-checked:bg-isla-primary transition-colors duration-200" aria-hidden="true" />
+                              <span className="absolute left-1 inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform peer-checked:translate-x-5" aria-hidden="true" />
                             </div>
                           </label>
-
                         </div>
                       </section>
                     )}
 
-                    {/* Language Group */}
-                    <section>
-                      <h3 className="px-1 mb-2 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                        {t('common.language') || 'Idioma'}
-                      </h3>
-                      <div className="bg-white dark:bg-dark-bg-tertiary rounded-xl shadow-sm border border-gray-200 dark:border-dark-border overflow-hidden flex flex-col">
-                        {[
-                          { code: 'pt', label: 'Português' },
-                          { code: 'en', label: 'English' },
-                          { code: 'fr', label: 'Français' },
-                          { code: 'es', label: 'Español' }
-                        ].map((l) => (
-                          <button
-                            key={l.code}
-                            onClick={() => {
-                              handleLanguageChange(l.code as any);
-                              handleCloseMobileMenu();
-                            }}
-                            className="w-full flex items-center justify-between p-4 border-b border-gray-100 dark:border-dark-border last:border-0 hover:bg-gray-50 dark:hover:bg-dark-bg-secondary transition-colors focus:outline-none focus:bg-gray-50 dark:focus:bg-dark-bg-secondary"
-                            aria-current={language === l.code ? 'true' : 'false'}
-                          >
-                            <div className="flex items-center space-x-4">
-                              <img
-                                src={`/images/flags/${l.code}.svg`}
-                                alt={`${l.label} flag`}
-                                className="w-6 h-6 rounded-[4px] shadow-sm object-cover flex-shrink-0"
-                                width="24"
-                                height="24"
-                              />
-                              <span className={`text-base ${
-                                language === l.code 
-                                  ? 'font-bold text-gray-900 dark:text-white' 
-                                  : 'font-medium text-gray-600 dark:text-gray-300'
-                              }`}>
-                                {l.label}
-                              </span>
-                            </div>
-                            
-                            {/* Slightly thicker checkmark for better visibility */}
-                            {language === l.code && (
-                              <Check size={20} strokeWidth={2.5} className="text-isla-primary dark:text-isla-accent" aria-hidden="true" />
-                            )}
-                          </button>
-                        ))}
-                      </div>
-                    </section>
-
                   </div>
-                </div>
+                </nav>
 
-                {/* Footer Actions (Sticky Bottom) */}
-                <div className="p-5 bg-white dark:bg-dark-bg-tertiary border-t border-gray-200 dark:border-dark-border shrink-0">
-                  {user ? (
-                    <button
-                      onClick={() => {
-                        handleCloseMobileMenu();
-                        onLogout();
-                      }}
-                      className="w-full flex items-center justify-center space-x-2 px-4 py-3.5 bg-red-50 hover:bg-red-100 dark:bg-red-900/20 dark:hover:bg-red-900/40 text-red-700 dark:text-red-400 rounded-xl transition-colors font-bold active:scale-[0.98]"
-                    >
-                      <LogOut size={20} />
-                      <span>{t('header.logout') || 'Sair'}</span>
-                    </button>
-                  ) : (
-                    <button
-                      onClick={() => {
-                        handleCloseMobileMenu();
-                        onLogin();
-                      }}
-                      className="w-full flex items-center justify-center space-x-2 px-4 py-3.5 bg-isla-primary text-white hover:bg-isla-primary-dark rounded-xl transition-all shadow-md font-bold active:scale-[0.98]"
-                    >
-                      <LogIn size={20} />
-                      <span>{t('header.login') || 'Entrar'}</span>
-                    </button>
-                  )}
-                </div>
-              </div>
+                {/* Footer Actions (<form> ou botões globais da UI vão na <footer>) */}
+                <footer className="p-5 bg-white dark:bg-dark-bg-tertiary border-t border-gray-200 dark:border-dark-border shrink-0">
+                  <button
+                    onClick={user ? () => { handleCloseMobileMenu(); onLogout(); } : () => { handleCloseMobileMenu(); onLogin(); }}
+                    className={`w-full flex items-center justify-center space-x-2 px-4 py-3.5 rounded-xl transition-all font-bold active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-offset-2 dark:focus:ring-offset-dark-bg-tertiary ${
+                      user 
+                        ? 'bg-red-50 hover:bg-red-100 text-red-700 dark:bg-red-900/20 dark:hover:bg-red-900/40 dark:text-red-400 focus:ring-red-500' 
+                        : 'bg-isla-primary text-white hover:bg-isla-primary-dark shadow-md focus:ring-isla-primary'
+                    }`}
+                  >
+                    {user ? <LogOut size={20} aria-hidden="true" /> : <LogIn size={20} aria-hidden="true" />}
+                    <span>{user ? (t('header.logout') || 'Sair') : (t('header.login') || 'Entrar')}</span>
+                  </button>
+                </footer>
+                
+              </aside>
             </>
           )}
         </div>
