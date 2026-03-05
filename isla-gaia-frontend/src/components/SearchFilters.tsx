@@ -92,10 +92,10 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
 
   const languageOptions = useMemo(() => {
     const options = [
-      { value: t('language.portuguese'), label: t('language.portuguese'), icon: <img src="/images/flags/pt.svg" alt="PT" className="w-5 h-5 rounded" /> },
-      { value: t('language.english'), label: t('language.english'), icon: <img src="/images/flags/en.svg" alt="EN" className="w-5 h-5 rounded" /> },
-      { value: t('language.spanish'), label: t('language.spanish'), icon: <img src="/images/flags/es.svg" alt="ES" className="w-5 h-5 rounded" /> },
-      { value: t('language.french'), label: t('language.french'), icon: <img src="/images/flags/fr.svg" alt="FR" className="w-5 h-5 rounded" /> }
+      { value: t('language.portuguese'), label: t('language.portuguese'), icon: <img src="/images/flags/pt.svg" alt="PT" className="w-5 h-5 rounded" width="20" height="20" /> },
+      { value: t('language.english'), label: t('language.english'), icon: <img src="/images/flags/en.svg" alt="EN" className="w-5 h-5 rounded" width="20" height="20" /> },
+      { value: t('language.spanish'), label: t('language.spanish'), icon: <img src="/images/flags/es.svg" alt="ES" className="w-5 h-5 rounded" width="20" height="20" /> },
+      { value: t('language.french'), label: t('language.french'), icon: <img src="/images/flags/fr.svg" alt="FR" className="w-5 h-5 rounded" width="20" height="20" /> }
     ];
     return [{ value: '', label: t('filters.all') }, ...options];
   }, [t]);

@@ -644,10 +644,12 @@ export const Header: React.FC<HeaderProps> = ({
                             aria-current={language === l.code ? 'true' : 'false'}
                           >
                             <div className="flex items-center space-x-4">
-                              <img 
-                                src={`/images/flags/${l.code}.svg`} 
-                                alt={`${l.label} flag`} 
-                                className="w-6 h-6 rounded-[4px] shadow-sm object-cover flex-shrink-0" 
+                              <img
+                                src={`/images/flags/${l.code}.svg`}
+                                alt={`${l.label} flag`}
+                                className="w-6 h-6 rounded-[4px] shadow-sm object-cover flex-shrink-0"
+                                width="24"
+                                height="24"
                               />
                               <span className={`text-base ${
                                 language === l.code 
