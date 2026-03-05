@@ -1004,5 +1004,9 @@
   "adminPanel.dashboardOverview": "Visão geral do sistema e estatísticas",
   "adminPanel.systemDistribution": "Distribuição do sistema",
   "login.identifierRequired": "Por favor insira o número de utilizador ou email.",
-  "login.passwordRequired": "Por favor insira a palavra-passe."
+  "login.passwordRequired": "Por favor insira a palavra-passe.",
+  "loan.loanDateLabel": "Emp:",
+  "loan.dueDateLabel": "Dev:",
+  "adminPanel.confirmReturnTitle": "Confirmar Devolução",
+  "adminPanel.confirmReturnMessage": "Tem a certeza que deseja registar a devolução deste empréstimo? Esta ação não pode ser revertida."
 }

@@ -192,7 +192,7 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header className="header bg-white dark:bg-dark-bg-secondary shadow-lg border-b border-gray-200 dark:border-dark-border" role="banner">
-      <div className="container mx-auto px-4 py-4">
+      <div className="container mx-auto px-4 py-4 min-h-[112px] md:min-h-[144px]">
         {/* Desktop Layout */}
         <div className="hidden md:flex items-center justify-between">
           {/* Logo */}
@@ -207,14 +207,15 @@ export const Header: React.FC<HeaderProps> = ({
                 src="/images/isla-gaia-logo.svg"
                 alt="ISLA Gaia"
                 className="h-20 w-auto dark:hidden"
-                width="80"
+                width="178"
                 height="80"
+                fetchpriority="high"
               />
               <img
                 src="/images/isla-gaia-logo-dark.svg"
                 alt="ISLA Gaia"
                 className="h-20 w-auto hidden dark:block"
-                width="80"
+                width="178"
                 height="80"
               />
             </Link>
@@ -497,11 +498,15 @@ export const Header: React.FC<HeaderProps> = ({
                   src="/images/isla-gaia-logo.svg"
                   alt="ISLA Gaia"
                   className="h-12 w-auto dark:hidden"
+                  width="107"
+                  height="48"
                 />
                 <img
                   src="/images/isla-gaia-logo-dark.svg"
                   alt="ISLA Gaia"
                   className="h-12 w-auto hidden dark:block"
+                  width="107"
+                  height="48"
                 />  
               </a>
               <p className="text-sm font-medium text-gray-600 dark:text-dark-text-secondary ml-1 mt-1">{t('header.title')}</p>

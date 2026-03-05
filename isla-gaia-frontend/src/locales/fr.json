@@ -976,5 +976,9 @@
   "adminPanel.dashboardOverview": "Présentation du système et statistiques",
   "adminPanel.systemDistribution": "Distribution du système",
   "login.identifierRequired": "Veuillez saisir votre identifiant ou email.",
-  "login.passwordRequired": "Veuillez saisir votre mot de passe."
+  "login.passwordRequired": "Veuillez saisir votre mot de passe.",
+  "loan.loanDateLabel": "Prêt:",
+  "loan.dueDateLabel": "Ret:",
+  "adminPanel.confirmReturnTitle": "Confirmer le Retour",
+  "adminPanel.confirmReturnMessage": "Êtes-vous sûr de vouloir enregistrer le retour de cet emprunt ? Cette action ne peut pas être annulée."
 }

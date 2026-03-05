@@ -482,6 +482,9 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
                       src={item.imagens[0]}
                       alt={item.titulo}
                       className="w-16 h-24 object-cover rounded-md shadow-sm"
+                      width="64"
+                      height="96"
+                      loading="lazy"
                       onError={(e) => {
                         const parent = (e.target as HTMLImageElement).parentElement;
                         if (parent) {
@@ -568,6 +571,9 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
                       src={item.imagens[0]}
                       alt={item.titulo}
                       className="w-24 h-32 object-cover rounded-lg shadow-lg hover:shadow-xl transition-shadow"
+                      width="96"
+                      height="128"
+                      loading="lazy"
                       onError={(e) => {
                         const parent = (e.target as HTMLImageElement).parentElement;
                         if (parent) {

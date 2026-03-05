@@ -11,6 +11,7 @@ import {
 import { useLanguage } from '../../contexts/LanguageContext';
 import { AddLoanModal } from '../../components/admin/AddLoanModal';
 import { RenewalRequestModal } from '../../components/admin/RenewalRequestModal';
+import { ConfirmationModal } from '../../components/ConfirmationModal';
 import { CustomSelect, Input } from '../../components/primitives'; // Adicionei Input aqui
 
 interface Loan {
@@ -50,6 +51,8 @@ export const LoansPage: React.FC = () => {
     const [showAddLoanModal, setShowAddLoanModal] = useState(false);
     const [showRenewalRequestModal, setShowRenewalRequestModal] = useState(false);
     const [renewalRequestCount, setRenewalRequestCount] = useState(0);
+    const [loanToReturn, setLoanToReturn] = useState<number | null>(null);
+    const [isReturning, setIsReturning] = useState(false);
 
     const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
     const getAuthHeaders = () => ({ 'Content-Type': 'application/json' });
@@ -93,9 +96,11 @@ export const LoansPage: React.FC = () => {
         }
     };
 
-    const handleReturnLoan = async (loanId: number) => {
+    const handleReturnLoan = async () => {
+        if (loanToReturn === null) return;
+        setIsReturning(true);
         try {
-            const response = await fetch(`${API_BASE_URL}/admin/loans/${loanId}/return`, {
+            const response = await fetch(`${API_BASE_URL}/admin/loans/${loanToReturn}/return`, {
                 method: 'POST',
                 credentials: 'include',
                 headers: getAuthHeaders(),
@@ -105,10 +110,13 @@ export const LoansPage: React.FC = () => {
             if (!response.ok) throw new Error('Failed to return loan');
 
             announce(t('adminPanel.loanReturned'));
+            setLoanToReturn(null);
             fetchLoans(currentPage, filterType, debouncedSearchTerm);
         } catch (error) {
             console.error('Return loan error:', error);
             announce(t('adminPanel.errorReturning'));
+        } finally {
+            setIsReturning(false);
         }
     };
 
@@ -149,7 +157,7 @@ export const LoansPage: React.FC = () => {
     }
 
     const statusFilterOptions = useMemo(() => [
-        { value: '', label: 'Todos os Estados' },
+        { value: '', label: t('adminPanel.allStatuses') },
         { value: 'active', label: t('adminPanel.activeStatus'), icon: <CheckCircle size={14} className="text-green-600" /> },
         { value: 'overdue', label: t('adminPanel.overdueStatus'), icon: <Clock size={14} className="text-red-600" /> },
         { value: 'returned', label: t('adminPanel.returned'), icon: <CheckCircle size={14} className="text-gray-600" /> }
@@ -333,11 +341,11 @@ export const LoansPage: React.FC = () => {
                                     {/* Dates Grid */}
                                     <div className="grid grid-cols-2 gap-4 mb-4 text-xs">
                                         <div>
-                                            <span className="text-gray-500 dark:text-dark-text-muted block mb-0.5">Emp:</span>
+                                            <span className="text-gray-500 dark:text-dark-text-muted block mb-0.5">{t('loan.loanDateLabel')}</span>
                                             <span className="font-medium text-gray-900 dark:text-dark-text">{formatDate(loan.loan_date)}</span>
                                         </div>
                                         <div>
-                                            <span className="text-gray-500 dark:text-dark-text-muted block mb-0.5">Dev:</span>
+                                            <span className="text-gray-500 dark:text-dark-text-muted block mb-0.5">{t('loan.dueDateLabel')}</span>
                                             <span className={`font-medium ${new Date(loan.due_date) < new Date() && loan.status === 'active' ? 'text-red-600' : 'text-gray-900 dark:text-dark-text'}`}>
                                                 {formatDate(loan.due_date)}
                                             </span>
@@ -347,7 +355,7 @@ export const LoansPage: React.FC = () => {
                                     {/* Action Button */}
                                     {(loan.status === 'active' || loan.status === 'overdue') && (
                                         <button
-                                            onClick={() => handleReturnLoan(loan.id)}
+                                            onClick={() => setLoanToReturn(loan.id)}
                                             className={`w-full h-[40px] flex items-center justify-center gap-2 text-white rounded-lg text-sm font-bold shadow-sm transition-colors ${
                                                 loan.status === 'overdue'
                                                     ? 'bg-red-600 hover:bg-red-700'
@@ -355,7 +363,7 @@ export const LoansPage: React.FC = () => {
                                             }`}
                                         >
                                             <CheckCircle size={18} />
-                                            <span>Devolver</span>
+                                            <span>{t('adminPanel.return')}</span>
                                         </button>
                                     )}
                                 </div>
@@ -391,10 +399,10 @@ export const LoansPage: React.FC = () => {
                                                 <td className="px-6 py-4 text-sm">
                                                     <div className="space-y-1">
                                                         <div className="text-gray-700 dark:text-dark-text-secondary text-xs">
-                                                            <span className="font-medium">Emp:</span> {formatDate(loan.loan_date)}
+                                                            <span className="font-medium">{t('loan.loanDateLabel')}</span> {formatDate(loan.loan_date)}
                                                         </div>
                                                         <div className="text-gray-700 dark:text-dark-text-secondary text-xs">
-                                                            <span className="font-medium">Dev:</span> {formatDate(loan.due_date)}
+                                                            <span className="font-medium">{t('loan.dueDateLabel')}</span> {formatDate(loan.due_date)}
                                                         </div>
                                                     </div>
                                                 </td>
@@ -406,7 +414,7 @@ export const LoansPage: React.FC = () => {
                                                 <td className="px-6 py-4 text-right">
                                                     {(loan.status === 'active' || loan.status === 'overdue') && (
                                                         <button
-                                                            onClick={() => handleReturnLoan(loan.id)}
+                                                            onClick={() => setLoanToReturn(loan.id)}
                                                             className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-white rounded text-xs font-medium transition-colors duration-150 ${
                                                                 loan.status === 'overdue'
                                                                     ? 'bg-red-600 hover:bg-red-700'
@@ -477,6 +485,16 @@ export const LoansPage: React.FC = () => {
                 isOpen={showRenewalRequestModal}
                 onClose={() => { setShowRenewalRequestModal(false); fetchRenewalRequestCount(); }}
                 announce={announce}
+            />
+
+            <ConfirmationModal
+                isOpen={loanToReturn !== null}
+                title={t('adminPanel.confirmReturnTitle')}
+                message={t('adminPanel.confirmReturnMessage')}
+                confirmText={t('adminPanel.return')}
+                isLoading={isReturning}
+                onConfirm={handleReturnLoan}
+                onCancel={() => setLoanToReturn(null)}
             />
         </>
     );

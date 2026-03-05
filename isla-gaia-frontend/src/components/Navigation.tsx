@@ -175,11 +175,13 @@ export const Navigation: React.FC<NavigationProps> = ({
    * - Called on resize, scroll, and component mount
    */
   const checkScrollButtons = () => {
-    if (navRef.current) {
-      const { scrollLeft, scrollWidth, clientWidth } = navRef.current;
-      setCanScrollLeft(scrollLeft > 0);
-      setCanScrollRight(scrollLeft < scrollWidth - clientWidth);
-    }
+    requestAnimationFrame(() => {
+      if (navRef.current) {
+        const { scrollLeft, scrollWidth, clientWidth } = navRef.current;
+        setCanScrollLeft(scrollLeft > 0);
+        setCanScrollRight(scrollLeft < scrollWidth - clientWidth);
+      }
+    });
   };
 
   /**
@@ -323,7 +325,7 @@ export const Navigation: React.FC<NavigationProps> = ({
   return (
     <nav
       id="main-navigation"
-      className="main-nav bg-white dark:bg-dark-bg border-b border-gray-200 dark:border-dark-border shadow-sm sticky top-0 z-40"
+      className="main-nav bg-white dark:bg-dark-bg border-b border-gray-200 dark:border-dark-border shadow-sm sticky top-0 z-40 min-h-[46px] md:min-h-[46px]"
       role="navigation"
       aria-label="Navegação principal"
     >

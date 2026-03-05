@@ -976,5 +976,9 @@
   "adminPanel.dashboardOverview": "Descripción general del sistema y estadísticas",
   "adminPanel.systemDistribution": "Distribución del sistema",
   "login.identifierRequired": "Por favor introduzca su nombre de usuario o correo.",
-  "login.passwordRequired": "Por favor introduzca su contraseña."
+  "login.passwordRequired": "Por favor introduzca su contraseña.",
+  "loan.loanDateLabel": "Prés:",
+  "loan.dueDateLabel": "Dev:",
+  "adminPanel.confirmReturnTitle": "Confirmar Devolución",
+  "adminPanel.confirmReturnMessage": "¿Está seguro de que desea registrar la devolución de este préstamo? Esta acción no se puede deshacer."
 }

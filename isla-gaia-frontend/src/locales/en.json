@@ -976,5 +976,9 @@
   "adminPanel.dashboardOverview": "System overview and statistics",
   "adminPanel.systemDistribution": "System Distribution",
   "login.identifierRequired": "Please enter your username or email.",
-  "login.passwordRequired": "Please enter your password."
+  "login.passwordRequired": "Please enter your password.",
+  "loan.loanDateLabel": "Loan:",
+  "loan.dueDateLabel": "Due:",
+  "adminPanel.confirmReturnTitle": "Confirm Return",
+  "adminPanel.confirmReturnMessage": "Are you sure you want to register the return of this loan? This action cannot be undone."
 }
