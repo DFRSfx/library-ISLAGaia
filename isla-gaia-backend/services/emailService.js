@@ -32,7 +32,7 @@ class EmailService {
      * Connection verification:
      * - Runs asynchronously after initialization
      * - Does not block application startup
-     * - Success: Logs "✅ Servidor de email pronto e verificado"
+     * - Success: Logs "Servidor de email pronto e verificado"
      * - Failure: Logs warning but allows application to continue
      *
      * Error handling:
@@ -68,7 +68,7 @@ class EmailService {
         // Verificar configuração ao inicializar (não bloquear)
         this.transporter.verify()
             .then(() => {
-                console.log('✅ Servidor de email pronto e verificado');
+                console.log('Servidor de email pronto e verificado');
             })
             .catch((error) => {
                 console.error('❌ Erro na configuração do email:', error.message);
