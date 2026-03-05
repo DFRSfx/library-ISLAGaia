@@ -11,9 +11,44 @@
   <meta name="keywords" content="digital library, ISLA Gaia, academic resources, research" />
   <meta name="author" content="ISLA Gaia" />
   <title>ISLA Gaia Library</title>
+
+  <!--
+    Critical CSS — inlined to prevent FOUC (flash of unstyled content) and dark mode
+    flash before the Tailwind stylesheet and JS bundle are applied.
+    Covers: box model reset, body background, root flex column, header/nav reserved
+    heights, and dark mode shell colours.
+  -->
+  <style>
+    *,*::before,*::after{box-sizing:border-box}
+    html{line-height:1.5;-webkit-text-size-adjust:100%;tab-size:4}
+    body{margin:0;font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background-color:#f9fafb;color:#111827}
+    #root{min-height:100vh;display:flex;flex-direction:column}
+    /* Reserve header height so <main> doesn't shift when the header renders.
+       Mobile: logo 48px + subtitle + py-4 ≈ 112px.
+       Desktop (md+): logo 80px + subtitle + py-4 ≈ 144px. */
+    .header{background:#fff;border-bottom:1px solid #e5e7eb;box-shadow:0 1px 3px 0 rgb(0 0 0/.1);min-height:112px}
+    @media(min-width:768px){.header{min-height:144px}}
+    /* Reserve nav bar height so content below doesn't shift */
+    .main-nav{background:#fff;border-bottom:1px solid #e5e7eb;min-height:46px;position:sticky;top:0;z-index:40}
+    /* Dark mode shell — applied when JS adds .dark class before first React render */
+    .dark body{background-color:#121212;color:#e5e5e5}
+    .dark .header{background:#1e1e1e;border-bottom-color:#333}
+    .dark .main-nav{background:#1e1e1e;border-bottom-color:#333}
+  </style>
 </head>
 
 <body>
+  <!--
+    Apply dark mode class synchronously before React hydrates to prevent flash.
+    Reads the same localStorage key ('theme') that App.tsx uses.
+  -->
+  <script>
+    try {
+      if (localStorage.getItem('theme') === 'dark') {
+        document.documentElement.classList.add('dark');
+      }
+    } catch (_) {}
+  </script>
   <div id="root"></div>
   <script type="module" src="/src/main.tsx"></script>
 </body>

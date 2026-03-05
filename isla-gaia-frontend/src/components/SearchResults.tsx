@@ -470,7 +470,7 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
           return (
             <article
               key={item.id}
-              className="result-item bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6 hover:shadow-md dark:hover:shadow-dark transition-all focus-within:ring-2 focus-within:ring-isla-primary cursor-pointer"
+              className="result-item bg-white dark:bg-dark-bg-secondary rounded-lg shadow-sm border border-gray-200 dark:border-dark-border p-6 hover:shadow-md dark:hover:shadow-dark transition-shadow focus-within:ring-2 focus-within:ring-isla-primary cursor-pointer"
               aria-labelledby={`result-title-${item.id}`}
               onClick={() => onViewDetails?.(item.id)}
             >

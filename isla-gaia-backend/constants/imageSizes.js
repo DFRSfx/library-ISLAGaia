@@ -9,8 +9,8 @@ const IMAGE_SIZES = {
     BOOK_COVER: {
         // Thumbnail for lists and grids
         THUMBNAIL: {
-            width: 200,
-            height: 288,
+            width: 144,  // old values 200
+            height: 207, // old values 288
             fit: 'cover',
             position: 'top',
             suffix: '-thumb'

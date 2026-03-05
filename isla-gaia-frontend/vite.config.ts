@@ -16,52 +16,33 @@ export default defineConfig({
     rollupOptions: {
       output: {
         // Manual chunks for better code splitting
-        manualChunks: {
-          // Vendor chunks
-          'vendor-react': ['react', 'react-dom', 'react-router-dom'],
-          'vendor-ui': ['lucide-react'],
-          'vendor-toast': ['react-hot-toast'],
+        manualChunks: (id) => {
+          // Stable vendor chunks — always needed, safe to preload
+          if (id.includes('node_modules/react/') || id.includes('node_modules/react-dom/') || id.includes('node_modules/react-router-dom/')) {
+            return 'vendor-react';
+          }
+          if (id.includes('node_modules/lucide-react/')) {
+            return 'vendor-ui';
+          }
+          if (id.includes('node_modules/react-hot-toast/')) {
+            return 'vendor-toast';
+          }
 
-          // Feature chunks - Admin
-          'admin': [
-            'src/layouts/AdminLayout.tsx',
-            'src/pages/admin/DashboardPage.tsx',
-            'src/pages/admin/UsersPage.tsx',
-            'src/pages/admin/BooksPage.tsx',
-            'src/pages/admin/LoansPage.tsx',
-            'src/pages/admin/ReservationsPage.tsx',
-            'src/pages/admin/AuditLogsPage.tsx',
-            'src/pages/admin/SettingsPage.tsx',
-            'src/components/admin/AdminSidebar.tsx',
-            'src/components/admin/AdminHeader.tsx',
-            'src/components/admin/AddBookModal.tsx',
-            'src/components/admin/ViewBookModal.tsx',
-            'src/components/admin/EditBookModal.tsx',
-            'src/components/admin/EditUserModal.tsx',
-            'src/components/admin/AddLoanModal.tsx',
-            'src/components/admin/OverdueLoansView.tsx',
-            'src/components/admin/RenewalRequestModal.tsx',
-            'src/components/admin/ReservationQueueModal.tsx',
-            'src/components/admin/GlobalSettingsTab.tsx'
-          ],
+          // Admin layout shell — shared by all admin pages, loaded together with AdminLayout
+          if (
+            id.includes('src/layouts/AdminLayout') ||
+            id.includes('src/components/admin/AdminSidebar') ||
+            id.includes('src/components/admin/AdminHeader')
+          ) {
+            return 'admin-shell';
+          }
 
-          // Feature chunks - Secondary pages (lazy loaded)
-          'pages-secondary': [
-            'src/pages/NovidadesPage.tsx',
-            'src/pages/LivroPage.tsx',
-            'src/pages/PerfilPage.tsx',
-            'src/pages/AreaPageWrapper.tsx'
-          ],
+          // Admin page chunks — auto-split per page by dynamic import; do NOT group here
+          // (grouping into one chunk causes all admin code to be parsed on every admin page visit)
 
-          // Feature chunks - Auth
-          'auth': [
-            'src/components/LoginModal.tsx'
-          ],
-
-          // Feature chunks - Search
-          'search': [
-            'src/components/SearchFilters.tsx'
-          ]
+          // Everything else (including lazy page/component modules) gets auto-split by Rollup
+          // based on the dynamic import() call sites in App.tsx — no manual grouping
+          // so Vite does NOT emit <link rel="modulepreload"> for them on the catalog page.
         },
         // Optimize chunk names
         chunkFileNames: 'assets/chunks/[name]-[hash].js',

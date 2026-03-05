@@ -339,7 +339,7 @@ export const Navigation: React.FC<NavigationProps> = ({
                 onClick={() => handleNavigation(item, item.label)}
                 onMouseEnter={item.id === 'databases' ? () => import('../pages/BasesDadosPage') : undefined}
                 data-nav-id={item.id}
-                className={`nav-item flex items-center space-x-2 px-4 py-3 text-sm font-medium rounded-t-lg transition-all duration-200 ${isActive(item)
+                className={`nav-item flex items-center space-x-2 px-4 py-3 text-sm font-medium rounded-t-lg transition-colors duration-200 ${isActive(item)
                   ? 'bg-isla-primary text-white border-b-2 border-isla-accent shadow-sm'
                   : 'text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary focus:text-isla-primary dark:focus:text-isla-accent focus:bg-gray-50 dark:focus:bg-dark-bg-tertiary'
                   } focus:outline-none focus:ring-2 focus:ring-isla-primary focus:ring-inset ${item.id === 'admin' ? 'bg-gradient-to-r from-isla-primary to-isla-secondary' : ''
@@ -398,7 +398,7 @@ export const Navigation: React.FC<NavigationProps> = ({
                   data-nav-id={item.id}
                   onClick={() => handleNavigation(item, item.label)}
                   onMouseEnter={item.id === 'databases' ? () => import('../pages/BasesDadosPage') : undefined}
-                  className={`nav-item flex flex-col items-center justify-center p-3 min-w-[4rem] rounded-lg transition-all duration-200 relative ${isActive(item)
+                  className={`nav-item flex flex-col items-center justify-center p-3 min-w-[4rem] rounded-lg transition-colors duration-200 relative ${isActive(item)
                     ? 'bg-isla-primary text-white shadow-sm'
                     : 'text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary'
                     } focus:outline-none focus:ring-2 focus:ring-isla-primary ${item.id === 'admin' ? 'bg-gradient-to-br from-isla-primary to-isla-secondary dark:from-isla-secondary dark:via-[#3d1520] dark:to-isla-secondary' : ''

@@ -1,11 +1,15 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react';
 import { useOutletContext, useNavigate } from 'react-router-dom';
 import { SearchFilters } from '../components/SearchFilters';
-import { SearchResults } from '../components/SearchResults';
 import { ResourceItem } from '../types/library';
 import { useLanguageRefetch } from '../hooks/useLanguageRefetch';
 import { useLanguage } from '../contexts/LanguageContext';
 import api from '../services/api';
+
+// SearchResults is large and not needed until API data arrives (page starts with isLoading: true).
+// Lazy-loading removes it from the critical entry bundle; the chunk fetches in the background
+// during the API call and is ready by the time results are available.
+const SearchResults = lazy(() => import('../components/SearchResults').then(m => ({ default: m.SearchResults })));
 
 interface CatalogoContext {
   user: any;
@@ -242,12 +246,18 @@ export const CatalogoPage: React.FC = () => {
               </div>
             </div>
           ) : (
-            <SearchResults
-              results={filteredResults}
-              query={searchQuery}
-              announce={announce}
-              onViewDetails={handleViewDetails}
-            />
+            <Suspense fallback={
+              <div className="flex items-center justify-center min-h-[400px]">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-isla-primary"></div>
+              </div>
+            }>
+              <SearchResults
+                results={filteredResults}
+                query={searchQuery}
+                announce={announce}
+                onViewDetails={handleViewDetails}
+              />
+            </Suspense>
           )}
         </div>
       </div>

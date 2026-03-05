@@ -1,13 +1,16 @@
-import React, { useState } from 'react';
+import React, { useState, lazy, Suspense } from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { Header } from './Header';
 import { Navigation } from './Navigation';
-import { Footer } from './Footer';
-import { AccessibilityControls } from './AccessibilityControls';
-import { ScrollToTop } from './ScrollToTop';
-import { LoginModal } from './LoginModal';
 import { ToastConfig } from './ToastConfig';
 import { useLanguage } from '../contexts/LanguageContext';
+
+// Lazy-load below-the-fold and on-demand components to shrink the entry JS bundle.
+// None of these are needed for the initial above-the-fold paint.
+const Footer = lazy(() => import('./Footer').then(m => ({ default: m.Footer })));
+const AccessibilityControls = lazy(() => import('./AccessibilityControls').then(m => ({ default: m.AccessibilityControls })));
+const ScrollToTop = lazy(() => import('./ScrollToTop').then(m => ({ default: m.ScrollToTop })));
+const LoginModal = lazy(() => import('./LoginModal').then(m => ({ default: m.LoginModal })));
 
 interface LayoutProps {
   user: any;
@@ -234,22 +237,30 @@ export const Layout: React.FC<LayoutProps> = ({
         <Outlet context={{ user, setUser, announce, isAuthChecking }} />
       </main>
 
-      <Footer />
+      <Suspense fallback={null}>
+        <Footer />
+      </Suspense>
 
-      <AccessibilityControls
-        darkMode={darkMode}
-        setDarkMode={setDarkMode}
-        announce={announce}
-      />
+      <Suspense fallback={null}>
+        <AccessibilityControls
+          darkMode={darkMode}
+          setDarkMode={setDarkMode}
+          announce={announce}
+        />
+      </Suspense>
 
-      <ScrollToTop announce={announce} />
+      <Suspense fallback={null}>
+        <ScrollToTop announce={announce} />
+      </Suspense>
 
-      <LoginModal
-        isOpen={isLoginModalOpen}
-        onClose={() => setIsLoginModalOpen(false)}
-        onLoginSuccess={handleLoginSuccess}
-        announce={announce}
-      />
+      <Suspense fallback={null}>
+        <LoginModal
+          isOpen={isLoginModalOpen}
+          onClose={() => setIsLoginModalOpen(false)}
+          onLoginSuccess={handleLoginSuccess}
+          announce={announce}
+        />
+      </Suspense>
     </div>
   );
 };
