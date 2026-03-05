@@ -141,7 +141,7 @@ export const LoansPage: React.FC = () => {
 
     const getStatusLabel = (status: string) => {
          switch (status) {
-            case 'active': return 'Ativo'; // Using fixed string based on screenshot or t()
+            case 'active': return t('adminPanel.active'); // Using fixed string based on screenshot or t()
             case 'overdue': return t('adminPanel.overdueStatus');
             case 'returned': return t('adminPanel.returned');
             default: return status;

@@ -470,8 +470,8 @@ export default function DashboardPage() {
                                                     ? 'bg-yellow-600 text-white'
                                                     : 'bg-orange-600 text-white'
                                             }`}>
-                                                {book.warning_level === 'high' ? 'CRÍTICO' :
-                                                 book.warning_level === 'medium' ? 'MÉDIO' : 'BAIXO'}
+                                                {book.warning_level === 'high' ? t('dashboard.criticalStock') || 'CRÍTICO' :
+                                                 book.warning_level === 'medium' ? t('dashboard.mediumStock') || 'MÉDIO' : t('dashboard.lowStock') || 'BAIXO'}
                                             </span>
                                         </div>
                                     </div>

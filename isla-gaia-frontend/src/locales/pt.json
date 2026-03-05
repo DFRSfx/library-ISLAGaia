@@ -819,6 +819,7 @@
   "admin.noReservationsInList": "Não existem reservas pendentes",
   "admin.viewQueue": "Ver Fila",
   "admin.resendNotification": "Reenviar notificação",
+  "admin.resendNotificationSmall": "Reenviar",
   "admin.notificationSent": "Notificação reenviada com sucesso",
   "admin.notificationAlreadySent": "A notificação já foi enviada hoje",
   "admin.errorSendingNotification": "Erro ao enviar notificação",
@@ -973,6 +974,9 @@
   "dashboard.pendingReservations": "reservas pendentes",
   "dashboard.stock": "Stock",
   "dashboard.timesOutOfStock": "vezes sem stock (90 dias)",
+  "dashboard.criticalStock": "CRÍTICO",
+  "dashboard.mediumStock": "MÉDIO",
+  "dashboard.lowStock": "BAIXO",
   "adminPanel.noPermissionToEditRole": "Não tem permissão para editar o tipo de conta",
   "a11y.skipToMain": "Ir para o conteúdo principal",
   "bookCondition.perdido": "Perdido",
@@ -997,6 +1001,8 @@
   "userProfile.referenceManagers": "Gestores de referências",
   "userProfile.selected": "selecionados",
   "searchableDropdown.allCategories": "Todas as categorias",
-  "adminPanel.dashboardOverview" : "Visão geral do sistema e estatísticas",
-  "adminPanel.systemDistribution": "Distribuição do sistema"
+  "adminPanel.dashboardOverview": "Visão geral do sistema e estatísticas",
+  "adminPanel.systemDistribution": "Distribuição do sistema",
+  "login.identifierRequired": "Por favor insira o número de utilizador ou email.",
+  "login.passwordRequired": "Por favor insira a palavra-passe."
 }

@@ -114,8 +114,18 @@ export const LoginModal: React.FC<LoginModalProps> = ({
      */
     const handleLoginSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        setIsLoading(true);
         setError('');
+
+        if (!loginData.identifier.trim()) {
+            setError(t('login.identifierRequired'));
+            return;
+        }
+        if (!loginData.password) {
+            setError(t('login.passwordRequired'));
+            return;
+        }
+
+        setIsLoading(true);
 
         try {
             const response = await fetch(`${API_BASE_URL}/auth/login`, {
@@ -246,7 +256,6 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                                         name="identifier"
                                         value={loginData.identifier}
                                         onChange={handleInputChange}
-                                        required
                                         className="w-full px-3 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-colors"
                                         placeholder={t('login.identifierPlaceholder') || 'numero de utilizador'}
                                         autoComplete="username"
@@ -264,7 +273,6 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                                             name="password"
                                             value={loginData.password}
                                             onChange={handleInputChange}
-                                            required
                                             className="w-full px-3 py-2 pr-10 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-lg focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-colors"
                                             placeholder="••••••••"
                                             autoComplete="current-password"

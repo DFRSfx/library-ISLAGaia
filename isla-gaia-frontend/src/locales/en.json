@@ -772,6 +772,7 @@
   "admin.noReservationsInList": "No reservations to display",
   "admin.viewQueue": "View Queue",
   "admin.resendNotification": "Resend notification",
+  "admin.resendNotificationSmall": "Resend",
   "admin.notificationSent": "Notification sent successfully",
   "admin.notificationAlreadySent": "Notification already sent today",
   "admin.errorSendingNotification": "Error sending notification",
@@ -945,6 +946,9 @@
   "dashboard.pendingReservations": "pending reservations",
   "dashboard.stock": "Stock",
   "dashboard.timesOutOfStock": "times out of stock (90 days)",
+  "dashboard.criticalStock": "CRITICAL",
+  "dashboard.mediumStock": "MEDIUM",
+  "dashboard.lowStock": "LOW",
   "adminPanel.noPermissionToEditRole": "You do not have permission to edit the account type",
   "a11y.skipToMain": "Skip to main content",
   "bookCondition.perdido": "Lost",
@@ -969,6 +973,8 @@
   "userProfile.referenceManagers": "Reference managers",
   "userProfile.selected": "selected",
   "searchableDropdown.allCategories": "All Categories",
-  "adminPanel.dashboardOverview" : "System overview and statistics",
-  "adminPanel.systemDistribution": "System Distribution"
+  "adminPanel.dashboardOverview": "System overview and statistics",
+  "adminPanel.systemDistribution": "System Distribution",
+  "login.identifierRequired": "Please enter your username or email.",
+  "login.passwordRequired": "Please enter your password."
 }

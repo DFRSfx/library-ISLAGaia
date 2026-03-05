@@ -241,7 +241,7 @@ export const ReservationQueueModal: React.FC<ReservationQueueModalProps> = ({
                                                 ) : (
                                                     <>
                                                         <Send size={16} />
-                                                        <span className="whitespace-nowrap">Reenviar</span>
+                                                        <span className="whitespace-nowrap">{t('admin.resendNotificationSmall')}</span>
                                                     </>
                                                 )}
                                             </button>

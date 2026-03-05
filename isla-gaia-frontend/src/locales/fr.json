@@ -549,6 +549,9 @@
   "results.yearDesc": "Année (Plus récent)",
   "results.noResultsFound": "Aucun résultat trouvé pour votre recherche.",
   "results.noResultsFoundDesc": "Tente ajuster les filtres ou le terme de recherche.",
+  "dashboard.criticalStock": "CRITIQUE",
+  "dashboard.mediumStock": "MOYEN",
+  "dashboard.lowStock": "FAIBLE",
   "type.article": "Article",
   "type.book": "Livre",
   "type.document": "Document",
@@ -773,6 +776,7 @@
   "admin.noReservationsInList": "Aucune réservation à afficher",
   "admin.viewQueue": "Voir la file",
   "admin.resendNotification": "Renvoyer la notification",
+  "admin.resendNotificationSmall": "Renvoyer",
   "admin.notificationSent": "Notification envoyée avec succès",
   "admin.notificationAlreadySent": "La notification a déjà été envoyée aujourd'hui",
   "admin.errorSendingNotification": "Erreur lors de l'envoi de la notification",
@@ -969,6 +973,8 @@
   "userProfile.referenceManagers": "Gestionnaires de références",
   "userProfile.selected": "sélectionnés",
   "searchableDropdown.allCategories": "Toutes les catégories",
-  "adminPanel.dashboardOverview" : "Présentation du système et statistiques",
-  "adminPanel.systemDistribution": "Distribution du système"
+  "adminPanel.dashboardOverview": "Présentation du système et statistiques",
+  "adminPanel.systemDistribution": "Distribution du système",
+  "login.identifierRequired": "Veuillez saisir votre identifiant ou email.",
+  "login.passwordRequired": "Veuillez saisir votre mot de passe."
 }
