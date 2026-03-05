@@ -194,7 +194,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                 }}
             >
             <div
-                className="fixed inset-0 bg-black/50 backdrop-blur-md"
+                className="fixed inset-0 bg-black/70"
                 onClick={onClose}
                 aria-hidden="true"
             />

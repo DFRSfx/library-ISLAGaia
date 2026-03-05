@@ -200,9 +200,8 @@ export const LoanHistoryModal: React.FC<LoanHistoryModalProps> = ({ isOpen, onCl
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto">
-      {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity"
+        className="fixed inset-0 bg-black/65 transition-opacity"
         onClick={onClose}
         aria-hidden="true"
       />

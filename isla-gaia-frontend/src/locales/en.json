@@ -29,6 +29,7 @@
   "action.page": "Page",
   "action.previousPage": "Previous page",
   "action.share": "Share",
+  "action.linkCopied": "Link copied successfully",
   "adminPanel.accessDenied": "Access Denied",
   "adminPanel.accessDeniedMessage": "Only administrators and librarians can access this area.",
   "adminPanel.actions": "Actions",

@@ -261,11 +261,11 @@ export const AjudaPage: React.FC = () => {
                                             <div className="space-y-2 w-full">
                                                 <p className="text-sm font-bold text-gray-900 dark:text-white">{t('footer.librarySchedule')}</p>
                                                 <div className="flex justify-between text-xs text-gray-600 dark:text-gray-400">
-                                                    <span>Segunda - Sexta</span>
+                                                    
                                                     <span className="font-mono">{publicSettings.hours_weekday || '09:00 - 18:00'}</span>
                                                 </div>
                                                 <div className="flex justify-between text-xs text-gray-600 dark:text-gray-400">
-                                                    <span>Sábado</span>
+                                                    
                                                     <span className="font-mono">{publicSettings.hours_saturday || '09:00 - 13:00'}</span>
                                                 </div>
                                             </div>

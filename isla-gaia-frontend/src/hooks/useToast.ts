@@ -62,7 +62,7 @@ const CustomToastContent = ({
   return createElement(
     'div',
     {
-      className: `flex items-center gap-3 px-4 py-3 rounded-lg border ${bgClass} ${borderClass} shadow-lg backdrop-blur-sm max-w-md animate-slide-in-right`,
+      className: `flex items-center gap-3 px-4 py-3 rounded-lg border ${bgClass} ${borderClass} shadow-lg max-w-md animate-slide-in-right`,
     },
     createElement(Icon, {
       className: `${iconClass} flex-shrink-0 ${type === 'loading' ? 'animate-spin' : ''}`,

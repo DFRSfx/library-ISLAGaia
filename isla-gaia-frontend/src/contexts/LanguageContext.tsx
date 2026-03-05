@@ -49,23 +49,23 @@ export function LanguageProvider({ children }: LanguageProviderProps) {
 
     try {
       // 1. Update cookie on backend
-      console.log('📡 [LANGUAGE CONTEXT] Calling API to set language...');
+      // console.log('📡 [LANGUAGE CONTEXT] Calling API to set language...');
       const response = await languageApi.setLanguage(lang);
-      console.log('✅ [LANGUAGE CONTEXT] API response:', response);
+      // console.log('✅ [LANGUAGE CONTEXT] API response:', response);
 
       // 2. Update local cookie (for immediate reads)
-      console.log('🍪 [LANGUAGE CONTEXT] Setting local cookie...');
+      // console.log('🍪 [LANGUAGE CONTEXT] Setting local cookie...');
       setCookie('userLanguage', lang, 365);
 
       // 3. Update Accept-Language header used by api service
       setApiLanguage(lang);
 
       // 4. Update state (triggers re-render)
-      console.log('🔄 [LANGUAGE CONTEXT] Updating state...');
+      // console.log('🔄 [LANGUAGE CONTEXT] Updating state...');
       setLanguageState(lang);
 
       // 5. Notify all registered callbacks (for data refetch)
-      console.log(`📢 [LANGUAGE CONTEXT] Notifying ${languageChangeCallbacks.size} callbacks...`);
+      //console.log(`📢 [LANGUAGE CONTEXT] Notifying ${languageChangeCallbacks.size} callbacks...`);
       languageChangeCallbacks.forEach((callback) => {
         try {
           callback();
@@ -74,7 +74,7 @@ export function LanguageProvider({ children }: LanguageProviderProps) {
         }
       });
 
-      console.log('✨ [LANGUAGE CONTEXT] Language changed successfully!');
+      // console.log('✨ [LANGUAGE CONTEXT] Language changed successfully!');
     } catch (error) {
       console.error('❌ [LANGUAGE CONTEXT] Failed to update language:', error);
       throw error;

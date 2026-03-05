@@ -219,7 +219,7 @@ export const AreaPageWrapper: React.FC = () => {
 
                         {/* Stats Row */}
                         {categoryData && (
-                            <div className="flex items-center gap-3 bg-black/20 rounded-xl p-3 md:pr-6 border border-white/10 backdrop-blur-sm w-full md:w-auto mt-1 md:mt-0">
+                            <div className="flex items-center gap-3 bg-black/35 rounded-xl p-3 md:pr-6 border border-white/10 w-full md:w-auto mt-1 md:mt-0">
                                 <div className="h-10 w-10 sm:h-12 sm:w-12 shrink-0 rounded-lg bg-white/10 flex items-center justify-center text-white">
                                     <Library size={20} className="sm:w-6 sm:h-6" />
                                 </div>

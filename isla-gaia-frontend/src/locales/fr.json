@@ -29,6 +29,7 @@
   "action.page": "Page",
   "action.previousPage": "Page précédente",
   "action.share": "Partager",
+  "action.linkCopied": "Lien copié avec succès",
   "adminPanel.accessDenied": "Accès Refusé",
   "adminPanel.accessDeniedMessage": "Seuls les administrateurs et bibliothécaires peuvent accéder à cette zone.",
   "adminPanel.actions": "Actions",

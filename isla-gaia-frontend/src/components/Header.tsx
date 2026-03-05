@@ -558,7 +558,7 @@ export const Header: React.FC<HeaderProps> = ({
             <>
               {/* Overlay */}
               <div
-                className={`fixed inset-0 bg-black/60 backdrop-blur-sm z-[999] md:hidden transition-opacity duration-300 ease-out ${isMobileMenuVisible ? 'opacity-100' : 'opacity-0'}`}
+                className={`fixed inset-0 bg-black/75 z-[999] md:hidden transition-opacity duration-300 ease-out ${isMobileMenuVisible ? 'opacity-100' : 'opacity-0'}`}
                 onClick={handleCloseMobileMenu}
                 aria-hidden="true"
               />

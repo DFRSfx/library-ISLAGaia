@@ -436,6 +436,9 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
     });
     const [imagePreviews, setImagePreviews] = useState<string[]>([]);
 
+    const toDetailUrl = (url: string): string =>
+        url.includes('-thumb.webp') ? url.replace('-thumb.webp', '-detail.webp') : url;
+
     const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
     // Build options for CustomSelect primitives
@@ -527,7 +530,7 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({ isOpen, onClose, o
             is_novidade: Boolean((book as any).is_novidade)
         });
 
-        setImagePreviews(images);
+        setImagePreviews(images.map(toDetailUrl));
     };
 
     const fetchCategories = async () => {

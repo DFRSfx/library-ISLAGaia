@@ -183,11 +183,11 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
       </button>
 
       {/* ======================================================================
-          MOBILE OVERLAY BACKDROP
+          MOBILE OVERLAY
           ====================================================================== */}
       {isFiltersOpen && (
         <div
-          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[9999] lg:hidden transition-opacity duration-300"
+          className="fixed inset-0 bg-black/75 z-[9999] lg:hidden transition-opacity duration-300"
           onClick={() => setIsFiltersOpen(false)}
           aria-hidden="true"
         />

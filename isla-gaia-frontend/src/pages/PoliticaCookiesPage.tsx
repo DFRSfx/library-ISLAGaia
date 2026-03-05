@@ -274,7 +274,7 @@ export const PoliticaCookiesPage: React.FC = () => {
           <div className="grid md:grid-cols-2 gap-6 max-w-2xl mx-auto">
             <a
               href="tel:+351223772980"
-              className="flex items-center space-x-4 bg-white/10 dark:bg-white/5 backdrop-blur-sm rounded-xl p-5 hover:bg-white/20 dark:hover:bg-white/10 transition-all hover:scale-105 border border-white/20 dark:border-white/10"
+              className="flex items-center space-x-4 bg-white/20 dark:bg-white/10 rounded-xl p-5 hover:bg-white/30 dark:hover:bg-white/15 transition-all hover:scale-105 border border-white/20 dark:border-white/10"
             >
               <div className="w-12 h-12 bg-white/20 dark:bg-white/10 rounded-xl flex items-center justify-center flex-shrink-0">
                 <Phone size={24} className="text-white" />
@@ -287,7 +287,7 @@ export const PoliticaCookiesPage: React.FC = () => {
 
             <a
               href="mailto:biblioteca@islagaia.pt"
-              className="flex items-center space-x-4 bg-white/10 dark:bg-white/5 backdrop-blur-sm rounded-xl p-5 hover:bg-white/20 dark:hover:bg-white/10 transition-all hover:scale-105 border border-white/20 dark:border-white/10"
+              className="flex items-center space-x-4 bg-white/20 dark:bg-white/10 rounded-xl p-5 hover:bg-white/30 dark:hover:bg-white/15 transition-all hover:scale-105 border border-white/20 dark:border-white/10"
             >
               <div className="w-12 h-12 bg-white/20 dark:bg-white/10 rounded-xl flex items-center justify-center flex-shrink-0">
                 <Mail size={24} className="text-white" />

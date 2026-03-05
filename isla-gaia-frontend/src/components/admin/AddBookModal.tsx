@@ -60,6 +60,9 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
     });
     const [imagePreviews, setImagePreviews] = useState<string[]>([]);
 
+    const toDetailUrl = (url: string): string =>
+        url.includes('-thumb.webp') ? url.replace('-thumb.webp', '-detail.webp') : url;
+
     const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
     // Build options for CustomSelect primitives
@@ -405,14 +408,13 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                     }}
                 >
                     <img
-                        src={imagePreviews[draggedImageIndex] || ''}
+                        src={toDetailUrl(imagePreviews[draggedImageIndex] || '')}
                         alt="Dragging"
                         className="w-full h-full object-cover"
                     />
                 </div>
             )}
 
-            {/* OTIMIZAÇÃO: Removido backdrop-blur-sm e aumentado opacity */}
             <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4 transition-opacity">
                 <div className="bg-white dark:bg-dark-bg-secondary rounded-2xl shadow-2xl max-w-6xl w-full max-h-[90vh] overflow-hidden flex flex-col transform transition-all">
                     {/* Header */}
@@ -704,7 +706,7 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({ isOpen, onClose, onS
                                                 >
                                                     <div className="aspect-video sm:aspect-[3/4] rounded-xl overflow-hidden border-2 border-gray-200 dark:border-dark-border bg-gray-100 dark:bg-dark-bg">
                                                         <img
-                                                            src={preview}
+                                                            src={toDetailUrl(preview)}
                                                             alt={`Imagem ${index + 1}`}
                                                             className="w-full h-full object-cover pointer-events-none"
                                                         />

@@ -59,7 +59,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
     };
     
     return (
-        <header className="sticky top-0 z-30 bg-white/95 dark:bg-dark-bg-secondary/95 backdrop-blur-md border-b border-gray-200 dark:border-dark-border h-16 px-4 md:px-8 flex items-center justify-between shadow-sm">
+        <header className="sticky top-0 z-30 bg-white dark:bg-dark-bg-secondary border-b border-gray-200 dark:border-dark-border h-16 px-4 md:px-8 flex items-center justify-between shadow-sm">
             {/* Left: Mobile Toggle & Global Search */}
             <div className="flex items-center flex-1 gap-4">
                 <button

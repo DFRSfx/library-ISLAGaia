@@ -197,14 +197,14 @@ export const MapaSitePage: React.FC = () => {
               <Link
                 to={ROUTES.AJUDA}
                 onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                className="inline-flex items-center px-6 py-3 bg-white/20 dark:bg-white/10 backdrop-blur-sm rounded-xl hover:bg-white/30 dark:hover:bg-white/20 transition-all hover:scale-105 border border-white/20 dark:border-white/10 font-semibold"
+                className="inline-flex items-center px-6 py-3 bg-white/30 dark:bg-white/15 rounded-xl hover:bg-white/40 dark:hover:bg-white/25 transition-all hover:scale-105 border border-white/20 dark:border-white/10 font-semibold"
               >
                 <HelpCircle size={20} className="mr-2" />
                 Central de Ajuda
               </Link>
               <a
                 href="mailto:biblioteca@islagaia.pt"
-                className="inline-flex items-center px-6 py-3 bg-white/20 dark:bg-white/10 backdrop-blur-sm rounded-xl hover:bg-white/30 dark:hover:bg-white/20 transition-all hover:scale-105 border border-white/20 dark:border-white/10 font-semibold"
+                className="inline-flex items-center px-6 py-3 bg-white/30 dark:bg-white/15 rounded-xl hover:bg-white/40 dark:hover:bg-white/25 transition-all hover:scale-105 border border-white/20 dark:border-white/10 font-semibold"
               >
                 <User size={20} className="mr-2" />
                 Contactar Suporte

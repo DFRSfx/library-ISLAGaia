@@ -81,7 +81,7 @@ const DefinitionItem = ({ label, value, icon: Icon, fullWidth = false, copyValue
 const StatusBadge = ({ icon: Icon, label, value, colorClass }: any) => (
     <div className={`flex items-center justify-between p-3 rounded-lg border transition-colors ${colorClass}`}>
         <div className="flex items-center gap-2.5">
-            <div className="p-1.5 rounded-md bg-white/50 dark:bg-black/20 backdrop-blur-sm">
+            <div className="p-1.5 rounded-md bg-white/80 dark:bg-black/30">
                 <Icon size={16} />
             </div>
             <span className="text-xs font-bold uppercase tracking-wider opacity-90">{label}</span>
@@ -128,16 +128,21 @@ export const ViewBookModal: React.FC<ViewBookModalProps> = ({
         return book.categorias.split(',').map(c => c.trim()).filter(c => c.length > 0);
     }, [book?.categorias]);
 
+    const toDetailUrl = (url: string): string =>
+        url.includes('-thumb.webp') ? url.replace('-thumb.webp', '-detail.webp') : url;
+
     const images = useMemo(() => {
         if (!book?.imagens) return [];
         try {
             const parsed = typeof book.imagens === 'string' ? JSON.parse(book.imagens) : book.imagens;
             if (Array.isArray(parsed)) {
-                return parsed.filter((img): img is string => typeof img === 'string' && img.trim().length > 0);
+                return parsed
+                    .filter((img): img is string => typeof img === 'string' && img.trim().length > 0)
+                    .map(toDetailUrl);
             }
         } catch {
             if (typeof book.imagens === 'string') {
-                return book.imagens.split(',').map(img => img.trim()).filter(img => img.length > 0);
+                return book.imagens.split(',').map(img => img.trim()).filter(img => img.length > 0).map(toDetailUrl);
             }
         }
         return [];
@@ -281,7 +286,7 @@ export const ViewBookModal: React.FC<ViewBookModalProps> = ({
     const typeInfo = getTypeInfo(book.tipo);
 
     return (
-        <div className="fixed inset-0 bg-stone-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 sm:p-6 font-sans text-slate-800 dark:text-slate-200">
+        <div className="fixed inset-0 bg-stone-900/75 flex items-center justify-center z-50 p-4 sm:p-6 font-sans text-slate-800 dark:text-slate-200">
             <div className="bg-white dark:bg-zinc-900 rounded-2xl shadow-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden ring-1 ring-white/10">
 
                 {/* HEADER */}
@@ -362,7 +367,7 @@ export const ViewBookModal: React.FC<ViewBookModalProps> = ({
                                                 >
                                                     <ChevronRight size={20} />
                                                 </button>
-                                                <div className="absolute bottom-3 right-3 bg-black/60 text-white text-[10px] font-bold px-2 py-0.5 rounded-full backdrop-blur-md">
+                                                <div className="absolute bottom-3 right-3 bg-black/80 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
                                                     {currentImageIndex + 1} / {images.length}
                                                 </div>
                                             </>
@@ -397,7 +402,7 @@ export const ViewBookModal: React.FC<ViewBookModalProps> = ({
                         <div className="flex-1 flex flex-col">
                             
                             {/* Tabs Sticky */}
-                            <div className="flex px-8 border-b border-gray-100 dark:border-zinc-800 sticky top-0 bg-white/95 dark:bg-zinc-900/95 backdrop-blur z-10 pt-4 gap-8">
+                            <div className="flex px-8 border-b border-gray-100 dark:border-zinc-800 sticky top-0 bg-white dark:bg-zinc-900 z-10 pt-4 gap-8">
                                 <button
                                     onClick={() => setActiveTab('details')}
                                     className={`pb-3 text-sm font-bold uppercase tracking-wide border-b-2 transition-all ${

@@ -368,7 +368,7 @@ export const BasesDadosPage: React.FC = () => {
           <AppBreadcrumb currentView="databases" />
 
           <div className="flex items-center space-x-4 sm:space-x-6 mb-8">
-            <div className="w-16 h-16 sm:w-20 sm:h-20 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center shadow-lg ring-2 ring-white/30">
+            <div className="w-16 h-16 sm:w-20 sm:h-20 bg-white/30 rounded-xl flex items-center justify-center shadow-lg ring-2 ring-white/30">
               <Database size={36} className="text-white" aria-hidden="true" />
             </div>
             <div className="flex-1">
@@ -381,28 +381,28 @@ export const BasesDadosPage: React.FC = () => {
 
           {/* Quick Stats */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-            <div className="bg-[#a0364a] dark:bg-[#5a2433] backdrop-blur-sm rounded-xl p-4 sm:p-5 text-center hover:bg-[#8b4a57] dark:hover:bg-[#6b2d3f] transition-all duration-200 border border-[#a0364a] dark:border-[#5a2433]">
+            <div className="bg-[#a0364a] dark:bg-[#5a2433] rounded-xl p-4 sm:p-5 text-center hover:bg-[#8b4a57] dark:hover:bg-[#6b2d3f] transition-all duration-200 border border-[#a0364a] dark:border-[#5a2433]">
               <Database size={28} className="mx-auto mb-3 text-white drop-shadow-lg" aria-hidden="true" />
               <h3 className="font-bold text-sm sm:text-base mb-1">{t('databases.totalBases')}</h3>
               <p className="text-xl sm:text-2xl font-bold text-white">{databases.length}</p>
               <p className="text-xs text-white/70 mt-1">{t('databases.available')}</p>
             </div>
-            <div className="bg-[#a0364a] dark:bg-[#5a2433] backdrop-blur-sm rounded-xl p-4 sm:p-5 text-center hover:bg-[#8b4a57] dark:hover:bg-[#6b2d3f] transition-all duration-200 border border-[#a0364a] dark:border-[#5a2433]">
-              <Unlock size={28} className="mx-auto mb-3 text-green-300 drop-shadow-lg" aria-hidden="true" />
+            <div className="bg-[#a0364a] dark:bg-[#5a2433] rounded-xl p-4 sm:p-5 text-center hover:bg-[#8b4a57] dark:hover:bg-[#6b2d3f] transition-all duration-200 border border-[#a0364a] dark:border-[#5a2433]">
+              <Unlock size={28} className="mx-auto mb-3 text-white drop-shadow-lg" aria-hidden="true" />
               <h3 className="font-bold text-sm sm:text-base mb-1">{t('databases.openAccess')}</h3>
-              <p className="text-xl sm:text-2xl font-bold text-green-300">{databases.filter(db => db.access === 'open').length}</p>
+              <p className="text-xl sm:text-2xl font-bold text-white">{databases.filter(db => db.access === 'open').length}</p>
               <p className="text-xs text-white/70 mt-1">{t('databases.bases')}</p>
             </div>
-            <div className="bg-[#a0364a] dark:bg-[#5a2433] backdrop-blur-sm rounded-xl p-4 sm:p-5 text-center hover:bg-[#8b4a57] dark:hover:bg-[#6b2d3f] transition-all duration-200 border border-[#a0364a] dark:border-[#5a2433]">
-              <Star size={28} className="mx-auto mb-3 text-isla-gold drop-shadow-lg" aria-hidden="true" />
+            <div className="bg-[#a0364a] dark:bg-[#5a2433] rounded-xl p-4 sm:p-5 text-center hover:bg-[#8b4a57] dark:hover:bg-[#6b2d3f] transition-all duration-200 border border-[#a0364a] dark:border-[#5a2433]">
+              <Star size={28} className="mx-auto mb-3 text-white drop-shadow-lg" aria-hidden="true" />
               <h3 className="font-bold text-sm sm:text-base mb-1">{t('databases.featured')}</h3>
-              <p className="text-xl sm:text-2xl font-bold text-isla-gold">{databases.filter(db => db.featured).length}</p>
+              <p className="text-xl sm:text-2xl font-bold text-white">{databases.filter(db => db.featured).length}</p>
               <p className="text-xs text-white/70 mt-1">{t('databases.bases')}</p>
             </div>
-            <div className="bg-[#a0364a] dark:bg-[#5a2433] backdrop-blur-sm rounded-xl p-4 sm:p-5 text-center hover:bg-[#8b4a57] dark:hover:bg-[#6b2d3f] transition-all duration-200 border border-[#a0364a] dark:border-[#5a2433]">
-              <TrendingUp size={28} className="mx-auto mb-3 text-blue-300 drop-shadow-lg" aria-hidden="true" />
+            <div className="bg-[#a0364a] dark:bg-[#5a2433] rounded-xl p-4 sm:p-5 text-center hover:bg-[#8b4a57] dark:hover:bg-[#6b2d3f] transition-all duration-200 border border-[#a0364a] dark:border-[#5a2433]">
+              <TrendingUp size={28} className="mx-auto mb-3 text-white drop-shadow-lg" aria-hidden="true" />
               <h3 className="font-bold text-sm sm:text-base mb-1">{t('databases.highUsage')}</h3>
-              <p className="text-xl sm:text-2xl font-bold text-blue-300">{databases.filter(db => db.usage === 'high').length}</p>
+              <p className="text-xl sm:text-2xl font-bold text-white">{databases.filter(db => db.usage === 'high').length}</p>
               <p className="text-xs text-white/70 mt-1">{t('databases.bases')}</p>
             </div>
           </div>
