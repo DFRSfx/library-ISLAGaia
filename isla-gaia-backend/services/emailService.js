@@ -103,7 +103,7 @@ class EmailService {
                     : `O livro que tem emprestado já passou da data de devolução. Por favor, devolva o livro assim que possível.`,
                 bookTitle: bookTitle,
                 actionText: daysRemaining > 0 ? 'Ver meus empréstimos' : 'Devolver agora',
-                urgentNotice: daysRemaining <= 0 ? 'Este livro está em atraso e pode estar sujeito a multa.' : null,
+                urgentNotice: daysRemaining <= 0 ? 'Este livro está em atraso e pode estar sujeito a multa. Deve ir à biblioteca devolver-lo.' : null,
                 footer: 'Biblioteca ISLA Gaia'
             },
             en: {
@@ -213,7 +213,7 @@ class EmailService {
                             ` : ''}
 
                             <div style="text-align: center; margin: 36px 0 20px 0;">
-                                <a href="${frontendUrl}/meus-emprestimos" style="display: inline-block; background-color: #c7072c; background-image: linear-gradient(135deg, #d63851 0%, #c7072c 100%); color: #ffffff; padding: 14px 32px; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 16px; box-shadow: 0 4px 6px rgba(199, 7, 44, 0.2);">
+                                <a href="${frontendUrl}/perfil" style="display: inline-block; background-color: #c7072c; background-image: linear-gradient(135deg, #d63851 0%, #c7072c 100%); color: #ffffff; padding: 14px 32px; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 16px; box-shadow: 0 4px 6px rgba(199, 7, 44, 0.2);">
                                     ${t.actionText}
                                 </a>
                             </div>
@@ -232,7 +232,7 @@ class EmailService {
                 </body>
                 </html>
             `,
-            text: `${t.greeting},\n\n${t.reminderMessage}\n\nLivro: ${t.bookTitle}\n${t.dueDateLabel} ${dueDateFormatted}\n\n${t.urgentNotice ? t.urgentNotice + '\n\n' : ''}Ver empréstimos: ${frontendUrl}/meus-emprestimos\n\n${t.footer}`
+            text: `${t.greeting},\n\n${t.reminderMessage}\n\nLivro: ${t.bookTitle}\n${t.dueDateLabel} ${dueDateFormatted}\n\n${t.urgentNotice ? t.urgentNotice + '\n\n' : ''}Ver empréstimos: ${frontendUrl}/perfil\n\n${t.footer}`
         };
 
         try {
