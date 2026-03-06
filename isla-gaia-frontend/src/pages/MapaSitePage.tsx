@@ -3,6 +3,7 @@ import { Link, useOutletContext } from 'react-router-dom';
 import { Map, Home, BookOpen, HelpCircle, User, Shield, Settings } from 'lucide-react';
 import { AppBreadcrumb } from '../components/AppBreadcrumb';
 import { useLanguage } from '../contexts/LanguageContext';
+import { usePublicSettings } from '../hooks/usePublicSettings';
 import { ROUTES } from '../routes';
 
 interface OutletContext {
@@ -26,6 +27,7 @@ interface SiteSection {
 export const MapaSitePage: React.FC = () => {
   const { t } = useLanguage();
   const { user } = useOutletContext<OutletContext>();
+  const { settings: publicSettings } = usePublicSettings();
 
   // Check if user is admin or librarian
   const isAdminOrLibrarian = user && (
@@ -203,7 +205,7 @@ export const MapaSitePage: React.FC = () => {
                 Central de Ajuda
               </Link>
               <a
-                href="mailto:biblioteca@islagaia.pt"
+                href={`mailto:${publicSettings.contact_email || 'biblioteca@islagaia.pt'}`}
                 className="inline-flex items-center px-6 py-3 bg-white/30 dark:bg-white/15 rounded-xl hover:bg-white/40 dark:hover:bg-white/25 transition-all hover:scale-105 border border-white/20 dark:border-white/10 font-semibold"
               >
                 <User size={20} className="mr-2" />

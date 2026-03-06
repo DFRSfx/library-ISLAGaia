@@ -2,9 +2,11 @@ import React, { useState } from 'react';
 import { Shield, Eye, Lock, Users, Database, FileText, AlertCircle, CheckCircle, Mail, Phone, ChevronDown, Info } from 'lucide-react';
 import { AppBreadcrumb } from '../components/AppBreadcrumb';
 import { useLanguage } from '../contexts/LanguageContext';
+import { usePublicSettings } from '../hooks/usePublicSettings';
 
 export const PoliticaPrivacidadePage: React.FC = () => {
   const { t, language } = useLanguage();
+  const { settings: publicSettings } = usePublicSettings();
   const [expandedSection, setExpandedSection] = useState<number | null>(null);
 
   const toggleSection = (index: number) => {
@@ -33,7 +35,7 @@ export const PoliticaPrivacidadePage: React.FC = () => {
       content: [
         t('privacyPolicy.s2.l1'),
         t('privacyPolicy.s2.l2'),
-        t('privacyPolicy.s2.l3'),
+        t('privacyPolicy.s2.l3') + (publicSettings.contact_email ? ` ${publicSettings.contact_email}` : ''),
         t('privacyPolicy.s2.l4'),
         '',
         t('privacyPolicy.s2.l5')
@@ -154,7 +156,7 @@ export const PoliticaPrivacidadePage: React.FC = () => {
         t('privacyPolicy.s9.l7'),
         t('privacyPolicy.s9.l8'),
         '',
-        t('privacyPolicy.s9.l9'),
+        t('privacyPolicy.s9.l9') + (publicSettings.contact_email ? ` ${publicSettings.contact_email}` : ''),
         t('privacyPolicy.s9.l10')
       ],
       color: 'green'
@@ -370,7 +372,7 @@ export const PoliticaPrivacidadePage: React.FC = () => {
             </a>
 
             <a
-              href="mailto:biblioteca@islagaia.pt"
+              href={`mailto:${publicSettings.contact_email || 'biblioteca@islagaia.pt'}`}
               className="flex items-center space-x-4 bg-white/20 dark:bg-white/10 rounded-xl p-5 hover:bg-white/30 dark:hover:bg-white/15 transition-all hover:scale-105 border border-white/20 dark:border-white/10"
             >
               <div className="w-12 h-12 bg-white/20 dark:bg-white/10 rounded-xl flex items-center justify-center flex-shrink-0">
@@ -378,7 +380,7 @@ export const PoliticaPrivacidadePage: React.FC = () => {
               </div>
               <div className="flex-1 text-left">
                 <div className="text-sm text-white/80 dark:text-gray-300 mb-1">{t('privacyPolicy.emailLabel')}</div>
-                <div className="font-semibold text-white break-all">biblioteca@islagaia.pt</div>
+                <div className="font-semibold text-white break-all">{publicSettings.contact_email || 'biblioteca@islagaia.pt'}</div>
               </div>
             </a>
           </div>
