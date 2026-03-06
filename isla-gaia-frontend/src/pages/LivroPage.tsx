@@ -135,6 +135,7 @@ export const LivroPage: React.FC = () => {
               imagens = item.imagens;
             }
           }
+          imagens = imagens.map(img => img.replace(/-thumb\.webp$/, '-detail.webp'));
 
           const dispMap: { [key: string]: string } = {
             'disponivel': 'disponivel',

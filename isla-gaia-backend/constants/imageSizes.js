@@ -17,8 +17,8 @@ const IMAGE_SIZES = {
         },
         // Detail view for book pages
         DETAIL: {
-            width: 800,
-            height: 1152,
+            width: 694,
+            height: 1000,
             fit: 'cover',
             position: 'top',
             suffix: '-detail'
