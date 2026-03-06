@@ -936,7 +936,7 @@ export const LivroPage: React.FC = () => {
               {t('bookDetail.relatedBooks') || 'Livros Relacionados'}
             </h2>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="flex gap-4 overflow-x-auto pb-2 sm:grid sm:grid-cols-2 sm:overflow-visible sm:pb-0 lg:grid-cols-4" style={{ scrollSnapType: 'x mandatory' }}>
               {relatedBooks.map((relatedBook) => {
                 const firstImage = relatedBook.imagens && relatedBook.imagens.length > 0
                   ? relatedBook.imagens[0]
@@ -945,7 +945,8 @@ export const LivroPage: React.FC = () => {
                 return (
                   <div
                     key={relatedBook.id}
-                    className="group cursor-pointer rounded-lg overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-200 bg-white dark:bg-dark-bg-tertiary border border-gray-200 dark:border-dark-border"
+                    className="group cursor-pointer rounded-lg overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-200 bg-white dark:bg-dark-bg-tertiary border border-gray-200 dark:border-dark-border flex-none w-[45%] sm:w-auto"
+                    style={{ scrollSnapAlign: 'start' }}
                     onClick={() => navigate(`/livro/${relatedBook.id}`)}
                     role="button"
                     tabIndex={0}
