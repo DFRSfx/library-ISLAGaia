@@ -18,7 +18,7 @@ class NotificationScheduler {
      * Should be called when the server starts
      */
     initializeSchedules() {
-        console.log('Initializing notification schedules...');
+        console.log('\nInitializing notification schedules...');
 
         // Run daily at 08:00 (8 AM)
         this.tasks.loanReminders = cron.schedule('0 8 * * *', async () => {
@@ -32,7 +32,7 @@ class NotificationScheduler {
             await this.expireOldReservations();
         });
 
-        console.log('Notification schedules initialized successfully');
+        console.log('Notification schedules initialized successfully\n');
     }
 
     /**

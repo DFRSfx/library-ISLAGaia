@@ -878,6 +878,8 @@
   "addBook.authorBioPlaceholder": "Brief author biography (optional)",
   "addBook.creatingAuthor": "Creating...",
   "addBook.createAuthor": "Create Author",
+  "editBook.physicalExemplars": "Physical Exemplars",
+  "editBook.physicalExemplarsDescription": "Manage exemplars, condition, and location",
   "adminPanel.userName": "User name",
   "adminPanel.deleteResource": "Delete Resource",
   "adminPanel.deleteResourceConfirm": "Are you sure you want to delete this resource? This action cannot be undone.",

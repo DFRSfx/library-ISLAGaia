@@ -209,7 +209,7 @@ export const Header: React.FC<HeaderProps> = ({
                 className="h-20 w-auto dark:hidden"
                 width="178"
                 height="80"
-                fetchPriority="high"
+                fetchpriority="high"
               />
               <img
                 src="/images/isla-gaia-logo-dark.svg"
@@ -254,7 +254,7 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
 
           {/* User Area */}
-          <div className="user-area">
+          <div className="user-area min-w-[160px] flex justify-end">
             {user ? (
               <div className="flex items-center space-x-2">
                 {/* Language Selector */}

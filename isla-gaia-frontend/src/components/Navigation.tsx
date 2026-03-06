@@ -130,21 +130,25 @@ export const Navigation: React.FC<NavigationProps> = ({
 
   const baseNavItems = [
     { id: 'catalog', label: t('nav.catalog'), shortLabel: t('nav.catalog'), icon: BookOpen },
-    ...categories.map(cat => {
-      const categoryItem = {
-        id: `category-${cat.id}`,
-        label: cat.name, // Translated name for display
-        shortLabel: cat.name.split(' ')[0],
-        icon: FolderOpen,
-        category: cat.originalName // Original name for URL
-      };
-      if (!cat.originalName) {
-        console.warn('Category missing originalName:', cat);
-      }
-      return categoryItem;
-    }),
-    // Area not in top 6 — shown as active item while on that page
-    ...(dynamicAreaItem ? [dynamicAreaItem] : []),
+    ...(!categoriesLoaded
+      ? Array(5).fill(null).map((_, i) => ({ id: `skeleton-${i}`, isSkeleton: true, label: '', shortLabel: '', icon: BookOpen }))
+      : [
+          ...categories.map(cat => {
+            const categoryItem = {
+              id: `category-${cat.id}`,
+              label: cat.name,
+              shortLabel: cat.name.split(' ')[0],
+              icon: FolderOpen,
+              category: cat.originalName
+            };
+            if (!cat.originalName) {
+              console.warn('Category missing originalName:', cat);
+            }
+            return categoryItem;
+          }),
+          ...(dynamicAreaItem ? [dynamicAreaItem] : []),
+        ]
+    ),
     { id: 'databases', label: t('nav.databases'), shortLabel: t('nav.databases').split(' ')[0], icon: Database },
   ];
 
@@ -331,30 +335,36 @@ export const Navigation: React.FC<NavigationProps> = ({
     >
       <div className="container mx-auto px-4">
         {/* Desktop Navigation */}
-        <ul className="hidden md:flex items-center space-x-1 overflow-x-auto">
+        <ul className="hidden md:flex items-center space-x-1 overflow-x-auto h-[46px]">
           {navItems.map((item) => (
             <li key={item.id}>
-              <Link
-                to={getNavUrl(item)}
-                onClick={() => handleNavigation(item, item.label)}
-                onMouseEnter={item.id === 'databases' ? () => import('../pages/BasesDadosPage') : undefined}
-                data-nav-id={item.id}
-                className={`nav-item flex items-center space-x-2 px-4 py-3 text-sm font-medium rounded-t-lg transition-colors duration-200 ${isActive(item)
-                  ? 'bg-isla-primary text-white border-b-2 border-isla-accent shadow-sm'
-                  : 'text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary focus:text-isla-primary dark:focus:text-isla-accent focus:bg-gray-50 dark:focus:bg-dark-bg-tertiary'
-                  } focus:outline-none focus:ring-2 focus:ring-isla-primary focus:ring-inset ${item.id === 'admin' ? 'bg-gradient-to-r from-isla-primary to-isla-secondary' : ''
-                  }`}
-                aria-current={isActive(item) ? 'page' : undefined}
-                title={item.id === 'admin' ? 'Painel de Administração' : item.label}
-              >
-                <item.icon size={18} aria-hidden="true" />
-                <span className="whitespace-nowrap">{item.label}</span>
-                {item.id === 'admin' && (
-                  <span className="ml-1 px-1.5 py-0.5 bg-white/20 text-xs rounded-full">
-                    Admin
-                  </span>
-                )}
-              </Link>
+              {(item as any).isSkeleton ? (
+                <div aria-hidden="true" className="px-4 py-3 w-24 h-[46px] flex items-center">
+                  <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded animate-pulse w-full" />
+                </div>
+              ) : (
+                <Link
+                  to={getNavUrl(item)}
+                  onClick={() => handleNavigation(item, item.label)}
+                  onMouseEnter={item.id === 'databases' ? () => import('../pages/BasesDadosPage') : undefined}
+                  data-nav-id={item.id}
+                  className={`nav-item flex items-center space-x-2 px-4 py-3 text-sm font-medium rounded-t-lg transition-colors duration-200 ${isActive(item)
+                    ? 'bg-isla-primary text-white border-b-2 border-isla-accent shadow-sm'
+                    : 'text-gray-700 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary focus:text-isla-primary dark:focus:text-isla-accent focus:bg-gray-50 dark:focus:bg-dark-bg-tertiary'
+                    } focus:outline-none focus:ring-2 focus:ring-isla-primary focus:ring-inset ${item.id === 'admin' ? 'bg-gradient-to-r from-isla-primary to-isla-secondary' : ''
+                    }`}
+                  aria-current={isActive(item) ? 'page' : undefined}
+                  title={item.id === 'admin' ? 'Painel de Administração' : item.label}
+                >
+                  <item.icon size={18} aria-hidden="true" />
+                  <span className="whitespace-nowrap">{item.label}</span>
+                  {item.id === 'admin' && (
+                    <span className="ml-1 px-1.5 py-0.5 bg-white/20 text-xs rounded-full">
+                      Admin
+                    </span>
+                  )}
+                </Link>
+              )}
             </li>
           ))}
         </ul>
@@ -400,7 +410,7 @@ export const Navigation: React.FC<NavigationProps> = ({
                   onMouseEnter={item.id === 'databases' ? () => import('../pages/BasesDadosPage') : undefined}
                   className={`nav-item flex flex-col items-center justify-center p-3 min-w-[4rem] rounded-lg transition-colors duration-200 relative ${isActive(item)
                     ? 'bg-isla-primary text-white shadow-sm'
-                    : 'text-gray-600 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary'
+                    : 'text-gray-700 dark:text-dark-text-secondary hover:text-isla-primary dark:hover:text-isla-accent hover:bg-gray-50 dark:hover:bg-dark-bg-tertiary'
                     } focus:outline-none focus:ring-2 focus:ring-isla-primary ${item.id === 'admin' ? 'bg-gradient-to-br from-isla-primary to-isla-secondary dark:from-isla-secondary dark:via-[#3d1520] dark:to-isla-secondary' : ''
                     }`}
                   aria-current={isActive(item) ? 'page' : undefined}

@@ -70,7 +70,7 @@ const pool = mysql.createPool(dbConfig);
  */
 pool.getConnection()
     .then(connection => {
-        console.log('✅ Conexão à base de dados estabelecida');
+        console.log('\nConexão à base de dados estabelecida\n');
         connection.release();
     })
     .catch(err => {

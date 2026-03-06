@@ -314,7 +314,7 @@ export const ViewBookModal: React.FC<ViewBookModalProps> = ({
                         <div className="flex flex-wrap gap-2 items-center text-sm">
                             {authors.length > 0 ? (
                                 <>
-                                    <span className="text-xs uppercase font-bold text-slate-400">Por</span>
+                                    <span className="text-xs uppercase font-bold text-slate-400">{t('common.by')}</span>
                                     {authors.map((author, i) => (
                                         <span key={i} className="font-medium text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-zinc-800 px-2 py-0.5 rounded border border-slate-100 dark:border-zinc-700">
                                             {author}
@@ -431,7 +431,7 @@ export const ViewBookModal: React.FC<ViewBookModalProps> = ({
                                             <div>
                                                 <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
                                                     <FileText size={16} className="text-isla-primary"/>
-                                                    Sinopse
+                                                    {t('bookDetail.description')}
                                                 </h3>
                                                 <p className="text-slate-600 dark:text-slate-300 text-sm leading-7 text-justify whitespace-pre-line">
                                                     {book.resumo}
@@ -442,7 +442,7 @@ export const ViewBookModal: React.FC<ViewBookModalProps> = ({
                                         {/* 2. Grid de Dados */}
                                         <div>
                                             <h3 className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-6 border-b border-slate-100 dark:border-zinc-800 pb-2">
-                                                Ficha Técnica
+                                                {t('bookDetail.information')}
                                             </h3>
                                             <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-y-8 gap-x-6">
                                                 <DefinitionItem label="ISBN" value={book.isbn} copyValue={book.isbn} onCopy={copyToClipboard} icon={Layers} />
@@ -547,7 +547,7 @@ export const ViewBookModal: React.FC<ViewBookModalProps> = ({
                         title={t('viewBook.removeResource')}
                     >
                         <Trash2 size={18} />
-                        <span className="sm:hidden md:inline">{t('common.delete')}</span>
+                        <span className="sm:hidden md:inline">{t('adminPanel.deleteResource')}</span>
                     </button>
 
                     {/* Ações Principais (Direita) */}

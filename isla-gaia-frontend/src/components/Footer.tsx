@@ -21,7 +21,7 @@ const FooterSection = ({ title, icon: Icon, children }: { title: string; icon: R
         className="w-full flex items-center justify-between py-4 sm:py-0 sm:cursor-default sm:block text-left group focus:outline-none focus-visible:ring-2 focus-visible:ring-white/50 rounded-lg px-1 sm:px-0"
         aria-expanded={isOpen}
       >
-        <h3 className="text-lg font-bold flex items-center text-white group-hover:text-white/90 transition-colors">
+        <h3 className="text-lg font-bold flex items-center text-white transition-colors">
           <Icon size={20} className="mr-2 text-white/80" />
           {title}
         </h3>
@@ -71,24 +71,24 @@ export const Footer: React.FC = () => {
                 />
             </div>
 
-            <p className="text-white/80 text-sm font-medium mb-6 leading-relaxed max-w-xs mx-auto sm:mx-0">
+            <p className="text-white text-sm font-medium mb-6 leading-relaxed max-w-xs mx-auto sm:mx-0">
               {t('footer.institution')}
             </p>
             
             <div className="space-y-3 text-sm">
               <div className="flex items-start justify-center sm:justify-start group">
                 <MapPin size={18} className="mr-3 mt-0.5 flex-shrink-0 text-white/70 group-hover:text-white transition-colors" aria-hidden="true" />
-                <span className="text-white/90">{publicSettings.contact_address || publicSettings.contact_city || 'Vila Nova de Gaia, Portugal'}</span>
+                <span className="text-white">{publicSettings.contact_address || publicSettings.contact_city || 'Vila Nova de Gaia, Portugal'}</span>
               </div>
               <div className="flex items-center justify-center sm:justify-start group">
                 <Phone size={18} className="mr-3 flex-shrink-0 text-white/70 group-hover:text-white transition-colors" aria-hidden="true" />
-                <a href={`tel:${(publicSettings.contact_phone || '').replace(/\s/g, '')}`} className="hover:text-white hover:underline transition-colors text-white/90">
+                <a href={`tel:${(publicSettings.contact_phone || '').replace(/\s/g, '')}`} className="hover:underline transition-colors text-white">
                   {publicSettings.contact_phone || '+351 22 377 29 80'}
                 </a>
               </div>
               <div className="flex items-center justify-center sm:justify-start group">
                 <Mail size={18} className="mr-3 flex-shrink-0 text-white/70 group-hover:text-white transition-colors" aria-hidden="true" />
-                <a href={`mailto:${publicSettings.contact_email || 'info@islagaia.pt'}`} className="hover:text-white hover:underline transition-colors break-all text-white/90">
+                <a href={`mailto:${publicSettings.contact_email || 'info@islagaia.pt'}`} className="hover:underline transition-colors break-all text-white">
                   {publicSettings.contact_email || 'info@islagaia.pt'}
                 </a>
               </div>
@@ -103,15 +103,15 @@ export const Footer: React.FC = () => {
                   <Link
                     to={ROUTES.CATALOGO}
                     onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                    className="text-white/80 hover:text-white hover:translate-x-1 transition-all inline-block focus:outline-none focus:underline"
+                    className="text-white hover:text-white hover:translate-x-1 transition-all inline-block focus:outline-none focus:underline"
                   >
                     {t('footer.digitalCatalog')}
                   </Link>
                 </li>
-                <li><a href="#" className="text-white/80 hover:text-white hover:translate-x-1 transition-all inline-block focus:outline-none focus:underline">{t('footer.homeLoans')}</a></li>
-                <li><a href="#" className="text-white/80 hover:text-white hover:translate-x-1 transition-all inline-block focus:outline-none focus:underline">{t('footer.electronicResources')}</a></li>
-                <li><a href="#" className="text-white/80 hover:text-white hover:translate-x-1 transition-all inline-block focus:outline-none focus:underline">{t('footer.researchSupport')}</a></li>
-                <li><a href="#" className="text-white/80 hover:text-white hover:translate-x-1 transition-all inline-block focus:outline-none focus:underline">{t('footer.userTraining')}</a></li>
+                <li><a href="#" className="text-white hover:text-white hover:translate-x-1 transition-all inline-block focus:outline-none focus:underline">{t('footer.homeLoans')}</a></li>
+                <li><a href="#" className="text-white hover:text-white hover:translate-x-1 transition-all inline-block focus:outline-none focus:underline">{t('footer.electronicResources')}</a></li>
+                <li><a href="#" className="text-white hover:text-white hover:translate-x-1 transition-all inline-block focus:outline-none focus:underline">{t('footer.researchSupport')}</a></li>
+                <li><a href="#" className="text-white hover:text-white hover:translate-x-1 transition-all inline-block focus:outline-none focus:underline">{t('footer.userTraining')}</a></li>
               </ul>
             </nav>
           </FooterSection>
@@ -120,9 +120,9 @@ export const Footer: React.FC = () => {
           <FooterSection title={t('footer.institutional')} icon={Building2}>
             <nav aria-label="Links institucionais">
               <ul className="space-y-3 text-sm text-center sm:text-left">
-                <li><a href="https://www.islagaia.pt" target="_blank" rel="noopener noreferrer" className="text-white/80 hover:text-white hover:translate-x-1 transition-all inline-block focus:outline-none focus:underline">{t('footer.officialSite')}</a></li>
-                <li><a href="https://www.islagaia.pt/pt/instituto" className="text-white/80 hover:text-white hover:translate-x-1 transition-all inline-block focus:outline-none focus:underline">{t('footer.aboutIsla')}</a></li>
-                <li><a href="https://www.islagaia.pt/pt/ensino" className="text-white/80 hover:text-white hover:translate-x-1 transition-all inline-block focus:outline-none focus:underline">{t('footer.coursesPrograms')}</a></li>
+                <li><a href="https://www.islagaia.pt" target="_blank" rel="noopener noreferrer" className="text-white hover:text-white hover:translate-x-1 transition-all inline-block focus:outline-none focus:underline">{t('footer.officialSite')}</a></li>
+                <li><a href="https://www.islagaia.pt/pt/instituto" className="text-white hover:text-white hover:translate-x-1 transition-all inline-block focus:outline-none focus:underline">{t('footer.aboutIsla')}</a></li>
+                <li><a href="https://www.islagaia.pt/pt/ensino" className="text-white hover:text-white hover:translate-x-1 transition-all inline-block focus:outline-none focus:underline">{t('footer.coursesPrograms')}</a></li>
                 <li>
                   <Link
                     to="/ajuda#contacto"
@@ -134,7 +134,7 @@ export const Footer: React.FC = () => {
                         }
                       }, 100);
                     }}
-                    className="text-white/80 hover:text-white hover:translate-x-1 transition-all inline-block focus:outline-none focus:underline"
+                    className="text-white hover:text-white hover:translate-x-1 transition-all inline-block focus:outline-none focus:underline"
                   >
                     {t('footer.librarySchedule')}
                   </Link>
@@ -158,7 +158,7 @@ export const Footer: React.FC = () => {
                         }
                       }, 100);
                     }}
-                    className="text-white/80 hover:text-white hover:translate-x-1 transition-all inline-block focus:outline-none focus:underline"
+                    className="text-white hover:text-white hover:translate-x-1 transition-all inline-block focus:outline-none focus:underline"
                   >
                     {t('footer.helpFaq')}
                   </Link>
@@ -174,7 +174,7 @@ export const Footer: React.FC = () => {
                         }
                       }, 100);
                     }}
-                    className="text-white/80 hover:text-white hover:translate-x-1 transition-all inline-block focus:outline-none focus:underline"
+                    className="text-white hover:text-white hover:translate-x-1 transition-all inline-block focus:outline-none focus:underline"
                   >
                     {t('footer.contacts')}
                   </Link>
@@ -183,7 +183,7 @@ export const Footer: React.FC = () => {
             </nav>
 
             <div className="text-center sm:text-left mt-6 sm:mt-0 pt-4 sm:pt-0 border-t border-white/10 sm:border-0">
-              <h4 className="font-bold mb-4 text-xs uppercase tracking-wider text-white/70">{t('footer.followUs')}</h4>
+              <h4 className="font-bold mb-4 text-xs uppercase tracking-wider text-white">{t('footer.followUs')}</h4>
               <div className="flex space-x-3 justify-center sm:justify-start">
                 {publicSettings.social_facebook && (
                   <a
@@ -232,7 +232,7 @@ export const Footer: React.FC = () => {
             <Link
               to={ROUTES.POLITICA_PRIVACIDADE}
               onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-              className="text-white/80 hover:text-white transition-colors cursor-pointer font-medium focus:outline-none focus:underline"
+              className="text-white hover:text-white transition-colors cursor-pointer font-medium focus:outline-none focus:underline"
             >
               {t('footer.privacy')}
             </Link>
@@ -240,7 +240,7 @@ export const Footer: React.FC = () => {
             <Link
               to={ROUTES.TERMOS_CONDICOES}
               onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-              className="text-white/80 hover:text-white transition-colors cursor-pointer font-medium focus:outline-none focus:underline"
+              className="text-white hover:text-white transition-colors cursor-pointer font-medium focus:outline-none focus:underline"
             >
               {t('footer.terms')}
             </Link>
@@ -248,7 +248,7 @@ export const Footer: React.FC = () => {
             <Link
               to={ROUTES.POLITICA_COOKIES}
               onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-              className="text-white/80 hover:text-white transition-colors cursor-pointer font-medium focus:outline-none focus:underline"
+              className="text-white hover:text-white transition-colors cursor-pointer font-medium focus:outline-none focus:underline"
             >
               {t('footer.cookies')}
             </Link>
@@ -257,7 +257,7 @@ export const Footer: React.FC = () => {
               href="https://www.livroreclamacoes.pt/Inicio/" 
               target="_blank" 
               rel="noopener noreferrer" 
-              className="text-white/80 hover:text-white transition-colors cursor-pointer font-medium focus:outline-none focus:underline"
+              className="text-white hover:text-white transition-colors cursor-pointer font-medium focus:outline-none focus:underline"
             >
               {t('footer.complaintsBook')}
             </a>
@@ -265,7 +265,7 @@ export const Footer: React.FC = () => {
             <Link
               to={ROUTES.MAPA_SITE}
               onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-              className="text-white/80 hover:text-white transition-colors cursor-pointer font-medium focus:outline-none focus:underline"
+              className="text-white hover:text-white transition-colors cursor-pointer font-medium focus:outline-none focus:underline"
             >
               {t('footer.sitemap')}
             </Link>
@@ -273,10 +273,10 @@ export const Footer: React.FC = () => {
 
           {/* Copyright */}
           <div className="text-center">
-            <p className="text-sm text-white/80">
+            <p className="text-sm text-white">
               &copy; {getDate()} <span className="font-bold text-white">ISLA Gaia</span> - {t('footer.institution')}
             </p>
-            <p className="text-xs text-white/60 mt-2">
+            <p className="text-xs text-white/90 mt-2">
               {t('footer.rights')}
             </p>
           </div>

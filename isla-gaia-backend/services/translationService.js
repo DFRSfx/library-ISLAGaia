@@ -1,7 +1,6 @@
 const NodeCache = require('node-cache');
 const googleTranslate1 = require('@iamtraction/google-translate');
 const { translate: googleTranslate2 } = require('google-translate-api-x');
-const translateGoogleApi = require('translate-google-api');
 
 /**
  * Translation Service with Multi-API Fallback Strategy
@@ -68,7 +67,6 @@ class TranslationService {
       memoryHits: 0,
       api1Calls: 0,
       api2Calls: 0,
-      api3Calls: 0,
       dictionaryFallbacks: 0,
       errors: 0
     };
@@ -309,23 +307,6 @@ class TranslationService {
       }
     } catch (error) {
       // API 2 failed, try next
-    }
-    
-    // API 3: translate-google-api
-    try {
-      this.stats.api3Calls++;
-      const result = await translateGoogleApi(text, { 
-        from: sourceLang, 
-        to: targetLang 
-      });
-      if (result && typeof result === 'string' && result !== text) {
-        return result;
-      } else if (Array.isArray(result) && result.length > 0) {
-        const translation = result[0];
-        return translation;
-      }
-    } catch (error) {
-      // API 3 failed, use dictionary
     }
     
     // All APIs failed - use dictionary fallback
@@ -681,13 +662,12 @@ class TranslationService {
    * - More stable service (less dependent on external APIs)
    */
   getStats() {
-    const totalRequests = this.stats.memoryHits + this.stats.api1Calls +
-                          this.stats.api2Calls + this.stats.api3Calls;
+    const totalRequests = this.stats.memoryHits + this.stats.api1Calls + this.stats.api2Calls;
     return {
       ...this.stats,
       memoryCacheSize: this.memoryCache.keys().length,
       cacheHitRate: totalRequests > 0 ? (this.stats.memoryHits / totalRequests) : 0,
-      totalApiCalls: this.stats.api1Calls + this.stats.api2Calls + this.stats.api3Calls
+      totalApiCalls: this.stats.api1Calls + this.stats.api2Calls
     };
   }
 
@@ -721,7 +701,6 @@ class TranslationService {
       memoryHits: 0,
       api1Calls: 0,
       api2Calls: 0,
-      api3Calls: 0,
       dictionaryFallbacks: 0,
       errors: 0
     };

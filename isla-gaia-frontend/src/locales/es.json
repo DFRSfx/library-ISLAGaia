@@ -878,6 +878,8 @@
   "addBook.authorBioPlaceholder": "Breve biografía del autor (opcional)",
   "addBook.creatingAuthor": "Creando...",
   "addBook.createAuthor": "Crear Autor",
+  "editBook.physicalExemplars": "Ejemplares físicos",
+  "editBook.physicalExemplarsDescription": "Gestionar ejemplares, condición y ubicación",
   "adminPanel.userName": "Nombre de usuario",
   "adminPanel.deleteResource": "Eliminar Recurso",
   "adminPanel.deleteResourceConfirm": "¿Está seguro de que desea eliminar este recurso? Esta acción no se puede deshacer.",

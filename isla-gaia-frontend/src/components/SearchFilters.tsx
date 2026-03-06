@@ -230,7 +230,7 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
               <div className="p-1.5 rounded-md bg-isla-primary/10 dark:bg-isla-primary/20 mr-2.5 flex-shrink-0">
                 <Filter size={18} className="text-isla-primary" aria-hidden="true" />
               </div>
-              <span className="tracking-tight">{t('filters.title')}</span>
+              <h2 className="tracking-tight">{t('filters.title')}</h2>
             </div>
             {hasActiveFilters && (
               <button
@@ -250,7 +250,7 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
           
           {/* Area Filter */}
           <div>
-            <h3 className="text-xs font-semibold lg:font-semibold lg:text-gray-600 uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-3 flex items-center">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-3 flex items-center">
               <span className="hidden lg:block w-1 h-4 bg-isla-primary rounded-full mr-2"></span>
               {t('filters.area')}
             </h3>
@@ -267,7 +267,7 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
 
           {/* Type Filter */}
           <div>
-            <h3 className="text-xs font-semibold lg:font-semibold lg:text-gray-600 uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-3 flex items-center">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-3 flex items-center">
               <span className="hidden lg:block w-1 h-4 bg-isla-primary rounded-full mr-2"></span>
               {t('filters.type')}
             </h3>
@@ -288,7 +288,7 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
 
           {/* Availability Filter */}
           <div>
-            <h3 className="text-xs font-semibold lg:font-semibold lg:text-gray-600 uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-3 flex items-center">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-3 flex items-center">
               <span className="hidden lg:block w-1 h-4 bg-isla-primary rounded-full mr-2"></span>
               {t('filters.availability')}
             </h3>
@@ -309,7 +309,7 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
 
           {/* Language Filter */}
           <div>
-            <h3 className="text-xs font-semibold lg:font-semibold lg:text-gray-600 uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-3 flex items-center">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-3 flex items-center">
               <span className="hidden lg:block w-1 h-4 bg-isla-primary rounded-full mr-2"></span>
               {t('common.language')}
             </h3>
@@ -327,7 +327,7 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
 
           {/* Year Filter */}
           <div>
-            <h3 className="text-xs font-semibold lg:font-semibold lg:text-gray-600 uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-3 flex items-center">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-3 flex items-center">
               <span className="hidden lg:block w-1 h-4 bg-isla-primary rounded-full mr-2"></span>
               {t('filters.year')}
             </h3>

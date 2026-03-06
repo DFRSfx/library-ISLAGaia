@@ -154,7 +154,7 @@ export const SearchableDropdown: React.FC<SearchableDropdownProps> = ({
       {/* Trigger Button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full px-3 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-md focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-colors text-left flex items-center justify-between hover:border-gray-400 dark:hover:border-dark-border/80"
+        className="w-full min-h-[38px] px-3 py-2 border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg-tertiary text-gray-900 dark:text-dark-text rounded-md focus:outline-none focus:ring-2 focus:ring-isla-primary focus:border-transparent transition-colors text-left flex items-center justify-between hover:border-gray-400 dark:hover:border-dark-border/80"
         aria-label={ariaLabel}
         aria-expanded={isOpen}
         aria-haspopup="listbox"

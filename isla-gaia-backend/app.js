@@ -399,7 +399,7 @@ scheduleDailyTask(9, 0, () => FineService.sendDueReminders(), 'Lembretes de Devo
 scheduleDailyTask(4, 0, async () => {
     const Reservation = require('./models/Reservation');
     await Reservation.expireOldReservations();
-    console.log('✅ Reservas antigas expiradas');
+    console.log('\nReservas antigas expiradas');
 }, 'Expiração de Reservas');
 
 /**

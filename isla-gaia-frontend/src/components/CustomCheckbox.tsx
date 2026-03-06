@@ -69,22 +69,21 @@ export const CustomCheckbox: React.FC<CustomCheckboxProps> = ({
     return (
         <label className={`flex items-center cursor-pointer ${disabled ? 'opacity-50 cursor-not-allowed' : ''} ${className}`}>
             <div className="relative">
+                {/* Native input — only accessible element; sr-only hides it visually */}
                 <input
                     type="checkbox"
                     id={id}
                     name={name || id}
                     checked={checked}
                     onChange={(e) => onChange(e.target.checked)}
+                    onKeyDown={handleKeyDown}
                     disabled={disabled}
                     className="sr-only"
                     aria-label={ariaLabel || label}
                 />
+                {/* Visual custom checkbox — purely decorative, hidden from AT */}
                 <div
-                    role="checkbox"
-                    aria-checked={checked}
-                    aria-label={ariaLabel || label}
-                    tabIndex={disabled ? -1 : 0}
-                    onKeyDown={handleKeyDown}
+                    aria-hidden="true"
                     className={`
             custom-checkbox
             w-5 h-5
@@ -96,7 +95,6 @@ export const CustomCheckbox: React.FC<CustomCheckboxProps> = ({
                             : 'bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600'
                         }
             ${!disabled && !checked && 'hover:border-isla-primary dark:hover:border-isla-accent'}
-            ${!disabled && 'focus:outline-none focus:ring-2 focus:ring-isla-primary focus:ring-offset-2 dark:focus:ring-offset-gray-800'}
           `}
                 >
                     {checked && (
@@ -109,7 +107,7 @@ export const CustomCheckbox: React.FC<CustomCheckboxProps> = ({
                 </div>
             </div>
             {label && (
-                <span className="ml-2 text-sm text-gray-600 dark:text-gray-300 select-none">
+                <span className="ml-2 text-sm text-gray-700 dark:text-gray-300 select-none">
                     {label}
                 </span>
             )}
