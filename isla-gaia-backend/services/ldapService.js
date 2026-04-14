@@ -13,7 +13,7 @@ class LDAPService {
         };
     }
 
-    /**
+    /**s
      * Cria cliente LDAP
      */
     createClient() {
