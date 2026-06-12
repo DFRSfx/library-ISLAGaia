@@ -1,16 +1,13 @@
 const NodeCache = require('node-cache');
-const googleTranslate1 = require('@iamtraction/google-translate');
 const { translate: googleTranslate2 } = require('google-translate-api-x');
 
 /**
  * Translation Service with Multi-API Fallback Strategy
  *
- * SMART APPROACH - Multiple APIs with automatic fallback:
- * 1. Try @iamtraction/google-translate (usually most reliable)
- * 2. If fails → Try google-translate-api-x
- * 3. If fails → Try translate-google-api
- * 4. If all fail → Use local dictionary fallback
- * 5. All translations cached permanently
+ * SMART APPROACH - API with automatic fallback:
+ * 1. Try google-translate-api-x (zero-dependency, undici-free)
+ * 2. If fails → Use local dictionary fallback
+ * 3. All translations cached permanently
  *
  * Benefits:
  * - High availability: if one API is rate-limited, try others
@@ -287,18 +284,7 @@ class TranslationService {
     // Multi-API fallback strategy
     // Try each API in sequence until one works
 
-    // API 1: @iamtraction/google-translate
-    try {
-      this.stats.api1Calls++;
-      const result = await googleTranslate1(text, { from: sourceLang, to: targetLang });
-      if (result && result.text && result.text !== text) {
-        return result.text;
-      }
-    } catch (error) {
-      // API 1 failed, try next
-    }
-    
-    // API 2: google-translate-api-x
+    // API: google-translate-api-x (zero-dependency, undici-free)
     try {
       this.stats.api2Calls++;
       const result = await googleTranslate2(text, { from: sourceLang, to: targetLang });
