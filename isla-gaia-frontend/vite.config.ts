@@ -51,14 +51,8 @@ export default defineConfig({
       }
     },
 
-    // Minification options
-    minify: 'esbuild',
-    terserOptions: {
-      compress: {
-        drop_console: false,
-        drop_debugger: true
-      }
-    },
+    // Minification options — 'oxc' is Vite 8's native minifier (no esbuild dependency)
+    minify: 'oxc',
 
     // Source maps only in dev
     sourcemap: false,
