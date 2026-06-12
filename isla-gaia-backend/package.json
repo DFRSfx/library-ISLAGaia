@@ -29,7 +29,7 @@
     "google-translate-api-x": "^10.7.2",
     "helmet": "^7.0.0",
     "jsonwebtoken": "^9.0.2",
-    "ldapjs": "^3.0.7",
+    "ldapts": "^8.1.8",
     "multer": "^2.0.2",
     "mysql2": "^3.6.0",
     "node-cache": "^5.1.2",
