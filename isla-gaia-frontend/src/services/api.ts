@@ -4,8 +4,8 @@
  * Centralized API configuration and helpers for frontend-backend communication
  */
 
-// API base URL from environment variable or default
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+// API base URL from environment variable or relative /api default (ideal for unified deployment)
+const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
 // Module-level language tracking for Accept-Language header
 let _currentLanguage = 'pt';

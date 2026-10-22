@@ -13,51 +13,28 @@ require('dotenv').config();
  * Database connection pool configuration
  * Connection parameters are read from environment variables with fallback defaults
  * Pool configuration optimizes database connections for concurrent requests
- * 
- * @type {Object}
- * @property {string} host - Database host address (default: 'localhost')
- * @property {number} port - Database port (default: 3306)
- * @property {string} user - Database username (default: 'root')
- * @property {string} password - Database password (default: empty string)
- * @property {string} database - Database name (default: 'biblioteca_universitaria')
- * @property {string} charset - Character set for database connections (utf8mb4 for full Unicode support)
- * @property {boolean} waitForConnections - Queue requests when all connections are busy (default: true)
- * @property {number} connectionLimit - Maximum number of connections in pool (default: 10)
- * @property {number} queueLimit - Maximum queued requests (0 = unlimited)
- * 
  */
 const dbConfig = {
     host: process.env.DB_HOST || 'localhost',
-    port: process.env.DB_PORT || 3306,
+    port: process.env.DB_PORT ? parseInt(process.env.DB_PORT) : 3306,
     user: process.env.DB_USER || 'root',
     password: process.env.DB_PASSWORD || '',
     database: process.env.DB_NAME || 'biblioteca_universitaria',
     charset: 'utf8mb4',
     waitForConnections: true,
-    connectionLimit: 10,
+    connectionLimit: process.env.DB_CONNECTION_LIMIT ? parseInt(process.env.DB_CONNECTION_LIMIT) : 10,
     queueLimit: 0
 };
+
+// Enable SSL if required by cloud MySQL providers (PlanetScale, TiDB, Aiven, RDS, etc.)
+if (process.env.DB_SSL === 'true' || process.env.DB_SSL === '1') {
+    dbConfig.ssl = { rejectUnauthorized: false };
+}
 
 /**
  * MySQL connection pool instance
  * Manages a pool of database connections for efficient resource usage
  * All database operations should use this pool for connection management
- * 
- * @type {mysql.Pool}
- * @example
- * // Execute a query
- * const [rows] = await pool.execute('SELECT * FROM users WHERE id = ?', [userId]);
- * 
- * // Get a connection for multiple operations
- * const connection = await pool.getConnection();
- * try {
- *   await connection.beginTransaction();
- *   await connection.execute('INSERT INTO ...');
- *   await connection.execute('UPDATE ...');
- *   await connection.commit();
- * } finally {
- *   connection.release();
- * }
  */
 const pool = mysql.createPool(dbConfig);
 
@@ -77,19 +54,4 @@ pool.getConnection()
         console.error('❌ Erro ao conectar à base de dados:', err.message);
     });
 
-/**
- * Exported MySQL connection pool
- * Import this module to access the database connection pool in your application
- * 
- * @module config/database
- * @type {mysql.Pool}
- * @example
- * const pool = require('./config/database');
- * 
- * // Simple query
- * const [users] = await pool.execute('SELECT * FROM users');
- * 
- * // Parameterized query
- * const [user] = await pool.execute('SELECT * FROM users WHERE id = ?', [userId]);
- */
 module.exports = pool;

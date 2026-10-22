@@ -1,0 +1,39 @@
+{
+  "name": "library-islagaia-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Unified Monorepo for ISLA Gaia Library (Frontend Vite React + Backend Express API on Vercel)",
+  "workspaces": [
+    "isla-gaia-frontend",
+    "isla-gaia-backend"
+  ],
+  "scripts": {
+    "build": "npm run build --workspace=isla-gaia-frontend",
+    "build:frontend": "npm run build --workspace=isla-gaia-frontend",
+    "start": "npm run start --workspace=isla-gaia-backend",
+    "dev": "npm run dev --workspace=isla-gaia-frontend",
+    "dev:backend": "npm run dev --workspace=isla-gaia-backend",
+    "dev:frontend": "npm run dev --workspace=isla-gaia-frontend",
+    "migrate:r2": "npm run migrate:r2 --workspace=isla-gaia-backend"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1155.0",
+    "bcrypt": "^6.0.0",
+    "compression": "^1.7.4",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
+    "express": "^4.18.2",
+    "express-rate-limit": "^6.10.0",
+    "express-validator": "^7.2.1",
+    "google-translate-api-x": "^10.7.2",
+    "helmet": "^7.0.0",
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^2.0.2",
+    "mysql2": "^3.6.0",
+    "node-cache": "^5.1.2",
+    "node-cron": "^4.2.1",
+    "nodemailer": "^9.0.3",
+    "sharp": "^0.35.4"
+  }
+}

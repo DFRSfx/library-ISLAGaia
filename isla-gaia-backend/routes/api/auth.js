@@ -186,7 +186,7 @@ router.post('/login', [
         }
 
         const { identifier, password } = req.body;
-        const ldapEnabled = process.env.LDAP_ENABLED === 'true';
+        const ldapEnabled = process.env.AUTH_API_ENABLED !== undefined ? process.env.AUTH_API_ENABLED === 'true' : process.env.LDAP_ENABLED === 'true';
 
         let user = null;
         let authMethod = null;
@@ -233,31 +233,29 @@ router.post('/login', [
         }
 
         // ============================================
-        // ESTRATÉGIA 2: Número Interno → LDAP primeiro, LOCAL depois
+        // ESTRATÉGIA 2: Número Interno → Auth API primeiro, LOCAL depois
         // ============================================
         else if (isInternalNumber) {
             console.log(`Internal number detected: ${identifier} (prefix: ${identifier.charAt(0)})`);
 
-            // FASE 2.1: Tenta LDAP (se habilitado e na rede da escola)
+            // FASE 2.1: Tenta Auth API (se habilitado)
             if (ldapEnabled) {
                 try {
-                    console.log('Attempting LDAP authentication...');
+                    console.log('Attempting Auth API authentication...');
                     const ldapUser = await ldapService.authenticate(identifier, password);
                     
                     if (ldapUser) {
                         authMethod = 'ldap';
-                        console.log('✅ LDAP authentication successful');
+                        console.log('✅ Auth API authentication successful');
 
                         // Busca utilizador na BD local por número interno
                         user = await User.findByNumeroInterno(ldapUser.username);
 
                         // Se não existir, cria automaticamente
                         if (!user) {
-                            console.log('Creating new user from LDAP data');
+                            console.log('Creating new user from Auth API data');
                             
                             // Mapeia role baseado no prefixo do número interno
-                            // Apenas a (aluno) e p (professor) são os tipos primários via LDAP
-                            // s = outros tipos de staff tratados como estudantes
                             const roleMap = {
                                 'a': 'STUDENT',
                                 'p': 'PROFESSOR',
@@ -274,7 +272,7 @@ router.post('/login', [
                             
                             console.log(`User created with role: ${defaultRole}`);
                         } else {
-                            // Atualiza email/nome/telefone se mudaram no AD
+                            // Atualiza email/nome/telefone se mudaram no serviço remoto
                             const updates = {};
 
                             if (user.email !== ldapUser.email) {
@@ -302,14 +300,14 @@ router.post('/login', [
                         }
                     }
                 } catch (ldapError) {
-                    console.error('LDAP error (will try local fallback):', ldapError.message);
+                    console.error('Auth API error (will try local fallback):', ldapError.message);
                     // Continua para fallback local
                 }
             }
 
             // FASE 2.2: Fallback para autenticação LOCAL
             if (!user) {
-                console.log('LDAP failed or disabled - trying LOCAL auth as fallback');
+                console.log('Auth API failed or disabled - trying LOCAL auth as fallback');
                 
                 // Busca por número interno na BD local
                 user = await User.findByNumeroInterno(identifier);
@@ -318,7 +316,7 @@ router.post('/login', [
                     // Verifica se tem password local
                     if (!user.password_hash) {
                         return res.status(401).json({ 
-                            error: 'Esta conta usa autenticação institucional. Disponível apenas na rede da escola.' 
+                            error: 'Esta conta usa autenticação institucional.' 
                         });
                     }
 
@@ -340,22 +338,21 @@ router.post('/login', [
         // ESTRATÉGIA 3: Admin de rede / utilizador AD com formato livre (ex: jalvarenga)
         // ============================================
         else if (isNetworkUser) {
-            console.log(`Network/AD user detected: ${identifier} - trying LDAP then LOCAL`);
+            console.log(`Network user detected: ${identifier} - trying Auth API then LOCAL`);
 
             if (ldapEnabled) {
                 try {
                     const ldapUser = await ldapService.authenticate(identifier, password);
                     if (ldapUser) {
                         authMethod = 'ldap';
-                        console.log('✅ LDAP authentication successful (network user)');
+                        console.log('✅ Auth API authentication successful (network user)');
                         user = await User.findByNumeroInterno(ldapUser.username);
                         if (!user) {
-                            // Não auto-cria admins de rede — devem ser adicionados manualmente
-                            console.warn(`Network user ${identifier} authenticated via LDAP but not in local DB`);
+                            console.warn(`Network user ${identifier} authenticated via Auth API but not in local DB`);
                         }
                     }
                 } catch (ldapError) {
-                    console.error('LDAP error for network user (trying local):', ldapError.message);
+                    console.error('Auth API error for network user (trying local):', ldapError.message);
                 }
             }
 
@@ -365,7 +362,7 @@ router.post('/login', [
                 if (user) {
                     if (!user.password_hash) {
                         return res.status(401).json({
-                            error: 'Esta conta usa autenticação institucional. Disponível apenas na rede da escola.'
+                            error: 'Esta conta usa autenticação institucional.'
                         });
                     }
                     const validPassword = await bcrypt.compare(password, user.password_hash);

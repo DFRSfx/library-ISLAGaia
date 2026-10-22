@@ -8,6 +8,7 @@ const pool = require('../../config/database');
 const { authenticateToken, requireLibrarian } = require('../../middleware/auth');
 const { logAudit } = require('../../utils/auditLog');
 const { IMAGE_SIZES, WEBP_QUALITY } = require('../../constants/imageSizes');
+const r2Storage = require('../../services/r2Storage');
 const router = express.Router();
 
 /**
@@ -62,12 +63,6 @@ async function convertBase64ToWebPVariants(bookId, imagemData) {
 
         if (!Array.isArray(images)) return [];
 
-        // Create book directory
-        const bookDir = path.join(__dirname, '../../public/uploads/books', String(bookId));
-        if (!fs.existsSync(bookDir)) {
-            fs.mkdirSync(bookDir, { recursive: true });
-        }
-
         // Identify which image slots are being replaced with new base64 data
         const newImageIndices = [];
         for (let i = 0; i < images.length; i++) {
@@ -77,24 +72,42 @@ async function convertBase64ToWebPVariants(bookId, imagemData) {
             }
         }
 
-        // Only delete old files for slots that are being replaced with new images
-        try {
-            const files = fs.readdirSync(bookDir);
-            files.forEach(file => {
-                // Check if this file belongs to a slot being replaced
-                for (let imageIndex of newImageIndices) {
-                    const slotNumber = imageIndex + 1;
-                    // Delete all variations of this slot (master, thumb, detail)
-                    if (file.startsWith(`${bookId}-${slotNumber}.webp`) ||
-                        file.startsWith(`${bookId}-${slotNumber}-thumb`) ||
-                        file.startsWith(`${bookId}-${slotNumber}-detail`)) {
-                        fs.unlinkSync(path.join(bookDir, file));
-                        break;
-                    }
+        // Delete old R2 objects for slots being replaced
+        if (r2Storage.isR2Configured() && newImageIndices.length > 0) {
+            const r2KeysToDelete = [];
+            for (let imageIndex of newImageIndices) {
+                const slotNumber = imageIndex + 1;
+                r2KeysToDelete.push(
+                    `uploads/books/${bookId}/${bookId}-${slotNumber}.webp`,
+                    `uploads/books/${bookId}/${bookId}-${slotNumber}-thumb.webp`,
+                    `uploads/books/${bookId}/${bookId}-${slotNumber}-detail.webp`
+                );
+            }
+            await r2Storage.deleteObjects(r2KeysToDelete);
+        }
+
+        // Only delete old local files when not running on Vercel
+        const bookDir = path.join(__dirname, '../../public/uploads/books', String(bookId));
+        if (!process.env.VERCEL) {
+            try {
+                if (!fs.existsSync(bookDir)) {
+                    fs.mkdirSync(bookDir, { recursive: true });
                 }
-            });
-        } catch (error) {
-            console.warn('Could not clean up old images:', error.message);
+                const files = fs.readdirSync(bookDir);
+                files.forEach(file => {
+                    for (let imageIndex of newImageIndices) {
+                        const slotNumber = imageIndex + 1;
+                        if (file.startsWith(`${bookId}-${slotNumber}.webp`) ||
+                            file.startsWith(`${bookId}-${slotNumber}-thumb`) ||
+                            file.startsWith(`${bookId}-${slotNumber}-detail`)) {
+                            fs.unlinkSync(path.join(bookDir, file));
+                            break;
+                        }
+                    }
+                });
+            } catch (error) {
+                console.warn('Could not clean up old local images:', error.message);
+            }
         }
 
         const imageUrls = [];
@@ -102,53 +115,74 @@ async function convertBase64ToWebPVariants(bookId, imagemData) {
             const imageData = images[i];
             if (!imageData) continue;
 
-            // Check if it's base64 data
             if (typeof imageData === 'string' && imageData.includes('data:image')) {
                 try {
-                    // Extract base64 data
                     const base64String = imageData.split(',')[1] || imageData;
                     const buffer = Buffer.from(base64String, 'base64');
 
-                    // Master image - high quality, keeps original resolution
                     const filename = `${bookId}-${i + 1}.webp`;
-                    const filepath = path.join(bookDir, filename);
-
-                    await sharp(buffer)
+                    const masterBuffer = await sharp(buffer)
                         .webp({ quality: WEBP_QUALITY.HIGH })
-                        .toFile(filepath);
+                        .toBuffer();
 
-                    // Thumbnail - search results, minimal bandwidth
                     const thumbConfig = IMAGE_SIZES.BOOK_COVER.THUMBNAIL;
                     const thumbFilename = `${bookId}-${i + 1}${thumbConfig.suffix}.webp`;
-                    const thumbFilepath = path.join(bookDir, thumbFilename);
-
-                    await sharp(buffer)
+                    const thumbBuffer = await sharp(buffer)
                         .resize(thumbConfig.width, thumbConfig.height, {
                             fit: thumbConfig.fit,
                             position: thumbConfig.position
                         })
                         .webp({ quality: WEBP_QUALITY.MEDIUM })
-                        .toFile(thumbFilepath);
+                        .toBuffer();
 
-                    // Detail image - detail page, good for zooming
                     const detailConfig = IMAGE_SIZES.BOOK_COVER.DETAIL;
                     const detailFilename = `${bookId}-${i + 1}${detailConfig.suffix}.webp`;
-                    const detailFilepath = path.join(bookDir, detailFilename);
-
-                    await sharp(buffer)
+                    const detailBuffer = await sharp(buffer)
                         .resize(detailConfig.width, detailConfig.height, {
                             fit: detailConfig.fit,
                             position: detailConfig.position
                         })
                         .webp({ quality: WEBP_QUALITY.HIGH })
-                        .toFile(detailFilepath);
+                        .toBuffer();
+
+                    if (r2Storage.isR2Configured()) {
+                        await Promise.all([
+                            r2Storage.uploadBuffer({
+                                key: `uploads/books/${bookId}/${filename}`,
+                                buffer: masterBuffer,
+                                contentType: 'image/webp'
+                            }),
+                            r2Storage.uploadBuffer({
+                                key: `uploads/books/${bookId}/${thumbFilename}`,
+                                buffer: thumbBuffer,
+                                contentType: 'image/webp'
+                            }),
+                            r2Storage.uploadBuffer({
+                                key: `uploads/books/${bookId}/${detailFilename}`,
+                                buffer: detailBuffer,
+                                contentType: 'image/webp'
+                            })
+                        ]);
+                    }
+
+                    if (!process.env.VERCEL) {
+                        try {
+                            if (!fs.existsSync(bookDir)) {
+                                fs.mkdirSync(bookDir, { recursive: true });
+                            }
+                            fs.writeFileSync(path.join(bookDir, filename), masterBuffer);
+                            fs.writeFileSync(path.join(bookDir, thumbFilename), thumbBuffer);
+                            fs.writeFileSync(path.join(bookDir, detailFilename), detailBuffer);
+                        } catch (diskErr) {
+                            console.warn('Could not write image to local disk:', diskErr.message);
+                        }
+                    }
 
                     imageUrls.push(`/uploads/books/${bookId}/${filename}`);
                 } catch (error) {
                     console.error(`Error saving image ${i} for book ${bookId}:`, error.message);
                 }
             } else if (typeof imageData === 'string') {
-                // Already a URL or path - keep as is
                 imageUrls.push(imageData);
             }
         }

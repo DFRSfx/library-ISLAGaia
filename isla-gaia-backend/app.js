@@ -6,15 +6,17 @@
  * 
  * Features:
  * - Security headers with Helmet
- * - CORS with multi-origin support
+ * - CORS with multi-origin support (including Vercel unified domain and preview deployments)
+ * - Cloudflare R2 image redirects and caching
  * - Rate limiting for general API and catalog endpoints
  * - Request body parsing with size limits
  * - Internationalization support
- * - Scheduled tasks for overdue loans and reminders
+ * - Serverless adaptation for Vercel with Cron endpoints
  * 
  * @module app
  */
 
+const path = require('path');
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
@@ -51,7 +53,7 @@ const app = express();
 
 /**
  * Trust proxy configuration
- * Enables proper client IP detection when behind reverse proxy (Apache/Nginx)
+ * Enables proper client IP detection when behind reverse proxy (Vercel / Apache / Nginx)
  * Required for accurate rate limiting and logging
  */
 app.set('trust proxy', 1);
@@ -73,11 +75,13 @@ app.use(compression());
 
 /**
  * List of allowed origins for CORS
- * Includes localhost for development and production domains
- * Environment variable FRONTEND_URL can be used to add additional origins
+ * Includes Vercel custom domain, localhost for development, and configured URLs
  * @type {string[]}
  */
 const allowedOrigins = [
+    'https://bibliotecaislagaia.dariosoares.dev',
+    'http://localhost:5173',
+    'http://localhost:3000',
     process.env.BACKEND_URL,
     process.env.FRONTEND_URL
 ].filter(Boolean);
@@ -85,57 +89,47 @@ const allowedOrigins = [
 /**
  * CORS (Cross-Origin Resource Sharing) configuration
  * Implements environment-aware origin validation:
- * - Development: Allows all origins with warnings for non-configured ones
- * - Production: Strict whitelist enforcement, blocks unauthorized origins
- * 
- * Configuration:
- * - credentials: true - Allows cookies and authentication headers
- * - methods: GET, POST, PUT, PATCH, DELETE, OPTIONS
- * - allowedHeaders: Content-Type, Authorization
+ * - Allows requests without origin (same-origin requests, health checks, curl)
+ * - Allows Vercel preview deployments (*.vercel.app)
+ * - Whitelists configured production domains
  */
 app.use(cors({
-    /**
-     * Dynamic origin validation function
-     * @param {string} origin - The origin of the incoming request
-     * @param {Function} callback - Callback function(error, allow)
-     */
     origin: function (origin, callback) {
         const isProduction = process.env.NODE_ENV === 'production';
 
-        // Em desenvolvimento, permitir requests sem origin
-        if (!origin && !isProduction) {
+        // Requests sem origin (ex: same-origin fetch, curl, health checks internos)
+        if (!origin) {
             return callback(null, true);
         }
 
-        // Em produção, bloquear requests sem origin
-        if (!origin && isProduction) {
-            return callback(new Error('Origem não especificada'));
+        // Permitir preview deployments da Vercel (*.vercel.app)
+        if (origin.endsWith('.vercel.app')) {
+            return callback(null, true);
         }
 
         // Verificar se a origem está na lista de permitidas
-        if (allowedOrigins.indexOf(origin) !== -1) {
-            callback(null, true);
-        } else {
-            // Em desenvolvimento, permitir mas avisar
-            if (!isProduction) {
-                console.warn(`⚠️  CORS: Origem não configurada - ${origin}`);
-                callback(null, true);
-            } else {
-                // Em produção, bloquear
-                console.warn(`🚫 CORS: Origem bloqueada - ${origin}`);
-                callback(new Error('Origem não permitida pelo CORS'));
-            }
+        if (allowedOrigins.indexOf(origin) !== -1 || allowedOrigins.includes(origin)) {
+            return callback(null, true);
         }
+
+        // Em desenvolvimento, permitir mas avisar
+        if (!isProduction) {
+            console.warn(`⚠️  CORS: Origem não configurada - ${origin}`);
+            return callback(null, true);
+        }
+
+        // Em produção, bloquear origens desconhecidas
+        console.warn(`🚫 CORS: Origem bloqueada - ${origin}`);
+        return callback(new Error('Origem não permitida pelo CORS'));
     },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization']
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept', 'Origin']
 }));
 
 /**
  * Request body parser middleware
  * Parses JSON and URL-encoded bodies with 50MB size limit for file uploads
- * Increased from 10MB to accommodate large image uploads from mobile clients
  */
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
@@ -150,37 +144,35 @@ app.use(cookieParser());
  * Static file serving middleware with CORS headers
  * Serves uploaded images, documents, and other static files
  * Available at: http://host/uploads/*
- * CORS headers allow frontend to fetch images from backend
+ * Automatically redirects to Cloudflare R2 public URL when configured!
  */
 app.use('/uploads', (req, res, next) => {
-    // Set CORS headers to allow frontend to load images
     res.header('Access-Control-Allow-Origin', '*');
     res.header('Access-Control-Allow-Methods', 'GET, OPTIONS');
     res.header('Access-Control-Allow-Headers', 'Content-Type');
-    res.header('Cache-Control', 'public, max-age=31536000'); // Cache images for 1 year
+    res.header('Cache-Control', 'public, max-age=31536000');
+
+    // Se R2_PUBLIC_URL estiver configurado, redirecionar para o Cloudflare R2
+    if (process.env.R2_PUBLIC_URL) {
+        const r2Base = process.env.R2_PUBLIC_URL.replace(/\/+$/, '');
+        const cleanSubPath = req.url.replace(/^\/+/, '');
+        return res.redirect(301, `${r2Base}/uploads/${cleanSubPath}`);
+    }
+
     next();
-}, express.static('public/uploads'));
+}, express.static(path.join(__dirname, 'public/uploads')));
 
 /**
  * Language detection and internationalization middleware
- * Detects user's preferred language from cookies or Accept-Language header
- * Attaches validated language to req.userLanguage for use in controllers
  */
 app.use(languageMiddleware);
 
 /**
  * General rate limiter for all API endpoints
- * Prevents abuse and DDoS attacks with per-IP request limiting
- * 
- * Limits:
- * - Development: 1000 requests per 15 minutes
- * - Production: 100 requests per 15 minutes
- * 
- * @type {Function}
  */
 const limiter = rateLimit({
-    windowMs: 15 * 60 * 1000, // 15 minutos
-    max: process.env.NODE_ENV === 'production' ? 100 : 1000, // 1000 em dev, 100 em prod
+    windowMs: 15 * 60 * 1000,
+    max: process.env.RATE_LIMIT_MAX ? parseInt(process.env.RATE_LIMIT_MAX) : (process.env.NODE_ENV === 'production' ? 200 : 1000),
     message: 'Demasiados pedidos. Tente novamente mais tarde.',
     standardHeaders: true,
     legacyHeaders: false,
@@ -189,29 +181,14 @@ app.use(limiter);
 
 /**
  * Catalog-specific rate limiter
- * More restrictive limits to prevent web scraping and catalog abuse
- * Authenticated users (with valid Bearer token) bypass these limits
- *
- * Limits:
- * - Development: 500 requests per 15 minutes
- * - Production: 50 requests per 15 minutes
- * - Authenticated users: No limit (skip function returns true)
- *
- * @type {Function}
  */
 const catalogLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000, // 15 minutos
-    max: process.env.NODE_ENV === 'production' ? 50 : 500, // 500 em dev, 50 em prod
+    windowMs: 15 * 60 * 1000,
+    max: process.env.CATALOG_RATE_LIMIT_MAX ? parseInt(process.env.CATALOG_RATE_LIMIT_MAX) : (process.env.NODE_ENV === 'production' ? 120 : 500),
     message: 'Demasiados pedidos ao catálogo. Tente novamente mais tarde.',
     standardHeaders: true,
     legacyHeaders: false,
-    /**
-     * Skip rate limiting for authenticated requests
-     * @param {Object} req - Express request object
-     * @returns {boolean} True if request should skip rate limiting
-     */
     skip: (req) => {
-        // Permitir mais requests para utilizadores autenticados
         return req.headers.authorization && req.headers.authorization.startsWith('Bearer ');
     }
 });
@@ -219,28 +196,14 @@ app.use('/api/books', catalogLimiter);
 
 /**
  * Authentication endpoints rate limiter
- * Strict limits to prevent brute force attacks on login and token refresh
- *
- * Limits:
- * - Development: 30 requests per 15 minutes per IP
- * - Production: 10 requests per 15 minutes per IP
- *
- * Protects against:
- * - Brute force password attacks
- * - Token refresh abuse
- *
- * @type {Function}
  */
 const authLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000, // 15 minutes
-    max: process.env.NODE_ENV === 'production' ? 10 : 30, // 30 em dev, 10 em prod
+    windowMs: 15 * 60 * 1000,
+    max: process.env.AUTH_RATE_LIMIT_MAX ? parseInt(process.env.AUTH_RATE_LIMIT_MAX) : (process.env.NODE_ENV === 'production' ? 20 : 50),
     message: 'Demasiadas tentativas de autenticação. Tente novamente em 15 minutos.',
     standardHeaders: true,
     legacyHeaders: false,
-    keyGenerator: (req, res) => {
-        // Use IP address for rate limiting key
-        return req.ip;
-    }
+    keyGenerator: (req) => req.ip
 });
 app.use('/api/auth/login', authLimiter);
 app.use('/api/auth/refresh', authLimiter);
@@ -267,31 +230,52 @@ app.use('/api/renewal-requests', renewalRequestsRoutes);
 
 /**
  * Health check endpoint
- * Provides application status, timestamp, and uptime information
- * Used for monitoring and load balancer health checks
- * 
  * @route GET /api/health
- * @returns {Object} Health status object
- * @returns {string} returns.status - Application status (always "OK" if responding)
- * @returns {string} returns.timestamp - Current ISO timestamp
- * @returns {number} returns.uptime - Process uptime in seconds
  */
 app.get('/api/health', (req, res) => {
     res.json({
         status: 'OK',
         timestamp: new Date().toISOString(),
-        uptime: process.uptime()
+        uptime: process.uptime(),
+        environment: process.env.NODE_ENV || 'development',
+        serverless: Boolean(process.env.VERCEL)
     });
+});
+
+/**
+ * Vercel Cron endpoint: Execute daily scheduled maintenance tasks
+ * Securely triggered by Vercel Cron using CRON_SECRET
+ * @route GET /api/cron/daily-tasks
+ */
+app.get('/api/cron/daily-tasks', async (req, res) => {
+    const cronSecret = process.env.CRON_SECRET;
+    const authHeader = req.headers.authorization;
+
+    if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
+        return res.status(401).json({ error: 'Não autorizado' });
+    }
+
+    try {
+        console.log('⏰ Executando tarefas diárias via cron...');
+        await FineService.processOverdueLoans();
+        await FineService.sendDueReminders();
+        const Reservation = require('./models/Reservation');
+        await Reservation.expireOldReservations();
+
+        res.json({
+            success: true,
+            message: 'Tarefas diárias executadas com sucesso',
+            timestamp: new Date().toISOString()
+        });
+    } catch (err) {
+        console.error('Erro ao executar cron diário:', err);
+        res.status(500).json({ error: 'Erro ao executar tarefas diárias', message: err.message });
+    }
 });
 
 /**
  * 404 Not Found handler
  * Catches all unmatched routes and returns a 404 error
- * Should be registered after all valid routes
- * 
- * @param {Object} req - Express request object
- * @param {Object} res - Express response object
- * @returns {Object} JSON error response with 404 status
  */
 app.use('*', (req, res) => {
     res.status(404).json({ error: 'Endpoint não encontrado' });
@@ -299,16 +283,6 @@ app.use('*', (req, res) => {
 
 /**
  * Global error handler middleware
- * Catches and handles all errors thrown in the application
- * Logs errors to console and returns appropriate error response
- * 
- * @param {Error} error - The error object
- * @param {number} [error.status] - HTTP status code (default: 500)
- * @param {string} [error.message] - Error message (default: "Erro interno do servidor")
- * @param {Object} req - Express request object
- * @param {Object} res - Express response object
- * @param {Function} next - Express next middleware function
- * @returns {Object} JSON error response
  */
 app.use((error, req, res, next) => {
     console.error('Erro:', error);
@@ -318,95 +292,54 @@ app.use((error, req, res, next) => {
 });
 
 /**
- * Token Blacklist Cache
- * Now uses in-memory NodeCache
- * Automatically initialized on app startup
- */
-
-/**
  * Initialize Settings Cache
  * Loads all global settings into memory on startup for fast access
- * Cache is automatically refreshed when settings are updated
  */
 settingsCache.init().catch(err => {
     console.error('[ERROR] Failed to initialize settings cache:', err);
-    process.exit(1); // Exit if cache fails to initialize
+    if (!process.env.VERCEL) {
+        process.exit(1);
+    }
 });
 
 /**
- * Initialize Notification Scheduler
- * Sets up cron jobs for automated notifications:
- * - Loan deadline reminders (configurable days before due date)
- * - Expired reservation notifications
+ * Initialize Notification Scheduler and Standalone Scheduled Tasks
+ * In Vercel serverless environment, long-running timers freeze and do not run.
+ * Instead, they run only in standalone server mode. On Vercel, use /api/cron/daily-tasks.
  */
-notificationScheduler.initializeSchedules();
+if (!process.env.VERCEL) {
+    notificationScheduler.initializeSchedules();
 
-/**
- * Helper function to schedule daily tasks at specific times
- * Ensures tasks run at consistent times rather than every N hours
- * @param {number} hour - Hour of day (0-23)
- * @param {number} minute - Minute of hour (0-59)
- * @param {Function} task - Async function to execute
- * @param {string} taskName - Description for logging
- */
-const scheduleDailyTask = (hour, minute, task, taskName) => {
-    const now = new Date();
-    const scheduled = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour, minute, 0);
+    const scheduleDailyTask = (hour, minute, task, taskName) => {
+        const now = new Date();
+        const scheduled = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour, minute, 0);
 
-    if (now > scheduled) {
-        scheduled.setDate(scheduled.getDate() + 1);
-    }
+        if (now > scheduled) {
+            scheduled.setDate(scheduled.getDate() + 1);
+        }
 
-    const timeUntilFirst = scheduled.getTime() - now.getTime();
+        const timeUntilFirst = scheduled.getTime() - now.getTime();
 
-    setTimeout(() => {
-        console.log(`🚀 Executando: ${taskName}`);
-        task();
-
-        // Schedule daily execution
-        setInterval(() => {
-            console.log(`🔄 Executando: ${taskName}`);
+        setTimeout(() => {
+            console.log(`🚀 Executando: ${taskName}`);
             task();
-        }, 24 * 60 * 60 * 1000);
-    }, timeUntilFirst);
 
-    console.log(`📅 ${taskName} agendado para ${scheduled.toLocaleString('pt-PT')}`);
-};
+            setInterval(() => {
+                console.log(`🔄 Executando: ${taskName}`);
+                task();
+            }, 24 * 60 * 60 * 1000);
+        }, timeUntilFirst);
 
-/**
- * Scheduled task: Process overdue loans and generate fines
- * Runs daily at 3:00 AM to check for overdue loans
- * Creates fine records for users with books returned after due date
- *
- * @see {@link FineService.processOverdueLoans}
- */
-scheduleDailyTask(3, 0, () => FineService.processOverdueLoans(), 'Processamento de Multas');
+        console.log(`📅 ${taskName} agendado para ${scheduled.toLocaleString('pt-PT')}`);
+    };
 
-/**
- * Scheduled task: Send due date reminder notifications
- * Runs daily at 9:00 AM to notify users of upcoming due dates (48h + 24h reminders)
- * Helps users avoid late returns and fines
- *
- * @see {@link FineService.sendDueReminders}
- */
-scheduleDailyTask(9, 0, () => FineService.sendDueReminders(), 'Lembretes de Devolução (48h + 24h)');
+    scheduleDailyTask(3, 0, () => FineService.processOverdueLoans(), 'Processamento de Multas');
+    scheduleDailyTask(9, 0, () => FineService.sendDueReminders(), 'Lembretes de Devolução (48h + 24h)');
+    scheduleDailyTask(4, 0, async () => {
+        const Reservation = require('./models/Reservation');
+        await Reservation.expireOldReservations();
+        console.log('\nReservas antigas expiradas');
+    }, 'Expiração de Reservas');
+}
 
-/**
- * Scheduled task: Expire old reservations
- * Runs daily at 4:00 AM to expire reservations not picked up within 48 hours
- * Cleans up the reservation queue for better user experience
- */
-scheduleDailyTask(4, 0, async () => {
-    const Reservation = require('./models/Reservation');
-    await Reservation.expireOldReservations();
-    console.log('\nReservas antigas expiradas');
-}, 'Expiração de Reservas');
-
-/**
- * Exported Express application
- * Import this module in server.js to start the HTTP server
- * 
- * @module app
- * @type {express.Application}
- */
 module.exports = app;

@@ -1,4 +1,5 @@
 const pool = require('../config/database');
+const { convertImagePathToUrl } = require('../utils/imageUrlHelper');
 
 /**
  * Book model for managing library resources (books, articles, multimedia)
@@ -43,6 +44,7 @@ class Book {
      * Parses image data from database and formats for API response
      * Handles JSON arrays of image URLs (post-migration format)
      * Also handles legacy base64 format (pre-migration)
+     * Resolves URLs with Cloudflare R2 / BACKEND_URL support.
      * @param {string|Array|null} imagemData - Image data from database
      * @returns {Array<string>} Array of image URLs ready for API response
      * @static
@@ -67,25 +69,7 @@ class Book {
                 }
             }
 
-            // Ensure absolute URLs so frontend can fetch from correct server
-            // Use BACKEND_URL if configured, otherwise use relative URLs for reverse proxy
-            const backendUrl = process.env.BACKEND_URL;
-
-            return images.map(img => {
-                // Already an absolute URL
-                if (img.startsWith('http://') || img.startsWith('https://') || img.startsWith('//')) {
-                    return img;
-                }
-                // Relative path - prepend BACKEND_URL if available
-                if (img.startsWith('/uploads')) {
-                    if (backendUrl) {
-                        return `${backendUrl}${img}`;
-                    }
-                    // Fallback to relative URL for reverse proxy
-                    return img;
-                }
-                return img;
-            });
+            return images.map(img => convertImagePathToUrl(img));
         } catch (error) {
             console.error('Failed to parse images:', error.message);
             return [];
@@ -353,8 +337,7 @@ class Book {
      * Creates a many-to-many relationship in the book_author junction table
      * @param {number} bookId - The ID of the book
      * @param {number} authorId - The ID of the author to add
-     * @returns {Promise<void>}
-     */
+     * @returns {Promise<void>}\n     */
     static async addAuthor(bookId, authorId) {
         await pool.execute('INSERT INTO book_author (book_id, author_id) VALUES (?, ?)', [bookId, authorId]);
     }

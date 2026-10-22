@@ -12,6 +12,7 @@ const { authenticateToken } = require('../../middleware/auth');
 const { convertImagePathToUrlFromRequest } = require('../../utils/imageUrlHelper');
 const { LOAN_STATUS, RESERVATION_STATUS } = require('../../constants/status');
 const { UPLOAD_LIMITS } = require('../../constants/timing');
+const r2Storage = require('../../services/r2Storage');
 const router = express.Router();
 
 /**
@@ -41,92 +42,88 @@ router.get('/stats', authenticateToken, async (req, res) => {
             [userId]
         );
 
-        // Contar downloads (total histórico de empréstimos devolvidos)
-        const [downloadsCount] = await pool.execute(
-            `SELECT COUNT(*) as count FROM loan WHERE user_id = ? AND estado = 'devolvido'`,
+        // Contar histórico de empréstimos (devolvidos)
+        const [historyCount] = await pool.execute(
+            `SELECT COUNT(*) as count FROM loan WHERE user_id = ? AND estado = '${LOAN_STATUS.RETURNED}'`,
             [userId]
         );
 
-        // Obter data de criação da conta
-        const user = await User.findById(userId);
+        // Data de registo do utilizador
+        const [user] = await pool.execute(
+            'SELECT created_at FROM users WHERE id = ?',
+            [userId]
+        );
+
+        const memberSince = user[0]?.created_at
+            ? new Date(user[0].created_at).toLocaleDateString('pt-PT', { month: 'long', year: 'numeric' })
+            : 'Recentemente';
 
         res.json({
-            activeLoans: activeLoans,
+            activeLoans,
             pendingReservations: reservationsCount[0].count,
             favorites: favoritesCount[0].count,
-            downloads: downloadsCount[0].count,
-            memberSince: user.created_at
+            downloads: historyCount[0].count,
+            memberSince
         });
     } catch (error) {
-        console.error('Erro ao buscar estatísticas:', error);
+        console.error('Erro ao buscar estatísticas do utilizador:', error);
         res.status(500).json({ error: 'Erro interno do servidor' });
     }
 });
 
 /**
- * Retrieves loan history for a specific user
- * Users can only access their own history unless they are admins or librarians
- * @route GET /users/:id/loans
+ * Retrieves borrowing history for the authenticated user
+ * Returns completed loans with book details, ordered by return date (newest first)
+ * @route GET /users/history
  * @middleware authenticateToken - Verifies JWT token and extracts user info
- * @param {number} req.params.id - The ID of the user whose loan history to retrieve
- * @returns {200} Array of all loans (active and completed) for the user
- * @returns {400} Validation error
- * @returns {403} Permission denied - user can only access their own history
+ * @returns {200} Array of loan history items with book details
  * @returns {500} Internal server error
  */
-router.get('/:id/loans', authenticateToken, [
-    param('id').isInt()
-], async (req, res) => {
+router.get('/history', authenticateToken, async (req, res) => {
     try {
-        const errors = validationResult(req);
-        if (!errors.isEmpty()) {
-            return res.status(400).json({ errors: errors.array() });
-        }
+        const userId = req.user.id;
 
-        // Verificar se o utilizador está a aceder ao seu próprio histórico
-        if (req.user.id !== parseInt(req.params.id) && req.user.role !== 'ADMIN' && req.user.role !== 'LIBRARIAN') {
-            return res.status(403).json({ error: 'Permissão negada' });
-        }
+        const [history] = await pool.execute(
+            `SELECT l.id, l.data_inicio, l.data_prevista_devolucao, l.data_devolucao,
+                    l.renovacoes, l.estado,
+                    b.id as book_id, b.titulo, b.subtitulo, b.tipo, b.isbn,
+                    c.codigo_copia,
+                    GROUP_CONCAT(DISTINCT a.nome) as autores
+             FROM loan l
+             JOIN copy c ON l.copy_id = c.id
+             JOIN books b ON c.book_id = b.id
+             LEFT JOIN book_author ba ON b.id = ba.book_id
+             LEFT JOIN authors a ON ba.author_id = a.id
+             WHERE l.user_id = ? AND l.estado = '${LOAN_STATUS.RETURNED}'
+             GROUP BY l.id
+             ORDER BY l.data_devolucao DESC`,
+            [userId]
+        );
 
-        const loans = await Loan.findByUserId(req.params.id);
-        res.json(loans);
+        res.json(history);
     } catch (error) {
-        console.error('Erro ao buscar histórico:', error);
+        console.error('Erro ao buscar histórico do utilizador:', error);
         res.status(500).json({ error: 'Erro interno do servidor' });
     }
 });
 
 /**
- * Retrieves pending fines for a specific user
- * Returns all fines and the total amount owed
- * Users can only access their own fines unless they are admins or librarians
- * @route GET /users/:id/fines
+ * Retrieves all fines for the authenticated user
+ * Returns pending and paid fines with book details and calculates total pending amount
+ * @route GET /users/fines
  * @middleware authenticateToken - Verifies JWT token and extracts user info
- * @param {number} req.params.id - The ID of the user whose fines to retrieve
- * @returns {200} Object containing array of fines (multas) and total amount owed
- * @returns {400} Validation error
- * @returns {403} Permission denied - user can only access their own fines
+ * @returns {200} Object containing fines array and total pending amount
  * @returns {500} Internal server error
  */
-router.get('/:id/fines', authenticateToken, [
-    param('id').isInt()
-], async (req, res) => {
+router.get('/fines', authenticateToken, async (req, res) => {
     try {
-        const errors = validationResult(req);
-        if (!errors.isEmpty()) {
-            return res.status(400).json({ errors: errors.array() });
-        }
+        const userId = req.user.id;
 
-        // Verificar se o utilizador está a aceder às suas próprias multas
-        if (req.user.id !== parseInt(req.params.id) && req.user.role !== 'ADMIN' && req.user.role !== 'LIBRARIAN') {
-            return res.status(403).json({ error: 'Permissão negada' });
-        }
-
-        const fines = await Fine.findByUserId(req.params.id);
-        const total = await Fine.getTotalByUserId(req.params.id);
+        const fines = await Fine.findByUserId(userId);
+        const total = await Fine.calculateTotalByUserId(userId);
 
         res.json({
-            multas: fines,
+            fines,
             total
         });
     } catch (error) {
@@ -138,7 +135,7 @@ router.get('/:id/fines', authenticateToken, [
 /**
  * Uploads or updates the user's profile image
  * Accepts base64 encoded images with a maximum size of 5MB
- * Converts to optimized WebP and saves to /uploads/profiles/{userid}/profile.webp
+ * Converts to optimized WebP and saves to Cloudflare R2 and/or /uploads/profiles/{userid}/profile.webp
  * Stores the file path in the database
  * @route POST /users/profile-image
  * @middleware authenticateToken - Verifies JWT token and extracts user info
@@ -176,12 +173,6 @@ router.post('/profile-image', authenticateToken, [
         const base64String = image.split(',')[1] || image;
         const buffer = Buffer.from(base64String, 'base64');
 
-        // Criar diretório de perfil se não existir
-        const profileDir = path.join(__dirname, '../../public/uploads/profiles', userId.toString());
-        if (!fs.existsSync(profileDir)) {
-            fs.mkdirSync(profileDir, { recursive: true });
-        }
-
         // Remover imagem antiga se existir
         try {
             const [user] = await pool.execute(
@@ -190,28 +181,54 @@ router.post('/profile-image', authenticateToken, [
             );
 
             if (user[0]?.profile_img) {
+                // Se R2 estiver configurado, remover do R2
+                if (r2Storage.isR2Configured()) {
+                    await r2Storage.deleteObject(user[0].profile_img);
+                }
+                // Remover do disco se existir
                 const oldImagePath = path.join(__dirname, '../../public', user[0].profile_img);
                 if (fs.existsSync(oldImagePath)) {
                     fs.unlinkSync(oldImagePath);
                 }
             }
         } catch (err) {
-            console.warn('Não foi possível remover imagem antiga:', err);
+            console.warn('Não foi possível remover imagem antiga:', err.message);
         }
 
-        // Salvar imagem otimizada em WebP
-        // Resize to max 500x500 for profile pictures + aggressive compression
+        // Otimizar imagem em WebP com Sharp em memória
         const filename = 'profile.webp';
-        const filepath = path.join(profileDir, filename);
-
-        await sharp(buffer)
+        const webpBuffer = await sharp(buffer)
             .resize(500, 500, { fit: 'cover', position: 'center' })
             .webp({ quality: 75, effort: 6 })
-            .toFile(filepath);
+            .toBuffer();
+
+        const imagePath = `/uploads/profiles/${userId}/${filename}`;
+        const storageKey = `uploads/profiles/${userId}/${filename}`;
+
+        // 1. Se Cloudflare R2 estiver configurado, envia para o R2 bucket
+        if (r2Storage.isR2Configured()) {
+            await r2Storage.uploadBuffer({
+                key: storageKey,
+                buffer: webpBuffer,
+                contentType: 'image/webp'
+            });
+        }
+
+        // 2. Se não estiver em ambiente read-only (ex: desenvolvimento local), guarda também em disco
+        if (!process.env.VERCEL) {
+            try {
+                const profileDir = path.join(__dirname, '../../public/uploads/profiles', userId.toString());
+                if (!fs.existsSync(profileDir)) {
+                    fs.mkdirSync(profileDir, { recursive: true });
+                }
+                const filepath = path.join(profileDir, filename);
+                fs.writeFileSync(filepath, webpBuffer);
+            } catch (err) {
+                console.warn('Aviso ao guardar em disco local:', err.message);
+            }
+        }
 
         // Guardar caminho do arquivo na BD
-        const imagePath = `/uploads/profiles/${userId}/${filename}`;
-
         await pool.execute(
             'UPDATE users SET profile_img = ? WHERE id = ?',
             [imagePath, userId]
@@ -232,7 +249,7 @@ router.post('/profile-image', authenticateToken, [
 
 /**
  * Deletes the user's profile image
- * Removes the physical file from disk and sets profile_img to NULL in database
+ * Removes the physical file from disk/R2 and sets profile_img to NULL in database
  * @route DELETE /users/profile-image
  * @middleware authenticateToken - Verifies JWT token and extracts user info
  * @returns {200} Success message confirming image removal
@@ -248,8 +265,13 @@ router.delete('/profile-image', authenticateToken, async (req, res) => {
             [userId]
         );
 
-        // Remover arquivo físico se existir
         if (user[0]?.profile_img) {
+            // Remover do R2 se configurado
+            if (r2Storage.isR2Configured()) {
+                await r2Storage.deleteObject(user[0].profile_img);
+            }
+
+            // Remover arquivo físico do disco se existir
             try {
                 const imagePath = path.join(__dirname, '../../public', user[0].profile_img);
                 if (fs.existsSync(imagePath)) {
@@ -262,7 +284,7 @@ router.delete('/profile-image', authenticateToken, async (req, res) => {
                     fs.rmdirSync(profileDir);
                 }
             } catch (err) {
-                console.warn('Erro ao remover arquivo físico:', err);
+                console.warn('Erro ao remover arquivo físico local:', err.message);
             }
         }
 

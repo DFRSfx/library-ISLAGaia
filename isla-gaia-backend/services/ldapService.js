@@ -1,259 +1,144 @@
-const { Client } = require('ldapts');
+/**
+ * External Authentication Service (Replaces legacy LDAP with Auth REST API)
+ * Base URL: https://auth.dariosoares.dev
+ * Header: X-API-Key
+ * Auth Endpoint: POST /v1/auth
+ * Health Endpoint: GET /health
+ */
 
 class LDAPService {
     constructor() {
-        this.config = {
-            server: process.env.LDAP_SERVER,
-            port: process.env.LDAP_PORT,
-            baseDN: process.env.LDAP_BASE_DN,
-            domain: process.env.LDAP_DOMAIN,
-            bindUser: process.env.LDAP_BIND_USER,
-            bindPassword: process.env.LDAP_BIND_PASSWORD,
-            searchFilter: process.env.LDAP_SEARCH_FILTER || 'sAMAccountName'
-        };
+        this.baseUrl = (process.env.AUTH_API_URL || 'https://auth.dariosoares.dev').replace(/\/+$/, '');
+        this.apiKey = process.env.AUTH_API_KEY || process.env.LDAP_API_KEY || '';
     }
 
     /**
-     * Cria cliente LDAP
+     * Verfica se o serviço de autenticação externa está ativado
      */
-    createClient() {
-        return new Client({
-            url: `ldap://${this.config.server}:${this.config.port}`,
-            timeout: 5000,
-            connectTimeout: 10000
-        });
-    }
-
-    /**
-     * Fecha a conexão sem lançar erro
-     */
-    async safeUnbind(client) {
-        try {
-            await client.unbind();
-        } catch {
-            // Ignora erros ao fechar a conexão
+    isEnabled() {
+        if (process.env.AUTH_API_ENABLED !== undefined) {
+            return process.env.AUTH_API_ENABLED === 'true';
         }
+        if (process.env.LDAP_ENABLED !== undefined) {
+            return process.env.LDAP_ENABLED === 'true';
+        }
+        return true;
     }
 
     /**
-     * Normaliza um valor de atributo LDAP para string única
-     */
-    _one(value) {
-        const v = Array.isArray(value) ? value[0] : value;
-        return Buffer.isBuffer(v) ? v.toString('utf8') : v;
-    }
-
-    /**
-     * Normaliza um valor de atributo LDAP para array de strings
-     */
-    _list(value) {
-        if (value == null) return [];
-        const arr = Array.isArray(value) ? value : [value];
-        return arr.map(v => (Buffer.isBuffer(v) ? v.toString('utf8') : v));
-    }
-
-    /**
-     * Autentica utilizador via LDAP
-     * @param {string} username - Número de estudante (ex: a22307370)
+     * Autentica utilizador via Auth REST API
+     * @param {string} username - Número de estudante ou utilizador (ex: a22307370, jdoe)
      * @param {string} password - Password do utilizador
-     * @returns {Promise<Object>} - Dados do utilizador do LDAP ou null
+     * @returns {Promise<Object|null>} - Dados do utilizador da API ou null
      */
     async authenticate(username, password) {
-        const client = this.createClient();
-        const userPrincipalName = `${username}@${this.config.domain}`;
-
-        // Tenta bind direto com credenciais do utilizador
-        try {
-            await client.bind(userPrincipalName, password);
-        } catch (err) {
-            console.error('LDAP bind error:', err.message);
-            await this.safeUnbind(client);
-            return null; // Credenciais inválidas ou servidor inacessível
+        if (!this.isEnabled()) {
+            console.log('Authentication API is disabled');
+            return null;
         }
 
-        // Autenticação bem-sucedida, agora busca dados do utilizador
-        try {
-            return await this.searchUser(client, username);
-        } catch (searchErr) {
-            console.error('LDAP search error:', searchErr.message);
-            // Retorna dados básicos se a pesquisa falhar mas o bind foi bem-sucedido
-            return {
-                username: username,
-                email: `${username}@alunos.local`,
-                displayName: username,
-                firstName: '',
-                lastName: '',
-                groups: []
-            };
-        } finally {
-            await this.safeUnbind(client);
-        }
-    }
-
-    /**
-     * Pesquisa dados do utilizador no LDAP
-     * @param {Client} client - Cliente LDAP já autenticado
-     * @param {string} username - Número de estudante
-     * @returns {Promise<Object>} - Dados do utilizador
-     */
-    async searchUser(client, username) {
-        const { searchEntries } = await client.search(this.config.baseDN, {
-            filter: `(${this.config.searchFilter}=${username})`,
-            scope: 'sub',
-            attributes: ['sAMAccountName', 'mail', 'userPrincipalName', 'displayName', 'description', 'cn', 'givenName', 'sn', 'telephoneNumber', 'memberOf']
-        });
-
-        if (!searchEntries.length) {
-            throw new Error('User not found in LDAP');
-        }
-
-        const obj = searchEntries[0];
-        const one = (name) => this._one(obj[name]);
-
-        const userPrincipalName = one('userPrincipalName');
-        const mail = one('mail');
-
-        // Debug logging for email extraction
-        console.log('🔍 LDAP Email Debug:');
-        console.log('   mail:', mail);
-        console.log('   userPrincipalName:', userPrincipalName);
-        console.log('   Final email will be:', userPrincipalName || mail || `${username}@alunos.local`);
-
-        const userData = {
-            username: one('sAMAccountName') || username,
-            email: userPrincipalName || mail || `${username}@alunos.local`,
-            displayName: one('displayName') || one('description') || one('givenName') || one('cn') || username,
-            firstName: one('givenName') || '',
-            lastName: one('sn') || '',
-            telephoneNumber: one('telephoneNumber') || '',
-            groups: this._list(obj.memberOf)
+        const url = `${this.baseUrl}/v1/auth`;
+        const headers = {
+            'Content-Type': 'application/json'
         };
 
-        console.log('📧 Final userData.email:', userData.email);
-        return userData;
+        const apiKey = process.env.AUTH_API_KEY || process.env.LDAP_API_KEY || this.apiKey;
+        if (apiKey) {
+            headers['X-API-Key'] = apiKey;
+        }
+
+        if (process.env.FRONTEND_URL) {
+            headers['Origin'] = process.env.FRONTEND_URL;
+        }
+
+        try {
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 10000);
+
+            const response = await fetch(url, {
+                method: 'POST',
+                headers,
+                body: JSON.stringify({ username, password }),
+                signal: controller.signal
+            });
+            clearTimeout(timeoutId);
+
+            if (!response.ok) {
+                const errorData = await response.json().catch(() => ({}));
+                console.error(`Auth API error [HTTP ${response.status}]:`, errorData.message || errorData.error || response.statusText);
+                return null;
+            }
+
+            const data = await response.json();
+
+            if (data && data.success && data.user) {
+                return {
+                    username: data.user.username || username,
+                    email: data.user.email || `${username}@mail.islagaia.pt`,
+                    displayName: data.user.displayName || data.user.username || username,
+                    firstName: '',
+                    lastName: '',
+                    telephoneNumber: '',
+                    groups: []
+                };
+            }
+
+            return null;
+        } catch (err) {
+            console.error('Auth API authentication failed:', err.message);
+            return null;
+        }
     }
 
     /**
      * Valida apenas credenciais (sem buscar dados extra)
-     * Mais rápido que authenticate()
      */
     async validateCredentials(username, password) {
-        const client = this.createClient();
-        const userPrincipalName = `${username}@${this.config.domain}`;
-
-        try {
-            await client.bind(userPrincipalName, password);
-            return true;
-        } catch {
-            return false;
-        } finally {
-            await this.safeUnbind(client);
-        }
+        const user = await this.authenticate(username, password);
+        return Boolean(user);
     }
 
     /**
-     * Pesquisa utilizadores no LDAP usando a conta de serviço (sem necessidade de password do utilizador)
-     * @param {string} searchTerm - Termo de pesquisa (nome ou número interno)
-     * @returns {Promise<Array>} - Lista de utilizadores encontrados
+     * Pesquisa utilizadores (não suportado na REST API atual)
      */
     async searchUsersByTerm(searchTerm) {
-        const ldapEnabled = process.env.LDAP_ENABLED === 'true';
-        if (!ldapEnabled || !this.config.bindUser || !this.config.bindPassword) {
-            return [];
-        }
-
-        // Sanitize: remove special LDAP filter chars to prevent injection
-        const safeTerm = searchTerm.replace(/[*()\\\x00]/g, '');
-        if (!safeTerm) return [];
-
-        const client = this.createClient();
-        const serviceAccount = `${this.config.bindUser}@${this.config.domain}`;
-
-        try {
-            await client.bind(serviceAccount, this.config.bindPassword);
-        } catch (err) {
-            console.error('LDAP service account bind error:', err.message);
-            await this.safeUnbind(client);
-            return [];
-        }
-
-        try {
-            const { searchEntries } = await client.search(this.config.baseDN, {
-                filter: `(|(sAMAccountName=*${safeTerm}*)(displayName=*${safeTerm}*))`,
-                scope: 'sub',
-                attributes: ['sAMAccountName', 'mail', 'userPrincipalName', 'displayName', 'givenName', 'sn', 'telephoneNumber']
-            });
-
-            return searchEntries
-                .map(obj => {
-                    const one = (name) => this._one(obj[name]);
-                    const sAMAccountName = one('sAMAccountName');
-                    if (!sAMAccountName) return null;
-                    return {
-                        username: sAMAccountName,
-                        email: one('userPrincipalName') || one('mail') || `${sAMAccountName}@alunos.local`,
-                        displayName: one('displayName') || one('givenName') || sAMAccountName,
-                        firstName: one('givenName') || '',
-                        lastName: one('sn') || '',
-                        telephoneNumber: one('telephoneNumber') || '',
-                        groups: []
-                    };
-                })
-                .filter(Boolean)
-                .slice(0, 10);
-        } catch (err) {
-            console.error('LDAP search error during searchUsersByTerm:', err.message);
-            return [];
-        } finally {
-            await this.safeUnbind(client);
-        }
+        return [];
     }
 
     /**
-     * Obtém dados de um utilizador específico do LDAP usando a conta de serviço
-     * @param {string} username - Número interno exato (ex: a22307370)
-     * @returns {Promise<Object|null>} - Dados do utilizador ou null
+     * Obtém utilizador via conta de serviço sem password (não suportado na REST API atual)
      */
     async getUserByServiceAccount(username) {
-        const ldapEnabled = process.env.LDAP_ENABLED === 'true';
-        if (!ldapEnabled || !this.config.bindUser || !this.config.bindPassword) {
-            return null;
-        }
-
-        const client = this.createClient();
-        const serviceAccount = `${this.config.bindUser}@${this.config.domain}`;
-
-        try {
-            await client.bind(serviceAccount, this.config.bindPassword);
-        } catch (err) {
-            console.error('LDAP service account bind error:', err.message);
-            await this.safeUnbind(client);
-            return null;
-        }
-
-        try {
-            return await this.searchUser(client, username);
-        } catch {
-            return null;
-        } finally {
-            await this.safeUnbind(client);
-        }
+        return null;
     }
 
     /**
-     * Testa conexão com servidor LDAP
+     * Testa conexão com servidor de autenticação
      */
     async testConnection() {
-        const client = this.createClient();
+        const url = `${this.baseUrl}/health`;
         try {
-            await client.bind(`${this.config.bindUser}@${this.config.domain}`, this.config.bindPassword);
-            console.log('LDAP connection successful');
-            return true;
-        } catch (err) {
-            console.error('LDAP connection test failed:', err.message);
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 5000);
+
+            const response = await fetch(url, {
+                method: 'GET',
+                signal: controller.signal
+            });
+            clearTimeout(timeoutId);
+
+            if (response.ok) {
+                const data = await response.json();
+                if (data && data.status === 'healthy') {
+                    console.log('Auth API connection successful');
+                    return true;
+                }
+            }
+            console.error('Auth API connection test failed:', response.status);
             return false;
-        } finally {
-            await this.safeUnbind(client);
+        } catch (err) {
+            console.error('Auth API connection test error:', err.message);
+            return false;
         }
     }
 }
