@@ -54,6 +54,8 @@ function getR2Client() {
                 accessKeyId: process.env.R2_ACCESS_KEY_ID.trim(),
                 secretAccessKey: process.env.R2_SECRET_ACCESS_KEY.trim(),
             },
+            requestChecksumCalculation: 'WHEN_REQUIRED',
+            responseChecksumValidation: 'WHEN_REQUIRED',
         });
     }
 
@@ -78,133 +80,127 @@ function normalizeKey(key) {
  * @returns {string}
  */
 function getPublicUrl(key) {
+    if (!key) return '';
     const cleanKey = normalizeKey(key);
-    if (!cleanKey) return '';
+    const publicUrl = process.env.R2_PUBLIC_URL ? process.env.R2_PUBLIC_URL.replace(/\/+$/, '') : '';
 
-    const publicBase = process.env.R2_PUBLIC_URL ? process.env.R2_PUBLIC_URL.replace(/\/+$/, '') : '';
-    if (publicBase) {
-        return `${publicBase}/${cleanKey}`;
+    if (publicUrl) {
+        return `${publicUrl}/${cleanKey}`;
     }
 
     return `/${cleanKey}`;
 }
 
 /**
- * Uploads a buffer directly to Cloudflare R2.
- *
- * @param {Object} options
- * @param {string} options.key - The target key in the bucket (e.g. 'uploads/books/5/5-1.webp')
- * @param {Buffer} options.buffer - The binary data buffer to upload
- * @param {string} [options.contentType='image/webp'] - MIME type
- * @param {string} [options.cacheControl='public, max-age=31536000, immutable'] - Cache header
- * @returns {Promise<{ key: string, url: string }|null>}
+ * Uploads a file buffer directly to Cloudflare R2.
+ * @param {Buffer} buffer - File buffer to upload
+ * @param {string} key - Destination key (e.g. 'uploads/capas/capa-123.webp')
+ * @param {string} contentType - MIME type (e.g. 'image/webp')
+ * @returns {Promise<string|null>} - Returns the public URL if uploaded, or null if R2 not configured
  */
-async function uploadBuffer({
-    key,
-    buffer,
-    contentType = 'image/webp',
-    cacheControl = 'public, max-age=31536000, immutable'
-}) {
-    if (!isR2Configured()) {
+async function uploadBuffer(buffer, key, contentType = 'image/webp') {
+    const client = getR2Client();
+    if (!client) {
         return null;
     }
 
     const cleanKey = normalizeKey(key);
-    const client = getR2Client();
-
     const command = new PutObjectCommand({
         Bucket: process.env.R2_BUCKET_NAME.trim(),
         Key: cleanKey,
         Body: buffer,
         ContentType: contentType,
-        CacheControl: cacheControl,
     });
 
     await client.send(command);
-
-    return {
-        key: cleanKey,
-        path: `/${cleanKey}`,
-        url: getPublicUrl(cleanKey)
-    };
+    return getPublicUrl(cleanKey);
 }
 
 /**
  * Deletes a single object from Cloudflare R2.
- * @param {string} key
+ * @param {string} key - Object key to delete
  * @returns {Promise<boolean>}
  */
 async function deleteObject(key) {
-    if (!isR2Configured() || !key) {
+    const client = getR2Client();
+    if (!client || !key) {
         return false;
     }
 
     const cleanKey = normalizeKey(key);
-    const client = getR2Client();
-
     try {
-        await client.send(new DeleteObjectCommand({
+        const command = new DeleteObjectCommand({
             Bucket: process.env.R2_BUCKET_NAME.trim(),
             Key: cleanKey,
-        }));
+        });
+        await client.send(command);
         return true;
-    } catch (error) {
-        console.warn(`[R2] Warning: Failed to delete object ${cleanKey}:`, error.message);
+    } catch (err) {
+        console.error(`[R2] Erro ao eliminar objeto ${cleanKey}:`, err.message);
         return false;
     }
 }
 
 /**
  * Deletes multiple objects from Cloudflare R2 in batch.
- * @param {string[]} keys
+ * @param {string[]} keys - Array of object keys to delete
  * @returns {Promise<boolean>}
  */
 async function deleteObjects(keys) {
-    if (!isR2Configured() || !Array.isArray(keys) || keys.length === 0) {
+    const client = getR2Client();
+    if (!client || !Array.isArray(keys) || keys.length === 0) {
         return false;
     }
 
-    const cleanObjects = keys
+    const objects = keys
         .map(normalizeKey)
         .filter(Boolean)
-        .map(Key => ({ Key }));
+        .map(k => ({ Key: k }));
 
-    if (cleanObjects.length === 0) return false;
-
-    const client = getR2Client();
+    if (objects.length === 0) {
+        return false;
+    }
 
     try {
-        await client.send(new DeleteObjectsCommand({
+        const command = new DeleteObjectsCommand({
             Bucket: process.env.R2_BUCKET_NAME.trim(),
-            Delete: { Objects: cleanObjects, Quiet: true }
-        }));
+            Delete: {
+                Objects: objects,
+                Quiet: true,
+            },
+        });
+        await client.send(command);
         return true;
-    } catch (error) {
-        console.warn('[R2] Warning: Failed to batch delete objects:', error.message);
+    } catch (err) {
+        console.error('[R2] Erro ao eliminar objetos em lote:', err.message);
         return false;
     }
 }
 
 /**
- * Checks if an object exists in Cloudflare R2 using HeadObject.
- * @param {string} key
+ * Checks if an object exists in Cloudflare R2.
+ * @param {string} key - Object key to check
  * @returns {Promise<boolean>}
  */
 async function objectExists(key) {
-    if (!isR2Configured() || !key) {
+    const client = getR2Client();
+    if (!client || !key) {
         return false;
     }
 
     const cleanKey = normalizeKey(key);
-    const client = getR2Client();
-
     try {
-        await client.send(new HeadObjectCommand({
+        const command = new HeadObjectCommand({
             Bucket: process.env.R2_BUCKET_NAME.trim(),
             Key: cleanKey,
-        }));
+        });
+        await client.send(command);
         return true;
-    } catch (error) {
+    } catch (err) {
+        if (err.name === 'NotFound' || err.$metadata?.httpStatusCode === 404) {
+            return false;
+        }
+        console.error(`[R2] Erro ao verificar existência de ${cleanKey}:`, err.message);
         return false;
     }
 }
@@ -217,5 +213,5 @@ module.exports = {
     deleteObject,
     deleteObjects,
     objectExists,
-    normalizeKey
+    normalizeKey,
 };
