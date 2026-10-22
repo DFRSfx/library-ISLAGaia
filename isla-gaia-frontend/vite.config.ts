@@ -36,13 +36,6 @@ export default defineConfig({
           ) {
             return 'admin-shell';
           }
-
-          // Admin page chunks — auto-split per page by dynamic import; do NOT group here
-          // (grouping into one chunk causes all admin code to be parsed on every admin page visit)
-
-          // Everything else (including lazy page/component modules) gets auto-split by Rollup
-          // based on the dynamic import() call sites in App.tsx — no manual grouping
-          // so Vite does NOT emit <link rel="modulepreload"> for them on the catalog page.
         },
         // Optimize chunk names
         chunkFileNames: 'assets/chunks/[name]-[hash].js',
@@ -51,7 +44,7 @@ export default defineConfig({
       }
     },
 
-    // Minification options — 'oxc' is Vite 8's native minifier (no esbuild dependency)
+    // Minification options — 'oxc' is Vite 8's native minifier
     minify: 'oxc',
 
     // Source maps only in dev
