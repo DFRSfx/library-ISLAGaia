@@ -1,7 +1,9 @@
 /**
  * External Authentication Service (Replaces legacy LDAP with Auth REST API)
+ * Documentation:
  * Base URL: https://auth.dariosoares.dev
- * Header: X-API-Key
+ * Header: X-API-Key (sent on every /v1 request)
+ * Origin Header: Required for approved origins verification
  * Auth Endpoint: POST /v1/auth
  * Health Endpoint: GET /health
  */
@@ -13,7 +15,7 @@ class LDAPService {
     }
 
     /**
-     * Verfica se o serviço de autenticação externa está ativado
+     * Verifica se o serviço de autenticação externa está ativado
      */
     isEnabled() {
         if (process.env.AUTH_API_ENABLED !== undefined) {
@@ -26,12 +28,13 @@ class LDAPService {
     }
 
     /**
-     * Autentica utilizador via Auth REST API
+     * Autentica utilizador via Auth REST API (POST /v1/auth)
      * @param {string} username - Número de estudante ou utilizador (ex: a22307370, jdoe)
      * @param {string} password - Password do utilizador
+     * @param {string} [clientOrigin] - Origin do cliente (opcional)
      * @returns {Promise<Object|null>} - Dados do utilizador da API ou null
      */
-    async authenticate(username, password) {
+    async authenticate(username, password, clientOrigin = null) {
         if (!this.isEnabled()) {
             console.log('Authentication API is disabled');
             return null;
@@ -47,8 +50,10 @@ class LDAPService {
             headers['X-API-Key'] = apiKey;
         }
 
-        if (process.env.FRONTEND_URL) {
-            headers['Origin'] = process.env.FRONTEND_URL;
+        // Configura o cabeçalho Origin conforme exigido pela API
+        const origin = (clientOrigin || process.env.FRONTEND_URL || 'https://bibliotecaislagaia.dariosoares.dev').replace(/\/+$/, '');
+        if (origin) {
+            headers['Origin'] = origin;
         }
 
         try {
@@ -72,12 +77,17 @@ class LDAPService {
             const data = await response.json();
 
             if (data && data.success && data.user) {
+                const displayName = data.user.displayName || data.user.username || username;
+                const nameParts = displayName.trim().split(/\s+/);
+                const firstName = nameParts[0] || '';
+                const lastName = nameParts.length > 1 ? nameParts[nameParts.length - 1] : '';
+
                 return {
                     username: data.user.username || username,
                     email: data.user.email || `${username}@mail.islagaia.pt`,
-                    displayName: data.user.displayName || data.user.username || username,
-                    firstName: '',
-                    lastName: '',
+                    displayName: displayName,
+                    firstName: firstName,
+                    lastName: lastName,
                     telephoneNumber: '',
                     groups: []
                 };
@@ -93,8 +103,8 @@ class LDAPService {
     /**
      * Valida apenas credenciais (sem buscar dados extra)
      */
-    async validateCredentials(username, password) {
-        const user = await this.authenticate(username, password);
+    async validateCredentials(username, password, clientOrigin = null) {
+        const user = await this.authenticate(username, password, clientOrigin);
         return Boolean(user);
     }
 
@@ -113,7 +123,7 @@ class LDAPService {
     }
 
     /**
-     * Testa conexão com servidor de autenticação
+     * Testa conexão com servidor de autenticação (GET /health)
      */
     async testConnection() {
         const url = `${this.baseUrl}/health`;
@@ -130,7 +140,7 @@ class LDAPService {
             if (response.ok) {
                 const data = await response.json();
                 if (data && data.status === 'healthy') {
-                    console.log('Auth API connection successful');
+                    console.log('Auth API connection successful (healthy)');
                     return true;
                 }
             }

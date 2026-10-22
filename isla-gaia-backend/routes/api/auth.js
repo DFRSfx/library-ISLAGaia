@@ -242,7 +242,7 @@ router.post('/login', [
             if (ldapEnabled) {
                 try {
                     console.log('Attempting Auth API authentication...');
-                    const ldapUser = await ldapService.authenticate(identifier, password);
+                    const ldapUser = await ldapService.authenticate(identifier, password, req.headers.origin);
                     
                     if (ldapUser) {
                         authMethod = 'ldap';
@@ -342,7 +342,7 @@ router.post('/login', [
 
             if (ldapEnabled) {
                 try {
-                    const ldapUser = await ldapService.authenticate(identifier, password);
+                    const ldapUser = await ldapService.authenticate(identifier, password, req.headers.origin);
                     if (ldapUser) {
                         authMethod = 'ldap';
                         console.log('✅ Auth API authentication successful (network user)');
