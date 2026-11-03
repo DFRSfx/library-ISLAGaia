@@ -2,6 +2,9 @@
  * Database Configuration Module
  * 
  * Supports both Neon PostgreSQL (Serverless) and MySQL (Cloud/Local).
+ * Prioritizes Vercel Neon Integration variables (NEON_*) to ensure seamless
+ * connectivity in production without conflicts with legacy MySQL DATABASE_URL.
+ *
  * Provides a unified async interface (execute, query, getConnection)
  * ensuring full backwards compatibility with existing application models.
  */
@@ -11,13 +14,45 @@ require('dotenv').config();
 require('dotenv').config({ path: path.join(__dirname, '../.env') });
 require('dotenv').config({ path: path.join(__dirname, '../../.env') });
 
-const dbUrl =
-    process.env.DATABASE_URL ||
-    process.env.POSTGRES_URL ||
-    process.env.NEON_DATABASE_URL ||
-    '';
+function resolveConnection() {
+    // 1. Direct Vercel Neon Integration variables (top priority)
+    const neonUrl =
+        process.env.NEON_DATABASE_URL ||
+        process.env.NEON_POSTGRES_URL ||
+        process.env.NEON_DATABASE_URL_UNPOOLED ||
+        process.env.POSTGRES_URL;
 
-const isPostgres = dbUrl.startsWith('postgres://') || dbUrl.startsWith('postgresql://');
+    if (neonUrl && (neonUrl.startsWith('postgres://') || neonUrl.startsWith('postgresql://'))) {
+        return { isPostgres: true, url: neonUrl };
+    }
+
+    // 2. Individual Neon parameters from Vercel integration
+    if (process.env.NEON_PGHOST && process.env.NEON_PGUSER && process.env.NEON_PGPASSWORD) {
+        const host = process.env.NEON_PGHOST;
+        const user = encodeURIComponent(process.env.NEON_PGUSER);
+        const pass = encodeURIComponent(process.env.NEON_PGPASSWORD);
+        const db = process.env.NEON_PGDATABASE || 'neondb';
+        return {
+            isPostgres: true,
+            url: `postgresql://${user}:${pass}@${host}/${db}?sslmode=require`
+        };
+    }
+
+    // 3. Generic DATABASE_URL if pointing to Postgres
+    if (process.env.DATABASE_URL && (process.env.DATABASE_URL.startsWith('postgres://') || process.env.DATABASE_URL.startsWith('postgresql://'))) {
+        return { isPostgres: true, url: process.env.DATABASE_URL };
+    }
+
+    // 4. MySQL DATABASE_URL (legacy / Aiven / other)
+    if (process.env.DATABASE_URL && process.env.DATABASE_URL.startsWith('mysql://')) {
+        return { isPostgres: false, url: process.env.DATABASE_URL };
+    }
+
+    // 5. Fallback to standard DB_HOST / localhost
+    return { isPostgres: false, url: null };
+}
+
+const { isPostgres, url: dbUrl } = resolveConnection();
 
 let pool;
 
@@ -104,21 +139,21 @@ if (isPostgres) {
 } else {
     const mysql = require('mysql2/promise');
 
-    if (process.env.DATABASE_URL) {
-        const url = new URL(process.env.DATABASE_URL);
+    if (dbUrl) {
+        const parsedUrl = new URL(dbUrl);
         const dbConfig = {
-            host: url.hostname,
-            port: url.port ? parseInt(url.port, 10) : 3306,
-            user: decodeURIComponent(url.username),
-            password: decodeURIComponent(url.password),
-            database: url.pathname.replace(/^\//, '') || 'defaultdb',
+            host: parsedUrl.hostname,
+            port: parsedUrl.port ? parseInt(parsedUrl.port, 10) : 3306,
+            user: decodeURIComponent(parsedUrl.username),
+            password: decodeURIComponent(parsedUrl.password),
+            database: parsedUrl.pathname.replace(/^\//, '') || 'defaultdb',
             charset: 'utf8mb4',
             waitForConnections: true,
             connectionLimit: process.env.DB_CONNECTION_LIMIT ? parseInt(process.env.DB_CONNECTION_LIMIT, 10) : 10,
             queueLimit: 0
         };
 
-        if (process.env.DB_SSL === 'true' || process.env.DB_SSL === '1' || url.searchParams.get('ssl-mode') === 'REQUIRED') {
+        if (process.env.DB_SSL === 'true' || process.env.DB_SSL === '1' || parsedUrl.searchParams.get('ssl-mode') === 'REQUIRED') {
             dbConfig.ssl = { rejectUnauthorized: false };
         }
 
