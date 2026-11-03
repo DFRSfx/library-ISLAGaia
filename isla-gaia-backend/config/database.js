@@ -73,6 +73,26 @@ if (isPostgres) {
         s = s.replace(/GROUP_CONCAT\s*\(\s*DISTINCT\s+([^)]+?)\)/gi, (match, expr) => `STRING_AGG(DISTINCT (${expr})::text, ',')`);
         s = s.replace(/GROUP_CONCAT\s*\(\s*([^)]+?)\)/gi, (match, expr) => `STRING_AGG((${expr})::text, ',')`);
 
+        // Convert MySQL DATE_ADD(date, INTERVAL n UNIT) -> (date + INTERVAL 'n UNIT')
+        s = s.replace(/DATE_ADD\s*\(\s*([^,]+?)\s*,\s*INTERVAL\s+([0-9]+)\s+([a-zA-Z]+)\s*\)/gi, (m, dt, n, unit) => {
+            return `(${dt} + INTERVAL '${n} ${unit}')`;
+        });
+
+        // Convert MySQL DATE_SUB(date, INTERVAL n UNIT) -> (date - INTERVAL 'n UNIT')
+        s = s.replace(/DATE_SUB\s*\(\s*([^,]+?)\s*,\s*INTERVAL\s+([0-9]+)\s+([a-zA-Z]+)\s*\)/gi, (m, dt, n, unit) => {
+            return `(${dt} - INTERVAL '${n} ${unit}')`;
+        });
+
+        // Convert CURDATE() -> CURRENT_DATE
+        s = s.replace(/\bCURDATE\s*\(\s*\)/gi, 'CURRENT_DATE');
+
+        // Convert boolean literals = TRUE / = FALSE / IS TRUE / IS FALSE to 1 / 0
+        // for compatibility with SMALLINT flags migrated from MySQL TINYINT(1)
+        s = s.replace(/=\s*TRUE\b/gi, '= 1');
+        s = s.replace(/=\s*FALSE\b/gi, '= 0');
+        s = s.replace(/\bIS\s+TRUE\b/gi, '= 1');
+        s = s.replace(/\bIS\s+FALSE\b/gi, '= 0');
+
         // If INSERT without RETURNING, append RETURNING * so insertId can be extracted
         if (/^\s*INSERT\s+INTO\b/i.test(s) && !/\bRETURNING\b/i.test(s)) {
             s += ' RETURNING *';
@@ -83,6 +103,11 @@ if (isPostgres) {
         s = s.replace(/\?/g, () => `$${paramIndex++}`);
 
         return s;
+    }
+
+    function normalizeParams(params) {
+        if (!Array.isArray(params)) return params;
+        return params.map(p => (typeof p === 'boolean' ? (p ? 1 : 0) : p));
     }
 
     function formatResult(res, isInsert) {
@@ -102,8 +127,9 @@ if (isPostgres) {
         rawPool: pgPool,
         async execute(sql, params = []) {
             const translated = translateSql(sql);
+            const normalized = normalizeParams(params);
             const isInsert = /^\s*INSERT\s+INTO\b/i.test(sql);
-            const res = await pgPool.query(translated, params);
+            const res = await pgPool.query(translated, normalized);
             return formatResult(res, isInsert);
         },
         async query(sql, params = []) {
@@ -114,8 +140,9 @@ if (isPostgres) {
             return {
                 async execute(sql, params = []) {
                     const translated = translateSql(sql);
+                    const normalized = normalizeParams(params);
                     const isInsert = /^\s*INSERT\s+INTO\b/i.test(sql);
-                    const res = await client.query(translated, params);
+                    const res = await client.query(translated, normalized);
                     return formatResult(res, isInsert);
                 },
                 async query(sql, params = []) {

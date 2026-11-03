@@ -297,7 +297,62 @@ async function runMigration() {
                 target_id INT,
                 meta TEXT,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-            )`
+            )`,
+-- Compatibility operators and functions for MySQL parity
+            CREATE OR REPLACE FUNCTION public.smallint_eq_bool(smallint, boolean) RETURNS boolean AS $
+                SELECT ($1 != 0) = $2;
+            $ LANGUAGE SQL IMMUTABLE;
+
+            CREATE OR REPLACE FUNCTION public.bool_eq_smallint(boolean, smallint) RETURNS boolean AS $
+                SELECT $1 = ($2 != 0);
+            $ LANGUAGE SQL IMMUTABLE;
+
+            DO $ BEGIN
+                IF NOT EXISTS (SELECT 1 FROM pg_operator WHERE oprname = '=' AND oprleft = 'smallint'::regtype AND oprright = 'boolean'::regtype) THEN
+                    CREATE OPERATOR public.= (
+                        LEFTARG = smallint,
+                        RIGHTARG = boolean,
+                        PROCEDURE = public.smallint_eq_bool,
+                        COMMUTATOR = =
+                    );
+                END IF;
+                IF NOT EXISTS (SELECT 1 FROM pg_operator WHERE oprname = '=' AND oprleft = 'boolean'::regtype AND oprright = 'smallint'::regtype) THEN
+                    CREATE OPERATOR public.= (
+                        LEFTARG = boolean,
+                        RIGHTARG = smallint,
+                        PROCEDURE = public.bool_eq_smallint,
+                        COMMUTATOR = =
+                    );
+                END IF;
+            END $;
+
+            CREATE OR REPLACE FUNCTION CURDATE() RETURNS date AS $
+                SELECT CURRENT_DATE;
+            $ LANGUAGE SQL STABLE;
+
+            CREATE OR REPLACE FUNCTION DATE_ADD(timestamptz, interval) RETURNS timestamptz AS $
+                SELECT $1 + $2;
+            $ LANGUAGE SQL IMMUTABLE;
+
+            CREATE OR REPLACE FUNCTION DATE_ADD(timestamp, interval) RETURNS timestamp AS $
+                SELECT $1 + $2;
+            $ LANGUAGE SQL IMMUTABLE;
+
+            CREATE OR REPLACE FUNCTION DATE_ADD(date, interval) RETURNS timestamp AS $
+                SELECT ($1 + $2)::timestamp;
+            $ LANGUAGE SQL IMMUTABLE;
+
+            CREATE OR REPLACE FUNCTION DATE_SUB(timestamptz, interval) RETURNS timestamptz AS $
+                SELECT $1 - $2;
+            $ LANGUAGE SQL IMMUTABLE;
+
+            CREATE OR REPLACE FUNCTION DATE_SUB(timestamp, interval) RETURNS timestamp AS $
+                SELECT $1 - $2;
+            $ LANGUAGE SQL IMMUTABLE;
+
+            CREATE OR REPLACE FUNCTION DATE_SUB(date, interval) RETURNS timestamp AS $
+                SELECT ($1 - $2)::timestamp;
+            $ LANGUAGE SQL IMMUTABLE;
         ];
 
         for (const sql of ddlStatements) {
