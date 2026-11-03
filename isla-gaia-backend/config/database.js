@@ -1,65 +1,155 @@
 /**
  * Database Configuration Module
  * 
- * Configures and exports a MySQL connection pool for the library management system
- * Uses mysql2/promise for async/await support and connection pooling
- * Configuration is loaded from environment variables with sensible defaults
+ * Supports both Neon PostgreSQL (Serverless) and MySQL (Cloud/Local).
+ * Provides a unified async interface (execute, query, getConnection)
+ * ensuring full backwards compatibility with existing application models.
  */
 
-const mysql = require('mysql2/promise');
+const path = require('path');
 require('dotenv').config();
+require('dotenv').config({ path: path.join(__dirname, '../.env') });
+require('dotenv').config({ path: path.join(__dirname, '../../.env') });
+
+const dbUrl =
+    process.env.DATABASE_URL ||
+    process.env.POSTGRES_URL ||
+    process.env.NEON_DATABASE_URL ||
+    '';
+
+const isPostgres = dbUrl.startsWith('postgres://') || dbUrl.startsWith('postgresql://');
 
 let pool;
 
-if (process.env.DATABASE_URL) {
-    const url = new URL(process.env.DATABASE_URL);
-    const dbConfig = {
-        host: url.hostname,
-        port: url.port ? parseInt(url.port) : 3306,
-        user: decodeURIComponent(url.username),
-        password: decodeURIComponent(url.password),
-        database: url.pathname.replace(/^\//, '') || 'defaultdb',
-        charset: 'utf8mb4',
-        waitForConnections: true,
-        connectionLimit: process.env.DB_CONNECTION_LIMIT ? parseInt(process.env.DB_CONNECTION_LIMIT) : 10,
-        queueLimit: 0
-    };
+if (isPostgres) {
+    const { Pool } = require('pg');
 
-    if (process.env.DB_SSL === 'true' || process.env.DB_SSL === '1' || url.searchParams.get('ssl-mode') === 'REQUIRED') {
-        dbConfig.ssl = { rejectUnauthorized: false };
+    const pgPool = new Pool({
+        connectionString: dbUrl,
+        ssl: { rejectUnauthorized: false },
+        max: process.env.DB_CONNECTION_LIMIT ? parseInt(process.env.DB_CONNECTION_LIMIT, 10) : 10
+    });
+
+    function translateSql(sql) {
+        if (!sql || typeof sql !== 'string') return sql;
+        let s = sql.trim();
+
+        // Convert MySQL GROUP_CONCAT(...) -> PostgreSQL STRING_AGG(..., ',')
+        s = s.replace(/GROUP_CONCAT\s*\(\s*DISTINCT\s+([^)]+?)\)/gi, (match, expr) => `STRING_AGG(DISTINCT (${expr})::text, ',')`);
+        s = s.replace(/GROUP_CONCAT\s*\(\s*([^)]+?)\)/gi, (match, expr) => `STRING_AGG((${expr})::text, ',')`);
+
+        // If INSERT without RETURNING, append RETURNING * so insertId can be extracted
+        if (/^\s*INSERT\s+INTO\b/i.test(s) && !/\bRETURNING\b/i.test(s)) {
+            s += ' RETURNING *';
+        }
+
+        // Convert ? placeholders to $1, $2, ...
+        let paramIndex = 1;
+        s = s.replace(/\?/g, () => `$${paramIndex++}`);
+
+        return s;
     }
 
-    pool = mysql.createPool(dbConfig);
+    function formatResult(res, isInsert) {
+        if (isInsert || (res.command === 'INSERT' || res.command === 'UPDATE' || res.command === 'DELETE')) {
+            const header = {
+                insertId: res.rows && res.rows[0] && res.rows[0].id !== undefined ? res.rows[0].id : 0,
+                affectedRows: res.rowCount || 0,
+                rowCount: res.rowCount || 0
+            };
+            return [header, res.fields];
+        }
+        return [res.rows, res.fields];
+    }
+
+    pool = {
+        isPostgres: true,
+        rawPool: pgPool,
+        async execute(sql, params = []) {
+            const translated = translateSql(sql);
+            const isInsert = /^\s*INSERT\s+INTO\b/i.test(sql);
+            const res = await pgPool.query(translated, params);
+            return formatResult(res, isInsert);
+        },
+        async query(sql, params = []) {
+            return this.execute(sql, params);
+        },
+        async getConnection() {
+            const client = await pgPool.connect();
+            return {
+                async execute(sql, params = []) {
+                    const translated = translateSql(sql);
+                    const isInsert = /^\s*INSERT\s+INTO\b/i.test(sql);
+                    const res = await client.query(translated, params);
+                    return formatResult(res, isInsert);
+                },
+                async query(sql, params = []) {
+                    return this.execute(sql, params);
+                },
+                async beginTransaction() {
+                    await client.query('BEGIN');
+                },
+                async commit() {
+                    await client.query('COMMIT');
+                },
+                async rollback() {
+                    await client.query('ROLLBACK');
+                },
+                release() {
+                    client.release();
+                }
+            };
+        }
+    };
 } else {
-    const dbConfig = {
-        host: process.env.DB_HOST || 'localhost',
-        port: process.env.DB_PORT ? parseInt(process.env.DB_PORT) : 3306,
-        user: process.env.DB_USER || 'root',
-        password: process.env.DB_PASSWORD || '',
-        database: process.env.DB_NAME || 'biblioteca_universitaria',
-        charset: 'utf8mb4',
-        waitForConnections: true,
-        connectionLimit: process.env.DB_CONNECTION_LIMIT ? parseInt(process.env.DB_CONNECTION_LIMIT) : 10,
-        queueLimit: 0
-    };
+    const mysql = require('mysql2/promise');
 
-    if (process.env.DB_SSL === 'true' || process.env.DB_SSL === '1') {
-        dbConfig.ssl = { rejectUnauthorized: false };
+    if (process.env.DATABASE_URL) {
+        const url = new URL(process.env.DATABASE_URL);
+        const dbConfig = {
+            host: url.hostname,
+            port: url.port ? parseInt(url.port, 10) : 3306,
+            user: decodeURIComponent(url.username),
+            password: decodeURIComponent(url.password),
+            database: url.pathname.replace(/^\//, '') || 'defaultdb',
+            charset: 'utf8mb4',
+            waitForConnections: true,
+            connectionLimit: process.env.DB_CONNECTION_LIMIT ? parseInt(process.env.DB_CONNECTION_LIMIT, 10) : 10,
+            queueLimit: 0
+        };
+
+        if (process.env.DB_SSL === 'true' || process.env.DB_SSL === '1' || url.searchParams.get('ssl-mode') === 'REQUIRED') {
+            dbConfig.ssl = { rejectUnauthorized: false };
+        }
+
+        pool = mysql.createPool(dbConfig);
+    } else {
+        const dbConfig = {
+            host: process.env.DB_HOST || 'localhost',
+            port: process.env.DB_PORT ? parseInt(process.env.DB_PORT, 10) : 3306,
+            user: process.env.DB_USER || 'root',
+            password: process.env.DB_PASSWORD || '',
+            database: process.env.DB_NAME || 'biblioteca_universitaria',
+            charset: 'utf8mb4',
+            waitForConnections: true,
+            connectionLimit: process.env.DB_CONNECTION_LIMIT ? parseInt(process.env.DB_CONNECTION_LIMIT, 10) : 10,
+            queueLimit: 0
+        };
+
+        if (process.env.DB_SSL === 'true' || process.env.DB_SSL === '1') {
+            dbConfig.ssl = { rejectUnauthorized: false };
+        }
+
+        pool = mysql.createPool(dbConfig);
     }
-
-    pool = mysql.createPool(dbConfig);
 }
 
 /**
- * Database connection test
- * Tests the database connection on application startup
- * Logs success or error messages to the console
- * Does not throw errors to prevent application crash on startup
- * Connection is immediately released after testing
+ * Startup Connection Verification
  */
 pool.getConnection()
     .then(connection => {
-        console.log('\n✅ Conexão à base de dados estabelecida com sucesso\n');
+        console.log(`\n✅ Conexão à base de dados (${isPostgres ? 'Neon PostgreSQL' : 'MySQL'}) estabelecida com sucesso\n`);
         connection.release();
     })
     .catch(err => {

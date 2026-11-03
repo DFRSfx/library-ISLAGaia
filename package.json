@@ -14,7 +14,8 @@
     "dev": "npm run dev --workspace=isla-gaia-frontend",
     "dev:backend": "npm run dev --workspace=isla-gaia-backend",
     "dev:frontend": "npm run dev --workspace=isla-gaia-frontend",
-    "migrate:r2": "npm run migrate:r2 --workspace=isla-gaia-backend"
+    "migrate:r2": "npm run migrate:r2 --workspace=isla-gaia-backend",
+    "migrate:neon": "npm run migrate:neon --workspace=isla-gaia-backend"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1155.0",
@@ -34,6 +35,7 @@
     "node-cache": "^5.1.2",
     "node-cron": "^4.2.1",
     "nodemailer": "^9.0.3",
+    "pg": "^8.23.1",
     "sharp": "^0.35.4"
   },
   "optionalDependencies": {
