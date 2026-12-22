@@ -98,7 +98,13 @@ function generateChicago(book) {
 }
 
 function generateCSV(books) {
-    const esc = (v) => `"${String(v || '').replace(/"/g, '""')}"`;
+    const esc = (v) => {
+        let str = String(v ?? '');
+        if (/^[=+\-@\t\r]/.test(str)) {
+            str = `'${str}`;
+        }
+        return `"${str.replace(/"/g, '""')}"`;
+    };
     const header = 'author,title,year,publisher,isbn';
     const rows = books.map(b => {
         const authStr = parseAuthors(b.autores).join('; ');
@@ -367,7 +373,7 @@ router.get('/check/:bookId', authenticateToken, async (req, res) => {
  * @access Private
  */
 router.post('/export', authenticateToken, [
-    body('book_ids').isArray({ min: 1 }),
+    body('book_ids').isArray({ min: 1, max: 500 }),
     body('book_ids.*').isInt({ min: 1 }),
     body('format').isIn(['apa', 'abnt', 'mla', 'chicago', 'ris', 'bibtex', 'csv'])
 ], async (req, res) => {
@@ -378,7 +384,8 @@ router.post('/export', authenticateToken, [
         }
 
         const userId = req.user.id;
-        const { book_ids, format } = req.body;
+        const { format } = req.body;
+        const book_ids = [...new Set(req.body.book_ids.map(Number))];
 
         // Verify all requested books are actually in the user's favorites
         const placeholders = book_ids.map(() => '?').join(',');

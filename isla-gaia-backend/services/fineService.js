@@ -3,6 +3,15 @@ const Fine = require('../models/Fine');
 const { getFinePerDay } = require('../utils/settingsHelper');
 const nodemailer = require('nodemailer');
 
+function escapeHtml(value) {
+    return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 // Configurar transporter de email
 const transporter = nodemailer.createTransport({
     host: process.env.EMAIL_HOST,
@@ -153,8 +162,8 @@ class FineService {
                 subject: 'Empréstimo em atraso - Biblioteca Universitária',
                 html: `
                     <h2>Empréstimo em atraso</h2>
-                    <p>Olá ${loan.user_nome},</p>
-                    <p>O empréstimo do livro "<strong>${loan.titulo}</strong>" está em atraso.</p>
+                    <p>Olá ${escapeHtml(loan.user_nome || loan.nome)},</p>
+                    <p>O empréstimo do livro "<strong>${escapeHtml(loan.titulo)}</strong>" está em atraso.</p>
                     <p>Data prevista de devolução: ${new Date(loan.data_fim_prevista).toLocaleDateString('pt-PT')}</p>
                     <p>Por favor, devolva o livro o mais rápido possível para evitar acumulação de multas.</p>
                     <p>Multa por dia de atraso: €${finePerDay.toFixed(2)}</p>
@@ -254,8 +263,8 @@ class FineService {
                             <body style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
                                 <div style="background: #f3f4f6; padding: 20px; border-radius: 10px;">
                                     <h2 style="color: #1f2937; margin-top: 0;">Lembrete de Devolução</h2>
-                                    <p>Olá ${loan.user_nome},</p>
-                                    <p>O empréstimo do livro <strong>"${loan.titulo}"</strong> deve ser devolvido em <strong>48 horas</strong>.</p>
+                                    <p>Olá ${escapeHtml(loan.user_nome || loan.nome)},</p>
+                                    <p>O empréstimo do livro <strong>"${escapeHtml(loan.titulo)}"</strong> deve ser devolvido em <strong>48 horas</strong>.</p>
                                     <p><strong>Data de devolução:</strong> ${new Date(loan.data_fim_prevista).toLocaleDateString('pt-PT', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
                                     <p style="background: #fef3c7; padding: 10px; border-left: 4px solid #f59e0b; color: #92400e;">
                                         💡 Pode renovar o empréstimo pela sua área pessoal (máximo 2 renovações) se nenhum utilizador tiver o livro reservado.
@@ -323,8 +332,8 @@ class FineService {
                             <body style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
                                 <div style="background: #fee2e2; padding: 20px; border-radius: 10px; border-left: 4px solid #dc2626;">
                                     <h2 style="color: #dc2626; margin-top: 0;">Lembrete Final de Devolução</h2>
-                                    <p>Olá ${loan.user_nome},</p>
-                                    <p style="font-size: 16px; color: #991b1b;"><strong>O empréstimo do livro "${loan.titulo}" deve ser devolvido AMANHÃ.</strong></p>
+                                    <p>Olá ${escapeHtml(loan.user_nome || loan.nome)},</p>
+                                    <p style="font-size: 16px; color: #991b1b;"><strong>O empréstimo do livro "${escapeHtml(loan.titulo)}" deve ser devolvido AMANHÃ.</strong></p>
                                     <p><strong>Data de devolução:</strong> ${new Date(loan.data_fim_prevista).toLocaleDateString('pt-PT', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
                                     <p style="background: #fef2f2; padding: 10px; border-left: 4px solid #dc2626; color: #7f1d1d;">
                                         ⚠️ Atrasos resultam em multas de €${finePerDay.toFixed(2)} por dia de atraso.

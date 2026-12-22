@@ -180,8 +180,8 @@ router.get('/statistics/top-requested-books', [
             ) pr ON b.id = pr.book_id
             GROUP BY b.id, b.codigo, b.titulo, b.tipo, b.disponibilidade_status,
                      b.imagens, reservation_count, loan_count, pending_reservations
-            HAVING total_requests > 0
-            ORDER BY total_requests DESC, pending_reservations DESC
+            HAVING (COALESCE(reservation_count, 0) + COALESCE(loan_count, 0)) > 0
+            ORDER BY (COALESCE(reservation_count, 0) + COALESCE(loan_count, 0)) DESC, COALESCE(pending_reservations, 0) DESC
             LIMIT ?
         `, [limit]);
 
@@ -218,8 +218,9 @@ router.get('/statistics/top-requested-books', [
             ) oos ON b.id = oos.book_id
             GROUP BY b.id, b.codigo, b.titulo, b.tipo, b.disponibilidade_status,
                      b.imagens, pending_reservations, out_of_stock_count
-            HAVING (pending_reservations > stock OR (stock = 0 AND out_of_stock_count > 3))
-            ORDER BY pending_reservations DESC, out_of_stock_count DESC
+            HAVING (COALESCE(pr.pending_reservations, 0) > (SELECT COUNT(*) FROM copy c WHERE c.book_id = b.id AND c.ativo = 1 AND c.id NOT IN (SELECT l2.copy_id FROM loan l2 WHERE l2.estado IN ('activo','atrasado')))
+                    OR ((SELECT COUNT(*) FROM copy c WHERE c.book_id = b.id AND c.ativo = 1 AND c.id NOT IN (SELECT l2.copy_id FROM loan l2 WHERE l2.estado IN ('activo','atrasado'))) = 0 AND COALESCE(out_of_stock_count, 0) > 3))
+            ORDER BY COALESCE(pr.pending_reservations, 0) DESC, COALESCE(out_of_stock_count, 0) DESC
             LIMIT 20
         `);
 

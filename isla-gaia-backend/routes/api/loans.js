@@ -2,6 +2,7 @@ const express = require('express');
 const { body, param, validationResult } = require('express-validator');
 const Loan = require('../../models/Loan');
 const Fine = require('../../models/Fine');
+const User = require('../../models/User');
 const RenewalRequest = require('../../models/RenewalRequest');
 const { authenticateToken, requireLibrarian } = require('../../middleware/auth');
 const { getFinePerDay, getMaxBooksPerUser, getMaxRenewals } = require('../../utils/settingsHelper');
@@ -38,6 +39,9 @@ router.post('/', authenticateToken, requireLibrarian, [
 
         // Verificar limites de empréstimo
         const user = await User.findById(user_id);
+        if (!user) {
+            return res.status(404).json({ error: 'Utilizador não encontrado' });
+        }
         const activeLoans = await Loan.countActiveByUserId(user_id);
 
         // Obter limite dinâmico de livros por utilizador
@@ -96,9 +100,16 @@ router.put('/:id/return', authenticateToken, requireLibrarian, [
 
         const loanId = req.params.id;
 
-        // Calculate fine if overdue
+        // Calculate fine amount BEFORE returning (while due date / status are still active)
         const finePerDay = getFinePerDay();
         const fineData = await Fine.calculateFine(loanId, finePerDay);
+
+        // Process loan return first so orphan fines aren't created if return fails
+        const returnResult = await Loan.returnLoan(loanId);
+
+        if (!returnResult.success) {
+            return res.status(404).json({ error: returnResult.error });
+        }
 
         if (fineData) {
             await Fine.create({
@@ -106,13 +117,6 @@ router.put('/:id/return', authenticateToken, requireLibrarian, [
                 loan_id: loanId,
                 valor: fineData.valor
             });
-        }
-
-        // Process loan return (handles all: status update, stock, reservation FIFO, email)
-        const returnResult = await Loan.returnLoan(loanId);
-
-        if (!returnResult.success) {
-            return res.status(404).json({ error: returnResult.error });
         }
 
         res.json({
@@ -141,8 +145,8 @@ router.put('/:id/return', authenticateToken, requireLibrarian, [
  */
 router.get('/my-loans', authenticateToken, async (req, res) => {
     try {
-        const page = parseInt(req.query.page) || 1;
-        const limit = parseInt(req.query.limit) || 20;
+        const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
+        const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 20, 1), 100);
         const offset = (page - 1) * limit;
 
         // Get total count of active and overdue loans
@@ -205,8 +209,8 @@ router.get('/my-loans', authenticateToken, async (req, res) => {
  */
 router.get('/history', authenticateToken, async (req, res) => {
     try {
-        const page = parseInt(req.query.page) || 1;
-        const limit = parseInt(req.query.limit) || 10;
+        const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
+        const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 10, 1), 100);
         const offset = (page - 1) * limit;
         const userId = req.user.id;
 
@@ -375,7 +379,7 @@ router.put('/:id/renew', authenticateToken, [
  * @returns {404} Book not found
  * @returns {500} Internal server error
  */
-router.get('/book/:bookId', authenticateToken, [
+router.get('/book/:bookId', authenticateToken, requireLibrarian, [
     param('bookId').isInt()
 ], async (req, res) => {
     try {
@@ -445,7 +449,7 @@ router.get('/book/:bookId', authenticateToken, [
     } catch (error) {
         console.error('Erro ao obter histórico de circulação do livro:', error);
         console.error('Stack trace:', error.stack);
-        res.status(500).json({ error: 'Erro interno do servidor', details: error.message });
+        res.status(500).json({ error: 'Erro interno do servidor' });
     }
 });
 

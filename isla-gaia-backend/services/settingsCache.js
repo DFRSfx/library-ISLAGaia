@@ -42,7 +42,7 @@ class SettingsCache {
             console.warn('[SettingsCache] Cache not initialized, returning default');
             return defaultValue;
         }
-        return this.cache[key] || defaultValue;
+        return this.cache[key] ?? defaultValue;
     }
 
     getAll() {

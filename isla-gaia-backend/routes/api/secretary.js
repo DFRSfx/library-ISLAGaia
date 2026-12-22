@@ -144,7 +144,7 @@ router.get('/overdue-users', authenticateToken, requireStaffAccess, [
         });
     } catch (error) {
         console.error('Erro ao buscar utilizadores com empréstimos atrasados:', error);
-        res.status(500).json({ error: 'Erro interno do servidor', details: error.message });
+        res.status(500).json({ error: 'Erro interno do servidor' });
     }
 });
 

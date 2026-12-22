@@ -50,8 +50,8 @@ class LDAPService {
             headers['X-API-Key'] = apiKey;
         }
 
-        // Configura o cabeçalho Origin conforme exigido pela API
-        const origin = (clientOrigin || process.env.FRONTEND_URL || 'https://bibliotecaislagaia.dariosoares.dev').replace(/\/+$/, '');
+        // Configura o cabeçalho Origin com o domínio configurado (não encaminha Origin não confiável do cliente)
+        const origin = (process.env.FRONTEND_URL || 'https://bibliotecaislagaia.dariosoares.dev').replace(/\/+$/, '');
         if (origin) {
             headers['Origin'] = origin;
         }

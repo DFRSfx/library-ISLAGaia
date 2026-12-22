@@ -28,10 +28,13 @@ const authenticateToken = async (req, res, next) => {
     try {
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-        // Check if token is blacklisted
+        // Check if token is blacklisted or user tokens were revoked
         const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
-        const isBlacklisted = await TokenBlacklist.isBlacklistedAndValid(tokenHash);
-        if (isBlacklisted) {
+        const [isBlacklisted, isUserRevoked] = await Promise.all([
+            TokenBlacklist.isBlacklistedAndValid(tokenHash),
+            TokenBlacklist.isUserBlacklisted(decoded.userId, decoded.iat)
+        ]);
+        if (isBlacklisted || isUserRevoked) {
             return res.status(403).json({ error: 'Token inválido ou expirado' });
         }
 

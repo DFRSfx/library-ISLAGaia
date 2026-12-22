@@ -147,21 +147,9 @@ async function convertBase64ToWebPVariants(bookId, imagemData) {
 
                     if (r2Storage.isR2Configured()) {
                         await Promise.all([
-                            r2Storage.uploadBuffer({
-                                key: `uploads/books/${bookId}/${filename}`,
-                                buffer: masterBuffer,
-                                contentType: 'image/webp'
-                            }),
-                            r2Storage.uploadBuffer({
-                                key: `uploads/books/${bookId}/${thumbFilename}`,
-                                buffer: thumbBuffer,
-                                contentType: 'image/webp'
-                            }),
-                            r2Storage.uploadBuffer({
-                                key: `uploads/books/${bookId}/${detailFilename}`,
-                                buffer: detailBuffer,
-                                contentType: 'image/webp'
-                            })
+                            r2Storage.uploadBuffer(masterBuffer, `uploads/books/${bookId}/${filename}`, 'image/webp'),
+                            r2Storage.uploadBuffer(thumbBuffer, `uploads/books/${bookId}/${thumbFilename}`, 'image/webp'),
+                            r2Storage.uploadBuffer(detailBuffer, `uploads/books/${bookId}/${detailFilename}`, 'image/webp')
                         ]);
                     }
 
@@ -432,7 +420,7 @@ router.get('/', [
         });
     } catch (error) {
         console.error('Erro ao buscar livros:', error);
-        res.status(500).json({ error: 'Erro interno do servidor', message: error.message });
+        res.status(500).json({ error: 'Erro interno do servidor' });
     }
 });
 
@@ -772,13 +760,13 @@ router.put('/:id', authenticateToken, requireLibrarian, [
 
         // Buscar autores e categorias atuais
         const db = require('../../config/database');
-        const [previousAuthors] = await db.query(
+        const [previousAuthors] = await pool.query(
             'SELECT author_id FROM book_author WHERE book_id = ? ORDER BY author_id',
             [bookId]
         );
         const previousAuthorIds = previousAuthors.map(a => a.author_id).sort((a, b) => a - b);
 
-        const [previousCategories] = await db.query(
+        const [previousCategories] = await pool.query(
             'SELECT category_id FROM book_category WHERE book_id = ? ORDER BY category_id',
             [bookId]
         );

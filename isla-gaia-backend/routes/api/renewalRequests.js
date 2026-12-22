@@ -5,7 +5,7 @@ const Loan = require('../../models/Loan');
 const pool = require('../../config/database');
 const { authenticateToken, requireLibrarian } = require('../../middleware/auth');
 const { logAudit } = require('../../utils/auditLog');
-const { LOAN_STATUS, RENEWAL_REQUEST_STATUS } = require('../../constants/status');
+const { LOAN_STATUS, RENEWAL_REQUEST_STATUS, RESERVATION_STATUS } = require('../../constants/status');
 const router = express.Router();
 
 // Alias for backward compatibility
@@ -204,7 +204,7 @@ router.put('/:id/approve', authenticateToken, requireAdminOrLibrarian, [
 
                         // Check if user already has a reservation for this book
                         const existingReservation = await pool.execute(
-                            `SELECT id FROM reservation WHERE user_id = ? AND book_id = ? AND estado IN ('${RESERVATION_STATUS.PENDING}', 'disponível')`,
+                            `SELECT id FROM reservation WHERE user_id = ? AND book_id = ? AND estado IN ('${RESERVATION_STATUS.PENDING}', 'disponivel')`,
                             [request.user_id, request.book_id]
                         );
 
@@ -243,7 +243,7 @@ router.put('/:id/approve', authenticateToken, requireAdminOrLibrarian, [
                     } catch (queueError) {
                         console.error('Erro ao adicionar utilizador à fila:', queueError);
                         await pool.execute(
-                            `UPDATE renewal_request SET status = RENEWAL_REQUEST_STATUS.PENDING, reviewed_by = NULL, reviewed_at = NULL WHERE id = ?`,
+                            `UPDATE renewal_request SET status = '${RENEWAL_REQUEST_STATUS.PENDING}', reviewed_by = NULL, reviewed_at = NULL WHERE id = ?`,
                             [requestId]
                         );
                         return res.status(409).json({
@@ -254,7 +254,7 @@ router.put('/:id/approve', authenticateToken, requireAdminOrLibrarian, [
 
                 // For other renewal errors, revert the approval status
                 await pool.execute(
-                    `UPDATE renewal_request SET status = RENEWAL_REQUEST_STATUS.PENDING, reviewed_by = NULL, reviewed_at = NULL WHERE id = ?`,
+                    `UPDATE renewal_request SET status = '${RENEWAL_REQUEST_STATUS.PENDING}', reviewed_by = NULL, reviewed_at = NULL WHERE id = ?`,
                     [requestId]
                 );
                 console.error('Erro ao renovar empréstimo após aprovação:', renewalResult.error);
@@ -281,7 +281,7 @@ router.put('/:id/approve', authenticateToken, requireAdminOrLibrarian, [
         } catch (renewError) {
             // If renewal fails, revert the approval status
             await pool.execute(
-                `UPDATE renewal_request SET status = RENEWAL_REQUEST_STATUS.PENDING, reviewed_by = NULL, reviewed_at = NULL WHERE id = ?`,
+                `UPDATE renewal_request SET status = '${RENEWAL_REQUEST_STATUS.PENDING}', reviewed_by = NULL, reviewed_at = NULL WHERE id = ?`,
                 [requestId]
             );
             console.error('Erro ao renovar empréstimo após aprovação:', renewError);

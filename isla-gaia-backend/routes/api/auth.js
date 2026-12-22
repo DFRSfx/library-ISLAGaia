@@ -214,9 +214,7 @@ router.post('/login', [
             if (user) {
                 // Verifica se tem password local
                 if (!user.password_hash) {
-                    return res.status(401).json({ 
-                        error: 'Não pode autenticar desta forma. Autentique-se com o seu número interno.' 
-                    });
+                    return res.status(401).json({ error: 'Credenciais inválidas' });
                 }
 
                 // Valida password com bcrypt
@@ -560,8 +558,8 @@ router.post('/logout', async (req, res) => {
                 const refreshExp = 7 * 24 * 60 * 60; // 7 days default
 
                 if (accessToken) {
-                    const decoded = jwt.decode(accessToken);
-                    if (decoded) {
+                    try {
+                        const decoded = jwt.verify(accessToken, process.env.JWT_SECRET);
                         const expiresAt = new Date(decoded.exp * 1000);
                         await TokenBlacklist.blacklistToken(
                             crypto.createHash('sha256').update(accessToken).digest('hex'),
@@ -570,12 +568,14 @@ router.post('/logout', async (req, res) => {
                             expiresAt,
                             'logout'
                         );
+                    } catch (_verifyErr) {
+                        // Invalid/expired access token — nothing to revoke
                     }
                 }
 
                 if (refreshToken) {
-                    const decoded = jwt.decode(refreshToken);
-                    if (decoded) {
+                    try {
+                        const decoded = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
                         const expiresAt = new Date(decoded.exp * 1000);
                         await TokenBlacklist.blacklistToken(
                             crypto.createHash('sha256').update(refreshToken).digest('hex'),
@@ -584,6 +584,8 @@ router.post('/logout', async (req, res) => {
                             expiresAt,
                             'logout'
                         );
+                    } catch (_verifyErr) {
+                        // Invalid/expired refresh token — nothing to revoke
                     }
                 }
             } catch (error) {

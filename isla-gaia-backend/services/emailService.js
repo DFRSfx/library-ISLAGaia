@@ -1,6 +1,15 @@
 const nodemailer = require('nodemailer');
 require('dotenv').config();
 
+function escapeHtml(value) {
+    return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 class EmailService {
     /**
      * Initializes the Email Service with nodemailer transporter configuration.
@@ -55,13 +64,6 @@ class EmailService {
                 pass: process.env.EMAIL_PASSWORD
             },
         };
-
-        console.log('🔧 Configuração de email:', {
-            host: emailConfig.host,
-            port: emailConfig.port,
-            secure: emailConfig.secure,
-            user: emailConfig.auth.user
-        });
 
         this.transporter = nodemailer.createTransport(emailConfig);
 
@@ -153,7 +155,12 @@ class EmailService {
             }
         };
 
+        const safeUserName = escapeHtml(userName);
+        const safeBookTitle = escapeHtml(bookTitle);
         const t = translations[language] || translations.pt;
+        const safeGreeting = escapeHtml(t.greeting);
+        const safeMessage = escapeHtml(t.reminderMessage);
+        const safeSubjectBookTitle = String(bookTitle ?? '').replace(/[\r\n]+/g, ' ');
         const dueDateFormatted = new Date(dueDate).toLocaleDateString(
             language === 'pt' ? 'pt-PT' : language === 'en' ? 'en-US' : language === 'es' ? 'es-ES' : 'fr-FR',
             { year: 'numeric', month: 'long', day: 'numeric' }
@@ -169,7 +176,7 @@ class EmailService {
         const mailOptions = {
             from: `"${process.env.EMAIL_FROM_NAME || 'ISLA Gaia Library'}" <${process.env.EMAIL_USER}>`,
             to: email,
-            subject: t.subject,
+            subject: t.subject.replace(bookTitle, safeSubjectBookTitle),
             html: `
                 <!DOCTYPE html>
                 <html>
@@ -186,18 +193,18 @@ class EmailService {
                                 ${t.daysRemainingLabel}
                             </h1>
                             <p style="color: #bb969b; margin: 12px 0 0 0; font-size: 16px; font-weight: 400;">
-                                ${t.reminderMessage}
+                                ${safeMessage}
                             </p>
                         </div>
 
                         <div style="padding: 40px 30px;">
                             <p style="font-size: 18px; font-weight: 600; color: #2D3748; margin: 0 0 24px 0;">
-                                ${t.greeting},
+                                ${safeGreeting},
                             </p>
 
                             <div style="background-color: #F7FAFC; border: 1px solid #edf2f7; border-left: 4px solid ${accentColor}; padding: 24px; border-radius: 12px; margin: 24px 0;">
                                 <p style="color: #2D3748; font-size: 18px; font-weight: 700; margin: 0 0 8px 0; line-height: 1.4;">
-                                    ${t.bookTitle}
+                                    ${safeBookTitle}
                                 </p>
                                 <p style="color: #718096; font-size: 15px; margin: 0;">
                                     <strong style="color: #2D3748;">${t.dueDateLabel}</strong> ${dueDateFormatted}
@@ -300,12 +307,17 @@ class EmailService {
             }
         };
 
+        const safeUserName = escapeHtml(userName);
+        const safeBookTitle = escapeHtml(bookTitle);
         const t = translations[language] || translations.pt;
+        const safeGreeting = escapeHtml(t.greeting);
+        const safeMessage = escapeHtml(t.reminderMessage);
+        const safeSubjectBookTitle = String(bookTitle ?? '').replace(/[\r\n]+/g, ' ');
 
         const mailOptions = {
             from: `"${process.env.EMAIL_FROM_NAME || 'ISLA Gaia Library'}" <${process.env.EMAIL_USER}>`,
             to: email,
-            subject: t.subject,
+            subject: t.subject.replace(bookTitle, safeSubjectBookTitle),
             html: `
                 <!DOCTYPE html>
                 <html>
@@ -322,13 +334,13 @@ class EmailService {
 
                     <!-- Conteúdo Principal -->
                     <div style="background: white; padding: 40px 20px; border-radius: 0 0 10px 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
-                        <p style="font-size: 16px; color: #374151; margin: 0 0 20px 0;">${t.greeting},</p>
+                        <p style="font-size: 16px; color: #374151; margin: 0 0 20px 0;">${escapeHtml(t.greeting)},</p>
 
-                        <p style="font-size: 16px; color: #374151; line-height: 1.6; margin: 0 0 20px 0;">${t.message}</p>
+                        <p style="font-size: 16px; color: #374151; line-height: 1.6; margin: 0 0 20px 0;">${escapeHtml(t.message)}</p>
 
                         <!-- Card do Livro -->
                         <div style="background: #ecfdf5; border-left: 4px solid #10b981; padding: 20px; border-radius: 5px; margin: 20px 0;">
-                            <p style="color: #047857; font-size: 18px; font-weight: bold; margin: 0;">${t.book}</p>
+                            <p style="color: #047857; font-size: 18px; font-weight: bold; margin: 0;">${escapeHtml(t.book)}</p>
                         </div>
 
                         <!-- Alerta de Prazo -->

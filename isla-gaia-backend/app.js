@@ -17,6 +17,7 @@
  */
 
 const path = require('path');
+const crypto = require('crypto');
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
@@ -102,8 +103,8 @@ app.use(cors({
             return callback(null, true);
         }
 
-        // Permitir preview deployments da Vercel (*.vercel.app)
-        if (origin.endsWith('.vercel.app')) {
+        // Permitir preview deployments apenas do próprio projeto na Vercel
+        if (/^https:\/\/library-isla-?gaia[a-z0-9-]*\.vercel\.app$/i.test(origin)) {
             return callback(null, true);
         }
 
@@ -129,10 +130,14 @@ app.use(cors({
 
 /**
  * Request body parser middleware
- * Parses JSON and URL-encoded bodies with 50MB size limit for file uploads
+ * Global limit kept small (1MB) to prevent memory-exhaustion DoS;
+ * higher limit (20MB) is scoped exclusively to image-upload endpoints.
  */
-app.use(express.json({ limit: '50mb' }));
-app.use(express.urlencoded({ extended: true, limit: '50mb' }));
+const uploadBodyParser = express.json({ limit: '20mb' });
+app.use('/api/books', uploadBodyParser);
+app.use('/api/users/profile-image', uploadBodyParser);
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
 /**
  * Cookie parser middleware
@@ -187,10 +192,7 @@ const catalogLimiter = rateLimit({
     max: process.env.CATALOG_RATE_LIMIT_MAX ? parseInt(process.env.CATALOG_RATE_LIMIT_MAX) : (process.env.NODE_ENV === 'production' ? 120 : 500),
     message: 'Demasiados pedidos ao catálogo. Tente novamente mais tarde.',
     standardHeaders: true,
-    legacyHeaders: false,
-    skip: (req) => {
-        return req.headers.authorization && req.headers.authorization.startsWith('Bearer ');
-    }
+    legacyHeaders: false
 });
 app.use('/api/books', catalogLimiter);
 
@@ -249,9 +251,15 @@ app.get('/api/health', (req, res) => {
  */
 app.get('/api/cron/daily-tasks', async (req, res) => {
     const cronSecret = process.env.CRON_SECRET;
-    const authHeader = req.headers.authorization;
+    const authHeader = req.headers.authorization || '';
+    const expected = cronSecret ? `Bearer ${cronSecret}` : '';
 
-    if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
+    const authorized =
+        cronSecret &&
+        authHeader.length === expected.length &&
+        crypto.timingSafeEqual(Buffer.from(authHeader), Buffer.from(expected));
+
+    if (!authorized) {
         return res.status(401).json({ error: 'Não autorizado' });
     }
 
@@ -269,7 +277,7 @@ app.get('/api/cron/daily-tasks', async (req, res) => {
         });
     } catch (err) {
         console.error('Erro ao executar cron diário:', err);
-        res.status(500).json({ error: 'Erro ao executar tarefas diárias', message: err.message });
+        res.status(500).json({ error: 'Erro ao executar tarefas diárias' });
     }
 });
 
@@ -286,8 +294,10 @@ app.use('*', (req, res) => {
  */
 app.use((error, req, res, next) => {
     console.error('Erro:', error);
-    res.status(error.status || 500).json({
-        error: error.message || 'Erro interno do servidor'
+    const status = error.status || 500;
+    const isProduction = process.env.NODE_ENV === 'production';
+    res.status(status).json({
+        error: isProduction && status >= 500 ? 'Erro interno do servidor' : (error.message || 'Erro interno do servidor')
     });
 });
 

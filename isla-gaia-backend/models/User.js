@@ -77,8 +77,21 @@ class User {
      * @returns {Promise<void>}
      */
     static async update(id, userData) {
-        const fields = Object.keys(userData).map(key => `${key} = ?`).join(', ');
-        const values = [...Object.values(userData), id];
+        const allowedColumns = new Set([
+            'nome',
+            'email',
+            'password_hash',
+            'role',
+            'numero_interno',
+            'phonenumber',
+            'estado',
+            'profile_img',
+            'language'
+        ]);
+        const keys = Object.keys(userData).filter(key => allowedColumns.has(key));
+        if (keys.length === 0) return;
+        const fields = keys.map(key => `${key} = ?`).join(', ');
+        const values = [...keys.map(key => userData[key]), id];
 
         await pool.execute(
             `UPDATE users SET ${fields} WHERE id = ?`,

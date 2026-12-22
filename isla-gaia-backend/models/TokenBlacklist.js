@@ -27,15 +27,24 @@ class TokenBlacklist {
 
             tokenBlacklistCache.blacklist(jti, ttl, metadata);
 
-            // Log to database for audit trail (ignore duplicates)
+            // Log to database (source of truth across serverless instances)
             try {
-                await pool.execute(
-                    `INSERT IGNORE INTO token_blacklist (jti, user_id, token_type, expires_at, reason)
-                     VALUES (?, ?, ?, ?, ?)`,
-                    [jti, userId, tokenType, expiresAt, reason]
-                );
+                if (pool.isPostgres) {
+                    await pool.execute(
+                        `INSERT INTO token_blacklist (jti, user_id, token_type, expires_at, reason)
+                         VALUES (?, ?, ?, ?, ?)
+                         ON CONFLICT (jti) DO NOTHING`,
+                        [jti, userId, tokenType, expiresAt, reason]
+                    );
+                } else {
+                    await pool.execute(
+                        `INSERT IGNORE INTO token_blacklist (jti, user_id, token_type, expires_at, reason)
+                         VALUES (?, ?, ?, ?, ?)`,
+                        [jti, userId, tokenType, expiresAt, reason]
+                    );
+                }
             } catch (dbError) {
-                console.warn('Failed to log token blacklist to database (non-critical):', dbError);
+                console.warn('Failed to log token blacklist to database:', dbError.message);
             }
         } catch (error) {
             console.error('Failed to blacklist token:', error);
@@ -50,10 +59,55 @@ class TokenBlacklist {
      */
     static async isBlacklisted(jti) {
         try {
-            return tokenBlacklistCache.isBlacklisted(jti);
+            if (tokenBlacklistCache.isBlacklisted(jti)) {
+                return true;
+            }
+
+            // Fallback to database so revocation works across serverless instances and cold starts
+            const [rows] = await pool.execute(
+                `SELECT expires_at FROM token_blacklist WHERE jti = ? AND expires_at >= NOW() LIMIT 1`,
+                [jti]
+            );
+            if (rows.length > 0) {
+                const ttl = Math.max(1, Math.floor((new Date(rows[0].expires_at) - new Date()) / 1000));
+                tokenBlacklistCache.blacklist(jti, ttl, { source: 'db' });
+                return true;
+            }
+            return false;
         } catch (error) {
-            console.error('Cache check failed, falling back to conservative approach:', error);
-            // On cache failure, assume token is blacklisted (conservative/secure approach)
+            console.error('Blacklist check failed, failing closed:', error.message);
+            return true;
+        }
+    }
+
+    /**
+     * Checks if all tokens issued for a user before a revocation event are invalidated
+     * @param {number} userId - User ID
+     * @param {number} tokenIatSeconds - Token issued-at (iat) unix timestamp in seconds
+     * @returns {Promise<boolean>}
+     */
+    static async isUserBlacklisted(userId, tokenIatSeconds) {
+        try {
+            const cacheKey = `user-all-${userId}`;
+            const cached = tokenBlacklistCache.getBlacklistedToken(cacheKey);
+            if (cached?.blacklistedAt && tokenIatSeconds) {
+                if (tokenIatSeconds * 1000 <= new Date(cached.blacklistedAt).getTime()) {
+                    return true;
+                }
+            }
+
+            const [rows] = await pool.execute(
+                `SELECT blacklisted_at FROM token_blacklist
+                 WHERE user_id = ? AND token_type = 'all' AND expires_at >= NOW()
+                 ORDER BY blacklisted_at DESC LIMIT 1`,
+                [userId]
+            );
+            if (rows.length > 0 && tokenIatSeconds) {
+                return tokenIatSeconds * 1000 <= new Date(rows[0].blacklisted_at).getTime();
+            }
+            return false;
+        } catch (error) {
+            console.error('User blacklist check failed, failing closed:', error.message);
             return true;
         }
     }

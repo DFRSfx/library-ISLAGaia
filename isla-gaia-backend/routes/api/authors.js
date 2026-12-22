@@ -134,7 +134,7 @@ router.get('/:id', [
  *   "id": 42
  * }
  */
-router.post('/', authenticateToken, [
+router.post('/', authenticateToken, requireLibrarian, [
     body('nome').notEmpty().isLength({ max: 255 }),
     body('bio').optional().isString()
 ], async (req, res) => {

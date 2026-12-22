@@ -309,8 +309,10 @@ router.get('/:id', authenticateToken, [
             return res.status(404).json({ error: 'Requisito não encontrado' });
         }
 
-        // Verificar permissões - professor só pode ver seus próprios requisitos
-        if (req.user.role === 'PROFESSOR' && requirement.professor_id !== req.user.id) {
+        // Verificar permissões - apenas staff (ADMIN/LIBRARIAN) ou o próprio professor
+        const isStaff = req.user.role === 'ADMIN' || req.user.role === 'LIBRARIAN';
+        const isOwner = req.user.role === 'PROFESSOR' && requirement.professor_id === req.user.id;
+        if (!isStaff && !isOwner) {
             return res.status(403).json({ error: 'Permissão negada' });
         }
 

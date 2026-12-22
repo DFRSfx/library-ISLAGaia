@@ -64,13 +64,13 @@ class Reservation {
                     GROUP_CONCAT(DISTINCT a.nome ORDER BY a.nome SEPARATOR ', ') as autores,
                     (SELECT COUNT(*) + 1 FROM reservation r2
                      WHERE r2.book_id = r.book_id
-                     AND r2.estado IN ('pendente', 'disponível')
+                     AND r2.estado IN ('pendente', 'disponivel')
                      AND r2.data_reserva < r.data_reserva) as position
              FROM reservation r
              INNER JOIN books b ON r.book_id = b.id
              LEFT JOIN book_author ba ON b.id = ba.book_id
              LEFT JOIN authors a ON ba.author_id = a.id
-             WHERE r.user_id = ? AND r.estado IN ('pendente', 'disponível')
+             WHERE r.user_id = ? AND r.estado IN ('pendente', 'disponivel')
              GROUP BY r.id, b.titulo, b.tipo
              ORDER BY r.data_reserva ASC`,
             [userId]
@@ -191,7 +191,7 @@ class Reservation {
                     AND c.id NOT IN (SELECT l2.copy_id FROM loan l2 WHERE l2.estado IN ('activo','atrasado'))
                    ) as stock,
                    (SELECT COUNT(*) FROM reservation r2
-                    WHERE r2.book_id = r.book_id AND r2.estado IN ('pendente', 'disponível')
+                    WHERE r2.book_id = r.book_id AND r2.estado IN ('pendente', 'disponivel')
                     AND r2.data_reserva < r.data_reserva) as position
             FROM reservation r
             INNER JOIN users u ON r.user_id = u.id
@@ -225,11 +225,11 @@ class Reservation {
         const [rows] = await pool.execute(
             `SELECT r.*, u.nome as user_nome, u.email, u.numero_interno,
                     (SELECT COUNT(*) + 1 FROM reservation r2
-                     WHERE r2.book_id = r.book_id AND r2.estado IN ('pendente', 'disponível')
+                     WHERE r2.book_id = r.book_id AND r2.estado IN ('pendente', 'disponivel')
                      AND r2.data_reserva < r.data_reserva) as position
              FROM reservation r
              INNER JOIN users u ON r.user_id = u.id
-             WHERE r.book_id = ? AND r.estado IN ('pendente', 'disponível')
+             WHERE r.book_id = ? AND r.estado IN ('pendente', 'disponivel')
              ORDER BY r.data_reserva ASC`,
             [bookId]
         );
@@ -243,11 +243,18 @@ class Reservation {
      * @returns {Promise<void>}
      */
     static async reorderQueue(bookId, newOrder) {
+        if (!Array.isArray(newOrder) || newOrder.length === 0) {
+            return;
+        }
         const connection = await pool.getConnection();
         try {
             await connection.beginTransaction();
 
-            const reservationIds = newOrder.map(item => item.reservationId);
+            const reservationIds = [...new Set(newOrder.map(item => Number(item.reservationId)))];
+            if (reservationIds.some(id => !Number.isInteger(id) || id <= 0) || reservationIds.length !== newOrder.length) {
+                await connection.rollback();
+                throw new Error('Invalid reservation IDs for this book');
+            }
             const placeholders = reservationIds.map(() => '?').join(',');
 
             // Validar que todas as reservas pertencem a este livro

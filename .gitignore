@@ -36,4 +36,5 @@ isla-gaia-backend/uploads/capas/*
 *.sw?
 
 isla-gaia-backend/.env
+database.sql
 /docs

@@ -197,7 +197,7 @@ router.get('/:id', [
  *   "id": 15
  * }
  */
-router.post('/', authenticateToken, [
+router.post('/', authenticateToken, requireLibrarian, [
     body('nome').notEmpty().isLength({ max: 255 }),
     body('descricao').optional().isString(),
     body('parent_id').optional().isInt(),

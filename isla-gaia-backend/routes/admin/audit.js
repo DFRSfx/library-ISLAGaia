@@ -11,7 +11,9 @@ const router = express.Router();
  */
 router.get('/audit-logs', async (req, res) => {
     try {
-        const { page = 1, limit = 50, action, userId, targetType, startDate, endDate } = req.query;
+        const { action, userId, targetType, startDate, endDate } = req.query;
+        const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
+        const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 50, 1), 100);
         const offset = (page - 1) * limit;
 
         // Construir query base

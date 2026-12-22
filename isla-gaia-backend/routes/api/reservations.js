@@ -124,14 +124,14 @@ router.put('/:id/cancel', authenticateToken, [
  */
 router.get('/my-reservations', authenticateToken, async (req, res) => {
     try {
-        const page = parseInt(req.query.page) || 1;
-        const limit = parseInt(req.query.limit) || 20;
+        const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
+        const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 20, 1), 100);
         const offset = (page - 1) * limit;
 
         // Get total count first
         const [countResult] = await pool.execute(
             `SELECT COUNT(*) as count FROM reservation
-             WHERE user_id = ? AND estado IN ('${RESERVATION_STATUS.PENDING}', 'disponível')`,
+             WHERE user_id = ? AND estado IN ('${RESERVATION_STATUS.PENDING}', 'disponivel')`,
             [req.user.id]
         );
         const total = countResult[0]?.count || 0;
@@ -150,13 +150,13 @@ router.get('/my-reservations', authenticateToken, async (req, res) => {
                     GROUP_CONCAT(DISTINCT a.nome ORDER BY a.nome SEPARATOR ', ') as autores,
                     (SELECT COUNT(*) + 1 FROM reservation r2
                      WHERE r2.book_id = r.book_id
-                     AND r2.estado IN ('${RESERVATION_STATUS.PENDING}', 'disponível')
+                     AND r2.estado IN ('${RESERVATION_STATUS.PENDING}', 'disponivel')
                      AND r2.data_reserva < r.data_reserva) as position
              FROM reservation r
              INNER JOIN books b ON r.book_id = b.id
              LEFT JOIN book_author ba ON b.id = ba.book_id
              LEFT JOIN authors a ON ba.author_id = a.id
-             WHERE r.user_id = ? AND r.estado IN ('${RESERVATION_STATUS.PENDING}', 'disponível')
+             WHERE r.user_id = ? AND r.estado IN ('${RESERVATION_STATUS.PENDING}', 'disponivel')
              GROUP BY r.id, b.titulo, b.tipo
              ORDER BY r.data_reserva ASC
              LIMIT ? OFFSET ?`,

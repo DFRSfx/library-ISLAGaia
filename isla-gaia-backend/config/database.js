@@ -61,7 +61,7 @@ if (isPostgres) {
 
     const pgPool = new Pool({
         connectionString: dbUrl,
-        ssl: { rejectUnauthorized: false },
+        ssl: { rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED !== 'false' },
         max: process.env.DB_CONNECTION_LIMIT ? parseInt(process.env.DB_CONNECTION_LIMIT, 10) : 10
     });
 
@@ -69,9 +69,14 @@ if (isPostgres) {
         if (!sql || typeof sql !== 'string') return sql;
         let s = sql.trim();
 
-        // Convert MySQL GROUP_CONCAT(...) -> PostgreSQL STRING_AGG(..., ',')
-        s = s.replace(/GROUP_CONCAT\s*\(\s*DISTINCT\s+([^)]+?)\)/gi, (match, expr) => `STRING_AGG(DISTINCT (${expr})::text, ',')`);
-        s = s.replace(/GROUP_CONCAT\s*\(\s*([^)]+?)\)/gi, (match, expr) => `STRING_AGG((${expr})::text, ',')`);
+        // Convert MySQL GROUP_CONCAT([DISTINCT] expr [ORDER BY ...] [SEPARATOR 'sep']) -> PostgreSQL STRING_AGG(...)
+        s = s.replace(/GROUP_CONCAT\s*\(\s*(DISTINCT\s+)?([^()]+?)(?:\s+ORDER\s+BY\s+[^()]+?)?(?:\s+SEPARATOR\s+'([^']*)')?\s*\)/gi,
+            (match, distinct, expr, sep) => {
+                const d = distinct ? 'DISTINCT ' : '';
+                const separator = sep !== undefined ? sep : ',';
+                return `STRING_AGG(${d}(${expr.trim()})::text, '${separator}')`;
+            }
+        );
 
         // Convert MySQL DATE_ADD(date, INTERVAL n UNIT) -> (date + INTERVAL 'n UNIT')
         s = s.replace(/DATE_ADD\s*\(\s*([^,]+?)\s*,\s*INTERVAL\s+([0-9]+)\s+([a-zA-Z]+)\s*\)/gi, (m, dt, n, unit) => {
@@ -181,7 +186,7 @@ if (isPostgres) {
         };
 
         if (process.env.DB_SSL === 'true' || process.env.DB_SSL === '1' || parsedUrl.searchParams.get('ssl-mode') === 'REQUIRED') {
-            dbConfig.ssl = { rejectUnauthorized: false };
+            dbConfig.ssl = { rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED !== 'false' };
         }
 
         pool = mysql.createPool(dbConfig);
@@ -199,7 +204,7 @@ if (isPostgres) {
         };
 
         if (process.env.DB_SSL === 'true' || process.env.DB_SSL === '1') {
-            dbConfig.ssl = { rejectUnauthorized: false };
+            dbConfig.ssl = { rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED !== 'false' };
         }
 
         pool = mysql.createPool(dbConfig);

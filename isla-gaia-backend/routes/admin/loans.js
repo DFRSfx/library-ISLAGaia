@@ -167,7 +167,7 @@ router.post('/loans', [
 
         // Verificar se o usuário existe
         const [userResult] = await db.query(
-            'SELECT id, nome FROM users WHERE id = ? AND estado = "activo"',
+            'SELECT id, nome FROM users WHERE id = ? AND estado = \'activo\'',
             [user_id]
         );
 
@@ -244,7 +244,7 @@ router.post('/loans', [
 
         // Eliminar reserva para este utilizador se existir
         await db.query(
-            'DELETE FROM reservation WHERE user_id = ? AND book_id = ? AND estado = "pendente"',
+            'DELETE FROM reservation WHERE user_id = ? AND book_id = ? AND estado = \'pendente\'',
             [user_id, resource_id]
         );
 
@@ -267,7 +267,7 @@ router.post('/loans', [
 
     } catch (error) {
         console.error('Erro ao criar empréstimo:', error);
-        res.status(500).json({ error: 'Erro interno do servidor', details: error.message });
+        res.status(500).json({ error: 'Erro interno do servidor' });
     }
 });
 

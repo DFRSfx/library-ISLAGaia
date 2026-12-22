@@ -156,9 +156,9 @@ router.post('/profile-image', authenticateToken, [
         const userId = req.user.id;
         const { image } = req.body;
 
-        // Validar formato base64
-        if (!image.startsWith('data:image/')) {
-            return res.status(400).json({ error: 'Formato de imagem inválido' });
+        // Validar formato base64 (allowlist explícita — bloqueia SVG e outros formatos)
+        if (!/^data:image\/(jpeg|jpg|png|webp);base64,/i.test(image)) {
+            return res.status(400).json({ error: 'Formato de imagem inválido. Use JPEG, PNG ou WebP.' });
         }
 
         // Verificar tamanho (máximo definido em constants)
@@ -185,9 +185,10 @@ router.post('/profile-image', authenticateToken, [
                 if (r2Storage.isR2Configured()) {
                     await r2Storage.deleteObject(user[0].profile_img);
                 }
-                // Remover do disco se existir
-                const oldImagePath = path.join(__dirname, '../../public', user[0].profile_img);
-                if (fs.existsSync(oldImagePath)) {
+                // Remover do disco se existir (com proteção contra path traversal)
+                const publicRoot = path.resolve(__dirname, '../../public/uploads/profiles');
+                const oldImagePath = path.resolve(__dirname, '../../public', user[0].profile_img.replace(/^\/+/, ''));
+                if (oldImagePath.startsWith(publicRoot + path.sep) && fs.existsSync(oldImagePath)) {
                     fs.unlinkSync(oldImagePath);
                 }
             }
@@ -195,9 +196,9 @@ router.post('/profile-image', authenticateToken, [
             console.warn('Não foi possível remover imagem antiga:', err.message);
         }
 
-        // Otimizar imagem em WebP com Sharp em memória
+        // Otimizar imagem em WebP com Sharp em memória (com limite de pixels contra decompression bombs)
         const filename = 'profile.webp';
-        const webpBuffer = await sharp(buffer)
+        const webpBuffer = await sharp(buffer, { limitInputPixels: 25_000_000 })
             .resize(500, 500, { fit: 'cover', position: 'center' })
             .webp({ quality: 75, effort: 6 })
             .toBuffer();
@@ -207,11 +208,7 @@ router.post('/profile-image', authenticateToken, [
 
         // 1. Se Cloudflare R2 estiver configurado, envia para o R2 bucket
         if (r2Storage.isR2Configured()) {
-            await r2Storage.uploadBuffer({
-                key: storageKey,
-                buffer: webpBuffer,
-                contentType: 'image/webp'
-            });
+            await r2Storage.uploadBuffer(webpBuffer, storageKey, 'image/webp');
         }
 
         // 2. Se não estiver em ambiente read-only (ex: desenvolvimento local), guarda também em disco
@@ -273,8 +270,9 @@ router.delete('/profile-image', authenticateToken, async (req, res) => {
 
             // Remover arquivo físico do disco se existir
             try {
-                const imagePath = path.join(__dirname, '../../public', user[0].profile_img);
-                if (fs.existsSync(imagePath)) {
+                const publicRoot = path.resolve(__dirname, '../../public/uploads/profiles');
+                const imagePath = path.resolve(__dirname, '../../public', user[0].profile_img.replace(/^\/+/, ''));
+                if (imagePath.startsWith(publicRoot + path.sep) && fs.existsSync(imagePath)) {
                     fs.unlinkSync(imagePath);
                 }
 

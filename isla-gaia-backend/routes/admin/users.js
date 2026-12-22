@@ -166,8 +166,8 @@ router.post('/users/provision-from-ldap', [
             return res.status(404).json({ error: 'Utilizador não encontrado no LDAP' });
         }
 
-        // Map role from numero_interno prefix
-        const roleMap = { a: 'STUDENT', p: 'PROFESSOR', b: 'LIBRARIAN', f: 'LIBRARIAN', s: 'LIBRARIAN' };
+        // Map role from numero_interno prefix (aligned with auth.js)
+        const roleMap = { a: 'STUDENT', p: 'PROFESSOR', s: 'STUDENT' };
         const prefix = numero_interno.charAt(0).toLowerCase();
         const role = roleMap[prefix] || 'STUDENT';
 
@@ -195,7 +195,7 @@ router.post('/users/provision-from-ldap', [
 router.put('/users/:identifier', [
     body('email').optional().isEmail(),
     body('nome').optional().trim(),
-    body('role').optional().isIn(['STUDENT', 'LIBRARIAN', 'ADMIN']),
+    body('role').optional().isIn(['STUDENT', 'PROFESSOR', 'LIBRARIAN', 'ADMIN']),
     body('numero_interno').optional().trim(),
     body('phonenumber').optional(),
     body('estado').optional().isIn([USER_STATUS.ACTIVE, USER_STATUS.SUSPENDED]),
@@ -211,7 +211,7 @@ router.put('/users/:identifier', [
         const { email, nome, role, numero_interno, phonenumber, estado, isActive } = req.body;
 
         // Primeiro, encontrar o usuário pelo numero_interno ou id
-        let query = 'SELECT id, email, nome, numero_interno FROM users WHERE ';
+        let query = 'SELECT id, email, nome, role, numero_interno FROM users WHERE ';
         let params = [];
 
         if (isNaN(identifier)) {
@@ -233,6 +233,11 @@ router.put('/users/:identifier', [
 
         const userId = existingUser[0].id;
         const previousUser = existingUser[0];
+
+        // Prevent privilege escalation: only ADMINs can modify ADMIN users or assign ADMIN role
+        if (req.user.role !== 'ADMIN' && (previousUser.role === 'ADMIN' || role === 'ADMIN')) {
+            return res.status(403).json({ error: 'Apenas administradores podem gerir contas de administrador' });
+        }
 
         // Construir query de atualização dinamicamente e preparar log de mudanças
         const updates = [];
@@ -305,8 +310,7 @@ router.put('/users/:identifier', [
     } catch (error) {
         console.error('❌ Erro ao atualizar utilizador:', error);
         res.status(500).json({
-            error: 'Erro interno do servidor',
-            details: error.message
+            error: 'Erro interno do servidor'
         });
     }
 });
